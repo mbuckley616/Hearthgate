@@ -2,6 +2,19 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-11-28: Claude (local), the evening with Nick filed as the remote playtest
+
+**What changed**
+
+Docs and the control room, on `auto/local-remote-playtest`. The 15 Nov entry in `playtest-notes.md` now has its connections (Michael on home wifi in Chicago, Nick on his in California, both to Render) and Phase 0's three gate questions with Michael's answer, "It was pretty smooth with minimal issues." The Phase 0 (Michael) item for a remote playtest with a friend, dropped on 4 Oct for want of one, notes it done. On the control room, the Phase 0 roadmap story "Remote playtest with a friend on the hosted build" is done and the playtest is in `playtests`, filed.
+
+**Learned**
+
+Two home connections across the country, on the hosted free plan, gave nothing Michael counted as a netcode issue; the issues he named were henchmen, drops, controls and graphics, all filed on 15 Nov. No ping or corrections were read from the HUD, so the numbers are still the lab's alone.
+
+**Next**
+
+Nothing new from this. The next remote evening could note the HUD's ping and corrections after five minutes, so the lab's numbers have a human row beside them.
 ## 2026-11-27: Session 284, a walk that circles its mark taps the rest of the way
 
 **What changed**
