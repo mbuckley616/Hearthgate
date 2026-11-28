@@ -203,15 +203,20 @@ Decisions
 - **Gate: passed** (Michael, 2 Nov 2026, in chat): "Pass; bugs first." Phase 2 is closed. The skeleton in the wall and the D-pad come first, then E1, the Crypt roster.
 - Bosses and Brutes get armour after a stagger; henchmen stay as strong but are harder to get; difficulty makes enemies hit harder (decisions.md, 2 Nov).
 
-## 2026-11-15: Michael (host) and his friend Nick (visiting his village) on the hosted build (main 836cf8e or near it)
+## 2026-11-15: Michael (host, home wifi in Chicago) and his friend Nick (his wifi in California) on the hosted build (main 836cf8e or near it)
 
-Michael's notes, given in chat to a local session (`auto/local-playtest-nick`) and filed by it, his wording kept. Not a gate playtest: two people in one village and its runs, Nick on a fresh character. Before it Nick was given gear by editing his browser save (a console snippet: Yew bow, crossbow, staff, wand and tome, 2,000 coin), since a fresh character has only the starter Ash bow and staff.
+Michael's notes, given in chat to a local session (`auto/local-playtest-nick`) and filed by it, his wording kept; the connections and his verdict on the link added on 28 Nov (`auto/local-remote-playtest`). Two people on two networks, half a continent apart, in one village and its runs, Nick on a fresh character. It is the first remote playtest with a friend: Phase 0's (Michael) item, dropped on 4 Oct for want of a friend on another network and stood in for by the lag lab, now done by people. Before it Nick was given gear by editing his browser save (a console snippet: Yew bow, crossbow, staff, wand and tome, 2,000 coin), since a fresh character has only the starter Ash bow and staff.
 Ping (HUD): not recorded
 Corrections (HUD, after 5 minutes): not recorded
 Session length: not recorded
-Connection types: not recorded
+Connection types: host on home wifi in Chicago, friend on home wifi in California, both to the Render server
 
-Gate questions: not asked (no gate is open; the builder waits on "a playtest of the builds pass in the Crypt", and whether this evening counts as that is for Michael).
+Gate questions (Phase 0's, the netcode: "two people on different networks fight together and both say it feels responsive"). Michael answered them as one, on 28 Nov: "It was pretty smooth with minimal issues."
+1. Does your own movement feel instant? (yes / mostly / no, and what felt late) — Not answered one by one; "pretty smooth".
+2. Do hits land where they look like they land, for you and for the other player? — Not answered one by one; "pretty smooth with minimal issues". Nothing about hits in his notes.
+3. Did anything teleport, rubber-band, or freeze? When? — Not answered one by one; "minimal issues", none of them the netcode's in his notes (the issues he named were henchmen, drops, controls and graphics, below).
+
+The builds-pass playtest too: Michael counted the evening as it on 15 Nov (Decisions, below).
 
 Controls and settings
 - "Space to jump and interact." (Space jumps today; F interacts.)
