@@ -138,9 +138,11 @@ export function shadowFromLargeParts(root: THREE.Object3D, minRadius: number): v
  * its own. The view keeps posing the parts as before; they are hidden and their world matrices move
  * the skinned mesh's vertices, so sixteen limb draws become about five. A part's vertices stay in its
  * own space, with identity bind and inverse matrices, so a vertex lands where its part would have
- * drawn it. Parts hidden at build time (a Wraith's legs) are left as they are.
+ * drawn it. Parts hidden at build time (a Wraith's legs) are left as they are. Returns the skinned
+ * meshes made, for a view that shows and hides its figure (a hero's outfits) to show and hide them.
  */
-export function skinParts(parts: THREE.Mesh[]): void {
+export function skinParts(parts: THREE.Mesh[]): THREE.SkinnedMesh[] {
+  const made: THREE.SkinnedMesh[] = [];
   const groups = new Map<string, THREE.Mesh[]>();
   for (const m of parts) {
     if (!m.parent || !m.visible || m.children.length > 0 || Array.isArray(m.material)) continue;
@@ -182,5 +184,7 @@ export function skinParts(parts: THREE.Mesh[]): void {
     skinned.bind(new THREE.Skeleton(bones as unknown as THREE.Bone[], bones.map(() => new THREE.Matrix4())), new THREE.Matrix4());
     first.parent!.add(skinned);
     for (const m of bones) m.visible = false;
+    made.push(skinned);
   }
+  return made;
 }

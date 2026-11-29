@@ -2,6 +2,27 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-11-29: Session 287, a hero's figure is drawn as an enemy's is
+
+**What changed**
+
+- `HeroView` puts each outfit through `render/merge.ts` as `EnemyView` does, behind the same `look.mergeFigures`: the slice's knight, archer and mage as the view is built, a dressed outfit each time the look changes, and a summoned skeleton's bones when first built. Rigid parts on the pelvis, chest and head join into one mesh a parent and material; the sixteen posed limb parts become skinned meshes with the parts as bones; parts under `look.shadowMinPartM` cast no shadow. The cape and skirt (the view sways them) stay apart.
+- An outfit is shown and hidden through `showOutfit`, which shows its skinned limbs in place of the parts they draw (`showStyle` used to set every part visible, which would have drawn each limb twice). A look changing frees the old outfit's skins (`unskin`) before `undress`.
+- `skinParts` returns the skinned meshes it made.
+- `tests/hero-draws.ts`, in `npm run check`: nine heroes built merged and apart (the three slice figures, a swap through all three styles, plate, robes, plate swapped to the bow, robes then plate then undressed, a skeleton), each walked a few strides, draw the same materials, triangles, bounds and signed volume. It fails with the skins left shown on a hidden outfit, and with `unskin` taken out. Bars for the three slice figures.
+- `tests/skeleton-look.ts` counted the skeleton's bone and eye meshes; it now asks that they are drawn at all, since the merge joins them.
+- Draws a hero, scene plus shadow, apart to merged: knight 86 to 53, archer 113 to 76, mage 98 to 50, plate 92 to 60, robed 88 to 53, a skeleton 69 to 30. A player and three henchmen in the slice's figures, about 350 draws to 210.
+
+check green and the client builds. No server, net or sim code changed, so no `test:net`.
+
+**Learned**
+
+What a hero still draws is mostly what it holds: the sword, shield, bow and arrows and staff, whose parts the view tints by index and poses, so they were left apart. The archer's quiver and nocked arrow are the largest of it (about 30 draws).
+
+**Next**
+
+The fps rerun on the GTX 1660 Super desktop (`npx tsx tests/frame-cost.ts` with `npm run dev` up), against the 120 fps bar with 20 enemies and three henchmen. If short, the held weapons through the same merge.
+
 ## 2026-11-29: Session 286, an enemy's limbs are drawn as skinned meshes
 
 **What changed**

@@ -21,6 +21,7 @@ import {
   type UpperPose,
 } from './rig';
 import { WeaponTrail } from './WeaponTrail';
+import { handles, mergeRigidParts, shadowFromLargeParts, skinParts } from './merge';
 import { frostStep } from './frost';
 import { levelFor, maxLevel } from '@hearthgate/shared/sim/gear';
 import { heroHit } from '@hearthgate/shared/sim/talents';
@@ -319,6 +320,11 @@ export class HeroView {
   private worn: Look = {};
   private lookKey: string | null = null;
   private readonly palette: Palette;
+  /**
+   * Each outfit's limbs drawn as skinned meshes (render/merge.ts), and the posed parts they stand for,
+   * which stay hidden: showing an outfit shows its skins instead of those parts.
+   */
+  private skins = new Map<Outfit, { meshes: THREE.SkinnedMesh[]; parts: Set<THREE.Object3D> }>();
 
   private sword: THREE.Group;
   /** A weapon family's weapon (C5), held instead of the style's own; empty when none. */
@@ -438,6 +444,7 @@ export class HeroView {
     this.root.traverse((o) => {
       if (o instanceof THREE.Mesh) o.castShadow = true;
     });
+    for (const o of Object.values(this.outfits)) this.slim(o);
 
     // Swap flash: a burst of the new hero's colour around the body (no shadow).
     this.swapFx = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), glowMaterial(0xffffff, 0));
@@ -464,6 +471,43 @@ export class HeroView {
     this.root.add(this.ward);
   }
 
+  /**
+   * One draw a bone and material, not one a part, as an enemy's figure (render/merge.ts): with three
+   * henchmen a room's heroes were about 400 draws, scene and shadow, of the frame's 680 without enemies.
+   * Call it once an outfit hangs on the rig and casts its shadows.
+   */
+  private slim(o: Outfit): void {
+    const roots = [o.pelvis, o.chest, o.head];
+    if (tuning.look.mergeFigures) {
+      const keep = handles(o);
+      for (const r of roots) mergeRigidParts(r, keep);
+      const limbs = [...Object.values(o.arms), ...Object.values(o.legs)].flatMap((l) => Object.values(l) as THREE.Mesh[]);
+      const meshes = skinParts(limbs);
+      this.skins.set(o, { meshes, parts: new Set(limbs.filter((m) => !m.visible)) });
+      for (const m of meshes) shadowFromLargeParts(m, tuning.look.shadowMinPartM);
+    }
+    for (const r of roots) shadowFromLargeParts(r, tuning.look.shadowMinPartM);
+  }
+
+  /** Show or hide an outfit: its parts, with skinned limbs in place of the parts they draw. */
+  private showOutfit(o: Outfit, on: boolean): void {
+    const skin = this.skins.get(o);
+    for (const part of outfitParts(o)) part.visible = on && !skin?.parts.has(part);
+    if (skin) for (const m of skin.meshes) m.visible = on;
+  }
+
+  /** Free an outfit's skinned limbs (the rest is undress's). */
+  private unskin(o: Outfit): void {
+    const skin = this.skins.get(o);
+    if (!skin) return;
+    for (const m of skin.meshes) {
+      m.removeFromParent();
+      m.geometry.dispose();
+      m.skeleton.dispose();
+    }
+    this.skins.delete(o);
+  }
+
   /** Hang an outfit's pieces on the rig's joints. */
   private attach(o: Outfit): void {
     this.pelvis.add(o.pelvis);
@@ -479,10 +523,16 @@ export class HeroView {
    */
   private setLook(look: readonly string[] | undefined, key: string | null): void {
     this.lookKey = key;
-    if (this.dressed) undress(this.dressed);
+    if (this.dressed) {
+      this.unskin(this.dressed);
+      undress(this.dressed);
+    }
     this.worn = look ? lookSlots(look) : {};
     this.dressed = look ? dress(this.palette, this.worn) : null;
-    if (this.dressed) this.attach(this.dressed);
+    if (this.dressed) {
+      this.attach(this.dressed);
+      this.slim(this.dressed);
+    }
 
     const shield = this.worn.shield;
     if (this.shieldModel !== this.sliceShield)
@@ -516,11 +566,10 @@ export class HeroView {
     const bones = this.summoned ? this.bones : null;
     const dressed = bones ? null : this.dressed;
     for (const [s, o] of Object.entries(this.outfits) as [Style, Outfit][]) {
-      const on = !dressed && !bones && s === style;
-      for (const part of outfitParts(o)) part.visible = on;
+      this.showOutfit(o, !dressed && !bones && s === style);
     }
-    if (this.dressed) for (const part of outfitParts(this.dressed)) part.visible = !bones;
-    if (this.bones) for (const part of outfitParts(this.bones)) part.visible = !!bones;
+    if (this.dressed) this.showOutfit(this.dressed, !bones);
+    if (this.bones) this.showOutfit(this.bones, !!bones);
     this.outfit = bones ?? dressed ?? this.outfits[style];
     // A dressed hero holds only the weapon they wear: with none in hand they fight bare-handed.
     const family = dressed ? this.worn.weapon?.shape.family : undefined;
@@ -558,6 +607,7 @@ export class HeroView {
         part.traverse((o) => {
           if (o instanceof THREE.Mesh) o.castShadow = true;
         });
+      this.slim(this.bones);
     }
     const resummon = summoned !== this.summoned;
     this.summoned = summoned;

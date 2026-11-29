@@ -1,0 +1,146 @@
+// What a hero's figure costs the renderer, beside tests/enemy-draws.ts: with three henchmen a room's
+// four heroes were about 400 draws, scene and shadow, of the 680 a frame drew with the enemies hidden
+// (29 Nov, `tests/frame-cost.ts`). HeroView joins each outfit's rigid parts and skins its limbs
+// (render/merge.ts, `look.mergeFigures`). This builds heroes merged and apart, the slice's three
+// figures, a dressed one, a dressed one undressed again and a summoned skeleton, swaps styles on them,
+// and checks both draw the same: materials, triangles, bounds and signed volume. Fails when a figure
+// draws more than its bar. Run by `npm run check`.
+//   npx tsx tests/hero-draws.ts --print   lists each figure's count.
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { tuning, type Style } from '@hearthgate/shared/config/tuning';
+import { createPlayer } from '@hearthgate/shared/sim/player';
+import type { PlayerState } from '@hearthgate/shared/sim/types';
+import { HeroView } from '../client/src/render/HeroView';
+import { Palette } from '../client/src/render/props';
+
+const palette = new Palette(new THREE.Texture());
+const FULL = ['steel-fullHelm', 'steel-platebody', 'steel-platelegs', 'steel-gauntlets', 'steel-boots', 'steel-kiteshield', 'green-cape', 'gold-amulet', 'gold-ring', 'steel-sword'];
+const ROBED = ['silk-hat', 'silk-robeTop', 'silk-robeSkirt', 'silk-gloves', 'silk-boots', 'elm-staff'];
+
+/** One hero, stepped through each change in turn (a style, a look, a summon) and then a few frames. */
+type Figure = { name: string; steps: Partial<PlayerState>[] };
+const FIGURES: Figure[] = [
+  { name: 'knight', steps: [{ style: 'sword' }] },
+  { name: 'archer', steps: [{ style: 'bow' }] },
+  { name: 'mage', steps: [{ style: 'staff' }] },
+  { name: 'knight via archer', steps: [{ style: 'bow' }, { style: 'staff' }, { style: 'sword' }] },
+  { name: 'plate', steps: [{ style: 'sword', look: FULL }] },
+  { name: 'robed', steps: [{ style: 'staff', look: ROBED }] },
+  { name: 'plate as archer', steps: [{ style: 'sword', look: FULL }, { style: 'bow' }] },
+  { name: 'robed then undressed', steps: [{ style: 'staff', look: ROBED }, { look: FULL }, { look: undefined }] },
+  { name: 'skeleton', steps: [{ style: 'sword', henchman: true, summon: { owner: 'p1', until: 12 } }] },
+];
+
+function build(f: Figure): HeroView {
+  const view = new HeroView(palette);
+  let p = createPlayer('p1', 0, 0, 0);
+  for (const step of f.steps) {
+    const next = { ...p, ...step };
+    if ('look' in step && step.look === undefined) delete next.look;
+    for (let i = 0; i < 3; i++) view.update(p, next, 1, 1 / 60);
+    p = next;
+  }
+  // A stride or two, so a limb drawn by a bone is drawn where its part is posed.
+  const moving = { ...p, vx: 3, vz: 1 };
+  for (let i = 0; i < 20; i++) view.update(p, moving, 1, 1 / 60);
+  return view;
+}
+
+function shown(o: THREE.Object3D): boolean {
+  for (let a: THREE.Object3D | null = o; a; a = a.parent) if (!a.visible) return false;
+  return true;
+}
+
+function count(view: HeroView): { draws: number; shadows: number } {
+  let draws = 0;
+  let shadows = 0;
+  view.root.traverse((o) => {
+    if (!(o instanceof THREE.Mesh) || !shown(o)) return;
+    draws++;
+    if (o.castShadow) shadows++;
+  });
+  return { draws, shadows };
+}
+
+/** The palette's materials are shared between heroes, but a glow is made per view: pair them by what they look like. */
+function key(m: THREE.Material): string {
+  const s = m as THREE.MeshStandardMaterial;
+  return `${m.type}:${s.color?.getHexString()}:${s.emissive?.getHexString() ?? ''}:${m.opacity}:${m.blending}`;
+}
+
+/** What a figure draws, by material: triangles, the box round them and their signed volume, in the root's space. */
+function drawn(view: HeroView): Map<string, { tris: number; box: THREE.Box3; volume: number }> {
+  const out = new Map<string, { tris: number; box: THREE.Box3; volume: number }>();
+  view.root.updateMatrixWorld(true);
+  const inv = view.root.matrixWorld.clone().invert();
+  const [a, b, c] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  view.root.traverse((o) => {
+    if (!(o instanceof THREE.Mesh) || !shown(o)) return;
+    const m = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+    const src = o.geometry as THREE.BufferGeometry;
+    const g = src.index ? src.toNonIndexed() : src;
+    const pos = g.attributes.position;
+    const r = out.get(key(o.material as THREE.Material)) ?? { tris: 0, box: new THREE.Box3(), volume: 0 };
+    const flip = m.determinant() < 0 ? -1 : 1;
+    const at = (v: THREE.Vector3, i: number) => {
+      v.fromBufferAttribute(pos, i);
+      if (o instanceof THREE.SkinnedMesh) o.applyBoneTransform(i, v);
+      return v.applyMatrix4(m);
+    };
+    for (let i = 0; i + 2 < pos.count; i += 3) {
+      at(a, i);
+      at(b, i + 1);
+      at(c, i + 2);
+      r.box.expandByPoint(a).expandByPoint(b).expandByPoint(c);
+      r.volume += (flip * a.dot(b.clone().cross(c))) / 6;
+      r.tris++;
+    }
+    out.set(key(o.material as THREE.Material), r);
+  });
+  return out;
+}
+
+const near = (x: number, y: number) => Math.abs(x - y) < 1e-4 + 1e-4 * Math.abs(y);
+
+function ok(name: string, fn: () => void): void {
+  fn();
+  console.log(`ok    ${name}`);
+}
+
+if (process.argv.includes('--print')) {
+  for (const f of FIGURES) {
+    tuning.look.mergeFigures = false;
+    const before = count(build(f));
+    tuning.look.mergeFigures = true;
+    const after = count(build(f));
+    console.log(`${f.name.padEnd(22)} ${before.draws + before.shadows} to ${after.draws + after.shadows} draws, scene plus shadow`);
+  }
+}
+
+ok('every hero draws the same triangles, where it drew them, the same way out, merged or not', () => {
+  for (const f of FIGURES) {
+    tuning.look.mergeFigures = false;
+    const before = drawn(build(f));
+    tuning.look.mergeFigures = true;
+    const after = drawn(build(f));
+    assert.deepEqual([...after.keys()].sort(), [...before.keys()].sort(), `${f.name}: the same materials are drawn`);
+    for (const [mat, x] of before) {
+      const y = after.get(mat)!;
+      const label = `${f.name}, ${mat}`;
+      assert.equal(y.tris, x.tris, `${label}: triangles`);
+      assert.ok(near(y.volume, x.volume), `${label}: volume ${y.volume} against ${x.volume}`);
+      for (const k of ['x', 'y', 'z'] as const) assert.ok(near(y.box.min[k], x.box.min[k]) && near(y.box.max[k], x.box.max[k]), `${label}: bounds on ${k}`);
+    }
+  }
+});
+
+// Bars from 29 Nov, scene plus shadow: apart, the knight drew 88, the archer 138, the mage 104; merged
+// and skinned, 53, 76 and 50. A little room for a new part; a figure that comes apart again fails.
+ok('the slice\'s three heroes cost well under what they did apart', () => {
+  const bars: Record<Style, number> = { sword: 60, bow: 84, staff: 58 };
+  for (const style of ['sword', 'bow', 'staff'] as const) {
+    const c = count(build({ name: style, steps: [{ style }] }));
+    assert.ok(c.draws + c.shadows <= bars[style], `${style} ${c.draws} + ${c.shadows}`);
+  }
+});

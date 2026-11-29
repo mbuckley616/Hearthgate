@@ -3452,11 +3452,11 @@ export const tuning = {
     /** Device pixel ratio cap, used only when pixelSize is 1 (retro pixels off). */
     maxPixelRatio: 2,
     /**
-     * An enemy figure's parts smaller than this (bounding radius, metres, as drawn) cast no shadow: each
+     * A figure's parts (an enemy's or a hero's) smaller than this (bounding radius, metres, as drawn) cast no shadow: each
      * was a second draw call for a shadow inside a limb's. Read as a figure is built.
      */
     shadowMinPartM: 0.07,
-    /** An enemy figure's rigid parts joined into one mesh a bone and material (render/merge.ts). Read as a figure is built. */
+    /** A figure's rigid parts joined into one mesh a bone and material and its limbs skinned (render/merge.ts), enemies and heroes alike. Read as a figure is built. */
     mergeFigures: true,
     /** Screen pixels per game pixel: the scene renders this much smaller and is scaled up with hard edges. 1 = off. */
     pixelSize: 3,
