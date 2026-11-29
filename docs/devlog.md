@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-11-29: Claude (local), stalls are raised as blockers with fixes, across the three games
+
+**What changed**
+
+- Michael (29 Nov): "I need you to proactively raise blockers and propose fixes, in much the same way that we currently raise design and gameplay decisions." CLAUDE.md has a Blockers section and a **(local)** mark.
+- The three producers (Hearthgate, Airsoft, Old Gates) have a Stalls section: every run, before the cheap-check exit, they look for a lane idle 24 hours, a phase dry but not done, a card waiting on Michael too long, or a routine failing, and raise each as a `blockers` card plus a `Blocker — <what>` decision with two or three fixes, posted like a decision. Each writes its open blockers to the Studio Floor (`stalls/<team>`).
+- The four builders (this one and Airsoft's three) skip **(local)** items; this builder writes why an idle run built nothing into its lock release, `released <time> idle: …`.
+- The Studio Floor shows a Stalled strip on each team: the producer's blockers, plus what the sync's data shows by itself (a routine failing or overdue, nothing on main for two days, a producer that stopped reporting).
+
+**Learned**
+
+The week of silence was by design, not a failure: a builder with nothing it may take ended its run quietly, the producer's cheap check ended its run quietly when nothing moved, and blockers came only from STUCK issues and red CI. Every rule that kept the board calm also hid the stall. The Studio Floor's record still says Hearthgate's pace is "paused" from 19 Oct though every routine is on, so the new rules go by each routine's own on/off.
+
+**Next**
+
+Watch the first producer runs write `stalls/<team>` and raise their first blocker. The Studio Floor sync's prompt is unchanged (a Cowork routine with a long system prompt); the page works out its own flags instead.
+
 ## 2026-11-29: Session 286, an enemy's limbs are drawn as skinned meshes
 
 **What changed**

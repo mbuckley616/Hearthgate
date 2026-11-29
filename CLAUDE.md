@@ -30,7 +30,7 @@ A browser co-op dungeon crawler with a host-owned village, portals into short ru
 
 ## The files that are not code
 
-- `docs/backlog.md` — the open work by phase; marks: **(Fable)**, **(Michael)** (a human playtest), **(design)** (needs an answer first). `## Found in play (the critic)` holds confirmed bugs.
+- `docs/backlog.md` — the open work by phase; marks: **(Fable)**, **(Michael)** (a human playtest), **(design)** (needs an answer first), **(local)** (needs Michael's desktop; see Blockers). `## Found in play (the critic)` holds confirmed bugs.
 - `docs/decisions.md` — questions for Michael and his answers. Nothing is a spec without a `Michael:` line.
 - `docs/playtest-notes.md` — one entry per human playtest with the three gate questions verbatim. A phase ends only when its gate is recorded here.
 - `docs/critic.md`, `docs/proposals.md` — the critic's reports and its unapproved ideas; Michael promotes, nobody else.
@@ -52,6 +52,11 @@ Set up 3 Oct 2026. Times are Michael's (Central); the crons are UTC. None of the
 - **Producer** (Sonnet) — `auto/producer`, every 3 hours at :55, after each builder run. Keeps the control room and Slack true, carries decisions to Michael, writes his answers into `docs/decisions.md`, merges what he approved, files his ideas, and **owns the gate**: asks for a playtest when the phase's backlog empties, files playtests into `docs/playtest-notes.md`, and moves the phase only on Michael's word.
 
 **The control room** (https://claude.ai/artifact/1WwVZzTEKzzc7Yb33ZMF7k) is Michael's desk: the phase and its gate with a playtest form, decisions, merges, Fable cards, the lag lab, blockers, to-dos, inbox, roadmap, team, ideas. The producer keeps it in step through `ArtifactData`.
+
+## Blockers (Michael, 29 Nov 2026)
+Nothing waits silently, and Michael is never the one who notices that work has stopped. Every run, the producer checks for a stall: a builder lane with no new devlog entry in 24 hours, a phase with nothing left that an agent can take, a merge waiting on Michael for over a day or a decision for over two, or a routine failing. It raises each one the way a decision is raised: a `blockers` card on the control room and a lettered decision of two or three fixes, the recommended one marked, posted to Slack as `**Blocker — <what>**`. It also writes the team's open blockers to the Studio Floor (`stalls/<team>`), which flags a team by itself when a routine fails or nothing reaches main for two days.
+- **(local)** marks a backlog item that needs Michael's desktop: a real GPU, a headed browser, his accounts or his hardware. Builders skip it, and the producer's fix for it is a local session with the brief written out. An idle builder run says why in the builder lock's `released <time> idle: …` subject, which the producer reads.
+- A local session that finds work stopped raises it the same way, with fixes to choose from, as this file says questions are raised, never only in chat.
 
 ## The room — Slack #hearthgate (channel id C0C6LQQF8CC)
 
