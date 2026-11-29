@@ -3,6 +3,7 @@ import { enemyStats, tuning, type EnemyKind } from '@hearthgate/shared/config/tu
 import type { EnemyState } from '@hearthgate/shared/sim/types';
 import { chargeWindupMs, heavyNumbers, kingPace, shieldNumbers } from '@hearthgate/shared/sim/enemies';
 import { gravehandLift } from '@hearthgate/shared/sim/gravehand';
+import { handles, mergeRigidParts, shadowFromLargeParts } from './merge';
 import { Bow, Palette, UP, buildQuiver, glowMaterial, segmentGeo } from './props';
 import {
   DEG,
@@ -438,6 +439,10 @@ export class EnemyView {
     this.hpFill.center.set(0, 0.5);
     this.hpBack.renderOrder = this.hpFill.renderOrder = 10;
     this.root.add(this.hpBack, this.hpFill);
+
+    // One draw a bone and material, not one a part (render/merge.ts): the crowd's cost was draw calls.
+    if (tuning.look.mergeFigures) mergeRigidParts(this.root, handles(this));
+    shadowFromLargeParts(this.root, tuning.look.shadowMinPartM);
   }
 
   // --- Builders ---
