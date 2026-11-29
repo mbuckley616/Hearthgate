@@ -3451,6 +3451,13 @@ export const tuning = {
     exitLabelRange: 14,
     /** Device pixel ratio cap, used only when pixelSize is 1 (retro pixels off). */
     maxPixelRatio: 2,
+    /**
+     * An enemy figure's parts smaller than this (bounding radius, metres, as drawn) cast no shadow: each
+     * was a second draw call for a shadow inside a limb's. Read as a figure is built.
+     */
+    shadowMinPartM: 0.07,
+    /** An enemy figure's rigid parts joined into one mesh a bone and material (render/merge.ts). Read as a figure is built. */
+    mergeFigures: true,
     /** Screen pixels per game pixel: the scene renders this much smaller and is scaled up with hard edges. 1 = off. */
     pixelSize: 3,
     /** The colour grade, palette and fringing below (off = clean modern image). */
@@ -4734,6 +4741,7 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'look.chillTintFadeS': [0, 1.5, 0.05],
   'look.exitLabelRange': [4, 40, 1],
   'look.maxPixelRatio': [0.5, 3, 0.25],
+  'look.shadowMinPartM': [0, 0.3, 0.01],
   'look.pixelSize': [1, 6, 1],
   'audio.masterVolume': [0, 1, 0.01],
   'audio.musicVolume': [0, 1, 0.01],

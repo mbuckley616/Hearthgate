@@ -2,6 +2,46 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-11-29: Session 286, an enemy's limbs are drawn as skinned meshes
+
+**What changed**
+
+- `merge.ts`'s `skinParts`: a figure's posed limb parts (upper arm, forearm, elbow, hand; thigh, shin, knee, foot) are drawn as one `SkinnedMesh` a parent and material, each part a bone of its own, with identity bind and inverse matrices so a vertex lands where its part drew it. `poseArms` and `poseLegs` pose the same parts as before; they are hidden and only their world matrices move the vertices. Parts hidden at build time (a Wraith's legs, a Hound's whole humanoid rig) are left alone. The skinned limbs are never frustum-culled, since their bounds move with the pose. `EnemyView.dispose` gives the skeleton back.
+- Behind the same `look.mergeFigures`, run after the rigid merge and before the small-part shadow rule.
+- `tests/enemy-draws.ts` places a skinned vertex by its bone (`applyBoneTransform`) before comparing, so every kind is checked the same, skinned or apart: same materials, triangles, bounds and signed volume. The bars are tighter: a grunt's scene plus shadow draws at most 40, an archer's 64.
+- Draws a figure, scene plus shadow, from apart (Session 285 in brackets): grunt 85 to 34 (54), archer 139 to 58 (78), brute 75 to 31 (53), Knight 97 to 39; all 33 kinds 2,441 to 948 (1,405). The frame-cost room's 20 brutes and archers: about 2,140 draws to 890.
+- A headless page with a shadowing light drew seven kinds mid-stride side by side, apart and skinned: the same limbs in the same pose, and the same shadows.
+
+check green, and the client builds. No server, net or sim code changed, so no `test:net`.
+
+**Learned**
+
+A three.js skeleton reads only its bones' world matrices, so the parts the view already poses can be the bones as they are (typed through `unknown`, since three's types want `Bone`). The IK code did not have to change.
+
+**Next**
+
+Rerun `npx tsx tests/frame-cost.ts` on the GTX 1660 Super desktop with `npm run dev` up (the script is on `auto/local-graphics-cost`); the bar is 120 fps with 20 enemies in regular graphics. Heroes and henchmen still draw part by part (`HeroView`), and `merge.ts` would serve them too if the henchmen show up in the numbers.
+
+## 2026-11-29: Session 285, an enemy figure's rigid parts are one draw a bone and material
+
+**What changed**
+
+- `client/src/render/merge.ts`: `mergeRigidParts` joins a figure's leaf meshes that share a parent, a material, shadow flags and render order into one mesh, the parts' transforms baked into the vertices (a mirrored part rewound so it stays outward). Anything the view holds a handle on stays apart: `handles(view)` collects every `Object3D` in the view's fields, their arrays and records and helpers like `Bow` (the posed limbs, the glint, the sack, the crown, the Pig's mount), and so does anything hidden at build time. `shadowFromLargeParts` then stops parts under `look.shadowMinPartM` (0.07 m as drawn, on the panel) casting the moon's shadow: elbows, knees, hands, eyes and knuckles, each a second draw for a shadow inside a limb's.
+- `EnemyView` calls both at the end of its constructor, behind `look.mergeFigures` (on).
+- `tests/enemy-draws.ts`, in `npm run check`: every one of the 33 kinds, built merged and apart, draws the same materials, triangles, bounds and signed volume; a mirrored box joined stays wound outward (the test fails with the rewind taken out); a grunt and an archer stay under their bars. `--print` lists every kind.
+- Draws a figure, scene plus shadow: grunt 85 to 54, archer 139 to 78, brute 75 to 53, hound 61 to 9, War Pig 67 to 13, Grubnose 109 to 25; all 33 kinds 2,441 to 1,405. The frame-cost room's brutes and archers alternating, 20 of them: about 2,140 draws to 1,310, of the frame's 2,800.
+- A headless page drew seven kinds side by side, apart and merged, under a shadowing light: the same figures and shadows.
+
+check green (817 shared tests and the new check). No server, net or sim code changed, so no `test:net` (green before the change).
+
+**Learned**
+
+What is left of a humanoid figure is its limbs: 16 meshes (upper arm, forearm, elbow, hand; thigh, shin, knee, foot, twice over) that `poseArms` and `poseLegs` place each frame, so they cannot be baked. They are now most of a skeleton's draws (16 of 31). The next cut is one skinned mesh a material over those parts as bones, which moves the drawing and leaves the posing code alone.
+
+**Next**
+
+Rerun `npx tsx tests/frame-cost.ts` on the GTX 1660 Super desktop with `npm run dev` up (the script is on `auto/local-graphics-cost`); the bar is 120 fps with 20 enemies in regular graphics. If it is short, the limbs as a skinned mesh.
+
 ## 2026-11-28: Claude (local), the evening with Nick filed as the remote playtest
 
 **What changed**
