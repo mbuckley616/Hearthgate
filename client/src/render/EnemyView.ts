@@ -3,7 +3,7 @@ import { enemyStats, tuning, type EnemyKind } from '@hearthgate/shared/config/tu
 import type { EnemyState } from '@hearthgate/shared/sim/types';
 import { chargeWindupMs, heavyNumbers, kingPace, shieldNumbers } from '@hearthgate/shared/sim/enemies';
 import { gravehandLift } from '@hearthgate/shared/sim/gravehand';
-import { handles, mergeRigidParts, shadowFromLargeParts } from './merge';
+import { handles, mergeRigidParts, shadowFromLargeParts, skinParts } from './merge';
 import { Bow, Palette, UP, buildQuiver, glowMaterial, segmentGeo } from './props';
 import {
   DEG,
@@ -441,7 +441,11 @@ export class EnemyView {
     this.root.add(this.hpBack, this.hpFill);
 
     // One draw a bone and material, not one a part (render/merge.ts): the crowd's cost was draw calls.
-    if (tuning.look.mergeFigures) mergeRigidParts(this.root, handles(this));
+    if (tuning.look.mergeFigures) {
+      mergeRigidParts(this.root, handles(this));
+      // The limbs are posed every frame, so they are drawn as bones of one skinned mesh instead.
+      skinParts([...Object.values(this.arms), ...Object.values(this.legs)].flatMap((l) => Object.values(l) as THREE.Mesh[]));
+    }
     shadowFromLargeParts(this.root, tuning.look.shadowMinPartM);
   }
 
@@ -1389,6 +1393,7 @@ export class EnemyView {
   dispose(): void {
     // Sprites share three's global quad geometry, so only meshes give theirs back.
     this.root.traverse((o) => {
+      if (o instanceof THREE.SkinnedMesh) o.skeleton.dispose();
       if (o instanceof THREE.Mesh) {
         o.geometry.dispose();
         (o.material as THREE.Material).dispose();

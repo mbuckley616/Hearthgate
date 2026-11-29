@@ -132,3 +132,55 @@ export function shadowFromLargeParts(root: THREE.Object3D, minRadius: number): v
     if (g.boundingSphere!.radius * s < minRadius) o.castShadow = false;
   });
 }
+
+/**
+ * Draw posed parts (a figure's limbs) as one skinned mesh a parent and material, each part a bone of
+ * its own. The view keeps posing the parts as before; they are hidden and their world matrices move
+ * the skinned mesh's vertices, so sixteen limb draws become about five. A part's vertices stay in its
+ * own space, with identity bind and inverse matrices, so a vertex lands where its part would have
+ * drawn it. Parts hidden at build time (a Wraith's legs) are left as they are.
+ */
+export function skinParts(parts: THREE.Mesh[]): void {
+  const groups = new Map<string, THREE.Mesh[]>();
+  for (const m of parts) {
+    if (!m.parent || !m.visible || m.children.length > 0 || Array.isArray(m.material)) continue;
+    const mat = m.material as THREE.Material;
+    const key = `${m.parent.uuid}|${mat.uuid}|${m.castShadow}|${m.receiveShadow}|${m.renderOrder}|${attributeKey(m.geometry)}`;
+    const list = groups.get(key);
+    if (list) list.push(m);
+    else groups.set(key, [m]);
+  }
+  for (const bones of groups.values()) {
+    if (bones.length < 2) continue;
+    const pieces = bones.map((m, i) => {
+      const src = m.geometry as THREE.BufferGeometry;
+      const g = src.index ? src.toNonIndexed() : src.clone();
+      g.clearGroups();
+      const n = g.attributes.position.count;
+      const index = new Uint16Array(n * 4);
+      const weight = new Float32Array(n * 4);
+      for (let v = 0; v < n; v++) {
+        index[v * 4] = i;
+        weight[v * 4] = 1;
+      }
+      g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(index, 4));
+      g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(weight, 4));
+      return g;
+    });
+    const merged = mergeGeometries(pieces, false);
+    for (const g of pieces) g.dispose();
+    if (!merged) continue;
+    const first = bones[0];
+    const skinned = new THREE.SkinnedMesh(merged, first.material);
+    skinned.castShadow = first.castShadow;
+    skinned.receiveShadow = first.receiveShadow;
+    skinned.renderOrder = first.renderOrder;
+    // Its bounds move with the pose; a figure is small and always near its root, so it is never culled.
+    skinned.frustumCulled = false;
+    skinned.name = 'skinned';
+    // A skeleton reads only its bones' world matrices, so the posed parts serve as bones as they are.
+    skinned.bind(new THREE.Skeleton(bones as unknown as THREE.Bone[], bones.map(() => new THREE.Matrix4())), new THREE.Matrix4());
+    first.parent!.add(skinned);
+    for (const m of bones) m.visible = false;
+  }
+}

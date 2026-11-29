@@ -3,7 +3,7 @@
 // scene and once for the moon's shadow (29 Nov, `tests/frame-cost.ts`). Builds every kind's figure in
 // Node, steps it a few frames through idle, a wind-up and a stagger, and counts the meshes three would
 // draw (visible all the way up) and those that cast a shadow. Fails when a kind draws more than its
-// bar, so the merge of rigid parts (render/merge.ts) cannot quietly come undone. Run by `npm run check`.
+// bar, so the merge of rigid parts and the skinned limbs (render/merge.ts) cannot quietly come undone. Run by `npm run check`.
 //   npx tsx tests/enemy-draws.ts --print   lists every kind's count.
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -65,10 +65,16 @@ function drawn(view: EnemyView): Map<THREE.Material, { tris: number; box: THREE.
     const r = out.get(o.material as THREE.Material) ?? { tris: 0, box: new THREE.Box3(), volume: 0 };
     // three draws a mirrored mesh with its front face flipped, so its volume counts the other way round.
     const flip = m.determinant() < 0 ? -1 : 1;
+    // A skinned limb's vertex is placed by its bone, as the shader would, then by the mesh.
+    const at = (v: THREE.Vector3, i: number) => {
+      v.fromBufferAttribute(pos, i);
+      if (o instanceof THREE.SkinnedMesh) o.applyBoneTransform(i, v);
+      return v.applyMatrix4(m);
+    };
     for (let i = 0; i + 2 < pos.count; i += 3) {
-      a.fromBufferAttribute(pos, i).applyMatrix4(m);
-      b.fromBufferAttribute(pos, i + 1).applyMatrix4(m);
-      c.fromBufferAttribute(pos, i + 2).applyMatrix4(m);
+      at(a, i);
+      at(b, i + 1);
+      at(c, i + 2);
       r.box.expandByPoint(a).expandByPoint(b).expandByPoint(c);
       r.volume += (flip * a.dot(b.clone().cross(c))) / 6;
       r.tris++;
@@ -155,11 +161,12 @@ ok('a mirrored part joined is still wound outward', () => {
   assert.ok(near(volume(group), before) && before > 2.9, `${volume(group)} against ${before}`);
 });
 
-// Bars from 29 Nov: merged, a grunt draws 31 and an archer 50 (from 43 and 70), shadows 23 and 28 (from
-// 42 and 69). A little room for a new part; a figure that comes apart again fails.
-ok('a grunt and an archer stay at about half the draws they cost apart', () => {
+// Bars from 29 Nov: apart, a grunt cost 43 draws and 42 shadow draws, an archer 70 and 69. Rigid parts
+// joined and the limbs skinned, 19 and 15, 38 and 20. A little room for a new part; a figure that comes
+// apart again fails.
+ok('a grunt and an archer cost under half the draws they did apart', () => {
   const grunt = count(figure('grunt').view);
   const archer = count(figure('archer').view);
-  assert.ok(grunt.draws + grunt.shadows <= 60, `grunt ${grunt.draws} + ${grunt.shadows}`);
-  assert.ok(archer.draws + archer.shadows <= 84, `archer ${archer.draws} + ${archer.shadows}`);
+  assert.ok(grunt.draws + grunt.shadows <= 40, `grunt ${grunt.draws} + ${grunt.shadows}`);
+  assert.ok(archer.draws + archer.shadows <= 64, `archer ${archer.draws} + ${archer.shadows}`);
 });

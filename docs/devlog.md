@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-11-29: Session 286, an enemy's limbs are drawn as skinned meshes
+
+**What changed**
+
+- `merge.ts`'s `skinParts`: a figure's posed limb parts (upper arm, forearm, elbow, hand; thigh, shin, knee, foot) are drawn as one `SkinnedMesh` a parent and material, each part a bone of its own, with identity bind and inverse matrices so a vertex lands where its part drew it. `poseArms` and `poseLegs` pose the same parts as before; they are hidden and only their world matrices move the vertices. Parts hidden at build time (a Wraith's legs, a Hound's whole humanoid rig) are left alone. The skinned limbs are never frustum-culled, since their bounds move with the pose. `EnemyView.dispose` gives the skeleton back.
+- Behind the same `look.mergeFigures`, run after the rigid merge and before the small-part shadow rule.
+- `tests/enemy-draws.ts` places a skinned vertex by its bone (`applyBoneTransform`) before comparing, so every kind is checked the same, skinned or apart: same materials, triangles, bounds and signed volume. The bars are tighter: a grunt's scene plus shadow draws at most 40, an archer's 64.
+- Draws a figure, scene plus shadow, from apart (Session 285 in brackets): grunt 85 to 34 (54), archer 139 to 58 (78), brute 75 to 31 (53), Knight 97 to 39; all 33 kinds 2,441 to 948 (1,405). The frame-cost room's 20 brutes and archers: about 2,140 draws to 890.
+- A headless page with a shadowing light drew seven kinds mid-stride side by side, apart and skinned: the same limbs in the same pose, and the same shadows.
+
+check green, and the client builds. No server, net or sim code changed, so no `test:net`.
+
+**Learned**
+
+A three.js skeleton reads only its bones' world matrices, so the parts the view already poses can be the bones as they are (typed through `unknown`, since three's types want `Bone`). The IK code did not have to change.
+
+**Next**
+
+Rerun `npx tsx tests/frame-cost.ts` on the GTX 1660 Super desktop with `npm run dev` up (the script is on `auto/local-graphics-cost`); the bar is 120 fps with 20 enemies in regular graphics. Heroes and henchmen still draw part by part (`HeroView`), and `merge.ts` would serve them too if the henchmen show up in the numbers.
+
 ## 2026-11-29: Session 285, an enemy figure's rigid parts are one draw a bone and material
 
 **What changed**
