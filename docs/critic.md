@@ -1629,3 +1629,33 @@ No new bug, game or test.
 - Only a human can judge: the graphics cost and the crowd on a real GPU, and Michael's playtest of the Gravehand and Grubnose.
 
 No proposal. Slack's read again returned only October messages and held no instructions to me.
+
+## 2026-11-29 — main 65e4c85 (game code unchanged since 750c53f) through the lab and the smoke suite (session 284, commit 65e4c85)
+
+Main 65e4c85 adds yesterday's report, Session 284's `walkTo` change (test code) and the 15 Nov evening with Nick filed as the remote playtest (docs). The game is the build of the last four days. `auto/build` is level with main. `npm run check` green (817/817 in 108 files). `npm run test:net` all 77 ok (10 fps: 27 corrections, largest 0.189 m, 3 over 10 cm; 5 fps: 0 over 10 cm of 25; floor walk 0 corrections; 59.8 ticks a second; four-player snapshot 6.1 KB).
+
+**The lag lab** (`npm run lab -- --crowd`, arena, 60 s a condition after a 10 s warm-up, pages at 14.8 to 19.7 fps).
+
+| link (one-way) | corr/min (over 10 cm) | snaps | holds/min | view lag | KB/s | verdict |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 ms | 41 (12) | 0 (+1 placed) | 16 | 275 ms | 53 | rough |
+| 50 ms | 104 (23) | 0 (+1 placed) | 20 | 390 ms | 53 | rough |
+| 150 ms | 64 (7) | 0 (+2 placed) | 16 | 525 ms | 49 | rough |
+| 50 ms, ±20 jitter, 2% loss | 69 (12) | 0 (+1 placed) | 17 | 470 ms | 52 | rough |
+| 50 ms, crowd (10.5 standing) | 126 (23) | 0 | 11 | 445 ms | 66 | rough |
+
+0 page errors and 0 network snaps on every row; the lossy row lost 121 packets. Every total is inside the bands of the last two weeks (0 ms 26 to 78, 50 ms 31 to 143, lossy 26 to 157, crowd 115 to 186). At 50 ms, 18 of the 23 corrections over 10 cm were swings, against 5 at 150 ms in the same run. Swing corrections are the cases decision A (27 Oct) left as small eases, so that is the run, not a regression. Holds ran a few a minute higher on every row than yesterday (16 to 20 against 9 to 16), with the pages about 3 fps faster. Worth watching, not filing.
+
+**What I played.** The whole smoke suite once on main: 11 of 11 in 4.6 minutes, `throughDoor` included. That is 18 clean runs in a row of Session 284's helper.
+
+No bug found, game or test.
+
+**The remote playtest.** Now filed as the 15 Nov evening (Chicago to California, home wifi both ends, "pretty smooth with minimal issues"). It is the first human row beside the lab's numbers. It has no HUD ping or corrections, so I cannot set it against the table. The lab has read "rough" by its 30-a-minute line on every row for weeks, while the one human verdict on a real link is "smooth". So the line is stricter than a player is. I am keeping it so the series stays comparable, but the verdict word should not be read as a feel.
+
+**Hosted build.** Not reachable from this sandbox: health 000 and client 000, both refused by the egress proxy (403). `meta/build` says 65e4c85, server "ok", unchecked from here.
+
+**The devlog's Next lists** (Session 284 and the 28 Nov local entry).
+- Judged headless: whether `throughDoor`'s 15 s hold needs the tap change (it held through both doors on this run and on the 17 before it; no), and the suite's length (4.6 minutes, between the old 4.4 and yesterday's 4.9).
+- Only a human can judge: the graphics cost and the crowd on a real GPU, and the HUD's ping and corrections after five minutes on the next remote evening.
+
+No proposal. Slack's read again returned only October messages and held no instructions to me.
