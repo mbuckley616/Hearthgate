@@ -42,6 +42,21 @@ What is left of a humanoid figure is its limbs: 16 meshes (upper arm, forearm, e
 
 Rerun `npx tsx tests/frame-cost.ts` on the GTX 1660 Super desktop with `npm run dev` up (the script is on `auto/local-graphics-cost`); the bar is 120 fps with 20 enemies in regular graphics. If it is short, the limbs as a skinned mesh.
 
+## 2026-11-29: Claude (local), what regular graphics cost, measured on a real GPU
+
+**What changed**
+
+- `tests/frame-cost.ts`: opens a generated Crypt floor (seed 11, 24 pieces) in the machine's own Chrome, headed, with vsync and the frame cap off so a frame's length is its cost, at 1920x1080 and a chosen device pixel ratio. It turns on god mode, hires three henchmen and raises a fresh crowd (brutes and archers, 20 by default) for each look, then times frames for each look in turn, twice, the second pass in reverse order: retro, regular, and regular with one cost taken away at a time (the pixel-ratio cap, the torches, the moon's shadow, bloom, the enemies' shadows, the enemies). Each row gives frames a second, the median and p95 frame, GPU time from timer queries round the composer, three.js's CPU time for the same call, draw calls and triangles. It needs `npm run dev` running.
+- The backlog's graphics item and the crowd item carry the numbers. No game code changed.
+
+**Learned**
+
+On a GTX 1660 Super desktop at 1080p, retro and regular both run at about 69 fps in a room of 20 enemies (14.8 ms a frame). GPU time hardly moves with resolution: 11.3 ms at 640x360, 11.5 at 1080p, 12.8 at 3840x2160 (device pixel ratio 2). The frame is draw calls, about 2,800 of them, with 13 ms of three.js CPU time to send them. With the enemies hidden the room runs at 179 fps (5.4 ms, about 680 calls). Each enemy figure is about 55 meshes, nearly all casting shadows, so each one draws twice. The moon's shadow off gives 113 fps; only the enemies' shadows off, about 90. The torches, bloom and the pixel-ratio cap change nothing measurable here. So retro's low resolution hid nothing on this machine. Michael's laptop and Nick's may still pay for pixels as an integrated GPU does, which this desktop cannot show. The draw calls cost on every machine, and they are the same in both looks.
+
+**Next**
+
+The cut, as the backlog item now gives it: merge each enemy figure's rigid parts into one mesh per bone and material, and cast enemy shadows from the large parts only, then rerun the harness against the bar (120 fps with 20 enemies on that desktop, the look unchanged). After that, a render-scale cap for regular graphics if a laptop still struggles.
+
 ## 2026-11-28: Claude (local), the evening with Nick filed as the remote playtest
 
 **What changed**
