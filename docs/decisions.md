@@ -11,6 +11,13 @@ Nothing pending.
 
 ## Answered
 
+### 2026-11-29: Blocker — E1 has nothing an agent can take (producer)
+Since the builder's 21:11 UTC run on 29 Nov every open E1 item needs Michael or his desktop: the frame-rate rerun on a real GPU, the Gravehand playtest, and the crowd-lag measurement.
+- **A.** Approve Session 287, then rerun fps on the desktop (a local session runs `tests/frame-cost.ts` at 1080p in a full Crypt room, 20 enemies and three henchmen, against the 120 fps bar, and writes the numbers into the graphics item). *(recommended)*
+- **B.** Play the Gravehand, solo and with a friend.
+- **C.** Give Deep Work the Reconnect item.
+Michael: **A** (control room, 30 Nov). Session 287 merged to main the same night (bb8b8e5); the desktop rerun is a to-do on the control room.
+
 ### 2026-11-19: Grubnose's Pot-lid Crew against a party with no mage (builder, Session 266)
 To bring Chief Grubnose to the solo bar (3 to 5 minutes with a potion left), his health has to roughly double: at 3800 a lone sword kills him 4 of 5 times in 175 s. But the duo on the bench (a sword and a bow) then does far worse than the solo. At 3400 health it wipes or times out 2 of 5, takes 412 damage against the solo's 126, and drinks 2.6 potions. The largest share, 157, is the Pot-lid Crew. His horn raises the Crew for any party of two or more, and they are armoured: only a staff breaks them properly, so a sword and a bow chip at them while Grubnose fights on.
 - **A.** The Crew come only when a staff hero is in the party; without one, the horn raises a second Nest (warded, the archer's) in their place. *(recommended: an add is weak to one style so a party has a job for it, and a party with nobody for the job only gets a longer fight)*
