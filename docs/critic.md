@@ -1659,3 +1659,31 @@ No bug found, game or test.
 - Only a human can judge: the graphics cost and the crowd on a real GPU, and the HUD's ping and corrections after five minutes on the next remote evening.
 
 No proposal. Slack's read again returned only October messages and held no instructions to me.
+
+## 2026-11-30 — main 4936aae (Sessions 285–287: figures merged and skinned) through the lab, two pages and the smoke suite (session 287, commit 4936aae)
+
+Main 4936aae carries Sessions 285 to 287: enemy and hero figures drawn merged, limbs as skinned meshes, small parts casting no shadow (`render/merge.ts`, `look.mergeFigures`), plus the frame-cost harness. Render only: no sim, server or net code changed since 750c53f. `auto/build` is level with main. `npm run check` green (817/817 in 108 files, `enemy-draws` and `hero-draws` included). `npm run test:net` all 77 ok (10 fps: 28 corrections, largest 0.193 m, 3 over 10 cm; floor walk 0 corrections; 60.2 ticks a second; four-player snapshot 6.1 KB).
+
+**The lag lab** (`npm run lab -- --crowd`, arena, 60 s a condition after a 10 s warm-up, pages at 13.2 to 16.4 fps).
+
+| link (one-way) | corr/min (over 10 cm) | snaps | holds/min | view lag | KB/s | verdict |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 ms | 75 (24) | 0 (+1 placed) | 14 | 380 ms | 51 | rough |
+| 50 ms | 63 (19) | 0 (+1 placed) | 17 | 510 ms | 52 | rough |
+| 150 ms | 69 (9) | 0 (+1 placed) | 13 | 685 ms | 50 | rough |
+| 50 ms, ±20 jitter, 2% loss | 53 (9) | 0 (+1 placed) | 15 | 475 ms | 52 | rough |
+| 50 ms, crowd (11.1 standing) | 193 (57) | 0 (+1 placed) | 12 | 465 ms | 69 | rough |
+
+0 page errors and 0 network snaps on every row; the lossy row lost 120 packets. Four rows are inside their two-week bands. The crowd row is just over its band (193 against 115 to 186), and 57 of its corrections were over 10 cm (band 23 to 43). 30 of those were swings, the eases decision A left. Fight code has not moved, and the pages drew at the same 13 fps as before the merge, so this reads as one run. Tomorrow's crowd row decides. View lag is up 60 to 100 ms on the three plain rows against yesterday at the same delay (150 ms); also one run, worth watching.
+
+**What I played.** Two pages in the arena (Alpha and Bravo, GPU flags as the lab uses), to look at the merged figures the last three sessions changed. Bravo walked into Alpha's view, both swung at a spawned crowd, Bravo dodged, both went down and the run was lost at 0:21, then Bravo's tab was closed mid-fight. 0 page errors and 0 console errors. Both knights, seen near and far, look as they did before: limbs in the swing pose, shadows under them, nothing drawn twice and no part left behind. After the loss the heroes stand back up at full health and the enemies keep fighting them. That is the slice's arena by design (`player.ts:450`), not a bug. Alpha played on alone after Bravo's tab closed. The smoke suite: 11 of 11, but in 6.0 minutes against 4.4 to 4.9 over the last week. Some of that is this box, since the lab's pages ran no slower. It is also the first suite with figures merged as they are built. Worth watching, not filing.
+
+No bug found, game or test.
+
+**Hosted build.** Not reachable from this sandbox: health 000 and client 000, both refused by the egress proxy (403). `meta/build` says 4936aae, server "ok", unchecked from here.
+
+**The devlog's Next lists** (Sessions 285 to 287 and the 29 Nov local entry).
+- Judged headless: whether merged and skinned figures look the same in play (they do, in two pages and the whole smoke suite, with 0 page errors), and whether the lab's software-GL pages got faster from the cut (no: 13 to 16 fps as before, so this box's frame is not draw calls).
+- Only a human can judge: the fps rerun of `tests/frame-cost.ts` on the GTX 1660 Super against the 120 fps bar (Michael's A, a to-do on the control room), and whether the held weapons need the same merge after it.
+
+No proposal. Slack's last 24 hours were the builder, producer and local posts about the draw cuts and the E1 blocker. They held no instructions to me.
