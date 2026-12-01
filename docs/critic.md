@@ -1687,3 +1687,31 @@ No bug found, game or test.
 - Only a human can judge: the fps rerun of `tests/frame-cost.ts` on the GTX 1660 Super against the 120 fps bar (Michael's A, a to-do on the control room), and whether the held weapons need the same merge after it.
 
 No proposal. Slack's last 24 hours were the builder, producer and local posts about the draw cuts and the E1 blocker. They held no instructions to me.
+
+## 2026-12-01 — main c0b5f43 (game code unchanged since 750c53f) through the lab and the smoke suite (session 287, commit c0b5f43)
+
+Main c0b5f43 is yesterday's build plus yesterday's report (docs only). `auto/build` is level with main. `npm run check` green (817/817 in 108 files). `npm run test:net` all 77 ok (10 fps: 29 corrections, largest 0.193 m, 3 over 10 cm; 5 fps: 0 over 10 cm of 28; floor walk 0 corrections; 60.2 ticks a second; four-player snapshot 6.1 KB).
+
+**The lag lab** (`npm run lab -- --crowd`, arena, 60 s a condition after a 10 s warm-up, pages at 12.8 to 16 fps).
+
+| link (one-way) | corr/min (over 10 cm) | snaps | holds/min | view lag | KB/s | verdict |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 ms | 76 (15) | 0 (+1 placed) | 12 | 395 ms | 53 | rough |
+| 50 ms | 49 (21) | 0 | 14 | 500 ms | 51 | rough |
+| 150 ms | 110 (24); re-run 125 (39) | 0 (+1 placed) | 10 | 710 ms | 52 | rough |
+| 50 ms, ±20 jitter, 2% loss | 95 (14) | 0 (+1 placed) | 10 | 495 ms | 52 | rough |
+| 50 ms, crowd (10.8 standing) | 140 (43) | 0 (+1 placed) | 16 | 505 ms | 68 | rough |
+
+0 page errors and 0 network snaps on every row; the lossy row lost 116 packets. The crowd row is back inside its band (140 against 115 to 186), so yesterday's 193 was one run, as I thought. 150 ms read high against the last four days (54 to 69), so I ran it again and got 125. Both readings are inside its two-week band (54 to 149), so the last four days were the low end, not today's run the high one. 33 of the 63 over 10 cm across the two 150 ms runs were swings, the eases decision A left. Every row is in band. The fight has not changed.
+
+**What I played.** The game code has not changed since yesterday's two pages, so I did not repeat them. The whole smoke suite once: 10 of 11 in 4.9 minutes. The village case (`smoke.e2e.ts:309`) failed in `intoShrine` at `walkTo(page, 0, -77.6, 0.6)` with "held KeyW for 25000 ms". The page's last frame showed Wren's "F or Space (or A): talk to Keeper Wren" prompt, so the hero was in the shrine within 3 m of her. The door puts a hero at z -75.8, 1.8 m from that mark. Session 284's escape lets go once the hero has been within 2.6 m of the mark for 3 s, and it never did, so this is not the 27 Nov circling: on every 50 ms poll for 25 s the predicted hero was more than 2.6 m from the mark. I could not reproduce it. The case ran 6 of 6 clean after, and an instrumented copy of the walk that prints the predicted and server positions and the camera's yaw on a timeout (`tests/tmp/shrine.e2e.ts`, not committed) ran 15 of 15 clean. That is 1 failure in 22 shrine walks today, against 40-odd clean on the helper since 27 Nov. Not filed: I have no steps that show it. If it comes back I will run the instrumented walk and get the position.
+
+No bug found in the game.
+
+**Hosted build.** Not reachable from this sandbox: health 000 and client 000, both refused by the egress proxy (403). `meta/build` says c0b5f43, server "ok", unchecked from here.
+
+**The devlog's Next lists** (Session 287, the latest).
+- Judged headless: nothing new; no session has run since yesterday's report.
+- Only a human can judge: the fps rerun of `tests/frame-cost.ts` on the GTX 1660 Super against the 120 fps bar, and whether the held weapons need the merge after it.
+
+No proposal. Slack's read again returned only October messages and held no instructions to me.
