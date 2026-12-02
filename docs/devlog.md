@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-02: Session 289, three no longer chooses a figure's shader program on every draw
+
+**What changed**
+
+- The 1 Dec rerun's second cut: the program lookup (`getParameters`, `getProgram`, `setProgram`, about 14% of the crowded frame on the GTX 1660 Super). The cause was Session 286's skinned limbs: they were drawn with the same material as the figure's rigid parts, and three keeps one program a material and checks on each draw that it was built for that kind of mesh, so a material drawn by a skinned limb and a rigid mesh in turn chose its program again on every draw. The moon's shadow pass did the same with the one depth material three draws every caster with.
+- `merge.ts`'s `skinMaterial`: a skinned limb draws with its own material, one a source material shared by every figure, whose every property but its identity reads and writes the source's, so a hit's flash, a frost tint, a fade or a `needsUpdate` on the source reaches the limbs as before. `sourceMaterial` gives the source back. Skinned limbs cast their shadow through one depth material of their own (`customDepthMaterial`).
+- `tests/enemy-draws.ts`: across all 33 kinds no material is drawn by a skinned limb and a rigid mesh alike, and every skinned caster has its own depth material (fails with the fix taken out: the Wraith-bone colour `d6c9a8` drawn both ways); a limb's material follows its source's flash, tint, opacity, transparency and version, and writes back. The figures still draw the same triangles where they did, paired by source material.
+- Measured in headless Chromium on the frame-cost room (seed 11, 24 pieces, 20 brutes and archers, three henchmen, about 1,560 draws a frame), counting three's program-cache lookups through `customProgramCacheKey`: 134 a frame to 4. The render call's CPU time in software GL, 12.2 to 10.7 ms a frame (software GL, so only the direction counts).
+
+check green and the client builds. No server, net or sim code changed, so no `test:net`.
+
+**Learned**
+
+Merging cut draws a third and bought 4% on the desktop partly because it added this: before Session 286 every mesh of a material was the same kind, so the lookups only began when the limbs were skinned. Sharing a material between a `SkinnedMesh` and a `Mesh` costs a full program lookup a draw in three r186.
+
+**Next**
+
+A desktop rerun of `tests/frame-cost.ts` (Claude (local), the GTX 1660 Super) with Sessions 288 and 289, against the 120 fps bar with 20 enemies. If still short: the rest of `updateMatrixWorld` (the figures themselves) and the heroes' held weapons.
+
 ## 2026-12-02: Session 288, a floor's stone keeps its matrices
 
 **What changed**
