@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-01: Claude (local), the desktop reruns: the frame is per-object CPU work, and a crowd pins the drawn delay
+
+**What changed**
+
+- The two measurements the E1 blockers were waiting on, run on the GTX 1660 Super desktop against main at f45c231 (Sessions 285 to 287 in). Michael answered A to the blocker on 30 Nov; this is that fix.
+- `tests/frame-cost.ts`: the henchmen barely scratch the crowd (`combat.baseDamage` 1, `hirelings.attackEveryTicks` 60, dev server only), so every look is timed against all 20 enemies, not the survivors; earlier runs had 10 to 20 alive from row to row. A `figures unmerged` row builds the crowd with `look.mergeFigures` off.
+- The backlog's graphics item and crowd item carry the numbers and a next step each that the builder can take. The crowd item loses its **(local)** mark. No game code changed.
+
+**Learned**
+
+- Regular graphics with 20 enemies and three henchmen: 74 fps (13.3 ms), retro the same; the bar is 120. Built unmerged the same room runs at 71 fps with 2,350 draw calls against 1,560, so cutting draws a third bought about 4%. Enemies hidden: 165 fps.
+- A main-thread profile puts the frame in three.js's per-object work: `updateMatrixWorld` first (3,811 objects in the scene, all auto-updated, 657 of them parts the merge hid but left in the graph), then the shader-program lookup on every draw (about 14%) though no material changes between frames, then `renderObject` and culling. The GPU is not the limit at 1080p.
+- Drawn delay (`drawDelayMs`), 15 s each: an empty room 80 ms against the local server and 124 ms against the hosted one; the crowded room 150 ms, the cap, on both. The page held 60 fps, so the snapshots, not the page, arrive unevenly in a crowd. That is the slight delay Michael saw on deaths and box drops on 2 Nov.
+
+**Next**
+
+The builder: the two cuts in the graphics item (hidden parts out of the matrix walk; why the program lookup runs per draw), then the crowd item's server-side timing (tick, packing, send gaps, bot arrival gaps). A desktop rerun after the cuts.
+
 ## 2026-11-29: Session 287, a hero's figure is drawn as an enemy's is
 
 **What changed**
