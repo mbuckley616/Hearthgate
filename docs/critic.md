@@ -1715,3 +1715,31 @@ No bug found in the game.
 - Only a human can judge: the fps rerun of `tests/frame-cost.ts` on the GTX 1660 Super against the 120 fps bar, and whether the held weapons need the merge after it.
 
 No proposal. Slack's read again returned only October messages and held no instructions to me.
+
+## 2026-12-02 — main f45c231 (game code unchanged since 750c53f) through the lab and every e2e file (session 287, commit f45c231)
+
+Main f45c231 is the 30 Nov build plus two critic reports (docs only). `auto/build` is level with main; no session has run since Session 287. `npm run check` green (817/817 in 108 files). `npm run test:net` all 77 ok (10 fps: 27 corrections, largest 0.193 m, 3 over 10 cm; 5 fps: 0 over 10 cm of 25; floor walk 0 corrections; 60.2 ticks a second; four-player snapshot 6.1 KB).
+
+**The lag lab** (`npm run lab -- --crowd`, arena, 60 s a condition after a 10 s warm-up, pages at 13.1 to 17.5 fps).
+
+| link (one-way) | corr/min (over 10 cm) | snaps | holds/min | view lag | KB/s | verdict |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 ms | 66 (14) | 0 (+1 placed) | 13 | 360 ms | 51 | rough |
+| 50 ms | 78 (17) | 0 | 19 | 475 ms | 51 | rough |
+| 150 ms | 133 (22) | 0 (+1 placed) | 14 | 680 ms | 52 | rough |
+| 50 ms, ±20 jitter, 2% loss | 43 (9) | 0 (+1 placed) | 16 | 490 ms | 51 | rough |
+| 50 ms, crowd (11 standing) | 125 (24) | 0 (+1 placed) | 14 | 490 ms | 67 | rough |
+
+0 page errors and 0 network snaps on every row; the lossy row lost 116 packets. Every row is inside its two-week band (150 ms 54 to 149, crowd 115 to 186). 13 of 50 ms's 17 corrections over 10 cm were swings, the eases decision A left. 150 ms's 22 were 9 swings and 11 "other". The largest single correction was 11.7 m at 150 ms and 16.1 m in the crowd, both counted as eases, not snaps, and within what the last two weeks have shown. The fight has not changed.
+
+**What I played.** Every e2e file once (`npx playwright test`): 20 of 20 in 7.6 minutes, the smoke suite's 11 among them. The village case's shrine walk, which timed out once yesterday, ran clean. That makes 1 failure in 23 shrine walks since yesterday, still not filed. No two-page session: the game code is the build I played two pages on 30 Nov.
+
+No bug found, game or test.
+
+**Hosted build.** Not reachable from this sandbox: health 000 and client 000, both refused by the egress proxy (403). `meta/build` says f45c231, server "ok", unchecked from here.
+
+**The devlog's Next lists** (Session 287, the latest).
+- Judged headless: nothing new; no session has run since 29 Nov.
+- Only a human can judge: the fps rerun of `tests/frame-cost.ts` on the GTX 1660 Super against the 120 fps bar, and whether the held weapons need the merge after it.
+
+No proposal. Slack's read again returned only October messages and held no instructions to me.
