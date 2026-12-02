@@ -6,6 +6,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { tuning } from '@hearthgate/shared/config/tuning';
 import { RetroPass } from './RetroPass';
 import { activeLook, lookMood } from './look';
+import { freezeScene } from './freeze';
 
 /**
  * Renderer, scene-wide lighting and post-processing. Violet moonlight and
@@ -51,6 +52,7 @@ export class SceneRenderer {
     this.fog = new THREE.FogExp2(look.fogColor, look.fogDensity);
     this.scene.fog = this.fog;
     this.scene.background = new THREE.Color(look.backgroundColor);
+    if (look.freezeStatic) freezeScene(this.scene);
 
     this.hemi = new THREE.HemisphereLight(look.hemiSkyColor, look.hemiGroundColor, look.hemiIntensity);
     this.scene.add(this.hemi);

@@ -3458,6 +3458,8 @@ export const tuning = {
     shadowMinPartM: 0.07,
     /** A figure's rigid parts joined into one mesh a bone and material and its limbs skinned (render/merge.ts), enemies and heroes alike. Read as a figure is built. */
     mergeFigures: true,
+    /** A floor's stone, walls and props keep the matrices they were built with, and so does the scene, instead of three recomposing them every frame (render/freeze.ts). Read as a floor is built and when the renderer starts. */
+    freezeStatic: true,
     /** Screen pixels per game pixel: the scene renders this much smaller and is scaled up with hard edges. 1 = off. */
     pixelSize: 3,
     /** The colour grade, palette and fringing below (off = clean modern image). */
