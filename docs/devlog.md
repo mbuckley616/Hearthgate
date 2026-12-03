@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-03: Session 290, a crowd's snapshots are on time; the page's own long frame pins the drawn delay
+
+**What changed**
+
+- The crowd item's builder step, from the 1 Dec desktop rerun (the drawn delay pinned at its 150 ms cap with 20 enemies and three henchmen, local server or hosted, the page at 60 fps): find where the snapshots go late.
+- `server/src/rooms/timing.ts`: under `HEARTHGATE_TIMING=1` each room prints a `timing` line every 5 s: a whole `HostSession.tick` (its snapshot's send included), `toWire` alone, `broadcast` alone, the wall time between snapshot sends and the ticks a pump ran back to back. Off, the room does nothing new.
+- `tests/crowd-timing.ts` (`npm run bench:crowd`): boots a dev server with the timing on, opens the frame-cost floor (seed 11, 24 pieces) with the browser's own `ClientSession` at 60 frames a second, a listening bot beside it, and reads the room empty, then crowded (god mode, three henchmen, 20 brutes and archers raised as `frame-cost.ts` raises them), then crowded with one 130 ms frame every 3 s, the next frame run after the snapshots that queued ("messages first") or before them ("frame first"). It fails if the crowd alone, or a hitch taken in the first order, moves the delay target off its 80 ms floor.
+- The backlog's crowd item carries the numbers; a new **(Fable)** item holds the clock fix.
+
+check and test:net green.
+
+**Learned**
+
+- The server and the wire keep time in a crowd: tick p50 1.5 ms, p99 4.7, max 8.9 against 16.7; packing p99 0.5 ms and broadcast 0.5; sends 33.3 ms apart (p99 37.6), never a catch-up burst. A bot's snapshots arrive 33.3 ms apart (p99 36.7), at most 7 ms late, and `ClientSession` in Node holds 80 ms. Session 86's 46 KB snapshot is about 11 KB since the rows; nothing there is slow.
+- What pins the delay is the page. `ClientSession` stamps a snapshot when it takes it, so a frame that runs after a hitch and before the snapshots that queued behind it measures a wait as long as the hitch: the target went to 140 ms on a 130 ms hitch (the cap at 150 on a longer one), and stays for the clock's 20 s window. Chrome renders first when a frame is overdue, so on the desktop this is the order; a crowd has long frames (figures built as enemies spawn, shaders compiled, collections). The clock's own comment says a client stall should not read as lateness; in this order it does.
+
+**Next**
+
+The clock fix is netcode, so it is a **(Fable)** item for a card. For the desktop, **(local)**: which frames in a crowd run long, read with the delay target frame by frame.
+
 ## 2026-12-02: Session 289, three no longer chooses a figure's shader program on every draw
 
 **What changed**

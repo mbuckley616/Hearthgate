@@ -10,6 +10,7 @@ import type { SimEvent } from "@hearthgate/shared/sim/types";
 import { readToHost } from "@hearthgate/shared/net/validate";
 import { readHenchmanCards, type HenchmanCard } from "@hearthgate/shared/sim/henchman";
 import { createCommandBucket, takeCommands, type CommandBucket } from "./bucket.js";
+import { RoomTiming, TIMING } from "./timing.js";
 
 /** Every message in both directions travels under this one Colyseus type, as the relay's one `msg`. */
 export const MSG = "m";
@@ -60,6 +61,8 @@ export abstract class HostRoom extends Room {
   private handingOff = false;
   /** Players being sent home on their own from the end card (D10), so a second press does nothing. */
   private leaving = new Set<string>();
+  /** The room's own timing, kept only under HEARTHGATE_TIMING=1 (the crowd item). */
+  private timing: RoomTiming | null = TIMING ? new RoomTiming() : null;
 
   protected abstract get kind(): LevelKind;
   protected abstract levelFor(options: Record<string, unknown>): LevelDef;
@@ -80,9 +83,18 @@ export abstract class HostRoom extends Room {
       world,
       (msg, peer) => {
         // A snapshot travels as rows (net/pack.ts), packed once for everyone it goes to.
+        const t = this.timing;
+        const t0 = t ? performance.now() : 0;
         const wire = toWire(msg);
+        const t1 = t ? performance.now() : 0;
         if (peer === undefined) this.broadcast(MSG, wire);
         else this.clients.getById(peer)?.send(MSG, wire);
+        if (t && msg.k === "snap" && peer === undefined) {
+          const t2 = performance.now();
+          t.pack.push(t1 - t0);
+          t.send.push(t2 - t1);
+          t.sent(t2);
+        }
       },
       CHEATS,
       (to) => this.onPortal(to),
@@ -218,10 +230,23 @@ export abstract class HostRoom extends Room {
     this.lastPump = now;
     if (this.owed > MAX_CATCHUP_TICKS * step) this.owed = step;
     try {
+      const t = this.timing;
+      let burst = 0;
       while (this.owed >= step) {
         this.owed -= step;
+        const t0 = t ? performance.now() : 0;
         const events = this.host.tick();
+        if (t) t.tick.push(performance.now() - t0);
+        burst++;
         if (events.length > 0) this.onEvents(events);
+      }
+      if (t) {
+        if (burst > 0) t.burst.push(burst);
+        const sim = this.host.sim;
+        t.report((text) => this.log(text), {
+          enemies: sim.enemies.filter((e) => e.ai !== "dead").length,
+          players: sim.players.length,
+        });
       }
       if (this.sentTuning !== tuningVersion) {
         this.sentTuning = tuningVersion;
