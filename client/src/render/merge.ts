@@ -173,7 +173,8 @@ export function skinParts(parts: THREE.Mesh[]): THREE.SkinnedMesh[] {
     for (const g of pieces) g.dispose();
     if (!merged) continue;
     const first = bones[0];
-    const skinned = new THREE.SkinnedMesh(merged, first.material);
+    const skinned = new THREE.SkinnedMesh(merged, skinMaterial(first.material as THREE.Material));
+    skinned.customDepthMaterial = skinDepth;
     skinned.castShadow = first.castShadow;
     skinned.receiveShadow = first.receiveShadow;
     skinned.renderOrder = first.renderOrder;
@@ -188,3 +189,50 @@ export function skinParts(parts: THREE.Mesh[]): THREE.SkinnedMesh[] {
   }
   return made;
 }
+
+/**
+ * A skinned limb's material: its own object, so three does not choose a shader program again on every
+ * draw. three keeps one compiled program a material, and on each draw checks it was compiled for that
+ * kind of mesh; a material drawn by a figure's rigid parts and by its skinned limbs alike flipped
+ * between the two programs on every draw (the 1 Dec desktop profile: the program lookup, about 14% of
+ * the crowded frame, though no material changed between frames). Every property but the material's
+ * own identity reads and writes the original's, so a hit's flash, a tint, a fade or a `needsUpdate`
+ * on the original reaches the limbs as it always did. One a source material, shared by every figure.
+ */
+export function skinMaterial(source: THREE.Material): THREE.Material {
+  const known = skinOf.get(source);
+  if (known) return known;
+  const m = source.clone();
+  for (const k of Object.keys(source)) {
+    if (OWN.has(k)) continue;
+    Object.defineProperty(m, k, {
+      configurable: true,
+      enumerable: false,
+      get: () => (source as unknown as Record<string, unknown>)[k],
+      set: (v: unknown) => {
+        (source as unknown as Record<string, unknown>)[k] = v;
+      },
+    });
+  }
+  m.name = source.name;
+  skinOf.set(source, m);
+  sourceOf.set(m, source);
+  return m;
+}
+
+/** The material a skinned limb's stands for (itself for any other). */
+export function sourceMaterial(m: THREE.Material): THREE.Material {
+  return sourceOf.get(m) ?? m;
+}
+
+/** What stays the limb material's own: its identity, and what three keeps on it about its listeners. */
+const OWN = new Set(['uuid', 'id', 'name', 'type', 'userData', '_listeners']);
+const skinOf = new WeakMap<THREE.Material, THREE.Material>();
+const sourceOf = new WeakMap<THREE.Material, THREE.Material>();
+
+/**
+ * The moon's shadow pass draws every caster with one depth material of three's own, which flipped
+ * program between the skinned limbs and everything else on every draw just as above; the limbs cast
+ * through this one instead.
+ */
+const skinDepth = new THREE.MeshDepthMaterial();

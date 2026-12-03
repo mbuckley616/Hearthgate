@@ -3,6 +3,7 @@ import type { PropInfo, PropKind } from '@hearthgate/shared/level/floor';
 import { tuning } from '@hearthgate/shared/config/tuning';
 import type { FloorLoot, FloorRunState } from '@hearthgate/shared/sim/floorRun';
 import { DOOR_H, DOOR_W, WALL_T } from '@hearthgate/shared/level/kit';
+import { freezeStatic } from './freeze';
 import { glowMaterial } from './props';
 
 /**
@@ -35,6 +36,8 @@ export class PropView {
       this.meshes.set(pr.id, mesh);
       this.group.add(mesh);
     }
+    // A prop never moves, only hides as it breaks; the potions and loot added later move as they will.
+    if (tuning.look.freezeStatic) freezeStatic(this.group, []);
   }
 
   /** time is this view's clock; simTime the drawn snapshot's, which says how long ago a piece was thrown. */

@@ -13,7 +13,7 @@ import { createEnemy } from '@hearthgate/shared/sim/enemies';
 import type { EnemyState } from '@hearthgate/shared/sim/types';
 import { createSimState } from '@hearthgate/shared/sim/world';
 import { EnemyView } from '../client/src/render/EnemyView';
-import { mergeRigidParts } from '../client/src/render/merge';
+import { mergeRigidParts, skinMaterial, sourceMaterial } from '../client/src/render/merge';
 import { Palette } from '../client/src/render/props';
 
 const KINDS: EnemyKind[] = ['grunt', 'archer', 'brute', 'warden', 'shieldbearer', 'hound', 'priest', 'knight', 'wraith', 'king', 'gravehand', 'ironRing', 'silverRing', 'boneRing', 'mason', 'wardstone', 'mortarGuard', 'chanter', 'crownbearer', 'cantor', 'skirmisher', 'cutter', 'slinger', 'potlid', 'warPig', 'shaman', 'ogre', 'packLeader', 'chieftain', 'grubnose', 'nestSlinger', 'potlidCrew', 'lootPile'];
@@ -62,7 +62,7 @@ function drawn(view: EnemyView): Map<THREE.Material, { tris: number; box: THREE.
     const m = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
     const g = (o.geometry as THREE.BufferGeometry).index ? (o.geometry as THREE.BufferGeometry).toNonIndexed() : (o.geometry as THREE.BufferGeometry);
     const pos = g.attributes.position;
-    const r = out.get(o.material as THREE.Material) ?? { tris: 0, box: new THREE.Box3(), volume: 0 };
+    const r = out.get(sourceMaterial(o.material as THREE.Material)) ?? { tris: 0, box: new THREE.Box3(), volume: 0 };
     // three draws a mirrored mesh with its front face flipped, so its volume counts the other way round.
     const flip = m.determinant() < 0 ? -1 : 1;
     // A skinned limb's vertex is placed by its bone, as the shader would, then by the mesh.
@@ -79,7 +79,7 @@ function drawn(view: EnemyView): Map<THREE.Material, { tris: number; box: THREE.
       r.volume += (flip * a.dot(b.clone().cross(c))) / 6;
       r.tris++;
     }
-    out.set(o.material as THREE.Material, r);
+    out.set(sourceMaterial(o.material as THREE.Material), r);
   });
   return out;
 }
@@ -159,6 +159,46 @@ ok('a mirrored part joined is still wound outward', () => {
   mergeRigidParts(group, new Set());
   assert.equal(group.children.length, 1);
   assert.ok(near(volume(group), before) && before > 2.9, `${volume(group)} against ${before}`);
+});
+
+// three keeps one program a material and checks on each draw it was built for that kind of mesh; a
+// material drawn by rigid parts and skinned limbs alike chose its program again on every draw (the
+// 1 Dec desktop profile, about 14% of the crowded frame), and so did the shadow pass's one depth material.
+ok('no material is drawn by a skinned limb and a rigid part alike, in the scene or the shadow pass', () => {
+  const skinned = new Set<THREE.Material>();
+  const rigid = new Set<THREE.Material>();
+  const views = KINDS.map((k) => figure(k).view);
+  for (const v of views)
+    v.root.traverse((o) => {
+      if (!(o instanceof THREE.Mesh) || !o.visible) return;
+      (o instanceof THREE.SkinnedMesh ? skinned : rigid).add(o.material as THREE.Material);
+      if (o instanceof THREE.SkinnedMesh && o.castShadow) assert.ok(o.customDepthMaterial, 'a skinned limb casts through its own depth material');
+    });
+  assert.ok(skinned.size > 0);
+  for (const m of skinned) assert.ok(!rigid.has(m), `${m.type} ${(m as THREE.MeshStandardMaterial).color?.getHexString()} drawn both ways`);
+  for (const v of views) v.dispose();
+});
+
+ok("a limb's material follows its source's flash, tint, fade and recompile", () => {
+  const src = new THREE.MeshStandardMaterial({ color: 0x336699 });
+  const limb = skinMaterial(src) as THREE.MeshStandardMaterial;
+  assert.notEqual(limb, src);
+  assert.equal(skinMaterial(src), limb, 'one a source');
+  assert.equal(sourceMaterial(limb), src);
+  assert.notEqual(limb.uuid, src.uuid);
+  src.emissive.setScalar(0.5);
+  src.color.setHex(0xff0000);
+  src.opacity = 0.4;
+  src.transparent = true;
+  const v = limb.version;
+  src.needsUpdate = true;
+  assert.equal(limb.emissive.r, 0.5);
+  assert.equal(limb.color.getHex(), 0xff0000);
+  assert.equal(limb.opacity, 0.4);
+  assert.equal(limb.transparent, true);
+  assert.equal(limb.version, v + 1);
+  limb.opacity = 0.9;
+  assert.equal(src.opacity, 0.9, 'and writes reach the source');
 });
 
 // Bars from 29 Nov: apart, a grunt cost 43 draws and 42 shadow draws, an archer 70 and 69. Rigid parts

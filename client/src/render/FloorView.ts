@@ -6,6 +6,7 @@ import type { Collider } from '@hearthgate/shared/level/geometry';
 import { DOOR_H } from '@hearthgate/shared/level/kit';
 import { DAIS_LEDGE, DAIS_STEP, SARC_HEIGHT, SARC_LONG, SARC_WIDE } from '@hearthgate/shared/level/setPieces';
 import { buildBrazier } from './decor';
+import { freezeStatic } from './freeze';
 import { labelTexture } from './PortalView';
 import { floorTextures, pillarTextures, wallTextures } from './textures';
 
@@ -259,6 +260,11 @@ export class FloorView {
         this.lockLabel.visible = false;
         this.group.add(this.lockLabel);
       }
+    }
+    // Everything else on the floor is stone: only the gates, the carried lights and the flickering flames move.
+    if (tuning.look.freezeStatic) {
+      const gates = [...[...this.gates.values()].flat(), ...this.treasureGates.map((t) => t.gate)];
+      freezeStatic(this.group, [...gates.map((g) => g.group), ...this.lights.map((l) => l.light), ...this.fires.map((f) => f.flame), this.lockLabel]);
     }
   }
 

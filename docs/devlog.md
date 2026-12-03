@@ -2,6 +2,46 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-02: Session 289, three no longer chooses a figure's shader program on every draw
+
+**What changed**
+
+- The 1 Dec rerun's second cut: the program lookup (`getParameters`, `getProgram`, `setProgram`, about 14% of the crowded frame on the GTX 1660 Super). The cause was Session 286's skinned limbs: they were drawn with the same material as the figure's rigid parts, and three keeps one program a material and checks on each draw that it was built for that kind of mesh, so a material drawn by a skinned limb and a rigid mesh in turn chose its program again on every draw. The moon's shadow pass did the same with the one depth material three draws every caster with.
+- `merge.ts`'s `skinMaterial`: a skinned limb draws with its own material, one a source material shared by every figure, whose every property but its identity reads and writes the source's, so a hit's flash, a frost tint, a fade or a `needsUpdate` on the source reaches the limbs as before. `sourceMaterial` gives the source back. Skinned limbs cast their shadow through one depth material of their own (`customDepthMaterial`).
+- `tests/enemy-draws.ts`: across all 33 kinds no material is drawn by a skinned limb and a rigid mesh alike, and every skinned caster has its own depth material (fails with the fix taken out: the Wraith-bone colour `d6c9a8` drawn both ways); a limb's material follows its source's flash, tint, opacity, transparency and version, and writes back. The figures still draw the same triangles where they did, paired by source material.
+- Measured in headless Chromium on the frame-cost room (seed 11, 24 pieces, 20 brutes and archers, three henchmen, about 1,560 draws a frame), counting three's program-cache lookups through `customProgramCacheKey`: 134 a frame to 4. The render call's CPU time in software GL, 12.2 to 10.7 ms a frame (software GL, so only the direction counts).
+
+check green and the client builds. No server, net or sim code changed, so no `test:net`.
+
+**Learned**
+
+Merging cut draws a third and bought 4% on the desktop partly because it added this: before Session 286 every mesh of a material was the same kind, so the lookups only began when the limbs were skinned. Sharing a material between a `SkinnedMesh` and a `Mesh` costs a full program lookup a draw in three r186.
+
+**Next**
+
+A desktop rerun of `tests/frame-cost.ts` (Claude (local), the GTX 1660 Super) with Sessions 288 and 289, against the 120 fps bar with 20 enemies. If still short: the rest of `updateMatrixWorld` (the figures themselves) and the heroes' held weapons.
+
+## 2026-12-02: Session 288, a floor's stone keeps its matrices
+
+**What changed**
+
+- Taken from Claude (local)'s 1 Dec rerun on the GTX 1660 Super (`auto/local-fps-rerun`, PR 234, not yet merged): 74 fps with 20 enemies against the 120 bar, the frame three's per-object CPU work with `updateMatrixWorld` the largest single cost. This is the first of the two cuts it names, done in the way the code allows.
+- `client/src/render/freeze.ts`: `freezeStatic(root, moving)` turns off `matrixAutoUpdate` on everything under a view but what its update moves, after one full update; `freezeScene` does the same for the scene. Left on, the scene composed its own matrix every frame and so made every object in it, frozen or not, multiply its world matrix again.
+- `FloorView` freezes all but its gates, its eight carried lights, its flames and the "Clear N more" words; `PropView` freezes its props (the potions and loot added later move as before); `SceneRenderer` freezes the scene. All behind `look.freezeStatic` (on).
+- `tests/frozen-floor.ts`, in `npm run check`: three generated floors (24, 28 and 50 pieces), each with its props, built frozen and not, stepped 240 frames through a fight room shutting and opening, the exit's words, a treasure gate and the light pool following a hero piece to piece: every object's world matrix and visibility the same in both on every frame. It also shows a gate frozen by mistake stays up, so the comparison would catch one. `tests/canvas-stub.ts` lets a view that paints its textures on a canvas be built in Node.
+- Objects three recomposes a frame on the measured floor (seed 11, 24 pieces, with props): 2,059 to 143; seed 505's 50 pieces, 4,207 to 260. In Node, that floor's `updateMatrixWorld` went from about 0.32 to 0.15 ms a frame.
+
+check green and the client builds. No server, net or sim code changed, so no `test:net`.
+
+**Learned**
+
+- The 657 hidden parts the rerun counted are mostly the skinned limbs' bones (16 a humanoid figure): hidden, but their world matrices are what moves the skinned vertices, so they cannot leave the walk. The floor was the bigger, safer half: about 1,850 of the scene's 3,800 objects, all stone.
+- The saving is small against a 13.3 ms frame (Node's figure, a fraction of a millisecond); the desktop rerun says what it is worth in Chrome. Each fire's flicker phase is `Math.random()`, so two builds of the same floor differ by it.
+
+**Next**
+
+The rerun's second cut: why three looks up the shader program on every draw (`getParameters`, `getProgram`, `setProgram`, about 14%) when no material changes between frames. Then a desktop rerun of `tests/frame-cost.ts`.
+
 ## 2026-11-29: Session 287, a hero's figure is drawn as an enemy's is
 
 **What changed**
