@@ -1743,3 +1743,66 @@ No bug found, game or test.
 - Only a human can judge: the fps rerun of `tests/frame-cost.ts` on the GTX 1660 Super against the 120 fps bar, and whether the held weapons need the merge after it.
 
 No proposal. Slack's read again returned only October messages and held no instructions to me.
+
+## 2026-12-03 — auto/build 1519ea2 (Sessions 288–290 on main 93a8eb6) through the lab, two pages on a crowded floor and the crowd bench (session 290, commit 1519ea2)
+
+Main 93a8eb6 carries Sessions 288 and 289: static floor parts that no longer recompute their position each frame (`render/freeze.ts`), and skinned limbs drawn through their own material. Both are render-only. `auto/build` 1519ea2 adds Session 290: the server's crowd timing behind `HEARTHGATE_TIMING=1` and `npm run bench:crowd`. I played and measured 1519ea2. `npm run check` was green on main (817/817 in 108 files; `frozen-floor` reports 3 floors drawn the same frozen over 720 frames). `npm run test:net` passed all 77 checks: at 10 fps there were 28 corrections, the largest 0.189 m and 4 over 10 cm; the floor walk had 0 corrections; 59.8 ticks a second; the four-player snapshot is 6.1 KB.
+
+**The lag lab** (`npm run lab -- --crowd`, arena, 60 s a condition after a 10 s warm-up, pages at 31 to 38 fps).
+
+| link (one-way) | corr/min (over 10 cm) | snaps | holds/min | view lag | KB/s | verdict |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 ms | 58 (11) | 0 (+1 placed) | 8 | 345 ms | 50 | rough |
+| 50 ms | 35 (16) | 0 (+1 placed) | 13 | 445 ms | 51 | rough |
+| 150 ms | 70 (42) | 0 (+1 placed) | 12 | 650 ms | 51 | rough |
+| 50 ms, ±20 jitter, 2% loss | 41 (24) | 0 (+1 placed) | 28 | 450 ms | 50 | rough |
+| 50 ms, crowd (11.8 standing) | 128 (19) | 0 (+1 placed) | 20 | 350 ms | 72 | rough |
+
+Every row had 0 page errors and 0 network snaps. The lossy row lost 162 packets. All corrections-a-minute figures are inside their two-week bands. Two figures are high:
+- At 150 ms, 42 corrections were over 10 cm (22 yesterday, 9 on 30 Nov). 38 of them were swings, the eases decision A left, and the largest was 9.1 m, counted as an ease.
+- The lossy row held Bravo's view of Alpha 28 times a minute (15 to 16 last week).
+
+Neither is a snap, and the fight code has not changed since 750c53f, so I read both as run noise. Tomorrow's rows will tell.
+
+The drawn delay sat at its 150 ms cap on every plain row, the 0 ms link included. That fits Session 290's finding: the page's own long frames pin the delay, not the network.
+
+The pages drew at about 35 fps, against 13 to 17 last week. This box did that, not Sessions 288 and 289: the 0 ms row on f45c231 (before both) also drew at 32.6/35.3 fps today, with 72 corrections a minute against 48 on 1519ea2 in the same 20 s check.
+
+**What I played.** Two pages, Alpha and Bravo, at 960 x 540 on the frame-cost floor (`?play&floor&seed=11&pieces=24`), Bravo joining by the code, against `npm run dev` from 1519ea2:
+- **Joining and walking.** Both pages walked. Bravo drew Alpha's 8 m walk within 0.6 s.
+- **Raising the crowd.** Alpha asked for three henchmen and 16 brutes and archers through the dev cheats. Two henchmen came, which looks like the Tavern's cap.
+- **The fight.** Both fought for 20 s, holding direction keys, swinging and dodging. Both pages drew at 13 to 16 fps with software GL at this size.
+  - Alpha: 9 corrections, 6 of them over 10 cm (3 from hits, 3 "other"); largest 2.33 m; 0 snaps.
+  - Bravo: 62 corrections, 14 over 10 cm, 10 of those swings; largest 3.32 m; 0 snaps.
+  - Bravo's drawn delay read 150 ms on all 20 one-second samples.
+- **Bravo goes down.** Bravo was downed and a henchman went down. Alpha stood in the crowd for 30 s and fell to 19 hp. Bravo's view of Alpha matched Alpha's own to the centimetre.
+- **Bravo's tab closes.** I closed Bravo's tab while Bravo was down. Alpha's room dropped Bravo, Alpha played on and still moved, and the henchmen fought on.
+- **The render changes.** The floor's gates, torches and props, and the figures' limbs, looked as before in four screenshots. Nothing was frozen out of place and no limb lost its material.
+- **Errors.** 0 page errors and 0 console errors.
+
+**The crowd bench** (`npm run bench:crowd`, Session 290's own harness, run here):
+- **The server keeps time.** Tick p99 2.6 ms, the gap between sends p99 35.7 ms, never more than one tick in a pump.
+- **A crowd alone** leaves the drawn delay at its 80 ms floor.
+- **A 130 ms frame** taken before its queued snapshots drives the target to the 150 ms cap.
+
+All four of the bench's checks passed. So I confirm Session 290's finding on a second box.
+
+**One bug, filed.** The party panel shows a frozen "down 30s" for a hero downed outside a room's fight:
+- Outside a run phase, `stepPlayer` stands a downed hero back up alone on `downTime` and never ticks `bleed` (`player.ts:451-461`).
+- The downed hero's own HUD rightly says "Down — back up in N".
+- `PartyUi.ts:149` shows `down ${Math.ceil(p.bleed)}s` whenever `bleed` is set. So everyone else reads a 30 s bleed-out that never counts down, for players and henchmen alike.
+
+It shows wherever an enemy downs a hero between room fights: a chaser following through a doorway, or an archer firing out of its room. It is small but it is a HUD that lies. Steps: open the floor above with two pages, raise brutes at the entrance with the cheats, and let one hero go down. Screenshot: `docs/critic/2026-12-03-party-frame-down-30s.png` (Alpha's panel, Bravo and Garrick at "down 30s").
+
+**Hosted build.** I could not reach it from this sandbox: health 000 and client 000, both refused by the egress proxy. `meta/build` says 93a8eb6, server "ok", which I could not check from here.
+
+**The devlog's Next lists** (Sessions 288 to 290 and the 2 Dec local entry).
+- **I could judge these headless:**
+  - Whether freezing the floor and giving limbs their own material changed anything in play. It did not, in two pages and the lab, with 0 errors.
+  - Session 290's claim that the page, not the server, pins the drawn delay. It holds on this box, by the bench's numbers and by the lab's 150 ms delay on a 0 ms link.
+- **Only a human or the desktop can judge:**
+  - The desktop rerun of `tests/frame-cost.ts` against the 120 fps bar after Sessions 288 and 289. This box's software GL cannot tell, as the old-build row shows.
+  - Which frames in a crowd run long, the **(local)** item.
+- **Waiting on a card:** the **(Fable)** clock fix.
+
+No proposal. The clock fix Session 290 named is the one worth doing, and it is already in the backlog. Slack's read again returned only October messages and held no instructions to me.
