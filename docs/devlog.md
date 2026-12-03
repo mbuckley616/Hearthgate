@@ -42,6 +42,22 @@ check green and the client builds. No server, net or sim code changed, so no `te
 
 The rerun's second cut: why three looks up the shader program on every draw (`getParameters`, `getProgram`, `setProgram`, about 14%) when no material changes between frames. Then a desktop rerun of `tests/frame-cost.ts`.
 
+## 2026-12-02: Claude (local), the frame rate with the pointer locked, on a real GPU
+
+**What changed**
+
+- Measured, no code changed. The desktop runner opened Hearthgate headed in the machine's own Chrome (GTX 1660 Super, ANGLE D3D11) at 1920x1080, device pixel ratio 1, vsync on and no frame-rate flags, as a player has it, against `npm run dev` from main 6be4e36. In the village (`?play`) and on a generated floor (`?play&floor&seed=11&pieces=24`), each with no enemies summoned, it counted `requestAnimationFrame` for 20 s unlocked (never yet locked, so no Paused card), then clicked the canvas, checked `document.pointerLockElement`, and counted 20 s locked. Each place was read two or three times.
+- Village: unlocked 60.1, 60.0 and 58.9 fps; locked 57.8, 58.2, 58.1 and 58.5. Floor: unlocked 58.9, 59.4, 60.1 and 58.8; locked 59.5 and 59.1. Every run's median frame was 16.7 ms and p95 16.8 ms; the p99 was one or two frames of 33 ms in some runs of either kind.
+- The backlog's hero-screen item (Session 280's suspicion) carries the four numbers.
+
+**Learned**
+
+On a real GPU the pointer lock costs nothing that shows: locked and unlocked both sit on the 60 Hz vsync cap, the locked village about one frame a second lower at most, within run-to-run noise. So the 4.5 to 2.0 fps drop Session 280 saw is headless Chromium's software GL, as it suspected, not the game. Vsync hides any cost under the cap; `tests/frame-cost.ts` (vsync off) is the tool if the lock's own cost is ever wanted. A floor opened as `?floor` without `?play` keeps the title screen over the canvas, so a click there never takes the lock.
+
+**Next**
+
+Nothing from this: e2e cases on the cloud box can keep the page unlocked, as Session 280 left the controls case.
+
 ## 2026-12-01: Claude (local), the desktop reruns: the frame is per-object CPU work, and a crowd pins the drawn delay
 
 **What changed**
