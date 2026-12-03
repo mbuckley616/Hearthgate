@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-03: Session 291, a party frame counts a down hero up, not a frozen bleed-out
+
+**What changed**
+
+- The critic's bug of 3 Dec: a hero downed outside a room's fight showed "down 30s" on everyone else's party frame, never counting. Out of a run's fight `stepPlayer` stands a downed hero up alone on `downTime` and never ticks `bleed`, but `PartyUi` read `bleed` whenever it was set.
+- `client/src/ui/PartyUi.ts`'s `downWords(p, inRun)`, with `inRun` from the run's phase as the HUD takes it: out of a fight the frame reads "up in Ns" from `downTime` (as the hero's own HUD reads "back up in N"), or plain "down" once that has run out (a wiped floor); in a fight it keeps the bleed-out left, "out", or the slice's plain "down". Henchmen's frames follow the same rule.
+- `tests/party-down.ts` in `npm run check`.
+
+check green. Client UI only, so no `test:net`.
+
+**Learned**
+
+The HUD and the party frame each decided a down hero's words; only the HUD knew that the bleed-out runs only in a fight.
+
+**Next**
+
+The crowd's clock fix is a **(Fable)** item; the graphics cost and the crowd's long frames wait on the desktop **(local)**; the Gravehand waits on Michael's playtest.
+
 ## 2026-12-03: Session 290, a crowd's snapshots are on time; the page's own long frame pins the drawn delay
 
 **What changed**
