@@ -33,6 +33,8 @@ type Look = {
   bloom?: boolean;
   /** false: the enemies' figures cast no shadow. */
   enemyShadows?: boolean;
+  /** false: the enemies are built apart, as before Sessions 285 and 286 (look.mergeFigures). */
+  merge?: boolean;
   /** false: the enemies are not drawn at all (what the crowd costs). */
   enemies?: boolean;
 };
@@ -43,6 +45,7 @@ const LOOKS: Look[] = [
   { name: "regular, no torches", retro: false, pixelSize: 1, torches: false },
   { name: "regular, no shadow", retro: false, pixelSize: 1, shadow: false },
   { name: "regular, no bloom", retro: false, pixelSize: 1, bloom: false },
+  { name: "regular, figures unmerged", retro: false, pixelSize: 1, merge: false },
   { name: "regular, no enemy shadow", retro: false, pixelSize: 1, enemyShadows: false },
   { name: "regular, enemies hidden", retro: false, pixelSize: 1, enemies: false },
   { name: "regular, all four off", retro: false, pixelSize: 1, maxPixelRatio: 1, torches: false, shadow: false, bloom: false },
@@ -74,6 +77,10 @@ async function main(): Promise<void> {
     const s = (window as any).game.session;
     s.request({ k: "tune", edit: { path: "debug.godMode", value: true } });
     for (let i = 0; i < 3; i++) s.request({ k: "cheat", cheat: "henchman" });
+    // The henchmen barely hurt the crowd, so every look is timed against the same 20 enemies, not the survivors.
+    // Dev-server tuning only: a restart of `npm run dev` puts it back.
+    s.request({ k: "tune", edit: { path: "combat.baseDamage", value: 1 } });
+    s.request({ k: "tune", edit: { path: "hirelings.attackEveryTicks", value: 60 } });
   });
 
   const results: Record<string, unknown>[] = [];
@@ -88,6 +95,8 @@ async function main(): Promise<void> {
         tuning.look.crt = look.retro;
         tuning.look.pixelSize = look.pixelSize;
         tuning.look.maxPixelRatio = look.maxPixelRatio ?? 2;
+        // Read as each figure is built, and the crowd below is raised fresh, so this look is the whole room built apart.
+        tuning.look.mergeFigures = look.merge !== false;
         for (const l of g.room.lights ?? []) l.light.visible = look.torches !== false;
         g.gfx.moon.castShadow = look.shadow !== false;
         g.gfx.bloom.enabled = look.bloom !== false;

@@ -42,6 +42,40 @@ check green and the client builds. No server, net or sim code changed, so no `te
 
 The rerun's second cut: why three looks up the shader program on every draw (`getParameters`, `getProgram`, `setProgram`, about 14%) when no material changes between frames. Then a desktop rerun of `tests/frame-cost.ts`.
 
+## 2026-12-02: Claude (local), the frame rate with the pointer locked, on a real GPU
+
+**What changed**
+
+- Measured, no code changed. The desktop runner opened Hearthgate headed in the machine's own Chrome (GTX 1660 Super, ANGLE D3D11) at 1920x1080, device pixel ratio 1, vsync on and no frame-rate flags, as a player has it, against `npm run dev` from main 6be4e36. In the village (`?play`) and on a generated floor (`?play&floor&seed=11&pieces=24`), each with no enemies summoned, it counted `requestAnimationFrame` for 20 s unlocked (never yet locked, so no Paused card), then clicked the canvas, checked `document.pointerLockElement`, and counted 20 s locked. Each place was read two or three times.
+- Village: unlocked 60.1, 60.0 and 58.9 fps; locked 57.8, 58.2, 58.1 and 58.5. Floor: unlocked 58.9, 59.4, 60.1 and 58.8; locked 59.5 and 59.1. Every run's median frame was 16.7 ms and p95 16.8 ms; the p99 was one or two frames of 33 ms in some runs of either kind.
+- The backlog's hero-screen item (Session 280's suspicion) carries the four numbers.
+
+**Learned**
+
+On a real GPU the pointer lock costs nothing that shows: locked and unlocked both sit on the 60 Hz vsync cap, the locked village about one frame a second lower at most, within run-to-run noise. So the 4.5 to 2.0 fps drop Session 280 saw is headless Chromium's software GL, as it suspected, not the game. Vsync hides any cost under the cap; `tests/frame-cost.ts` (vsync off) is the tool if the lock's own cost is ever wanted. A floor opened as `?floor` without `?play` keeps the title screen over the canvas, so a click there never takes the lock.
+
+**Next**
+
+Nothing from this: e2e cases on the cloud box can keep the page unlocked, as Session 280 left the controls case.
+
+## 2026-12-01: Claude (local), the desktop reruns: the frame is per-object CPU work, and a crowd pins the drawn delay
+
+**What changed**
+
+- The two measurements the E1 blockers were waiting on, run on the GTX 1660 Super desktop against main at f45c231 (Sessions 285 to 287 in). Michael answered A to the blocker on 30 Nov; this is that fix.
+- `tests/frame-cost.ts`: the henchmen barely scratch the crowd (`combat.baseDamage` 1, `hirelings.attackEveryTicks` 60, dev server only), so every look is timed against all 20 enemies, not the survivors; earlier runs had 10 to 20 alive from row to row. A `figures unmerged` row builds the crowd with `look.mergeFigures` off.
+- The backlog's graphics item and crowd item carry the numbers and a next step each that the builder can take. The crowd item loses its **(local)** mark. No game code changed.
+
+**Learned**
+
+- Regular graphics with 20 enemies and three henchmen: 74 fps (13.3 ms), retro the same; the bar is 120. Built unmerged the same room runs at 71 fps with 2,350 draw calls against 1,560, so cutting draws a third bought about 4%. Enemies hidden: 165 fps.
+- A main-thread profile puts the frame in three.js's per-object work: `updateMatrixWorld` first (3,811 objects in the scene, all auto-updated, 657 of them parts the merge hid but left in the graph), then the shader-program lookup on every draw (about 14%) though no material changes between frames, then `renderObject` and culling. The GPU is not the limit at 1080p.
+- Drawn delay (`drawDelayMs`), 15 s each: an empty room 80 ms against the local server and 124 ms against the hosted one; the crowded room 150 ms, the cap, on both. The page held 60 fps, so the snapshots, not the page, arrive unevenly in a crowd. That is the slight delay Michael saw on deaths and box drops on 2 Nov.
+
+**Next**
+
+The builder: the two cuts in the graphics item (hidden parts out of the matrix walk; why the program lookup runs per draw), then the crowd item's server-side timing (tick, packing, send gaps, bot arrival gaps). A desktop rerun after the cuts.
+
 ## 2026-11-29: Session 287, a hero's figure is drawn as an enemy's is
 
 **What changed**
