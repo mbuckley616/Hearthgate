@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Music, type Mood } from '../audio/Music';
 import { Sfx } from '../audio/Sfx';
 import { OrbitCamera } from '../camera/OrbitCamera';
-import { tuning } from '@hearthgate/shared/config/tuning';
+import { STYLES, tuning } from '@hearthgate/shared/config/tuning';
 import { DebugPanel } from '../debug/DebugPanel';
 import { HitboxOverlay } from '../debug/HitboxOverlay';
 import { GamepadSource } from '../input/GamepadSource';
@@ -318,6 +318,12 @@ export class Game {
         // The bag has room again: the server learns it with the loadout.
         this.applyProfile(false);
       },
+      () => this.myHenchmen(),
+      (kit) => {
+        // A henchman's gear (Michael, 4 Dec): the whole set to the server, and the bag's room with the loadout.
+        this.session.request({ k: 'henchGear', kit, worn: this.profile.henchWorn(kit) });
+        this.applyProfile(false);
+      },
     );
     this.bank = new BankScreen(
       this.profile,
@@ -328,7 +334,11 @@ export class Game {
       },
     );
     this.hire = new HireScreen(
-      (kit) => this.session.request({ k: 'hire', kit, coin: this.profile.data.coin }),
+      (kit) => {
+        // They come in what your save has them wear (Michael, 4 Dec).
+        const worn = this.profile.henchWorn(kit);
+        this.session.request({ k: 'hire', kit, coin: this.profile.data.coin, ...(Object.keys(worn).length > 0 ? { worn } : {}) });
+      },
       (kit) => {
         this.session.request({ k: 'dismiss', kit });
         this.hire.say(`${HIRES[kit].name} goes back to the hearth.`);
@@ -710,6 +720,18 @@ export class Game {
     this.updateOverlay();
   }
 
+  /**
+   * The henchmen whose gear this player manages on the hero screen (Michael, 4 Dec): those they lead
+   * here, and any their save dresses who is back at the Tavern, so a dismissed one's things are never
+   * out of reach.
+   */
+  private myHenchmen(): Style[] {
+    const me = this.session.localId;
+    const here = this.session.view().curr?.players.filter((p) => p.henchman && !p.summon && p.brain?.leader === me).map((p) => p.style) ?? [];
+    const dressed = Object.entries(this.profile.village.gear ?? {}).filter(([, w]) => w && Object.keys(w).length > 0).map(([k]) => k as Style);
+    return STYLES.filter((s) => here.includes(s) || dressed.includes(s));
+  }
+
   /** A keeper's menu, from their card: Wren's portal menu (P7), Aldous's shop (P5), Fenn's board (P10), Marta's stash (P9). */
   private openKeeperMenu(near: Villager): void {
     const v = this.session.village;
@@ -890,6 +912,9 @@ export class Game {
     if (this.session.levelVersion !== this.shownLevel) this.enterLevel();
     if (this.session.playing) this.playedOnce = true;
     this.loading.update(!this.title.visible && !this.session.playing && !this.session.ended, !this.playedOnce, this.session.status());
+    if (this.session.playing && this.session.takeDroppedHome()) {
+      this.hud.toast('<b>The run was cut short</b><span>The server restarted or the connection dropped, so you were brought home</span>', 'common');
+    }
     if (this.title.visible) {
       this.titleFrame(realDt, draw);
       return;
@@ -1006,7 +1031,7 @@ export class Game {
 
     // React to what happened.
     this.cameraFeel(events, localId);
-    this.fx.handle(events, world);
+    this.fx.handle(events, world, localId);
     this.sfx.handle(events, localId, world);
     this.hud.handle(events, localId, world);
     this.runUi.handle(events);
@@ -1284,6 +1309,12 @@ export class Game {
         dirty = true;
       }
       if (ev.kind === 'findsLost' && ev.playerId === localId && this.tally) this.tally.lost += ev.count;
+      // Coin is always safe (Michael, 4 Dec): a wipe pays the run's coin as a bank would.
+      if (ev.kind === 'coinKept' && ev.playerId === localId) {
+        this.profile.data.coin += ev.coin;
+        if (this.tally) this.tally.coin += ev.coin;
+        dirty = true;
+      }
       // A wipe takes the bag but its pocket (D5): the server says so, and the bag is this browser's to empty.
       if (ev.kind === 'bagLost' && ev.playerId === localId) {
         // Carried finds go wherever they are, worn or pocketed (D3; findsLost has counted them); then the bag.

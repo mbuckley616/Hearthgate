@@ -34,13 +34,25 @@ function scalars(p: PlayerState): Record<string, unknown> {
 }
 
 /** The clock's numbers, read from tuning each time so the panel tunes them live. */
-/** The village as the room holds it: Marta's stash (P9) stays in this browser until Phase 3. */
+/**
+ * The village as the room holds it: Marta's stash (P9) stays in this browser until Phase 3. What the
+ * henchmen wear goes (Michael, 4 Dec), for a fresh room to dress the hires it welcomes back.
+ */
 function villageOnly(v: VillageSave): VillageSave {
-  return { id: v.id, lumber: v.lumber, stone: v.stone, tiers: { ...v.tiers }, ...(v.hench ? { hench: { ...v.hench } } : {}), ...(v.hired ? { hired: [...v.hired] } : {}) };
+  const gear = Object.entries(v.gear ?? {}).filter(([, worn]) => worn && Object.keys(worn).length > 0);
+  return {
+    id: v.id,
+    lumber: v.lumber,
+    stone: v.stone,
+    tiers: { ...v.tiers },
+    ...(v.hench ? { hench: { ...v.hench } } : {}),
+    ...(v.hired ? { hired: [...v.hired] } : {}),
+    ...(gear.length > 0 ? { gear: structuredClone(Object.fromEntries(gear)) } : {}),
+  };
 }
 
 /** The events the save reads (`Game.progress`): a hand-off must not drop them with the old room's effects. */
-const SAVE_EVENTS: ReadonlySet<SimEvent['kind']> = new Set(['banked', 'findsLost', 'bagLost', 'pickup', 'lootTaken', 'levelUp', 'potionTaken', 'drank', 'runWon', 'runLost', 'masteryRank']);
+const SAVE_EVENTS: ReadonlySet<SimEvent['kind']> = new Set(['banked', 'findsLost', 'coinKept', 'bagLost', 'pickup', 'lootTaken', 'levelUp', 'potionTaken', 'drank', 'runWon', 'runLost', 'masteryRank']);
 
 export function keptAcrossHandoff(ev: SimEvent): boolean {
   return SAVE_EVENTS.has(ev.kind);
@@ -131,6 +143,12 @@ export class ClientSession implements Session {
   private state: 'joining' | 'playing' | 'refused' | 'hostLeft' = 'joining';
   /** The room went away under us and a village of our own is on its way (`ServerLink.home`). */
   private homeward = false;
+  /**
+   * Set as a homeward trip lands, until the game takes it (`takeDroppedHome`): the loading line
+   * flashes by in under a second when the server is already back, so the village says why the run
+   * ended (Michael, 4 Dec: "randomly teleported back to the town, without dying").
+   */
+  private droppedHome = false;
   private message = '';
   private snaps: Snapshot[] = [];
   /** Latest snapshot with the predicted hero in it: what prediction runs against. */
@@ -246,6 +264,13 @@ export class ClientSession implements Session {
     }
   }
 
+  /** True once after a dropped room's trip home has landed; reading it clears it. */
+  takeDroppedHome(): boolean {
+    const was = this.droppedHome;
+    this.droppedHome = false;
+    return was;
+  }
+
   /** The loadout the next room's hello carries, without telling this room (D4: the potion belt). */
   keepLoadout(loadout: Loadout): void {
     this.loadout = loadout;
@@ -263,7 +288,7 @@ export class ClientSession implements Session {
   }
 
   /** Ask the server for something the slice's host did itself (a restart, a tuning edit, a cheat). */
-  request(msg: Extract<ToHost, { k: 'restart' | 'home' | 'drop' | 'dropMats' | 'tune' | 'cheat' | 'destination' | 'upgrade' | 'buy' | 'sell' | 'portal' | 'hire' | 'dismiss' }>): void {
+  request(msg: Extract<ToHost, { k: 'restart' | 'home' | 'drop' | 'dropMats' | 'tune' | 'cheat' | 'destination' | 'upgrade' | 'buy' | 'sell' | 'portal' | 'hire' | 'dismiss' | 'henchGear' }>): void {
     if (this.state === 'playing') this.send(msg);
   }
 
@@ -426,6 +451,7 @@ export class ClientSession implements Session {
 
   private onMessage(msg: ToPeer): void {
     if (msg.k === 'welcome') {
+      if (this.homeward) this.droppedHome = true;
       this.homeward = false;
       this.localId = msg.id;
       this.state = 'playing';

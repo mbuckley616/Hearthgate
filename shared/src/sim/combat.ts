@@ -551,6 +551,8 @@ export function killEnemy(state: SimState, e: EnemyState, _knockbackTaken: numbe
     r.dropZ = e.z;
   }
   if (boss) r.bossDown = true;
+  // A regular enemy may leave gear on a generated floor (Michael, 4 Dec); the floor's step rolls it, with the world to hand.
+  if (state.floor && tuning.gear.catalogue && tuning.gear.enemyDrops && !e.risen) (state.floor.felled ??= []).push({ kind: e.kind, x: e.x, z: e.z });
 }
 
 /**

@@ -16,6 +16,7 @@ import {
   lookOf,
   wornMods,
   wornStyle,
+  wearableBy,
   type BodySlot,
   type GearItem,
   type Worn,
@@ -27,6 +28,7 @@ import { elementProblem, specInfo, specProblem, treeProblem, type Element, type 
 import { TALENT_IDS, emptyTalents, maxRanks, pointsEarned, pointsSpent, talentLevel, type TalentId, type TalentRanks } from '@hearthgate/shared/sim/talents';
 import type { PlayerState } from '@hearthgate/shared/sim/types';
 import { emptyVillage, pocketSpaces, readVillageSave, stashSpaces, type VillageSave } from '@hearthgate/shared/game/villageSave';
+import { readHenchGear } from '@hearthgate/shared/net/validate';
 import {
   CHAMPION_IDS,
   SLOTTED_IDS,
@@ -157,6 +159,9 @@ export interface Space {
   i: number;
 }
 
+/** Whose worn gear the hero screen shows (Michael, 4 Dec): the player's own, or their henchman's of a kit. */
+export type Wearer = 'me' | Style;
+
 /** This browser's own village (P2), with Marta's stash (P9), which only this browser holds until Phase 3. */
 export type OwnVillage = VillageSave & { stash?: (GearItem | null)[] };
 
@@ -195,6 +200,9 @@ export class Profile {
         readVillageSave({ ...save, tiers }) ??
         save;
       if (Array.isArray(v.stash)) read.stash = v.stash.map((i) => (i && CATALOGUE.has(i.id) ? i : null));
+      // What the henchmen wear (Michael, 4 Dec), checked as the server checks it: a kit whose gear fails keeps none.
+      const gear = readHenchGear(v.gear);
+      if (gear) read.gear = gear;
       return read;
     } catch {
       return emptyVillage(newVillageId());
@@ -287,21 +295,47 @@ export class Profile {
     return kept;
   }
 
-  /** Wear the item in this bag space; what was worn there goes into its place. */
-  wear(space: number): void {
-    const item = this.data.bag[space];
-    if (!item) return;
-    const slot = entryOf(item).slot;
-    this.data.bag[space] = this.data.worn[slot] ?? null;
-    this.data.worn[slot] = item;
-    this.save();
+  /**
+   * What this wearer has on: the player's own body, or (Michael, 4 Dec) what their henchman of a kit
+   * wears, kept in the village save by kit so it is there again when that henchman is.
+   */
+  wornOf(who: Wearer = 'me'): Worn {
+    if (who === 'me') return this.data.worn;
+    const gear = (this.village.gear ??= {});
+    return (gear[who] ??= {});
   }
 
-  /** Take off a worn piece into the bag (not if the bag is full). The weapon stays: a hero always has one in hand. */
-  takeOff(slot: BodySlot): boolean {
-    const item = this.data.worn[slot];
-    if (!item || slot === 'weapon' || this.gearRoom() <= 0 || !placeInBag(this.data.bag, item, this.pocketSize())) return false;
-    delete this.data.worn[slot];
+  /** What a henchman wears, to send: a copy, without an empty set left behind in the save. */
+  henchWorn(kit: Style): Worn {
+    return structuredClone(this.village.gear?.[kit] ?? {});
+  }
+
+  /** Whether this wearer may put the item on: the player anything, a henchman only its kit's weapons (strict classes). */
+  mayWear(who: Wearer, item: GearItem): boolean {
+    return who === 'me' || wearableBy(who, item);
+  }
+
+  /** Wear the item in this bag space; what was worn there goes into its place. False when the wearer may not. */
+  wear(space: number, who: Wearer = 'me'): boolean {
+    const item = this.data.bag[space];
+    if (!item || !this.mayWear(who, item)) return false;
+    const worn = this.wornOf(who);
+    const slot = entryOf(item).slot;
+    this.data.bag[space] = worn[slot] ?? null;
+    worn[slot] = item;
+    this.save();
+    return true;
+  }
+
+  /**
+   * Take off a worn piece into the bag (not if the bag is full). The player's weapon stays: a hero
+   * always has one in hand. A henchman's may come off: it fights with the Tavern's plain kit.
+   */
+  takeOff(slot: BodySlot, who: Wearer = 'me'): boolean {
+    const worn = this.wornOf(who);
+    const item = worn[slot];
+    if (!item || (slot === 'weapon' && who === 'me') || this.gearRoom() <= 0 || !placeInBag(this.data.bag, item, this.pocketSize())) return false;
+    delete worn[slot];
     this.save();
     return true;
   }
@@ -310,18 +344,18 @@ export class Profile {
    * Put a worn piece into a chosen bag space (the hero screen's pick up and put down): into an empty
    * space, or swapped with a piece for the same slot there. False if neither; the weapon only swaps.
    */
-  takeOffTo(slot: BodySlot, space: number): boolean {
-    const worn = this.data.worn[slot];
+  takeOffTo(slot: BodySlot, space: number, who: Wearer = 'me'): boolean {
+    const body = this.wornOf(who);
+    const worn = body[slot];
     const there = this.data.bag[space];
     if (!worn || space < 0 || space >= this.data.bag.length) return false;
     if (there) {
       if (entryOf(there).slot !== slot) return false;
-      this.wear(space);
-      return true;
+      return this.wear(space, who);
     }
-    if (slot === 'weapon' || !this.roomAt(space)) return false;
+    if ((slot === 'weapon' && who === 'me') || !this.roomAt(space)) return false;
     this.data.bag[space] = worn;
-    delete this.data.worn[slot];
+    delete body[slot];
     this.save();
     return true;
   }
@@ -500,6 +534,14 @@ export class Profile {
       if (!gone.has(item.uid)) continue;
       delete this.data.worn[slot];
       lost++;
+    }
+    // A carried find put on a henchman goes the same way: dressing them is no way round the risk either.
+    for (const worn of Object.values(this.village.gear ?? {})) {
+      for (const [slot, item] of Object.entries(worn) as [BodySlot, GearItem][]) {
+        if (!gone.has(item.uid)) continue;
+        delete worn[slot];
+        lost++;
+      }
     }
     if (!this.data.worn.weapon) {
       const spare = this.data.bag.findIndex((i) => i && entryOf(i).slot === 'weapon');

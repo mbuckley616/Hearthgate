@@ -3,6 +3,7 @@ import { tuning } from '../config/tuning';
 import { HostSession } from '../game/HostSession';
 import { buildWorld } from '../level/arena';
 import { floorLevel, openMiddle, type PropInfo } from '../level/floor';
+import { KIT } from '../level/kit';
 import { PROTOCOL_VERSION } from '../net/protocol';
 import { readCommand, readLoadout } from '../net/validate';
 import { addPlayer, type Loadout } from './coop';
@@ -69,9 +70,28 @@ describe('things to smash (D4)', () => {
       expect(piece.kind === 'rest' || piece.kind === 'stair').toBe(false);
       expect(piece.doors.some((d) => d.open && Math.hypot(d.x - pr.x, d.z - pr.z) < 3)).toBe(false);
       const i = piece.inner;
-      expect(Math.min(pr.x - i.minX, i.maxX - pr.x, pr.z - i.minZ, i.maxZ - pr.z)).toBeLessThan(1);
+      // Against a wall, or (Michael, 4 Dec) in a cluster out on a fight room's floor, never the boss's.
+      const atWall = Math.min(pr.x - i.minX, i.maxX - pr.x, pr.z - i.minZ, i.maxZ - pr.z) < 1;
+      if (!atWall) expect(KIT[piece.kind].room && piece.kind !== 'boss').toBe(true);
     }
     expect(new Set(props.map((pr) => pr.kind)).size).toBe(3);
+  });
+
+  it('gather in clusters of two to four out on the rooms\' floors (Michael, 4 Dec)', () => {
+    let clustered = 0;
+    for (const seed of [1, 2, 3, 4, 5, 202]) {
+      const d = floorLevel({ ...spec, seed }).dungeon!;
+      const out = d.props.filter((pr) => {
+        const i = d.pieces[pr.piece].inner;
+        return Math.min(pr.x - i.minX, i.maxX - pr.x, pr.z - i.minZ, i.maxZ - pr.z) >= 1;
+      });
+      for (const pr of out) {
+        const near = out.filter((o) => o !== pr && o.piece === pr.piece && Math.hypot(o.x - pr.x, o.z - pr.z) < 2).length;
+        expect(near).toBeLessThanOrEqual(3);
+        if (near >= 1) clustered++;
+      }
+    }
+    expect(clustered).toBeGreaterThan(6);
   });
 
   it('break under a swing in front, once, and give the floor their lumber or stone', () => {

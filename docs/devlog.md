@@ -2,6 +2,272 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Session 314, sent home mid-floor: a test script restarted the server
+
+**What changed**
+
+- Michael, 4 Dec: "I was in the middle of floor 2 of Emberhall, and I randomly teleported back to the town, without dying." The producer merged #256 to main at 16:07 UTC. Besides the client and its tests, it changed only the root `package.json`'s `test:net` script; the root `package.json` was in the server's `buildFilter`, so Render redeployed the server and Session 293's restart path took him home. (The 15:56 UTC merge of #244 changed `shared/src/net/clock.ts` and deployed rightly.)
+- `render.yaml`: the server's filter drops the root `package.json` (its edits are test scripts; a dependency change moves `package-lock.json`, which stays). A change to `start:server` alone now waits for the next deploy, said in the file. The client's filter keeps it: a static redeploy drops nobody.
+- With the server back at once, "The server restarted. Taking you home…" flashed by in under a second, so the landing looked random. `ClientSession.takeDroppedHome()` is true once after a dropped room's trip home lands, and the village shows "The run was cut short: the server restarted or the connection dropped, so you were brought home". `tests/server-restart.ts` checks it is told once.
+
+check (836) and test:net green.
+
+**Learned**
+
+- Every approved code merge still restarts the server under whoever is playing; only Colyseus reconnection (a seat kept for a dropped client for a while) would carry a run through one, and that is netcode, a (Fable) item if Michael wants it.
+
+**Next**
+
+- The current section's builder items wait on answers: the Crypt's variety (`decisions.md` Pending) and dungeons that look different (with the concept-art note).
+
+## 2026-12-04: Claude (local), gear for henchmen
+
+**What changed**
+
+- Michael, 4 Dec: "allow you to place your items on your henchmen... Should be the same menu, maybe just different subtabs in the bag/body tab to flip between henchmen." The hero screen's Bag and body tab has subtabs above the worn slots: You, then each henchman you lead (and any your save still dresses who is back at the Tavern, so a dismissed one's things are never out of reach). C, or LT on a pad, steps through them; each is a 48 px button. The bag stays yours; pick up and put down, double click, J or RT and the rune key work on a henchman's slots as on yours.
+- Strict classes (Michael, 4 Dec, C): a henchman wears only its kit's weapons, families included (`wearableBy` in `catalogue.ts`: Garrick a sword, mace, axe, warhammer or daggers; Bryn a bow; Tamsin a staff); armour and trinkets of any kind, with the player's own mismatch rule. A wrong weapon is refused with "Garrick fights only with a sword". A henchman's weapon may come off: they fight with the Tavern's plain one, as before.
+- What each kit wears is `VillageSave.gear`, in the owner's browser, never sent to anyone else. The server never takes mods from the browser for it: `readHenchWorn` (validate.ts) checks every piece as `readGearItem` does, its slot, and the class rule, and `henchmanLoadout` (henchman.ts) makes the mods, health and look with `wornMods` and `lookOf`. It arrives three ways: with the hire (`hire.worn`), in the hello's village save (a fresh room's welcomed-back hires, `welcomeHires`), and as `henchGear` (the whole set, any room, taken only for the henchman this player leads). It rides `HenchmanCard.worn` from room to room; `HostSession` keeps it beside the sim (`henchWorn`), so snapshots carry only the look and the mods. Protocol 18.
+- Worn gear is never lost with the bag. A carried find (D3) put on a henchman is lost in a wipe, as it would be on you, so dressing them is no way round the risk.
+- Tests: `henchGear.test.ts` (the check, the hello that keeps the join and drops only bad gear, the class rule on `hire` and `henchGear`, harder hits and armour from a steel sword and a platebody, only the hirer dresses, the gear rides the card), `tests/henchman-gear.ts` in check (the browser's save: wear, refuse, take off, reload, a wipe), `tests/henchman-gear-net.ts` in test:net (hire Garrick, put a steel sword on him, his damage bonus 0.00 to 0.18, reload, still wearing it at 0.18).
+
+check (836, parity unchanged) and test:net green. Shown in the browser on a local server: Garrick and Bryn hired, Garrick's subtab, the bow refused, the sword and an iron platebody on him, drawn in them in the village, and back in them after a reload.
+
+**Learned**
+
+- A worktree with no `node_modules` of its own resolves `@hearthgate/shared` through the main checkout's, so the client typechecks against the wrong shared; `npm ci` in the worktree first.
+- The pane's quick key taps do not span a frame for the hero screen's held-direction cursor (move is read from held keys); presses (F, J, C) and clicks do.
+
+**Next**
+
+- Michael tries it: whether the subtabs read well, and whether a dismissed henchman should hand their gear back to the bag rather than keep it at the hearth (today they keep it, reachable from their subtab).
+- The builder's "XP callouts and progress" item adds henchmen's progress to the hero screen; their subtab here is a natural place for it.
+## 2026-12-04: Session 313, more crates, barrels and urns, in clusters, now and then with gear
+
+**What changed**
+
+- Michael, 4 Dec: "We should be more generous with adding crates/urns/boxes to dungeons... they don't have to be on the edges of the room. Also having more 'clusters' where 2-4 are placed together. Should also be a small % chance that they can drop items, like weapons or armor." An 18-piece floor now has about 44 props where it had 18 (six seeds' average):
+  - more against the walls (a wall spot's share 0.13 to 0.2 in rooms, 0.08 to 0.12 in halls);
+  - a cluster of two to four out on a fight room's floor in three rooms of four, a second, apart from the first, in two of five large ones; never the boss's room, and clear of doorways, pillars, braziers, tombs, daises, lava, spikes and collapsing tiles as the wall props are (props never block movement). Placed after every wall prop (`clustersFor` in `level/floor.ts`), so those keep their ids.
+  - a smashed crate, barrel or urn holds a piece of gear, tier 1 or 2, one in 25 (`gear.propDropChance`, on the panel), laid for each player as other drops are; drawn after the smash's other rolls, so those roll as they did.
+- `smash.test.ts`: a prop off the walls is only ever in a fight room, never the boss's; six seeds' floors have clusters, none more than four together. `enemyDrops.test.ts`: a smash at a chance of 1 lays a tier 1 or 2 piece where it stood.
+
+check (836) and test:net green.
+
+**Learned**
+
+- More props are more meshes; the frame-cost item under Found in play should be measured with these floors when it is rerun on the desktop.
+
+**Next**
+
+- The current section's builder items are done but two: dungeons that look different (tied to the concept-art design note) and the variety of enemies (asked in `decisions.md`).
+
+## 2026-12-04: Session 312, regular enemies drop gear of their own kind
+
+**What changed**
+
+- Michael, 4 Dec: "make item drops more common - we can have more 'mid tier' weapons be dropped by regular enemies... a % chance depending on the enemy difficulty, and have the tier of the weapon depend on the enemy difficulty as well... rangers drop ranged equipment/weapons, mages drop magical gear, melee mobs drop melee gear". On a generated floor every enemy that falls rolls once (the sim's seeded rng): fodder, archers, casters and chargers 5% for tiers 1 to 2; heavies, shields and leaders 15% for tiers 2 to 3; elites (the Barrow Knight, the Goblin Chieftain) 35% for tier 3. Archers drop ranged gear, casters and leaders magic, the rest melee, weapon or armour. A hit lays one piece for each player where it fell, as the room drops do (personal loot, the depth's rare chance). Bosses keep their own drops; Wardstones and the loot pile drop nothing; a Haunted enemy risen drops nothing the second time.
+- `killEnemy` notes the fall in `SimState.floor.felled`; `stepFloorRun` rolls it (`enemyDrops`, `enemyDropRule` in `drops.ts`) where the world is to hand. `rollGear` takes an optional pick of entries. The three chances are `gear.enemyDropChance`, `enemyDropChanceStrong`, `enemyDropChanceElite`, on the panel; `gear.enemyDrops` turns it off. The arena never sets `floor`, so the parity hashes stand.
+- `enemyDrops.test.ts`: the rules by role; three archers drop six ranged tier 1 to 2 pieces for two players at a chance of 1; a knight's are tier 3 melee; 400 grunts at 5% drop between 5 and 40; nothing in the arena or with the switch off.
+
+check (834) and test:net green.
+
+**Learned**
+
+- With about ten enemies a room, a player now finds roughly one piece every two rooms on top of the big rooms' drop; the chances are on the panel for Michael to turn.
+
+**Next**
+
+- More crates, urns and boxes, in clusters, sometimes with gear.
+
+## 2026-12-04: Session 311, progress to the next level on the hero screen, henchmen's too
+
+**What changed**
+
+- Michael, 4 Dec: "You should also be able to view your progress towards next level in the 'your hero' menu, and view that for each henchman as well." On the hero screen's Talents tab each weapon's card now says "1,240 / 2,000 XP to level 7" under its bar, and below them a card for each hired henchman (Garrick, Bryn, Tamsin): level, bar, kit and XP to the next, or "Held at level 12 by the Tavern" at its cap. The Bag and body tab's foot line leads with the weapon in hand's level and XP to the next.
+- Henchmen's XP is what the village last banked (`OwnVillage.hench`), which since Session 307 is everything they earned once home; mid-run the party bar shows their live level.
+- `ui/xpText.ts` (`xpToNext`); `tests/xp-text.ts`, in `npm run check`: into the level against its need, level 1, max level and the Tavern's cap.
+
+check green (829 and the checks). Client only, so no `test:net`.
+
+**Learned**
+
+- The bars were there already, on the Talents tab only and without numbers; the progression note (one hero level) will rework this screen, so this stays a text line on the existing cards.
+
+**Next**
+
+- Enemies drop gear more often, matched to who dropped it.
+
+## 2026-12-04: Session 310, "+N XP" over each enemy as it falls
+
+**What changed**
+
+- Michael, 4 Dec: "We should show XP callouts when we defeat enemies, to give a bit of a dopamine hit and show the player that they are progressing." When an enemy dies, a green "+N XP" rises over it, larger than a damage number: what the player earned from that enemy, their own hits on it summed and capped at its health, times `progression.xpPerDamage` (the sim's own rule, overkill not counted), whoever landed the last blow. An enemy the player never touched gives none. `render/xpCallout.ts` (`XpCallouts`), drawn by `FxView` through the damage numbers' layer; `hitFeel.xpCallouts` turns it off.
+- `tests/xp-callout.ts`, in `npm run check`: an ally's killing blow calls out the 60 the player dealt; an 80 then a 500 heavy on a 100-health enemy is 100 (times 2 at `xpPerDamage` 2); no hits, no callout.
+
+check green (829 and the checks). Client only, so no `test:net`.
+
+**Learned**
+
+- The player's own melee hits are the prediction's, so a kill the prediction guessed wrong (a priest's heal landing first) can show its callout a blow early or late; the number is still what the hits were worth.
+
+**Next**
+
+- The rest of the item: progress to the next level on the hero screen, the player's and each henchman's.
+
+## 2026-12-04: Session 309, the goblins, pigs, hounds and wraiths stand out from the stone
+
+**What changed**
+
+- Michael, 4 Dec: "we should make them slightly more colorful (skeletons exempt) - they kinda just blend into the grey backgrounds of the dungeons." `render/enemyColour.ts`: as an enemy's view is built, every lit material of a kind that is not bones (the Warrens' goblins, War Pigs, Grubnose and the Cave Ogre; the Crypt's hounds and wraiths) has its saturation multiplied by `look.enemySaturation` (1.5) and its lightness lifted `look.enemyLift` (0.12) of the way to white, hue kept. Both are on the debug panel. Skeletons, bosses and the glowing parts are untouched.
+- `tests/enemy-colour.ts`, in `npm run check`: six such kinds come out livelier in at least half their colours (most in all but one) and never duller or darker; five skeleton kinds are colour for colour as before.
+- The variety half of the item ("they basically all look like skeletons") is a question in `decisions.md` Pending: goblins in the Crypt (A), new non-bone Crypt residents (B, recommended), or wait for the next dungeon types (C).
+
+check green (829 and the checks). Client and the look's tuning only, so no `test:net`.
+
+**Learned**
+
+- Done once in the constructor, the lift costs nothing a frame and survives the figure merge (`merge.ts` keeps the materials, only regroups meshes).
+
+**Next**
+
+- XP callouts and progress to the next level (the dungeons-look-different item waits on the concept-art design note it goes with).
+
+## 2026-12-04: Session 308, coin is always safe
+
+**What changed**
+
+- Michael, 4 Dec: "I think we may want to have coins be something that you keep even if you die. Those should always be considered 'safe'." A wipe now pays each player the run's coin, exactly what the gold ring home would have (`runPurse`: the purse from the floors before, the rooms cleared, the coin picked up or still lying about, at the floor's depth), in a new `coinKept` event; finds, the bag past its pocket, lumber and stone are lost as before. Behind `tuning.loop.coinSafe` (on).
+- The browser adds it to the player's coin and the run summary's tally, and toasts "Kept N coin · Coin is always safe". The run line's "carrying ... at risk" no longer counts coin.
+- `loop.test.ts`: a wipe with 50 coin in the purse and 10 picked up pays both players the full `runPurse` coin; with the switch off, nothing.
+
+check (829) and test:net green.
+
+**Learned**
+
+- Henchmen and summons get no `coinKept`: coin is a player's, and the browser only reads its own id anyway.
+
+**Next**
+
+- More varied, more colourful enemies in the story dungeons.
+
+## 2026-12-04: Session 307, henchmen keep their XP through a wipe
+
+**What changed**
+
+- Michael, 4 Dec: "Levels earned by henchmen look to be reset if you die in a dungeon? That shouldn't happen - exp should be 'sacred' and never taken back." Henchmen banked their XP only with a floor's bank, and `VillageRoom.welcomeHenchmen` set each hire home to its banked XP, so a wipe took back everything since the last bank. Now the village banks the arriving cards' XP (`bankHenchmen`, the most each kit has reached) before the Tavern settles them, and sends the village message so the owner's browser saves it too.
+- A lone player sent home to a fresh village (no save yet) brings henchmen before the save: the room holds those cards and banks them when the save arrives.
+- `henchmanGrow.test.ts`: a bow henchman at level 6 and 7 XP, banked at level 3, comes home from a wipe at level 6 and 7 XP, and the save says so.
+
+check (828) and test:net green.
+
+**Learned**
+
+- The floor's `banked` event still carries the henchmen's XP; it now only matters for a run's floors that bank on the way down, since the trip home banks it anyway.
+
+**Next**
+
+- Coin is always safe: a wipe keeps the run's coin.
+## 2026-12-04: Claude (local), the dungeon-scale note
+
+**What changed**
+
+- `docs/dungeon-scale.md` drafted for Michael's approval, from his 3 Dec asks (larger and more imposing rooms, not 10x10 boxes, verticality, a double jump and an unlockable glide) and his 4 Dec ask that dungeons look different from each other. Three steps: rooms that rise, that are not boxes, set pieces and each dungeon type its own stone, light, shapes and props, all with no engine change; then height inside rooms in the sim's heightfield (pits, ledges, pillar tops, bridges over drops) with the enemies' one-ledge rule grown into a graph per room; then the progression note's Double Jump and Glide cards as shortcuts and secrets, never the only way through. A build cut of nine items with gates; the height engine marked **(Fable)**, after the parity retirement.
+- Three questions in `decisions.md` Pending: approve the note; one ground height under every point or floors over floors; what a fall costs. The backlog item marked drafted.
+
+**Learned**
+
+- The world is already a heightfield, not flat: `groundHeight` takes the highest surface under a point, heroes fall and land in `settleVertical` in the sim and prediction alike, and the arena's ledge has ramps the enemies use. What is missing is ground below a room's floor, raised surfaces inside a floor's rooms, and enemies that know more than one way up.
+- The one new source of corrections height brings is a push prediction only guesses (knockback, an enemy's body) carrying a hero over an edge; stopping those at a drop, as a knockback already stops at higher ground, removes it.
+- A dungeon type deliberately never changed the floor a seed builds; making it an input is safe, since every `FloorSpec` carries the type to the server and every browser.
+
+**Next**
+
+- Michael's answers. On A, the builder takes dressing by type (his "Dungeons that look different" item) first.
+## 2026-12-04: Claude (local), a crowd's snapshots against the hosted server
+
+**What changed**
+
+No game code. `tests/crowd-timing.ts` (`npm run bench:crowd`) takes `--server wss://...`: it boots nothing, plays the frame-cost floor against that server with the browser's `ClientSession` and a listening bot, runs the room empty and then crowded (20 raised, three henchmen), skips the hitch phases (they measure the page), prints each phase's bytes on the wire as the socket delivered them and the count of gaps over 50, 100 and 200 ms, and probes the server's `/health` every 100 ms (a request the snapshots do not ride on). Before it leaves it puts back the tuning the crowd changed on the server (god mode, `combat.baseDamage`, `hirelings.attackEveryTicks`), reading what the server held after the welcome, and says so. The local mode is as it was.
+
+Six hosted runs from the desktop (about 32 ms to `/health`), 20 s a phase, a fresh floor room each, nobody else on the server, the server already awake:
+
+| | empty room | crowd |
+|---|---|---|
+| snapshot size | 1.16 KB (34 KB/s) | 5.7 KB p50, 6.5 max (147 to 170 KB/s) |
+| arrival gap p50 | 33.2 to 33.4 ms | 33.0 to 33.1 (one run 21.5, catch-up bursts) |
+| arrival gap p99 / max | 40 to 73 / 97 to 134 | 87 to 198 / 103 to 204 |
+| gaps over 50 ms of 600 | 3 to 7 | 44 to 154 |
+| lateness p99 / max (four runs at wall pace) | 13 to 66 / 69 to 102 | 97 to 232 / 132 to 301 |
+| drawn delay the client settled on, p50 | 80 every run | 87, 122, 125, 150, 150, 150 |
+
+Two of the six crowd runs ran behind wall time: 523 and 585 snapshots in 20 s against 600, lateness growing through the phase to 2.8 s and 0.6 s. Local, the same crowd (Session 290): gaps p99 36.7, at most 7 ms late, delay 80.
+
+**Learned**
+
+- The slow end is the hosted server, and the best-supported cause is its CPU, not the wire. A snapshot's bytes cannot make the server's own sim clock fall behind wall time, and two runs did; 1.4 Mbit/s is nothing for the link, and the empty room's snapshots cross the same path 33.3 ms apart with a 40 to 73 ms p99; the long gaps grow with the crowd by a factor of ten, the bytes by five. The `/health` probe agrees without proving it: median 31 to 35 ms in both phases, but in the run where the sim fell behind its tail went to p99 290 ms, max 407 (empty: 79, 81), and in the other two crowd runs to p99 132 and 96 (empty: 88, 63). The event loop was busy.
+- The wire's own share is the empty room's: lateness p99 up to 66 ms and max up to 102 from this desktop, which the 80 ms floor absorbs (the client's delay stays 80). The crowd adds 100 to 230 ms at p99 on top, and that is what pins the delay at 132 to 150, as the 4 Dec desktop rerun found.
+- What is not measured: a hosted tick. `HEARTHGATE_TIMING` is off on Render, so "ticks cost more than 16.7 ms there" is inferred (locally a crowd's tick is 1.5 ms at p50, so the free plan would be running 10 times slower or worse). One client, one network; a player far from Ohio adds to the empty room's numbers, not the crowd's.
+
+**Next**
+
+Michael's call, filed in `decisions.md` Pending: timing on Render for a day (recommended), a **(Fable)** item to cut the crowd's work per tick, or a paid instance. The backlog's crowd item carries the numbers.
+## 2026-12-04: Claude (local), the concept-art note
+
+**What changed**
+
+Nothing in the game: a design note and the pictures and numbers behind it.
+
+- `docs/look.md`, for Michael's approval: the game beside each concept image, what moves it toward them and what each change costs a frame, and six builder items with gates. It owns the figures, the light and the village; it points to the dungeon-scale, menus, progression and towns notes for the rest.
+- `docs/screenshots/look/`: nine shots at 1920x1080 in the default retro look, headed Chrome on the GTX 1660 Super, from main at 4409bbe. `tests/look-shots.ts` takes them again (the hero walks there along `walkRoute` with W held and the camera steered, since there is no teleport; the village's party comes from a save with every tier at IV and three hires, since the village refuses cheats).
+- `tests/look-cost.ts`: the frame-cost room and the built village timed with what the art asks for added by hand (more point lights, 300 candles apart and merged, more figures).
+- Two questions in `decisions.md` Pending: approve the note; the village's time of day.
+
+**Learned**
+
+- Figures are the expensive thing: twelve more henchman-like figures in the village cost 22 fps (95 to 73, about 40 draws each with their shadows). 300 candles built one by one cost 13 fps; merged into two meshes, 2. Six more point lights cost 0 to 15 fps between passes.
+- The bare built village draws 911 calls with nobody in it but the party, more than a crowded fight room's 850 in the same test, so its trees and props want merging before it fills.
+- `tests/frame-cost.ts` read regular 63.3 and 80.8 fps (the first pass with 31 ms spikes while other sessions worked on the machine), retro 62.5 and 82.8, enemies hidden 138.8 and 147.3.
+- Lava appears only from a run's second floor (seed 11's floor 2 has a hall of five strips); its glow and the bloom wash a boss's telegraph and the party to white, against the style guide's rule 7.
+- A fresh save's hero wears nothing and is drawn as a grey-and-brown mannequin; the henchmen, dressed in their kits, are already the nearest thing to the cover's four.
+- The village refuses cheats (`HostSession` checks `level.village`), so a scripted party there comes through the save's `hired` list.
+
+**Next**
+
+- Michael's answers in `decisions.md`; on approval the builder takes item 1, dusk and fire.
+## 2026-12-04: Claude (local), the menus note, every screen pictured
+
+**What changed**
+
+- `docs/menus.md`, a draft for Michael's approval: every screen held to one yardstick (nothing needs text to explain it, one main action, icons with short labels, visible focus, keys, pad, mouse and touch alike, 14 px text, colour never alone, contrast), screen by screen with what to change, what the 3 Dec banners took away that nothing shows now, and ten builder items in order, each with a gate. It plans nothing for the screens the approved progression note replaces (the HUD's hero block, the Talents and Champion tabs) and says what the new ones should follow.
+- 42 pictures in `docs/screenshots/menus/` (WebP, 2.6 MB): the title, the village HUD, the hero screen's three tabs, the four keepers' cards, Wren's menu and its random tab, the store, the Stag, the stash, the village map, pause, settings and controls, the fight's HUD and floor map, the death card, each at 1920x1080 and 390x844, in the desktop's own Chrome on its GPU. `tests/menus-shots.ts` takes them again with `npm run dev` running.
+- Two questions in `decisions.md` Pending: approve the note, and whether the lost tellings come back as icons. The backlog item is marked drafted.
+
+**Learned**
+
+- Most screens end in a sentence of keys, and none can be closed by a tap: one shared prompt strip of key glyphs that are also buttons fixes both, so it is the first item.
+- On a phone the hero screen's bag is cut to two of its four columns, Open Portal is below the fold, the Stag's cards cover the companions, and the floor map covers the hero's health; the game has no touch controls yet, so the phone pictures test layouts only.
+- The rest room's banner was the only telling of which ring banks the run and which goes deeper; the boss roars were the only telling of the Gravehand's ring weaknesses, Grubnose's loot pile and which slams can be jumped.
+- A fresh village's store has no stock (a plot has no shelves), so the store picture is the layout only; Aldous and Fenn were out of their cards' shots, worth a look in play.
+
+**Next**
+
+- Michael answers the two questions; on A the builder takes the prompt strip first.
+## 2026-12-04: Claude (local), the solo-first note drafted
+
+**What changed**
+
+- `docs/solo-first.md`, the design note for "Solo first, friends optional", for Michael's approval. A solo game's host runs in a Web Worker in the player's browser: the same `HostSession`, with the village's and the run's rules lifted out of `server/src/rooms/` into `shared/` so the server and the worker run one copy. The page stays a joiner over a `WorkerLink` shaped like `ServerLink`, so prediction, the clock and the views are unchanged. The server is only for a party: Invite in the village moves it there at once (a hello already rebuilds a village from its save), and during a run at the next ring. Saves stay in the browser, with `persist()`, one tab at a time, and export and import. Solo gains a real pause and loses the server's sleep, deploys and lag. The cut is three deep-work cards (the lift, the worker, the invite), two builder sessions and Michael's evening, and lands before the towns note's town rooms.
+- Three questions in `decisions.md` Pending (approve the note; rules 1 and 3; when a solo game becomes a party), A recommended on each. The backlog item is marked drafted.
+
+**Learned**
+
+- The server already guards nothing a solo player owns: the hero, bag, stash and village come from the browser's save in each hello. Moving solo into the browser changes who runs the fight, not what is trusted, and with trade gone rule 3's ledger has nothing left to guard.
+- `HostSession` and the sim already run anywhere; what is tied to the server is about 650 lines of room rules in Colyseus classes. That lift is the real cost, and it touches every room the builder has added to since T3, so it wants a `FREEZE:` issue while it runs.
+
+**Next**
+
+- Michael's answers. On approval the deep-work lane takes the lift of the room rules first.
+
 ## 2026-12-04: Session 306, the gold banners leave the dungeons
 
 **What changed**
@@ -37,6 +303,68 @@ check and test:net green.
 **Next**
 
 - Drop the bold yellow banners in the dungeons.
+## 2026-12-04: Claude (local), the desktop reruns after Sessions 302 and 292
+
+**What changed**
+
+Nothing in the game: two desktop measurements, filed on their backlog items. GTX 1660 Super, Chrome headed, `npm run dev` on main 69bc73e (Sessions 292 and 302 in), 1080p.
+
+- `npx tsx tests/frame-cost.ts` (vsync off, 20 enemies and three henchmen, ten looks, the second pass reversed). Frames a second, first pass then second: regular 71.5 and 93.8 (14.0 and 10.5 ms, p95 16.3 and 12.2, gpu 10.4 and 7.8), retro 75.5 and 86.3, the moon's shadow off 102.5 and 104, torches off 87 and 94, bloom off 90.8 and 93.3, pixel ratio 1 76.8 and 90.8, figures unmerged 79 and 79.3, all four off 98.5 and 113.5, enemies hidden 169 and 170. The "no enemy shadow" row (84.5 and 88.8) now changes nothing, since enemies cast none. Draws a frame: regular 1,256 and 1,203, shadow off 1,021 and 1,015, enemies hidden 632 and 678. 3 Dec: regular 62 to 78, shadow off 97 to 103.
+- `ClientSession.drawDelayMs` and its target (`sync.delayTarget`) read on every animation frame for 15 s in the frame-cost room (seed 11, 24 pieces; empty, then god mode, three henchmen and 20 raised enemies as `frame-cost` raises them), the local client against the local server, then against `wss://hearthgate-8lrq.onrender.com`. A scratch script, not committed: it is `frame-cost`'s first 30 lines plus a per-frame read, 25 s after load.
+
+| Drawn delay (ms) | empty | crowd |
+|---|---|---|
+| 1 Dec, local | 80 | 150 (cap) |
+| 1 Dec, hosted | 124 | 150 (cap) |
+| 4 Dec, local | 80 | 85.4, steady |
+| 4 Dec, hosted, run 1 | 80 (95 for the first 5 s) | 150 from the spawn, 15 s |
+| 4 Dec, hosted, run 2 | 88 | 88, then 108, then 132 |
+
+**Learned**
+
+- The blobs took the enemies out of the shadow pass (about 570 draws to about 235) and regular reads 72 to 94 against 62 to 78, but the two passes differ by 20 fps on the same look (retro too), so part of that is a GPU warming up and a boost clock, not the cut. Shadows off barely moved (103 and 104), so what is left of the shadow pass is the heroes', the props' and the floor's, and it still costs 10 to 31 fps. The 60 Hz screen's bar is met in both passes; 120 is not.
+- Enemies hidden is 170 fps against about 83 drawn: 20 figures are still half the frame, split between their 570 draws and the render CPU (4.6 ms with them hidden, 9.2 drawn).
+- The clock fix works where the page was the cause: locally a 200 ms frame at the spawn left the delay at 85. Hosted, run 1 had no long frame (longest 35.7 ms) and still went to 150 the moment the crowd was raised, so the rest of the 1 Dec pin is late snapshots from Render's free plan or the wire, not the page. Run 2's steps (108, then 132) look like a few late snapshots each widening the target.
+- A read in the first 20 s after load pins at 150 for the whole 15 s however good the room is (the load's long frames sit in the clock's window; the slew down is 10 ms a second). My first local read did this; read late.
+- The hosted run raised the server's god mode, `combat.baseDamage` and `hirelings.attackEveryTicks` (tuning is one per process); the script put all three back.
+
+**Next**
+
+- Builder: `tests/crowd-timing.ts`'s listening bot against the hosted server, for a crowd's snapshot gaps and lateness over the real network (no browser), then the producer asks Michael about `HEARTHGATE_TIMING=1` on the Render service if the server is the slow end.
+- Michael's word on the graphics bar: his screen is 60 Hz, which regular graphics now meets. If 120 stands, the cut is the moon's shadow fitted to the party's neighbourhood, then the enemies' draws.
+## 2026-12-04: Claude (local), the progression note for strict classes
+
+**What changed**
+
+- `docs/progression.md` rewritten for Michael's 4 Dec answers (approved as written, strict classes, the specializations' best abilities as cards). New Classes section: the cover's four, each with its weapons, off-hands and armour from today's catalogue (Knight: sword, mace, axe, warhammer, shields, metal; Sorceress: staff, wand, sceptre, tome, focus orb, cloth; Ranger: shortbow, longbow, crossbow, buckler, arrows, hide; Rogue: daggers, throwing knives, parrying dagger, hand crossbow, hide), how an old save picks its class, henchmen as a class each with a fourth hire for the Rogue, the store and drops.
+- The card list: 20 cards a class and 6 shared (Full Chain, Double Jump, Fleet, Glide, Second Wind, Deep Belt) over the 13 choice levels, drawn from the ten specializations' abilities, signatures, trees and Crescendos; four kinds (ability, upgrade, passive, move), an upgrade waiting for its ability. Seven are marked new; the rest name where they are in the code today.
+- The build cut now has classes (after one hero level, before the cards), class abilities, and the store and drops by class: ten builder items copied into `docs/backlog.md` after the parity item, which none of them may pass. The progression item is checked and its stale "Waits on Pending" gone. The design doc's "There are no classes" line is rewritten.
+- Two questions in `decisions.md` Pending: a second hero of another class, and which classes a drop is for (A recommended on both).
+
+**Learned**
+
+- Limiting armour by class as well as weapons costs almost nothing in play, since the mismatch rule already pushed each hero into one kind, and it lets that rule go. The note says it goes one step past Michael's answer.
+- The Rogue is the only class whose weapons span two styles (daggers fight as the sword, knives as the bow), so abilities have to belong to the class rather than the style. The other three map onto one style each.
+
+**Next**
+
+- The deep-work lane retires the parity hashes when Michael starts the card; then the builder takes the cut top down, stamina first.
+- The producer carries the two Pending questions to Michael before the cut reaches item 10 (the store and drops).
+## 2026-12-04: Claude (local), the towns note drafted
+
+**What changed**
+
+- `docs/towns.md`, the design note in Phase 3's place, for Michael's approval, from his 4 Dec shape and his yes to all four reasons to build a town: four towns (today's village as Hearthwick, then Mossford, Cinderholt and Rimeholm, working names), each with its own portal onto four or five story dungeons of one type and a boss, and one thing no other town does (Tavern companions, Alchemist potions, Forge gear, Enchanter enchantments). Tiers III and IV need other towns' materials (one each: grave silver, heartwood, ember ore, rime crystal), in one purse for all towns; a road's shrine tier (II, III, IV) never needs a material from past it. The road is an outdoor run of ambushes with a camp between stretches, ending at the next town's gatehouse; a new town starts half-ruined; the Hearthgate's four seals light on the skyline (ember when a town's boss falls, full when its own building reaches IV); towns are a moment apart from any gate's road map; a friend plays in your world. Open land is weighed last. The build cut ends the phase at town two, with Michael's solo evening as its gate.
+- Three questions in `decisions.md` Pending (approve the note; does a new town start ruined; does a friend's world open towns in yours), A recommended on each. The backlog item is marked drafted.
+
+**Learned**
+
+- Locking each road behind a shrine tier and each tier behind other towns' materials can make a loop (a road wanting a material only the town past it drops). The note's table is drawn so it cannot, and says so; any later change to it needs the same check.
+- Towns ask little of the fight: the road reuses the floor generator and the rest room, so most of the new work is a world save, an outdoor kit and look, and one roster and boss per town (each about the size of E1i's Warrens).
+
+**Next**
+
+- Michael's answers. On approval the deep-work lane takes the world save (today's `VillageSave` becomes town one), the builder the note's cut, and the design doc's Regions section and Phase 3 milestone are rewritten from it.
 
 ## 2026-12-04: Session 304, the Shift and Ctrl test holds on any page
 

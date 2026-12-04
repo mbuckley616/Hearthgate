@@ -5,11 +5,11 @@ import type { FloorSpec } from '../level/generate';
 import type { HandDungeon } from '../level/handmade';
 import type { PortalChoice } from '../game/portalChoice';
 import type { BuildingId, VillageSave, VillageView } from '../game/villageSave';
-import type { GearItem } from '../sim/catalogue';
+import type { GearItem, Worn } from '../sim/catalogue';
 import type { PlayerCommand, SimEvent, SimState } from '../sim/types';
 
 /** Bumped when the messages change, so mismatched builds refuse each other politely. */
-export const PROTOCOL_VERSION = 17;
+export const PROTOCOL_VERSION = 18;
 
 /** A joiner's input for one of its ticks, numbered so the host can say which it has applied. */
 export interface SeqCommand {
@@ -58,9 +58,17 @@ export type ToHost =
   | { k: 'buy'; uid: string; coin: number }
   /** Sell an item from the bag to Aldous (P5); the browser takes it out of the bag when the room answers. */
   | { k: 'sell'; item: GearItem }
-  /** Hire one of the Tavern's henchmen by kit (P10), saying the coin held; or let one go. */
-  | { k: 'hire'; kit: Style; coin: number }
-  | { k: 'dismiss'; kit: Style };
+  /**
+   * Hire one of the Tavern's henchmen by kit (P10), saying the coin held, and what the player's save
+   * has them wear (Michael, 4 Dec); or let one go.
+   */
+  | { k: 'hire'; kit: Style; coin: number; worn?: Worn }
+  | { k: 'dismiss'; kit: Style }
+  /**
+   * The hero screen changed what the player's henchman of this kit wears (Michael, 4 Dec): the whole
+   * set, from the browser's save. Any room; only the henchman this player leads takes it.
+   */
+  | { k: 'henchGear'; kit: Style; worn: Worn };
 
 /** Server -> players. */
 export type ToPeer =

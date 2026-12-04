@@ -166,8 +166,9 @@ export class RunUi {
     this.timer.style.display = 'block';
     // What a wipe would cost (P1): finds carried since the run left the village (Michael, 31 Oct),
     // and the party's picked-up lumber, stone and coin with the floors before's, lost the same way.
+    // Coin is safe while loop.coinSafe is on (Michael, 4 Dec), so it is not at risk.
     const fl = sim.floor;
-    const f = fl ? { coin: fl.found.coin + (fl.purse?.coin ?? 0), lumber: fl.found.lumber + (fl.purse?.lumber ?? 0), stone: fl.found.stone + (fl.purse?.stone ?? 0) } : null;
+    const f = fl ? { coin: tuning.loop.coinSafe ? 0 : fl.found.coin + (fl.purse?.coin ?? 0), lumber: fl.found.lumber + (fl.purse?.lumber ?? 0), stone: fl.found.stone + (fl.purse?.stone ?? 0) } : null;
     const found = f ? [f.coin ? `${f.coin} coin` : '', f.lumber ? `${f.lumber} lumber` : '', f.stone ? `${f.stone} stone` : ''].filter(Boolean).join(', ') : '';
     const risk = [carried > 0 ? `${carried} unbanked` : '', found].filter(Boolean).join(', ');
     this.timer.textContent = `${formatTime(r.elapsed)}  ·  ${where}${risk ? `  ·  carrying ${risk}` : ''}`;

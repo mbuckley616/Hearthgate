@@ -5,7 +5,9 @@ import { nextRandom } from './combat';
 import { slotted } from './champion';
 import { rollGear } from './catalogue';
 import { rollItem } from './gear';
-import type { GearItem } from './catalogue';
+import type { CatalogueEntry, GearItem, GearKind } from './catalogue';
+import { roleOf, type EnemyRole } from './roles';
+import type { EnemyKind } from '../config/tuning';
 import type { Item } from './gear';
 import type { SimState } from './types';
 
@@ -13,13 +15,13 @@ import type { SimState } from './types';
  * Put a rolled item on the floor for every hero (personal loot: each sees and
  * takes only their own). The sim's RNG keeps it host-authoritative.
  */
-export function spawnDrop(state: SimState, world: World, x: number, z: number, forceRare: boolean, rareMult = 1, minTier = 0): void {
+export function spawnDrop(state: SimState, world: World, x: number, z: number, forceRare: boolean, rareMult = 1, minTier = 0, pick?: (e: CatalogueEntry) => boolean): void {
   // Loot is each player's own; a henchman takes none (P3, P10).
   const players = state.players.filter((p) => !p.henchman);
   const n = players.length;
   players.forEach((p, i) => {
     const rand = () => nextRandom(state);
-    const item = tuning.gear.catalogue ? rollGear(rand, forceRare, rareMult, minTier) : rollItem(rand, forceRare);
+    const item = tuning.gear.catalogue ? rollGear(rand, forceRare, rareMult, minTier, pick) : rollItem(rand, forceRare);
     // Spread a party's drops in a small circle so the beams don't overlap.
     const a = (i / Math.max(1, n)) * Math.PI * 2;
     const dx = n > 1 ? x + Math.cos(a) * 0.9 : x;
@@ -27,6 +29,31 @@ export function spawnDrop(state: SimState, world: World, x: number, z: number, f
     state.drops.push({ id: state.nextId++, owner: p.id, x: dx, y: groundHeight(world, dx, dz), z: dz, age: 0, item });
     state.events.push({ kind: 'dropSpawned', owner: p.id, x: dx, z: dz, rarity: item.rarity });
   });
+}
+
+/** What an enemy of each role may drop (Michael, 4 Dec): how likely, its gear's kind and tiers. */
+export function enemyDropRule(kind: EnemyKind): { chance: number; gear: GearKind; minTier: number; maxTier: number } | null {
+  const role: EnemyRole = roleOf(kind);
+  // Bosses have their own drops; a Wardstone and a loot pile are scenery.
+  if (role === 'boss' || kind === 'wardstone' || kind === 'lootPile') return null;
+  const g = tuning.gear;
+  const gear: GearKind = role === 'archer' ? 'ranged' : role === 'caster' || role === 'leader' ? 'magic' : 'melee';
+  if (role === 'elite') return { chance: g.enemyDropChanceElite, gear, minTier: 3, maxTier: 3 };
+  if (role === 'heavy' || role === 'leader' || role === 'shield') return { chance: g.enemyDropChanceStrong, gear, minTier: 2, maxTier: 3 };
+  return { chance: g.enemyDropChance, gear, minTier: 1, maxTier: 2 };
+}
+
+/**
+ * Regular enemies drop gear now and then where they fall (Michael, 4 Dec: "a % chance depending on
+ * the enemy difficulty... rangers drop ranged equipment/weapons, mages drop magical gear, melee mobs
+ * drop melee gear"): a roll a fallen enemy, and on a hit each player gets their own piece of its kind.
+ */
+export function enemyDrops(state: SimState, world: World, felled: readonly { kind: EnemyKind; x: number; z: number }[], rareMult = 1): void {
+  for (const f of felled) {
+    const rule = enemyDropRule(f.kind);
+    if (!rule || nextRandom(state) >= rule.chance) continue;
+    spawnDrop(state, world, f.x, f.z, false, rareMult, 0, (e) => e.kind === rule.gear && e.tier >= rule.minTier && e.tier <= rule.maxTier);
+  }
 }
 
 /**

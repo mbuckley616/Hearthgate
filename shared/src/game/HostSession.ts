@@ -3,10 +3,10 @@ import { STYLES, tuning, type Style } from '../config/tuning';
 import { groundHeight, type World } from '../level/arena';
 import type { HandDungeon } from '../level/handmade';
 import { choiceLabel, type PortalChoice } from './portalChoice';
-import { HIRES, henchmanCard, henchmanCommand, type HenchmanCard } from '../sim/henchman';
+import { HIRES, henchmanCard, henchmanCommand, henchmanLoadout, type HenchmanCard } from '../sim/henchman';
+import { wearableBy, type Worn } from '../sim/catalogue';
 import { partyOf } from '../sim/summons';
-import { emptyMods, xpForLevel } from '../sim/gear';
-import { emptyTalents } from '../sim/talents';
+import { xpForLevel } from '../sim/gear';
 import { PROTOCOL_VERSION, slotPlayerId, type Cheat, type ToHost, type ToPeer } from '../net/protocol';
 import { addPlayer, applyLoadout, removePlayer, slotsOpen } from '../sim/coop';
 import { refreshLevelHealth } from '../sim/player';
@@ -63,6 +63,11 @@ export class HostSession {
   private awaitedFocus = new Map<string, NonNullable<PlayerState['styleFocus']>>();
   /** Health a connection brings from the floor before (Michael, 4 Dec), by its session here: set on its hello. */
   private awaitedHealth = new Map<string, number>();
+  /**
+   * What each henchman here wears (Michael, 4 Dec), by its id: kept beside the sim, never in it, so
+   * snapshots carry only the look and the mods it makes; it rides the henchman's card to the next room.
+   */
+  private henchWorn = new Map<string, Worn>();
   /** Events since the last snapshot, for joiners. */
   private outbox: SimEvent[] = [];
   /** Seconds the whole party has stood in one open ring (T3), and which ring (the rest room has two, T4). */
@@ -226,6 +231,12 @@ export class HostSession {
       case 'cheat':
         if (this.cheats && !this.world.level.village) this.cheat(msg.cheat, r.id, !!this.world.level.dungeon);
         break;
+      case 'henchGear': {
+        // Only the hirer dresses a henchman (Michael, 4 Dec: "your henchmen"), with the player's own rule on health.
+        const h = this.sim.players.find((p) => p.henchman && !p.summon && p.style === msg.kit && p.brain?.leader === r.id);
+        if (h) this.between(() => this.dressHenchman(h, msg.worn, this.sim.run.phase === 'ante' && !this.sim.floor));
+        break;
+      }
       case 'upgrade':
       case 'buy':
       case 'sell':
@@ -292,9 +303,12 @@ export class HostSession {
     let id = 'h1';
     for (let i = 1; sim.players.some((p) => p.id === id); i++) id = `h${i}`;
     const xp = { sword: 0, bow: 0, staff: 0, [kit]: best };
-    const h = addPlayer(sim, this.world, id, { name, xp, talents: emptyTalents(), mods: emptyMods(), maxHp: tuning.combat.heroMaxHp }, false);
+    // What it wears (Michael, 4 Dec), only what its kit may (the room's own cards and the messages are checked already).
+    const worn = card?.worn && Object.values(card.worn).every((i) => i && wearableBy(kit, i)) ? structuredClone(card.worn) : undefined;
+    const h = addPlayer(sim, this.world, id, henchmanLoadout(name, xp, worn), false);
     h.henchman = true;
     h.style = kit;
+    if (worn) this.henchWorn.set(id, worn);
     // Its health follows the level of its own kit, which is set only now (healthPerLevel).
     refreshLevelHealth(h);
     h.hp = card?.hp === undefined ? h.maxHp : keptHealth(card.hp, h.maxHp);
@@ -308,6 +322,23 @@ export class HostSession {
       else this.awaitedLeaders.set(h.id, card.leader);
     }
     return h;
+  }
+
+  /**
+   * Put a set of worn gear on a henchman (Michael, 4 Dec), all of it at once: its mods, its health and
+   * its look are made from the gear here, by the player's rules, never taken from the browser.
+   */
+  private dressHenchman(h: PlayerState, worn: Worn, refill: boolean): void {
+    if (!Object.values(worn).every((i) => i && wearableBy(h.style, i))) return;
+    const kept = structuredClone(worn);
+    if (Object.keys(kept).length > 0) this.henchWorn.set(h.id, kept);
+    else this.henchWorn.delete(h.id);
+    applyLoadout(h, henchmanLoadout(h.name, h.xp, kept), refill);
+  }
+
+  /** What a henchman here wears, by its id (tests, and the cards it travels on). */
+  henchmanWorn(id: string): Worn | undefined {
+    return this.henchWorn.get(id);
   }
 
   /**
@@ -331,7 +362,8 @@ export class HostSession {
     // A summon stays behind and crumbles with the room (its Necromancer has gone): only hires travel.
     const hench = this.sim.players.filter((p) => p.henchman && !p.summon);
     const cards = hench.map((h) => {
-      const card: HenchmanCard = keepHealth ? { ...henchmanCard(h), hp: h.hp } : henchmanCard(h);
+      const worn = this.henchWorn.get(h.id);
+      const card: HenchmanCard = { ...henchmanCard(h), ...(keepHealth ? { hp: h.hp } : {}), ...(worn ? { worn: structuredClone(worn) } : {}) };
       const lead = this.leaderPeer(h);
       return lead === undefined ? card : { ...card, leader: lead };
     });
@@ -345,6 +377,7 @@ export class HostSession {
   private dropHenchman(id: string): void {
     removePlayer(this.sim, id);
     this.awaitedLeaders.delete(id);
+    this.henchWorn.delete(id);
   }
 
   /** The connection a henchman's hirer plays through here, or the one it still awaits. */

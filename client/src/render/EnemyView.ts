@@ -3,6 +3,7 @@ import { enemyStats, tuning, type EnemyKind } from '@hearthgate/shared/config/tu
 import type { EnemyState } from '@hearthgate/shared/sim/types';
 import { chargeWindupMs, heavyNumbers, kingPace, shieldNumbers } from '@hearthgate/shared/sim/enemies';
 import { gravehandLift } from '@hearthgate/shared/sim/gravehand';
+import { brighten } from './enemyColour';
 import { handles, mergeRigidParts, shadowFromLargeParts, skinParts } from './merge';
 import { Bow, Palette, UP, buildQuiver, glowMaterial, segmentGeo } from './props';
 import {
@@ -406,6 +407,9 @@ export class EnemyView {
       this.body.add(this.stars);
       this.stars.position.set(0, 1.0, 0.55);
     }
+
+    // Goblins, pigs, hounds and wraiths stand out from the stone; skeletons stay bone (Michael, 4 Dec).
+    brighten(kind, this.materials);
 
     this.root.traverse((o) => {
       if (o instanceof THREE.Mesh) o.castShadow = true;
