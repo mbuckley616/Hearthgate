@@ -2405,6 +2405,15 @@ export const tuning = {
      * parity test plays (loot is rolled in the fight, so it must be the slice's there).
      */
     catalogue: true,
+    /**
+     * Regular enemies on a generated floor drop gear of their kind now and then (Michael, 4 Dec):
+     * archers ranged, casters and leaders magic, the rest melee. The chance a fallen enemy: fodder,
+     * archers, casters and chargers tiers 1 to 2; heavies, shields and leaders tiers 2 to 3; elites tier 3.
+     */
+    enemyDrops: true,
+    enemyDropChance: 0.05,
+    enemyDropChanceStrong: 0.15,
+    enemyDropChanceElite: 0.35,
     /** Armour a piece gives per tier and per unit of its shape's weight (a platebody weighs 2). */
     armourPerTierWeight: 0.012,
     /** Hide and cloth give less armour than metal. */
@@ -4651,6 +4660,9 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'run.extraPlayerHealth': [0, 2, 0.01],
 
   'progression.xpPerDamage': [0, 10, 0.1],
+  'gear.enemyDropChance': [0, 1, 0.01],
+  'gear.enemyDropChanceStrong': [0, 1, 0.01],
+  'gear.enemyDropChanceElite': [0, 1, 0.01],
   'progression.healthPerLevel': [0, 50, 1],
   'progression.level2Xp': [10, 20000, 10],
   'progression.level3Xp': [10, 20000, 10],

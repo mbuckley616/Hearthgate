@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Session 312, regular enemies drop gear of their own kind
+
+**What changed**
+
+- Michael, 4 Dec: "make item drops more common - we can have more 'mid tier' weapons be dropped by regular enemies... a % chance depending on the enemy difficulty, and have the tier of the weapon depend on the enemy difficulty as well... rangers drop ranged equipment/weapons, mages drop magical gear, melee mobs drop melee gear". On a generated floor every enemy that falls rolls once (the sim's seeded rng): fodder, archers, casters and chargers 5% for tiers 1 to 2; heavies, shields and leaders 15% for tiers 2 to 3; elites (the Barrow Knight, the Goblin Chieftain) 35% for tier 3. Archers drop ranged gear, casters and leaders magic, the rest melee, weapon or armour. A hit lays one piece for each player where it fell, as the room drops do (personal loot, the depth's rare chance). Bosses keep their own drops; Wardstones and the loot pile drop nothing; a Haunted enemy risen drops nothing the second time.
+- `killEnemy` notes the fall in `SimState.floor.felled`; `stepFloorRun` rolls it (`enemyDrops`, `enemyDropRule` in `drops.ts`) where the world is to hand. `rollGear` takes an optional pick of entries. The three chances are `gear.enemyDropChance`, `enemyDropChanceStrong`, `enemyDropChanceElite`, on the panel; `gear.enemyDrops` turns it off. The arena never sets `floor`, so the parity hashes stand.
+- `enemyDrops.test.ts`: the rules by role; three archers drop six ranged tier 1 to 2 pieces for two players at a chance of 1; a knight's are tier 3 melee; 400 grunts at 5% drop between 5 and 40; nothing in the arena or with the switch off.
+
+check (834) and test:net green.
+
+**Learned**
+
+- With about ten enemies a room, a player now finds roughly one piece every two rooms on top of the big rooms' drop; the chances are on the panel for Michael to turn.
+
+**Next**
+
+- More crates, urns and boxes, in clusters, sometimes with gear.
+
 ## 2026-12-04: Session 311, progress to the next level on the hero screen, henchmen's too
 
 **What changed**

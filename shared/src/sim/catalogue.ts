@@ -373,13 +373,15 @@ const PERKS_FOR: Record<GearKind, Perk[]> = { melee: ['bleed'], ranged: ['hunter
  * A drop from the catalogue (behind gear.catalogue; the parity test keeps the slice's loot). Any
  * slot; a common of tier 1 to 3, a rare of 3 up with a bonus and usually a perk.
  */
-export function rollGear(rand: () => number, forceRare = false, rareMult = 1, minTier = 0): GearItem {
+export function rollGear(rand: () => number, forceRare = false, rareMult = 1, minTier = 0, pick?: (e: CatalogueEntry) => boolean): GearItem {
   const rarity: Rarity = forceRare || rand() < tuning.gear.rareChance * rareMult ? 'rare' : 'common';
   const rare = rarity === 'rare';
   // A Warden's special drop (Michael, 31 Oct) asks for a better material than the rooms give.
   const all = [...CATALOGUE.values()];
   const better = minTier > 0 ? all.filter((e) => e.tier >= minTier) : [];
-  const entries = better.length > 0 ? better : all.filter((e) => (rare ? e.tier >= 3 : e.tier <= 3));
+  // An enemy's own drop (Michael, 4 Dec) asks for its kind of gear in its tiers, whatever the rarity.
+  const picked = pick ? all.filter(pick) : [];
+  const entries = picked.length > 0 ? picked : better.length > 0 ? better : all.filter((e) => (rare ? e.tier >= 3 : e.tier <= 3));
   const entry = entries[Math.floor(rand() * entries.length)];
   let bonus: GearItem['bonus'] = null;
   if (rare) {

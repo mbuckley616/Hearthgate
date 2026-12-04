@@ -4,7 +4,7 @@ import type { Collider } from '../level/geometry';
 import { insidePiece, type PieceInfo } from '../level/floor';
 import { SIDE_DIR } from '../level/kit';
 import { nextRandom } from './combat';
-import { spawnDrop, unbanked } from './drops';
+import { enemyDrops, spawnDrop, unbanked } from './drops';
 import { createEnemy, willRise } from './enemies';
 import { stepLoot, stepPotions } from './smash';
 import { composeRoom, roomTier, type Place } from './roomMix';
@@ -65,6 +65,8 @@ export interface FloorRunState {
   crumbling?: { id: number; at: number }[];
   /** Tiles that have fallen: holes for the rest of the floor, walls to everyone (`floorWorldNow`). */
   fallen?: number[];
+  /** Enemies fallen since the floor's last step (Michael, 4 Dec), each rolled once for a drop of its own. */
+  felled?: { kind: EnemyKind; x: number; z: number }[];
   /** Treasure rooms (G5's C) whose guard has risen, by id: it rises once. */
   guarded?: number[];
   /** What each hero did on this floor by job (B6), for a boss's signature drop: absent until someone does one. */
@@ -228,6 +230,10 @@ export function stepFloorRun(state: SimState, dt: number, world: World): void {
   if (tuning.debug.enemiesEnabled && tuning.miniboss.treasureGuard) wakeTreasureGuards(state, world, f);
   stepPotions(state);
   stepLoot(state);
+  if (f.felled) {
+    enemyDrops(state, world, f.felled, depthMult(world));
+    delete f.felled;
+  }
 
   if (active(r.phase) && state.players.length > 0 && state.players.every((p) => p.mode === 'down')) {
     r.phase = 'lost';
