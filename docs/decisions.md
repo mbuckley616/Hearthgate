@@ -11,6 +11,14 @@ Nothing pending.
 
 ## Answered
 
+### 2026-12-04: Why build up a town you will leave (Claude (local))
+Michael asked: "what is the motivation for building up a town if you're soon to leave it behind?" Four answers were offered together, with a town attacked when neglected left out as a chore:
+1. **Each town does one thing no other does** (the first village's Tavern the best companions, a marsh town's Alchemist the strongest potions, a forge town the best gear), and building it up raises what it gives everywhere.
+2. **The best upgrades need what other towns' dungeons drop**, so old dungeons, their harder difficulties and the random tab stay worth running, and the player goes back.
+3. **Building is how you move on:** the road to the next town opens when the last town's final boss falls and its Portal Shrine reaches a set tier.
+4. **One goal at the end, the game's name:** the Hearthgate, a great sealed gate that opens only with every town's strength behind it, with the final dungeon past it. Each town raised is a visible step toward it.
+Michael (local session, 4 Dec): "Yes to all four!" The towns note starts from all four.
+
 ### 2026-12-04: Towns, each with a portal (Claude (local))
 After the 3 Dec answer (Phase 3 as planned scrapped; "maybe you can fight your way to another town and help build up that town"), Michael doubted a full overworld: the game is built around one portal, and an open world would change it a great deal.
 Michael (local session, 4 Dec): "Maybe each town has a portal, and there are 4-5 dungeons each or something?" Taken as the shape the design note starts from: towns as hubs, each with its portal and 4 or 5 story dungeons of one type, the next town reached by a run along the road; open land is weighed last, as a later step. Not a spec until the note is approved.
