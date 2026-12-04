@@ -197,7 +197,7 @@ The village is owned by the host, grows with every run and every visitor's purch
 
 ## Regions and trading economy
 
-> **Scrapped (Michael, 3 Dec 2026):** trading between players and town types are out. Other towns reached through an overworld, fought through to and built up, take their place; this section is rewritten from the approved overworld note (`docs/backlog.md`, `decisions.md` 3 Dec).
+> **Scrapped (Michael, 3 Dec 2026):** trading between players and town types are out. Towns, each with its own portal and 4 or 5 dungeons, reached by fighting along the road and built up, take their place; this section is rewritten from the approved towns note (`docs/backlog.md`, `decisions.md` 3 Dec).
 
 Each character picks one of four home regions at creation, and that choice decides which resources, merchant exclusives and dungeon type their village has, so no village is complete on its own and trading with real players is the best route to the strongest recipes.
 

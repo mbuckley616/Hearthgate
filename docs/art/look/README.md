@@ -1,6 +1,6 @@
 # The look: cover and concept art
 
-Michael's cover and concept art, made in ChatGPT and adopted as the game's target look on 2026-12-03 (`decisions.md`). They replace the October boards in `docs/art/concept/`. [The style guide](../style-guide.md) is written from them. Saved as WebP (quality 0.9) from his PNGs.
+Michael's cover and concept art, made in ChatGPT and adopted as the game's target look on 2026-12-03 (`decisions.md`); 05 to 10 added on 4 Dec. They replace the October boards in `docs/art/concept/`. [The style guide](../style-guide.md) is written from them. Saved as WebP (quality 0.9) from his PNGs.
 
 **They settle the look, not the content.** A name, class, number or feature in a picture is not a spec until it has a `Michael:` line in `decisions.md`.
 
@@ -33,6 +33,40 @@ Michael's cover and concept art, made in ChatGPT and adopted as the game's targe
 [04-village-market.webp](04-village-market.webp).
 - **Use:** what the village grows into: a busy square at dusk, shop fronts with hanging signs (General Store, Tavern, Blacksmith, Fletcher, Alchemist), stalls and awnings, a fountain with a statue, villagers and a dog, walls with banners and a castle above; the same HUD as the fight.
 - **Ignore:** the shop list as a building list (the village's buildings are in `villageSave.ts` and the design doc).
+
+## 05: Style board (4 Dec)
+
+[05-style-board.webp](05-style-board.webp). ChatGPT's summary of the look, made from the prompt below.
+- **Use:** the four heroes side by side; settlements, outdoors and dungeons as three moods of one palette; the HUD example (a portrait with red health, blue magicka and green stamina, then icon slots); the tone words: heroic, mysterious, adventurous, "epic, but still welcoming and playable".
+- **Ignore:** "hero classes (Warrior, Mage, Rogue, Ranger)" as a decision: whether Hearthgate has classes is for the progression note. The camera's "slightly raised (≈30–40°)" is a little higher than the game's over-the-shoulder camera today; Michael has not changed the camera.
+
+## 06: The village gate and its portal (4 Dec)
+
+[06-village-gate-portal.webp](06-village-gate-portal.webp).
+- **Use:** the village's portal as a stone ring on steps by the gate, burning violet, in the square where everyone passes; the tavern open to the street with people at the tables; the smithy at work; the town gate open on a road winding into hills.
+- **Ignore:** the exact buildings.
+
+## 07: Gliding over the land (4 Dec)
+
+[07-glide-overworld.webp](07-glide-overworld.webp).
+- **Use:** the glide (cape spread, wind streaks); the land outside the walls: cliffs, a dungeon door glowing violet in the rock, ruins, a river and bridge, a walled town in the valley, deer; the minimap as a map of places (castles, a camp).
+- **Ignore:** that this is open-world; how much land outside the walls the game has is the overworld note's question.
+
+## 08: Arriving at a town (4 Dec)
+
+[08-town-arrival.webp](08-town-arrival.webp).
+- **Use:** the party walking through a guarded gatehouse into a living town (crowd, statue, market awnings, a castle and waterfall above); a carved sign by the road naming the place; guards in the town's colours.
+
+## 09: A fight across a lava hall (4 Dec)
+
+[09-lava-platforming.webp](09-lava-platforming.webp).
+- **Use:** height in a dungeon: pillars and broken floors over lava, a bridge above with an archer on it, waterfalls; the knight's double jump or glide across a gap mid-fight; goblins with shields and an ogre on the far ledge, a caster in violet; the hall's scale.
+- **Ignore:** enemies without floor telegraphs (the game always shows them).
+
+## 10: An ambush on the road (4 Dec)
+
+[10-road-ambush.webp](10-road-ambush.webp).
+- **Use:** a fight outdoors on the road between towns: wolves and an ogre, a signpost to the next town, an aqueduct, the town glowing in the valley beyond; the whole party fighting together.
 
 ## The prompt to start from
 
