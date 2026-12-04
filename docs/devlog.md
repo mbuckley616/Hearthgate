@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Session 298, pick up and put down with a mouse on the hero screen (part one)
+
+**What changed**
+
+- Michael, 3 Dec: "left-click to select, which lifts it from the container. You can then place it in a new spot... Double-clicking should equip." The hero screen's keys and pad already lifted and put down (F or A, since 30 Oct); a click only moved the cursor, and a second click on the chosen space wore it.
+- `client/src/ui/EquipScreen.ts`: a click on a space lifts what is there and a click on another puts it down (swapping, or onto the worn slot it fits, with the same words when it does not), across the bag, the pocket and the worn slots. Two clicks on one space within 400 ms wear it or take it off. Timed by the screen itself: every click redraws the grid, so the browser's own `dblclick` went to a button no longer in the page.
+- `tests/bag-mouse.e2e.ts`: a sword clicked in space 6 and then on space 10 moves there; a double click on it wears it.
+
+check green. Client only, so no `test:net`.
+
+**Learned**
+
+A redraw on every click loses the browser's double click the same way the hire board lost its clicks (Session 297); any screen that rebuilds its buttons on a click has to time its own.
+
+**Next**
+
+The rest of the item: the lifted item following the pointer with its space shown empty; Marta's stash taking the same clicks (and the keys and pad, across bag and stash); the safe pocket drawn as its own row with a lock and "Kept if you fall".
+
 ## 2026-12-04: Session 297, a click hires at the Tavern, and a hire sounds like a purchase
 
 **What changed**

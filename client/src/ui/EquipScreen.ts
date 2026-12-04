@@ -53,6 +53,9 @@ const BAG_COLS = 4;
 const BAG_LEFT = 4;
 
 /** A place the cursor can be: a worn slot or a bag space. */
+/** Two clicks on one space this close together are a double click: wear it, or take it off. */
+const DOUBLE_CLICK_MS = 400;
+
 type Cell = { area: 'worn'; slot: BodySlot; col: number; row: number } | { area: 'bag'; space: number; col: number; row: number };
 
 function cells(): Cell[] {
@@ -90,6 +93,8 @@ export class EquipScreen {
   private resetArmed = 0;
   /** The grid cell whose item is picked up (F or A) to be put down elsewhere (Michael, 30 Oct). */
   private holding: number | null = null;
+  /** The last click on a space, for a double click. */
+  private lastClick = { cell: -1, at: 0 };
   /** Why the last put-down was refused, until the next press. */
   private note = '';
   private readonly preview = new HeroPreview();
@@ -402,10 +407,20 @@ export class EquipScreen {
     const el = (e.target as HTMLElement).closest('[data-action]') as HTMLElement | null;
     if (!el) return;
     const { action, cell, style, talent } = el.dataset;
+    // A click lifts what is in a space and a click on another puts it down, swapping, as F or A do
+    // (Michael, 3 Dec); a second click on the same space within a double click's time wears it or
+    // takes it off. Timed here: every click redraws the grid, so the browser's own dblclick goes to a
+    // button that is no longer there.
     if (action === 'cell' && cell !== undefined) {
       const i = Number(cell);
-      if (i === this.cursor) this.use(this.grid[i]);
+      const double = i === this.lastClick.cell && e.timeStamp - this.lastClick.at < DOUBLE_CLICK_MS;
+      this.lastClick = double ? { cell: -1, at: 0 } : { cell: i, at: e.timeStamp };
       this.cursor = i;
+      if (double && this.itemAt(this.grid[i])) {
+        this.holding = null;
+        this.use(this.grid[i]);
+      } else this.pickOrPut();
+      return;
     }
     if (action === 'drop') this.drop(this.grid[this.cursor]);
     if (action === 'rune') this.rune(this.grid[this.cursor]);
