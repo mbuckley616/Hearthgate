@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Session 315, each dungeon its own stone, light and fog
+
+**What changed**
+
+- Michael, 4 Dec, A on "Dungeons that look different" (control room, 20:02 UTC): each story dungeon, and each type for random runs, its own look on today's pieces. This session is the colour half; the one dressing each is next.
+- `tuning.dungeonLook` (a panel folder, browser only, `enabled` switch): for each of the Old Cellar (brown brick, warm), Mossgate Barrow (mossy green), the Saltmarsh Warrens (wet mud), Emberhall (soot, red-orange fog, ember torches), the Hollow Crown (cold blue-violet, spectral blue torches), a random Goblin Warrens (mud and smoke) and a random Haunted Crypt (the slice's violet, unchanged): a floor and a wall tint over the stone, the fog's colour and density, the hemisphere's sky and ground, the key light, the torches and the background.
+- `render/look.ts`: `setLookMood` takes the floor's spec; a story dungeon's look is its id in camel case, else its type's (`dungeonLookKey`); `activeLook()` lays that dungeon's light over `tuning.look` on a floor, so fog, fill, key light, embers and the grade follow it through the existing per-frame sync. `FloorView` tints its floor and wall materials and lights its torches, braziers and flames in the dungeon's colour, reading the torch colour each frame without allocating (`dungeonValue`).
+- `tests/dungeon-look.ts` in check: every story dungeon and open type has a look, no two share stone or fog, a random Crypt keeps the slice's, the arena and the switch keep the slice's.
+
+check green (no net path touched).
+
+**Learned**
+
+- The debug panel walks only `section.key`, so per-dungeon values are flat keys with the dungeon as a prefix (`emberhallFogColor`), which also gives each a colour picker.
+- Not seen in a browser: headless Chromium here draws software GL and there is no URL to open a story floor directly (Wren's menu is the way in), so the gate's side-by-side screenshots and the frame cost (it should be nil: tints and colours, no new meshes or lights) are for the desktop.
+
+**Next**
+
+- The dressing, one each: roots (Mossgate), puddles (the Warrens), braziers (Emberhall), banners (the Crypt and the Cellar), the Hollow Crown's pale crystals, merged geometry, in `tuning.dungeonLook` too.
+
 ## 2026-12-04: Session 314, sent home mid-floor: a test script restarted the server
 
 **What changed**

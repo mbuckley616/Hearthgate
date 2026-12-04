@@ -17,7 +17,7 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test -w shared",
     "test:e2e": "playwright test",
-    "check": "npm run typecheck && npm test && tsx tests/nameplate-fit.ts && tsx tests/frost-tint.ts && tsx tests/rune-pouch.ts && tsx tests/skeleton-look.ts && tsx tests/controls-keys.ts && tsx tests/minimap-labels.ts && tsx tests/boss-words.ts && tsx tests/menu-taps.ts && tsx tests/enemy-draws.ts && tsx tests/hero-draws.ts && tsx tests/frozen-floor.ts && tsx tests/party-down.ts && tsx tests/frame-clock.ts && tsx tests/floor-banners.ts && tsx tests/enemy-colour.ts && tsx tests/xp-callout.ts && tsx tests/xp-text.ts && tsx tests/henchman-gear.ts",
+    "check": "npm run typecheck && npm test && tsx tests/nameplate-fit.ts && tsx tests/frost-tint.ts && tsx tests/rune-pouch.ts && tsx tests/skeleton-look.ts && tsx tests/controls-keys.ts && tsx tests/minimap-labels.ts && tsx tests/boss-words.ts && tsx tests/menu-taps.ts && tsx tests/enemy-draws.ts && tsx tests/hero-draws.ts && tsx tests/frozen-floor.ts && tsx tests/party-down.ts && tsx tests/frame-clock.ts && tsx tests/floor-banners.ts && tsx tests/enemy-colour.ts && tsx tests/xp-callout.ts && tsx tests/xp-text.ts && tsx tests/henchman-gear.ts && tsx tests/dungeon-look.ts",
     "test:net": "tsx tests/netcode-smoke.ts && tsx tests/server-exit.ts && tsx tests/server-restart.ts && tsx tests/hires-kept.ts && tsx tests/henchman-gear-net.ts",
     "lab": "tsx tests/lab/run.ts",
     "gate:party": "tsx tests/gate-party.ts",

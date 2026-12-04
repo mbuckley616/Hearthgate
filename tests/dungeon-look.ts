@@ -1,0 +1,51 @@
+// Each dungeon its own stone, light and fog (Michael, 4 Dec, A on "Dungeons that look different"):
+// every story dungeon and every open dungeon type has a look of its own, a random Crypt keeps the
+// slice's, and the panel's switch puts every floor back in it. Run by `npm run check`.
+import assert from 'node:assert/strict';
+import { tuning } from '@hearthgate/shared/config/tuning';
+import { STORY } from '@hearthgate/shared/game/portalChoice';
+import { DUNGEON_TYPES, type DungeonType } from '@hearthgate/shared/level/dungeonTypes';
+import { activeLook, dungeonLook, dungeonLookKey, setLookMood } from '../client/src/render/look';
+
+const keys = new Set<string>();
+for (const s of STORY) {
+  const key = dungeonLookKey({ story: s.id, type: s.type });
+  assert.ok(key && key !== s.type, `${s.name} has a look of its own`);
+  keys.add(key);
+}
+const open = (Object.keys(DUNGEON_TYPES) as DungeonType[]).filter((t) => DUNGEON_TYPES[t].open);
+for (const t of open) {
+  assert.equal(dungeonLookKey({ type: t }), t);
+  keys.add(t);
+}
+assert.equal(keys.size, STORY.length + open.length);
+console.log(`ok    ${STORY.length} story dungeons and ${open.length} open types each have a look`);
+
+// Told apart at a glance: no two share their stone or their fog.
+const looks = [...keys].map((k) => dungeonLook(k)!);
+for (let i = 0; i < looks.length; i++)
+  for (let j = i + 1; j < looks.length; j++) {
+    assert.notEqual(looks[i].fogColor, looks[j].fogColor);
+    assert.notEqual(looks[i].floorColor === looks[j].floorColor && looks[i].wallColor === looks[j].wallColor, true);
+  }
+console.log('ok    no two dungeons share their stone or their fog');
+
+// A random Crypt, an unopened type and a floor with no type are the slice's violet dungeon.
+const crypt = dungeonLook(dungeonLookKey({}))!;
+assert.equal(crypt.fogColor, tuning.look.fogColor);
+assert.equal(crypt.torchColor, tuning.look.torchColor);
+assert.equal(crypt.floorColor, 0xffffff);
+assert.equal(dungeonLookKey({ type: 'frozenBarrows' }), null);
+console.log('ok    a random Crypt keeps the slice\'s look');
+
+// The scene's light follows the floor's dungeon, and the arena and the switch keep the slice's.
+setLookMood('floor', { seed: 1, floor: 1, floors: 2, pieces: 10, story: 'emberhall', type: 'hauntedCrypt' } as never);
+assert.equal(activeLook().fogColor, tuning.dungeonLook.emberhallFogColor);
+assert.equal(activeLook().torchColor, tuning.dungeonLook.emberhallTorchColor);
+assert.equal(activeLook().exposure, tuning.look.exposure);
+tuning.dungeonLook.enabled = false;
+assert.equal(activeLook(), tuning.look);
+tuning.dungeonLook.enabled = true;
+setLookMood('arena');
+assert.equal(activeLook(), tuning.look);
+console.log('ok    a floor is lit in its dungeon\'s fog and torches; the arena and the switch keep the slice\'s');

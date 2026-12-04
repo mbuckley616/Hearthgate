@@ -234,7 +234,7 @@ export class Game {
     this.session = new ClientSession(join ? join.toUpperCase() : null, this.profile.loadout(), undefined, create, create === 'floor' ? floorOptions : {});
     this.session.setVillageSave(this.profile.village);
     this.builtWorld = this.world;
-    setLookMood(this.session.kind);
+    setLookMood(this.session.kind, this.world.level.dungeon?.def.spec);
 
     const level = this.world.level;
     this.cam = new OrbitCamera(window.innerWidth / window.innerHeight, this.world.colliders, (level.spawn.yawDeg * Math.PI) / 180);
@@ -507,7 +507,7 @@ export class Game {
       // A generated floor is too big for one shadow map: the shadows follow the hero over a room's width instead.
       this.gfx.setLevel(level.dungeon ? 26 : level.floorSize / 2);
       if (!level.dungeon) this.gfx.followShadow(0, 0);
-      setLookMood(kind);
+      setLookMood(kind, level.dungeon?.def.spec);
     }
     this.minimap.setFloor(level.dungeon ?? null);
     this.runUi.setFloor(level.dungeon?.def.spec ?? null);

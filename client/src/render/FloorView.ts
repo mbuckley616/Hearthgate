@@ -6,6 +6,7 @@ import type { Collider } from '@hearthgate/shared/level/geometry';
 import { DOOR_H } from '@hearthgate/shared/level/kit';
 import { DAIS_LEDGE, DAIS_STEP, SARC_HEIGHT, SARC_LONG, SARC_WIDE } from '@hearthgate/shared/level/setPieces';
 import { buildBrazier } from './decor';
+import { dungeonLookKey, dungeonValue } from './look';
 import { freezeStatic } from './freeze';
 import { labelTexture } from './PortalView';
 import { floorTextures, pillarTextures, wallTextures } from './textures';
@@ -66,12 +67,19 @@ export class FloorView {
   /** The lava's one material (D6): its crust drifts and its glow breathes. */
   private lava: THREE.MeshBasicMaterial | null = null;
 
+  /** Whose stone and torches these are (`tuning.dungeonLook`), so each dungeon looks its own. */
+  private lookKey: string | null;
+
   constructor(world: World) {
     const layout = world.level.dungeon!;
+    this.lookKey = dungeonLookKey(layout.def.spec);
+    const stoneTint = new THREE.Color(dungeonValue(this.lookKey, 'floorColor', 0xffffff));
+    const wallTint = dungeonValue(this.lookKey, 'wallColor', 0xffffff);
+    const torchColor = dungeonValue(this.lookKey, 'torchColor', tuning.look.torchColor);
     const floorTex = floorTextures(FLOOR_TILE);
     const wallTex = wallTextures(WALL_TILE, WALL_TILE);
-    const floorMat = (tint: number) => new THREE.MeshStandardMaterial({ map: floorTex.map, bumpMap: floorTex.bump, bumpScale: 1.5, roughness: 0.92, metalness: 0, color: tint });
-    const wallMat = () => new THREE.MeshStandardMaterial({ map: wallTex.map, bumpMap: wallTex.bump, bumpScale: 2, roughness: 0.95 });
+    const floorMat = (tint: number) => new THREE.MeshStandardMaterial({ map: floorTex.map, bumpMap: floorTex.bump, bumpScale: 1.5, roughness: 0.92, metalness: 0, color: new THREE.Color(tint).multiply(stoneTint) });
+    const wallMat = () => new THREE.MeshStandardMaterial({ map: wallTex.map, bumpMap: wallTex.bump, bumpScale: 2, roughness: 0.95, color: wallTint });
     // The rest room reads warm and the Warden's hall dark red; everything else is the arena's stone.
     const floors = { stone: floorMat(0xffffff), rest: floorMat(0xffd9a8), boss: floorMat(0xc98a80) };
     const sideMat = wallMat();
@@ -131,7 +139,7 @@ export class FloorView {
         this.faders.set(`pillar-${p.id}-${i}`, { materials: [mat], opacity: 1 });
       });
       for (const b of p.braziers) {
-        const { group, flame } = buildBrazier(tuning.look.torchColor);
+        const { group, flame } = buildBrazier(torchColor);
         group.position.set(b.x, p.y, b.z);
         this.group.add(group);
         this.addFire(new THREE.Vector3(b.x, p.y + 1.6, b.z), flame, 0.8);
@@ -197,7 +205,7 @@ export class FloorView {
     const armGeo = new THREE.BoxGeometry(0.08, 0.08, 0.45);
     const cupGeo = new THREE.CylinderGeometry(0.12, 0.07, 0.18, 8);
     const flameGeo = new THREE.ConeGeometry(0.1, 0.32, 8);
-    const flameMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(tuning.look.torchColor).multiplyScalar(4), toneMapped: false });
+    const flameMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(torchColor).multiplyScalar(4), toneMapped: false });
     for (const tc of layout.torches) {
       const yaw = tc.facingYawDeg * DEG;
       const out = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
@@ -216,7 +224,7 @@ export class FloorView {
       this.fireSources.push(new THREE.Vector3(tc.x, tc.y + 0.4, tc.z).addScaledVector(out, 0.45));
     }
     for (let i = 0; i < LIGHTS; i++) {
-      const light = new THREE.PointLight(tuning.look.torchColor, 0, tuning.look.torchRange, 2);
+      const light = new THREE.PointLight(torchColor, 0, tuning.look.torchRange, 2);
       this.group.add(light);
       this.lights.push({ light, fire: null });
     }
@@ -352,7 +360,7 @@ export class FloorView {
       const n = Math.sin(s * 7.3) * 0.5 + Math.sin(s * 13.1 + 1.7) * 0.3 + Math.sin(s * 23.7 + 4.1) * 0.2;
       l.light.intensity = look.torchIntensity * (1 + n * look.torchFlicker) * l.fire.scale;
       l.light.distance = look.torchRange * l.fire.scale;
-      l.light.color.setHex(look.torchColor);
+      l.light.color.setHex(dungeonValue(this.lookKey, 'torchColor', look.torchColor));
     }
 
     if (this.lava) {
