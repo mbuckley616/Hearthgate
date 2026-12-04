@@ -202,11 +202,49 @@ ok("a limb's material follows its source's flash, tint, fade and recompile", () 
 });
 
 // Bars from 29 Nov: apart, a grunt cost 43 draws and 42 shadow draws, an archer 70 and 69. Rigid parts
-// joined and the limbs skinned, 19 and 15, 38 and 20. A little room for a new part; a figure that comes
+// joined and the limbs skinned, 19 and 15, 38 and 20 (and since 4 Dec no shadow draws, one blob). A little room for a new part; a figure that comes
 // apart again fails.
 ok('a grunt and an archer cost under half the draws they did apart', () => {
   const grunt = count(figure('grunt').view);
   const archer = count(figure('archer').view);
   assert.ok(grunt.draws + grunt.shadows <= 40, `grunt ${grunt.draws} + ${grunt.shadows}`);
   assert.ok(archer.draws + archer.shadows <= 64, `archer ${archer.draws} + ${archer.shadows}`);
+});
+
+// The 3 Dec desktop rerun: the moon's shadow pass was a third of the crowded frame (97 to 103 fps
+// with it off against 62 to 78), and enemy shadows alone were most of it. Enemies cast nothing now
+// and draw one blob each, the crowd's blobs on one material.
+ok('an enemy casts no shadow and draws one shared blob under its feet', () => {
+  const blobs = new Set<THREE.Material>();
+  let total = 0;
+  for (const kind of KINDS) {
+    const { view, e } = figure(kind);
+    const c = count(view);
+    assert.equal(c.shadows, 0, `${kind} casts ${c.shadows}`);
+    let n = 0;
+    view.root.traverse((o) => {
+      if (o instanceof THREE.Mesh && o.geometry instanceof THREE.CircleGeometry) {
+        n++;
+        blobs.add(o.material as THREE.Material);
+      }
+    });
+    assert.equal(n, 1, `${kind}: one blob`);
+    total += c.shadows;
+    // Under a hop the blob stays on the floor.
+    view.update(e, { ...e, y: 1.2 }, 1, 1 / 60, 0.1);
+    view.root.updateMatrixWorld(true);
+    view.root.traverse((o) => {
+      if (o instanceof THREE.Mesh && o.geometry instanceof THREE.CircleGeometry) {
+        const p = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);
+        assert.ok(Math.abs(p.y - 0.02) < 1e-6, `${kind}: blob at ${p.y}`);
+      }
+    });
+    view.dispose();
+  }
+  assert.equal(blobs.size, 1, 'one material for every blob');
+  assert.equal(total, 0);
+  tuning.look.enemyBlobShadows = false;
+  const old = count(figure('grunt').view);
+  tuning.look.enemyBlobShadows = true;
+  assert.ok(old.shadows > 0, 'with the switch off a grunt casts its own shadow again');
 });

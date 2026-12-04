@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { tuning } from '../config/tuning';
 import { arena, buildWorld } from '../level/arena';
 import { damageEnemy, hurtHero, payCombo } from './combat';
@@ -67,6 +67,10 @@ function chains(s: SimState, p: PlayerState, n: number, lead: number) {
 }
 
 const kept = { ...tuning.flow };
+// Off by default since the 3 Dec playtest (Michael: the rhythm bar goes); the meter's own rules still hold when it is on.
+beforeEach(() => {
+  tuning.flow.enabled = true;
+});
 afterEach(() => Object.assign(tuning.flow, kept));
 
 describe('Flow (C2)', () => {
@@ -180,5 +184,9 @@ describe('Flow (C2)', () => {
     tuning.flow.enabled = false;
     const { p } = hero();
     expect(p.flow).toBeUndefined();
+  });
+
+  it('is off by default (Michael, 3 Dec: the rhythm bar goes)', () => {
+    expect(kept.enabled).toBe(false);
   });
 });

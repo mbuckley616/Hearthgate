@@ -5,13 +5,14 @@ import type { ButtonAction } from './actions';
  * use the pseudo-codes below. Matches the control table in docs/brief.md.
  */
 export const keyboardBindings: Record<ButtonAction, string[]> = {
-  // Dodge on Shift (Michael, 15 Nov, A; it was Ctrl after M4). Space is `jumpOrUse`: a jump, or F
-  // while a prompt is showing. Sprint is not held on the keyboard: Ctrl or a double W toggles it
-  // (`sprintToggle`, Michael, 16 Nov, A), since a held Ctrl with W closes the tab.
-  dodge: ['ShiftLeft'],
+  // Sprint held on Shift again and dodge on Ctrl (Michael, 3 Dec: "Shift is better for sprint"); a
+  // double W still starts a sprint (`sprintToggle`, the 16 Nov toggle, now with no key of its own).
+  // Ctrl with W is Ctrl+W, which closes the tab: full screen locks the keys (`GAME_KEYS`) so it
+  // reaches the game, and windowed `Game` asks before leaving mid-play. Space is `jumpOrUse`.
+  dodge: ['ControlLeft'],
   jump: [],
-  sprint: [],
-  sprintToggle: ['ControlLeft'],
+  sprint: ['ShiftLeft'],
+  sprintToggle: [],
   // J and L (and the arrows below) are Hearthgate's keyboard-only keys (decision 10A, CLAUDE.md rule 4).
   attack: ['Mouse0', 'KeyJ'],
   // Not in the brief's table; added with the guard after M4.
@@ -102,3 +103,19 @@ export const gamepadBindings: Partial<Record<ButtonAction, number[]>> = {
 };
 
 export const gamepadAxes = { moveX: 0, moveY: 1, lookX: 2, lookY: 3 };
+
+/**
+ * The keys full screen takes from the browser (`navigator.keyboard.lock`): the move keys and every
+ * letter or digit the game binds, so Ctrl+W, Ctrl+T and the rest reach the game while Ctrl dodges.
+ * Escape is left to the browser, so it still lets go of the pointer and of full screen.
+ */
+export const GAME_KEYS: string[] = [
+  ...new Set([
+    // Ctrl+N and Ctrl+T as well as Ctrl+W: a dodge must never open a window or a tab either.
+    'KeyN',
+    ...Object.values(keyboardMove).flat(),
+    ...Object.values(keyboardBindings)
+      .flat()
+      .filter((c) => /^(Key|Digit)/.test(c) || c === 'Tab'),
+  ]),
+];
