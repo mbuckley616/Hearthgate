@@ -1,5 +1,8 @@
 import { pixelTitle } from './pixelArt';
 
+/** In `client/public/`, a copy of `docs/art/look/00-cover.webp`. */
+export const COVER_URL = `${import.meta.env.BASE_URL}cover.webp`;
+
 export interface TitleActions {
   play: () => void;
   host: () => void;
@@ -22,6 +25,16 @@ export class TitleScreen {
     private readonly controls: HTMLElement,
   ) {
     this.root.className = 'title-screen';
+    // Michael's cover (3 Dec) behind the buttons. It carries the logo's own lettering, so the drawn
+    // logo steps aside only once the picture has loaded: a page that cannot fetch it keeps a title.
+    const backdrop = document.createElement('div');
+    backdrop.className = 'title-backdrop';
+    const cover = document.createElement('div');
+    cover.className = 'title-cover';
+    this.root.append(backdrop, cover);
+    const img = new Image();
+    img.onload = () => this.root.classList.add('has-cover');
+    img.src = COVER_URL;
     const logo = document.createElement('div');
     logo.className = 'title-logo';
     logo.appendChild(pixelTitle('HEARTHGATE'));

@@ -38,6 +38,8 @@ export class HireScreen {
   private tier = 1;
   private coin = 0;
   private note = '';
+  /** The board as last drawn. */
+  private shown = '';
   private repeat = 0;
   private lastDir = '';
   visible = false;
@@ -135,12 +137,17 @@ export class HireScreen {
           ${action}
         </div>`;
     }).join('');
-    this.body.innerHTML = `
+    const html = `
       <div class="hire-cards">${cards}</div>
       <div class="hire-foot">
         <span>Tavern tier ${roman(this.tier)}: ${room} at a time · ${this.hired.size} with you · you have <b>${this.coin}</b> coin</span>
         <span class="store-note">${this.note}</span>
         <span class="muted">Left and right to choose · F or A: hire · X or Q: let go · Esc to leave · they follow you through every ring and take no loot</span>
       </div>`;
+    // Game updates the board every frame: rebuilt each time, a button pressed in one frame was gone by
+    // the release, so a click never landed (3 Dec playtest: "You cannot click with the mouse to hire").
+    if (html === this.shown) return;
+    this.shown = html;
+    this.body.innerHTML = html;
   }
 }

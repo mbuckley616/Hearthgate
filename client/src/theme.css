@@ -90,7 +90,70 @@ body {
 }
 
 .title-left {
+  position: relative;
   width: min(560px, 60vw);
+}
+
+/* The cover (3 Dec): whole, never cropped, over a blurred, darkened fill of itself, with the old
+   gradient on top so the menu stays readable where it overlaps the picture. */
+.title-backdrop,
+.title-cover {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.title-screen.has-cover .title-backdrop {
+  inset: -60px;
+  background: url("/cover.webp") center / cover no-repeat;
+  filter: blur(28px) brightness(0.32) saturate(1.2);
+}
+
+.title-screen.has-cover .title-cover {
+  background:
+    linear-gradient(90deg, rgba(8, 4, 14, 0.8) 0%, rgba(8, 4, 14, 0.35) 30%, rgba(8, 4, 14, 0) 45%),
+    url("/cover.webp") center / contain no-repeat;
+}
+
+.title-screen.has-cover {
+  overflow: hidden;
+  background: #0b0612;
+}
+
+.title-screen.has-cover .title-logo,
+.title-screen.has-cover .title-tag {
+  display: none;
+}
+
+.title-menu .menu-btn {
+  min-height: 48px;
+}
+
+/* A tall screen (a phone): the cover at the top, its logo whole, the menu along the bottom. */
+@media (max-aspect-ratio: 1/1) {
+  .title-screen.has-cover {
+    align-items: flex-end;
+    padding: 0 16px 56px;
+  }
+
+  .title-screen.has-cover .title-cover {
+    background:
+      linear-gradient(0deg, rgba(8, 4, 14, 0.85) 0%, rgba(8, 4, 14, 0.4) 30%, rgba(8, 4, 14, 0) 45%),
+      url("/cover.webp") center top / contain no-repeat;
+  }
+
+  .title-screen.has-cover .title-left {
+    width: 100%;
+  }
+
+  .title-screen.has-cover .title-menu {
+    width: 100%;
+  }
+
+  .title-screen.has-cover .title-foot {
+    left: 16px;
+    bottom: 16px;
+  }
 }
 
 .title-logo canvas {
@@ -128,6 +191,7 @@ body {
 }
 
 .title-side {
+  position: relative;
   display: none;
   max-height: 76vh;
   overflow: auto;
@@ -558,8 +622,27 @@ body.on-title .run-banner {
 }
 
 .gear-grid {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+.gear-body {
   display: grid;
-  grid-template-columns: repeat(3, 64px) 14px repeat(4, 64px);
+  grid-template-columns: repeat(3, 64px);
+  grid-auto-rows: 56px;
+  gap: 6px;
+}
+
+.gear-bag {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gear-bag-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 64px);
   grid-auto-rows: 56px;
   gap: 6px;
 }
@@ -1269,10 +1352,66 @@ body.on-title .run-banner {
   border-color: var(--gold);
 }
 
+/* A lifted item's space draws empty (Michael, 3 Dec): the item rides with the pointer instead. */
 .gear-cell.held {
-  opacity: 0.45;
   outline: 2px dashed var(--gold);
   outline-offset: -4px;
+  box-shadow: none;
+  background-image: none;
+}
+
+.gear-cell.held > * {
+  visibility: hidden;
+}
+
+.held-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 40;
+  width: 52px;
+  height: 52px;
+  pointer-events: none;
+  background: var(--panel-solid);
+  border: 2px solid var(--gold);
+  border-radius: 2px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
+  color: var(--ink);
+  font: 600 9px/1.1 system-ui, sans-serif;
+  overflow: hidden;
+}
+
+.held-ghost.rare {
+  box-shadow: inset 0 0 0 2px rgba(120, 170, 255, 0.6), 0 6px 16px rgba(0, 0, 0, 0.55);
+}
+
+/* The bag's safe pocket (D5) as its own row, set apart under a lock. */
+.pocket-box {
+  padding: 4px 6px 6px;
+  border: 2px solid #3f7f86;
+  border-radius: 3px;
+  background: rgba(40, 90, 96, 0.18);
+}
+
+.pocket-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 5px;
+  color: #a9dde2;
+  font: 700 13px/1.2 system-ui, sans-serif;
+}
+
+.pocket-lock {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+
+.bank-bag {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .bank-detail {

@@ -97,3 +97,21 @@ describe('buildings that look their part (Michael, 1 Nov, A)', () => {
     }
   });
 });
+
+describe('hires that stay hired (3 Dec playtest)', () => {
+  const base = { ...emptyVillage('v1') };
+  it('keeps the kits hired, each once, and shows them in the view', () => {
+    const save = readVillageSave({ ...base, hired: ['bow', 'sword'] });
+    expect(save?.hired).toEqual(['bow', 'sword']);
+    expect(villageView(save!).hired).toEqual(['bow', 'sword']);
+  });
+  it('refuses a kit there is not, a kit twice, or more kits than there are', () => {
+    expect(readVillageSave({ ...base, hired: ['axe'] })).toBeNull();
+    expect(readVillageSave({ ...base, hired: ['bow', 'bow'] })).toBeNull();
+    expect(readVillageSave({ ...base, hired: 'bow' })).toBeNull();
+    expect(readVillageSave({ ...base, hired: ['bow', 'sword', 'staff', 'bow'] })).toBeNull();
+  });
+  it('an older save with no hires reads as before', () => {
+    expect(readVillageSave(base)?.hired).toBeUndefined();
+  });
+});

@@ -2,7 +2,7 @@
 // decides by the prompt), B opens the bag, X takes the next kind of weapon from the bag, through the
 // styles and their families in turn and the best of each kind. Run by `npm run check`.
 import assert from 'node:assert/strict';
-import { gamepadBindings, keyboardBindings } from '../client/src/input/bindings';
+import { GAME_KEYS, gamepadBindings, keyboardBindings } from '../client/src/input/bindings';
 import { BUTTON_ACTIONS } from '../client/src/input/actions';
 import { Profile } from '../client/src/game/Profile';
 import { SprintToggle } from '../client/src/input/sprintToggle';
@@ -27,13 +27,17 @@ assert.deepEqual(gamepadBindings.interact, [0]);
 assert.equal(gamepadBindings.bag, undefined);
 ok('the pad plays as before: Y jumps, A interacts');
 
-// Dodge on Shift, sprint a toggle on Ctrl and a double W (Michael, 16 Nov, A and his note).
-assert.deepEqual(keysOf('ShiftLeft'), ['dodge']);
-assert.deepEqual(keysOf('ControlLeft'), ['sprintToggle']);
-assert.deepEqual(keyboardBindings.sprint, []);
+// Sprint held on Shift and dodge on Ctrl again (Michael, 3 Dec); a double W still toggles a sprint.
+assert.deepEqual(keysOf('ShiftLeft'), ['sprint']);
+assert.deepEqual(keysOf('ControlLeft'), ['dodge']);
+assert.deepEqual(keyboardBindings.sprintToggle, []);
 assert.deepEqual(gamepadBindings.sprint, [10]);
 assert.deepEqual(gamepadBindings.dodge, [1]);
-ok('Shift dodges and Ctrl toggles sprint; no key is held to sprint, and the pad still holds its stick click');
+ok('Shift holds sprint and Ctrl dodges; the pad still holds its stick click and dodges on B');
+for (const code of ['KeyW', 'KeyT', 'KeyN', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyF', 'Digit1', 'Tab']) assert.ok(GAME_KEYS.includes(code), code);
+assert.ok(!GAME_KEYS.includes('Escape'), 'Escape stays the browser\'s');
+assert.ok(GAME_KEYS.every((c) => !c.startsWith('Mouse') && !c.startsWith('Wheel')));
+ok('full screen locks W, the move keys and every bound letter, and leaves Escape to the browser');
 {
   const F = 1000 / 60;
   const s = new SprintToggle();
@@ -46,7 +50,7 @@ ok('Shift dodges and Ctrl toggles sprint; no key is held to sprint, and the pad 
   };
   assert.equal(frame(true, [], false), true);
   for (let i = 0; i < 30; i++) assert.equal(frame(false, [], false), true);
-  ok('Ctrl tapped while standing waits for the first step');
+  ok('a toggle while standing waits for the first step');
   for (let i = 0; i < 30; i++) assert.equal(frame(false, [], true), true);
   assert.equal(frame(false, [], false), true);
   ok('a frame between letting go of one key and pressing the next keeps it');
@@ -55,7 +59,7 @@ ok('Shift dodges and Ctrl toggles sprint; no key is held to sprint, and the pad 
   ok('stopping ends it');
   frame(true, [], true);
   assert.equal(frame(true, [], true), false);
-  ok('Ctrl again ends it while moving');
+  ok('a second toggle ends it while moving');
   s.reset();
   now = 0;
   frame(false, [now], true);

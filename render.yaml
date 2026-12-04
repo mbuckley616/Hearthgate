@@ -1,5 +1,5 @@
 # Render blueprint: the game server and the client, both free, both redeployed on
-# every push to main. Connect the repo once at https://dashboard.render.com
+# every push to main that touches what they run. Connect the repo once at https://dashboard.render.com
 # (New > Blueprint > mbuckley616/Hearthgate > Apply).
 #
 # The server sleeps after 15 idle minutes and takes about a minute to wake. Render gave
@@ -16,6 +16,20 @@ services:
     startCommand: npm run start:server
     healthCheckPath: /health
     autoDeploy: true
+    # Every deploy restarts the server and drops whoever is playing (two of Michael's drops on 3 Dec
+    # were docs pushes), so a push that touches nothing the server runs deploys nothing.
+    buildFilter:
+      paths:
+        - server/**
+        - shared/**
+        - package.json
+        - package-lock.json
+        - tsconfig.base.json
+        - tsconfig.json
+        - render.yaml
+      ignoredPaths:
+        - "**/*.md"
+        - "**/*.test.ts"
     envVars:
       - key: NODE_VERSION
         value: "22"
@@ -31,6 +45,18 @@ services:
     buildCommand: npm ci && npm run build
     staticPublishPath: client/dist
     autoDeploy: true
+    buildFilter:
+      paths:
+        - client/**
+        - shared/**
+        - package.json
+        - package-lock.json
+        - tsconfig.base.json
+        - tsconfig.json
+        - render.yaml
+      ignoredPaths:
+        - "**/*.md"
+        - "**/*.test.ts"
     envVars:
       - key: NODE_VERSION
         value: "22"

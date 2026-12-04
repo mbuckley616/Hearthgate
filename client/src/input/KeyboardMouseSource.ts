@@ -87,8 +87,8 @@ export class KeyboardMouseSource implements InputSource {
   private onKeyDown = (e: KeyboardEvent) => {
     if (this.isTypingInField(e)) return;
     if (e.code === 'Tab' || e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
-    // Ctrl toggles sprint: while playing, stop the Ctrl shortcuts a page is allowed to stop (save, bookmark,
-    // find...). Ctrl+W / T / N can't be stopped by any page; Game asks before leaving instead.
+    // Ctrl dodges: while playing, stop the Ctrl shortcuts a page is allowed to stop (save, bookmark, find...).
+    // Ctrl+W / T / N reach a page only in full screen with the keys locked; windowed, Game asks before leaving.
     if (this.pointerLocked && e.ctrlKey) e.preventDefault();
     if (!this.held.has(e.code)) {
       this.pressed.add(e.code);
