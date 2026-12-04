@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Claude (local), the menus note, every screen pictured
+
+**What changed**
+
+- `docs/menus.md`, a draft for Michael's approval: every screen held to one yardstick (nothing needs text to explain it, one main action, icons with short labels, visible focus, keys, pad, mouse and touch alike, 14 px text, colour never alone, contrast), screen by screen with what to change, what the 3 Dec banners took away that nothing shows now, and ten builder items in order, each with a gate. It plans nothing for the screens the approved progression note replaces (the HUD's hero block, the Talents and Champion tabs) and says what the new ones should follow.
+- 42 pictures in `docs/screenshots/menus/` (WebP, 2.6 MB): the title, the village HUD, the hero screen's three tabs, the four keepers' cards, Wren's menu and its random tab, the store, the Stag, the stash, the village map, pause, settings and controls, the fight's HUD and floor map, the death card, each at 1920x1080 and 390x844, in the desktop's own Chrome on its GPU. `tests/menus-shots.ts` takes them again with `npm run dev` running.
+- Two questions in `decisions.md` Pending: approve the note, and whether the lost tellings come back as icons. The backlog item is marked drafted.
+
+**Learned**
+
+- Most screens end in a sentence of keys, and none can be closed by a tap: one shared prompt strip of key glyphs that are also buttons fixes both, so it is the first item.
+- On a phone the hero screen's bag is cut to two of its four columns, Open Portal is below the fold, the Stag's cards cover the companions, and the floor map covers the hero's health; the game has no touch controls yet, so the phone pictures test layouts only.
+- The rest room's banner was the only telling of which ring banks the run and which goes deeper; the boss roars were the only telling of the Gravehand's ring weaknesses, Grubnose's loot pile and which slams can be jumped.
+- A fresh village's store has no stock (a plot has no shelves), so the store picture is the layout only; Aldous and Fenn were out of their cards' shots, worth a look in play.
+
+**Next**
+
+- Michael answers the two questions; on A the builder takes the prompt strip first.
+
 ## 2026-12-04: Session 306, the gold banners leave the dungeons
 
 **What changed**
