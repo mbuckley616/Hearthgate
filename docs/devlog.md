@@ -167,6 +167,22 @@ check (828) and test:net green.
 **Next**
 
 - Coin is always safe: a wipe keeps the run's coin.
+## 2026-12-04: Claude (local), the dungeon-scale note
+
+**What changed**
+
+- `docs/dungeon-scale.md` drafted for Michael's approval, from his 3 Dec asks (larger and more imposing rooms, not 10x10 boxes, verticality, a double jump and an unlockable glide) and his 4 Dec ask that dungeons look different from each other. Three steps: rooms that rise, that are not boxes, set pieces and each dungeon type its own stone, light, shapes and props, all with no engine change; then height inside rooms in the sim's heightfield (pits, ledges, pillar tops, bridges over drops) with the enemies' one-ledge rule grown into a graph per room; then the progression note's Double Jump and Glide cards as shortcuts and secrets, never the only way through. A build cut of nine items with gates; the height engine marked **(Fable)**, after the parity retirement.
+- Three questions in `decisions.md` Pending: approve the note; one ground height under every point or floors over floors; what a fall costs. The backlog item marked drafted.
+
+**Learned**
+
+- The world is already a heightfield, not flat: `groundHeight` takes the highest surface under a point, heroes fall and land in `settleVertical` in the sim and prediction alike, and the arena's ledge has ramps the enemies use. What is missing is ground below a room's floor, raised surfaces inside a floor's rooms, and enemies that know more than one way up.
+- The one new source of corrections height brings is a push prediction only guesses (knockback, an enemy's body) carrying a hero over an edge; stopping those at a drop, as a knockback already stops at higher ground, removes it.
+- A dungeon type deliberately never changed the floor a seed builds; making it an input is safe, since every `FloorSpec` carries the type to the server and every browser.
+
+**Next**
+
+- Michael's answers. On A, the builder takes dressing by type (his "Dungeons that look different" item) first.
 
 ## 2026-12-04: Session 306, the gold banners leave the dungeons
 
