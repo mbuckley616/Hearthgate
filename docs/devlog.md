@@ -20,6 +20,27 @@ check (836) and test:net green.
 
 - The current section's builder items wait on answers: the Crypt's variety (`decisions.md` Pending) and dungeons that look different (with the concept-art note).
 
+## 2026-12-04: Claude (local), gear for henchmen
+
+**What changed**
+
+- Michael, 4 Dec: "allow you to place your items on your henchmen... Should be the same menu, maybe just different subtabs in the bag/body tab to flip between henchmen." The hero screen's Bag and body tab has subtabs above the worn slots: You, then each henchman you lead (and any your save still dresses who is back at the Tavern, so a dismissed one's things are never out of reach). C, or LT on a pad, steps through them; each is a 48 px button. The bag stays yours; pick up and put down, double click, J or RT and the rune key work on a henchman's slots as on yours.
+- Strict classes (Michael, 4 Dec, C): a henchman wears only its kit's weapons, families included (`wearableBy` in `catalogue.ts`: Garrick a sword, mace, axe, warhammer or daggers; Bryn a bow; Tamsin a staff); armour and trinkets of any kind, with the player's own mismatch rule. A wrong weapon is refused with "Garrick fights only with a sword". A henchman's weapon may come off: they fight with the Tavern's plain one, as before.
+- What each kit wears is `VillageSave.gear`, in the owner's browser, never sent to anyone else. The server never takes mods from the browser for it: `readHenchWorn` (validate.ts) checks every piece as `readGearItem` does, its slot, and the class rule, and `henchmanLoadout` (henchman.ts) makes the mods, health and look with `wornMods` and `lookOf`. It arrives three ways: with the hire (`hire.worn`), in the hello's village save (a fresh room's welcomed-back hires, `welcomeHires`), and as `henchGear` (the whole set, any room, taken only for the henchman this player leads). It rides `HenchmanCard.worn` from room to room; `HostSession` keeps it beside the sim (`henchWorn`), so snapshots carry only the look and the mods. Protocol 18.
+- Worn gear is never lost with the bag. A carried find (D3) put on a henchman is lost in a wipe, as it would be on you, so dressing them is no way round the risk.
+- Tests: `henchGear.test.ts` (the check, the hello that keeps the join and drops only bad gear, the class rule on `hire` and `henchGear`, harder hits and armour from a steel sword and a platebody, only the hirer dresses, the gear rides the card), `tests/henchman-gear.ts` in check (the browser's save: wear, refuse, take off, reload, a wipe), `tests/henchman-gear-net.ts` in test:net (hire Garrick, put a steel sword on him, his damage bonus 0.00 to 0.18, reload, still wearing it at 0.18).
+
+check (836, parity unchanged) and test:net green. Shown in the browser on a local server: Garrick and Bryn hired, Garrick's subtab, the bow refused, the sword and an iron platebody on him, drawn in them in the village, and back in them after a reload.
+
+**Learned**
+
+- A worktree with no `node_modules` of its own resolves `@hearthgate/shared` through the main checkout's, so the client typechecks against the wrong shared; `npm ci` in the worktree first.
+- The pane's quick key taps do not span a frame for the hero screen's held-direction cursor (move is read from held keys); presses (F, J, C) and clicks do.
+
+**Next**
+
+- Michael tries it: whether the subtabs read well, and whether a dismissed henchman should hand their gear back to the bag rather than keep it at the hearth (today they keep it, reachable from their subtab).
+- The builder's "XP callouts and progress" item adds henchmen's progress to the hero screen; their subtab here is a natural place for it.
 ## 2026-12-04: Session 313, more crates, barrels and urns, in clusters, now and then with gear
 
 **What changed**

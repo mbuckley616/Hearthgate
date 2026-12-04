@@ -30,6 +30,8 @@ export const BUTTON_ACTIONS = [
   'menuRight',
   'menuTake',
   'menuReset',
+  // The bag and body tab's subtabs (Michael, 4 Dec): you, then each henchman you lead, in turn.
+  'wearerNext',
   'lockOn',
   'interact',
   'debugPanel',
