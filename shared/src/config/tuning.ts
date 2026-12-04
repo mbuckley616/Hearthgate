@@ -2414,6 +2414,8 @@ export const tuning = {
     enemyDropChance: 0.05,
     enemyDropChanceStrong: 0.15,
     enemyDropChanceElite: 0.35,
+    /** A smashed crate, barrel or urn's chance of a piece of gear, tier 1 or 2 (Michael, 4 Dec). */
+    propDropChance: 0.04,
     /** Armour a piece gives per tier and per unit of its shape's weight (a platebody weighs 2). */
     armourPerTierWeight: 0.012,
     /** Hide and cloth give less armour than metal. */
@@ -4663,6 +4665,7 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'gear.enemyDropChance': [0, 1, 0.01],
   'gear.enemyDropChanceStrong': [0, 1, 0.01],
   'gear.enemyDropChanceElite': [0, 1, 0.01],
+  'gear.propDropChance': [0, 1, 0.01],
   'progression.healthPerLevel': [0, 50, 1],
   'progression.level2Xp': [10, 20000, 10],
   'progression.level3Xp': [10, 20000, 10],

@@ -10,6 +10,7 @@ import { enemyDropRule } from './drops';
 import { createEnemy } from './enemies';
 import { emptyMods } from './gear';
 import { emptyTalents } from './talents';
+import { smashProp } from './smash';
 
 const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
 const kept = { ...tuning.gear };
@@ -71,5 +72,19 @@ describe('enemies drop gear of their kind', () => {
     expect(fell(false, 'grunt', 3)).toHaveLength(0);
     tuning.gear.enemyDrops = false;
     expect(fell(true, 'grunt', 3)).toHaveLength(0);
+  });
+
+  it('a smashed crate, barrel or urn may hold a piece of gear, tier 1 or 2 (Michael, 4 Dec)', () => {
+    tuning.gear.propDropChance = 1;
+    const world = buildWorld(floorLevel({ seed: 202, pieces: 18, floor: 1, floors: 3 }));
+    const host = new HostSession(world, () => {}, true);
+    host.onMessage('a', { k: 'hello', version: PROTOCOL_VERSION, loadout });
+    host.tick();
+    const pr = world.level.dungeon!.props[0];
+    smashProp(host.sim, pr, host.sim.players[0].id);
+    host.tick();
+    const mine = host.sim.drops.filter((d) => Math.hypot(d.x - pr.x, d.z - pr.z) < 0.1);
+    expect(mine).toHaveLength(1);
+    expect(CATALOGUE.get((mine[0].item as GearItem).id)!.tier).toBeLessThanOrEqual(2);
   });
 });

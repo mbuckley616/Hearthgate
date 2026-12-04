@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Session 313, more crates, barrels and urns, in clusters, now and then with gear
+
+**What changed**
+
+- Michael, 4 Dec: "We should be more generous with adding crates/urns/boxes to dungeons... they don't have to be on the edges of the room. Also having more 'clusters' where 2-4 are placed together. Should also be a small % chance that they can drop items, like weapons or armor." An 18-piece floor now has about 44 props where it had 18 (six seeds' average):
+  - more against the walls (a wall spot's share 0.13 to 0.2 in rooms, 0.08 to 0.12 in halls);
+  - a cluster of two to four out on a fight room's floor in three rooms of four, a second, apart from the first, in two of five large ones; never the boss's room, and clear of doorways, pillars, braziers, tombs, daises, lava, spikes and collapsing tiles as the wall props are (props never block movement). Placed after every wall prop (`clustersFor` in `level/floor.ts`), so those keep their ids.
+  - a smashed crate, barrel or urn holds a piece of gear, tier 1 or 2, one in 25 (`gear.propDropChance`, on the panel), laid for each player as other drops are; drawn after the smash's other rolls, so those roll as they did.
+- `smash.test.ts`: a prop off the walls is only ever in a fight room, never the boss's; six seeds' floors have clusters, none more than four together. `enemyDrops.test.ts`: a smash at a chance of 1 lays a tier 1 or 2 piece where it stood.
+
+check (836) and test:net green.
+
+**Learned**
+
+- More props are more meshes; the frame-cost item under Found in play should be measured with these floors when it is rerun on the desktop.
+
+**Next**
+
+- The current section's builder items are done but two: dungeons that look different (tied to the concept-art design note) and the variety of enemies (asked in `decisions.md`).
+
 ## 2026-12-04: Session 312, regular enemies drop gear of their own kind
 
 **What changed**
