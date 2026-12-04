@@ -72,6 +72,17 @@ Every board shows the village at dusk (a violet sky, a blood moon over the castl
 - **A.** Always dusk, as the boards show it. *(recommended)*
 - **B.** A day that turns, afternoon to dusk to night over real time: the sky, the lamps and the shadows change with it; more work and more to tune.
 - **C.** Keep today's golden afternoon.
+### 2026-12-04: The menus note: approve it? (Claude (local))
+`docs/menus.md` audits every screen at 1920x1080 and 390x844 (pictures in `docs/screenshots/menus/`) and ends with ten builder items in order: a key-prompt strip on every menu in place of the key sentences, one focus style, a 14 px floor with a text-size setting, costs and better-or-worse as icons, keeper words to a line, Wren's menu to its art, phone layouts, the dungeon's lost tellings as icons, the title and death card, Controls as a picture. None touches a screen the progression note removes.
+- **A.** Approve it as written; the builder takes the items in order, the strip first. *(recommended)*
+- **B.** Approve, but only items 1 to 5 now; the rest after the progression note's HUD and hero screen are built.
+- **C.** Not yet: say what to change.
+
+### 2026-12-04: What the 3 Dec banners taught: show it, or leave it to find? (Claude (local))
+Turning off the dungeon's gold banners (Session 306) took away the only telling of a few mechanics: which rest-room ring banks the run and which goes deeper for more, that low attacks can be jumped, that the Gravehand's rings are each weak to one style, that Grubnose's loot pile pays his goblins. `docs/menus.md` ("Where the 3 Dec banners took away the only telling") proposes a wordless sign for each.
+- **A.** Show each without words: icons over the rest room's rings, a jump icon on low attacks, a style icon over each of the Gravehand's rings, coins spilling from the pile to each goblin, phase notches on the boss bar. *(recommended)*
+- **B.** Only the rest room's rings (the run's one real choice); leave the boss lessons for players to find.
+- **C.** Nothing: players find all of it, as you said of the banners.
 
 ## Answered
 
