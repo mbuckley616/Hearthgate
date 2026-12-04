@@ -9,6 +9,7 @@ import { GamepadSource } from '../input/GamepadSource';
 import { InputManager } from '../input/InputManager';
 import { KeyboardMouseSource } from '../input/KeyboardMouseSource';
 import { emptyFrame, type ActionFrame } from '../input/actions';
+import { GAME_KEYS } from '../input/bindings';
 import { nameOf } from '../ui/gearText';
 import type { World } from '@hearthgate/shared/level/arena';
 import { inDoor, TALK_RANGE, type Villager } from '@hearthgate/shared/level/village';
@@ -373,7 +374,13 @@ export class Game {
     );
     // Following a join link skips the title; so does ?play (the tests and the lag lab).
     if (join || params.has('play')) this.title.setVisible(false);
-    // Browsers never let a page block Ctrl+W (Ctrl toggles sprint): ask before leaving mid-play.
+    // Ctrl dodges, and a windowed page can never block Ctrl+W: ask before leaving mid-play. In full
+    // screen the keys are locked (`GAME_KEYS`) and Ctrl+W is the game's.
+    document.addEventListener('fullscreenchange', () => {
+      const kb = (navigator as Navigator & { keyboard?: { lock?: (codes: string[]) => Promise<void>; unlock?: () => void } }).keyboard;
+      if (document.fullscreenElement) kb?.lock?.(GAME_KEYS).catch(() => {});
+      else kb?.unlock?.();
+    });
     window.addEventListener('beforeunload', (e) => {
       if (!this.kbm.pointerLocked) return;
       e.preventDefault();
@@ -1542,6 +1549,11 @@ export class Game {
     button('Resume', () => this.resume());
     button('Settings', () => toggle(this.settings.panel));
     button('Controls', () => toggle(this.controlsEl));
+    // Full screen also locks the keys, so Ctrl (the dodge) with W never closes the tab.
+    button('Full screen', () => {
+      if (document.fullscreenElement) void document.exitFullscreen();
+      else document.documentElement.requestFullscreen().catch(() => {});
+    });
     button('Quit to title', () => {
       location.href = `${location.origin}${location.pathname}`;
     });
@@ -1559,7 +1571,7 @@ export class Game {
     el.innerHTML = `
         <table>
           <tr><td>Move</td><td>WASD · left stick</td></tr>
-          <tr><td>Sprint</td><td>Ctrl or double-tap W (ends when you stop) · left stick click</td></tr>
+          <tr><td>Sprint</td><td>Hold Shift, or double-tap W (ends when you stop) · left stick click</td></tr>
           <tr><td>Walk</td><td>light stick tilt</td></tr>
           <tr><td>Camera</td><td>mouse · arrow keys · right stick</td></tr>
           <tr><td>Attack</td><td>left click · J · RT / R2 (chains up to 5 hits); hold for a heavy, longer to charge it</td></tr>
@@ -1568,7 +1580,7 @@ export class Game {
           <tr><td>Zoom</td><td>mouse wheel · - and = · d-pad up and down</td></tr>
           <tr><td>Lock on</td><td>T · middle click · right stick click (flick to switch)</td></tr>
           <tr><td>Weapon</td><td>one for the outing: X takes the next kind from the bag, or choose it under Tab, outside a fight</td></tr>
-          <tr><td>Dodge</td><td>Shift · B / Circle (no direction = backstep; interrupts attacks)</td></tr>
+          <tr><td>Dodge</td><td>Ctrl · B / Circle (no direction = backstep; interrupts attacks)</td></tr>
           <tr><td>Guard</td><td>hold right click · hold L · LT / L2 (raise it just before a hit to parry)</td></tr>
           <tr><td>Jump</td><td>Space · Y / Triangle</td></tr>
           <tr><td>Talk, doors, take a ring home</td><td>F, or Space while the prompt shows · A / Cross</td></tr>

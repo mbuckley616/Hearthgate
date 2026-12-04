@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Session 295, sprint held on Shift again, dodge on Ctrl, full screen locks the keys
+
+**What changed**
+
+- Michael, 3 Dec: "Control and Shift should swap back. Shift is better for sprint." `client/src/input/bindings.ts`: `sprint` is held on Shift, `dodge` is Ctrl; the double W tap still starts a toggled sprint (`sprintToggle` has no key of its own now). Pads unchanged (B dodges, the left stick click sprints).
+- Full screen: the pause menu has a "Full screen" button (keys and pad reach it as the other pause buttons; it toggles). On `fullscreenchange` the game calls `navigator.keyboard.lock(GAME_KEYS)`: W, A, S, D, N and every letter, digit and Tab the game binds, so Ctrl+W, Ctrl+T and Ctrl+N reach the game rather than the browser. Escape is left out, so it still lets go of the pointer and of full screen as before. Leaving full screen unlocks.
+- Windowed: no page can stop Ctrl+W, so the "Leave site?" guard (while the pointer is locked) stays, and now guards the dodge. Not tested in a headed Chrome: the cloud has none, and headless Chromium does not run the browser's own shortcuts.
+- The controls list reads "Hold Shift, or double-tap W" for sprint and "Ctrl" for dodge. The lag lab's Alpha holds Shift to sprint and taps Ctrl to dodge, the same draws from its seeded schedule.
+- `tests/controls-keys.ts`: the new bindings and `GAME_KEYS` (W, T, N, the move keys in; Escape, mouse and wheel out). `tests/shift-ctrl.e2e.ts`: on a real page, W with Shift held runs faster than W alone, and a Ctrl press puts the hero in a dodge.
+
+check green, the two browser tests green. Client only, so no `test:net`.
+
+**Learned**
+
+On Windows a key's auto-repeat moves to the last key pressed, so holding W and tapping Ctrl repeats Ctrl, not W; Ctrl+W windowed needs W pressed while Ctrl is down, which a dodge tapped mid-run can still do.
+
+**Next**
+
+Michael, windowed in Chrome: run forward and dodge with Ctrl a few times; if the "Leave site?" box ever shows, say so and the dodge can go back to Shift windowed. Then hires that stay hired.
+
 ## 2026-12-04: Session 294, the cover on the title screen
 
 **What changed**
