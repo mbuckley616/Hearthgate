@@ -27,6 +27,9 @@ import { HeldGhost, POCKET_HEAD } from './heldItem';
 import { gearLine, nameOf } from './gearText';
 import { gearIconUrl } from './gearIcons';
 import { HeroPreview } from './HeroPreview';
+import { xpToNext } from './xpText';
+import { henchmanCap } from '@hearthgate/shared/game/villageSave';
+import { HIRES } from '@hearthgate/shared/sim/henchman';
 
 /** The weapon kinds, by the style each fights with (one hero, any weapon: T5). */
 const STYLE_NAMES: Record<Style, string> = { sword: 'Sword', bow: 'Bow', staff: 'Staff' };
@@ -470,8 +473,19 @@ export class EquipScreen {
       return `<div class="equip-hero ${this.profile.style === s ? 'in-hand' : ''}">
         <div class="hero-name">${STYLE_NAMES[s]} <span>Lv ${level}</span></div>
         <div class="hero-xp"><div style="width:${Math.round(levelProgress(xp) * 100)}%"></div></div>
+        <div class="hero-next">${xpToNext(xp)}</div>
         <div class="hero-next">${next}</div>
         ${points > 0 ? `<div class="hero-points">${points} talent point${points > 1 ? 's' : ''} to spend</div>` : ''}
+      </div>`;
+    }).join('');
+    // The hired henchmen's progress as the village last banked it (P12), under the Tavern's cap.
+    const cap = henchmanCap(this.profile.village.tiers.tavern);
+    const hench = (this.profile.village.hired ?? []).map((kit) => {
+      const xp = Math.floor(this.profile.village.hench?.[kit] ?? 0);
+      return `<div class="equip-hero">
+        <div class="hero-name">${HIRES[kit].name} <span>Lv ${Math.min(levelFor(xp), cap)}</span></div>
+        <div class="hero-xp"><div style="width:${Math.round((levelFor(xp) >= cap ? 1 : levelProgress(xp)) * 100)}%"></div></div>
+        <div class="hero-next">${HIRES[kit].title} · ${xpToNext(xp, cap)}</div>
       </div>`;
     }).join('');
     const unspent = STYLES.reduce((n, s) => n + this.profile.pointsLeft(s), 0);
@@ -482,9 +496,9 @@ export class EquipScreen {
       </div>`;
     this.body.innerHTML = `
       ${tabs}
-      ${this.tab === 'talents' ? `<div class="equip-heroes">${levels}</div>` : ''}
+      ${this.tab === 'talents' ? `<div class="equip-heroes">${levels}</div>${hench ? `<div class="equip-heroes">${hench}</div>` : ''}` : ''}
       ${this.tab === 'gear' ? this.gearHtml() : this.tab === 'talents' ? this.talentsHtml() : this.championHtml()}
-      <div class="equip-foot">${d.coin.toLocaleString()} coin · Runs ${d.runs} · Wins ${d.wins}</div>`;
+      <div class="equip-foot">${STYLE_NAMES[this.profile.style]} Lv ${levelFor(d.xp[this.profile.style])} · ${xpToNext(d.xp[this.profile.style])} · ${d.coin.toLocaleString()} coin · Runs ${d.runs} · Wins ${d.wins}</div>`;
     // The figure's canvas outlives each redraw: put it back in its place and dress it again.
     const slot = this.body.querySelector('.hero-preview-slot');
     if (slot) {

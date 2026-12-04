@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Session 311, progress to the next level on the hero screen, henchmen's too
+
+**What changed**
+
+- Michael, 4 Dec: "You should also be able to view your progress towards next level in the 'your hero' menu, and view that for each henchman as well." On the hero screen's Talents tab each weapon's card now says "1,240 / 2,000 XP to level 7" under its bar, and below them a card for each hired henchman (Garrick, Bryn, Tamsin): level, bar, kit and XP to the next, or "Held at level 12 by the Tavern" at its cap. The Bag and body tab's foot line leads with the weapon in hand's level and XP to the next.
+- Henchmen's XP is what the village last banked (`OwnVillage.hench`), which since Session 307 is everything they earned once home; mid-run the party bar shows their live level.
+- `ui/xpText.ts` (`xpToNext`); `tests/xp-text.ts`, in `npm run check`: into the level against its need, level 1, max level and the Tavern's cap.
+
+check green (829 and the checks). Client only, so no `test:net`.
+
+**Learned**
+
+- The bars were there already, on the Talents tab only and without numbers; the progression note (one hero level) will rework this screen, so this stays a text line on the existing cards.
+
+**Next**
+
+- Enemies drop gear more often, matched to who dropped it.
+
 ## 2026-12-04: Session 310, "+N XP" over each enemy as it falls
 
 **What changed**
