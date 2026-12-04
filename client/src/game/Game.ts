@@ -69,6 +69,7 @@ import { FINAL_WAVE } from '@hearthgate/shared/sim/run';
 import { isServerTuning } from '@hearthgate/shared/config/edits';
 import type { Cheat } from '@hearthgate/shared/net/protocol';
 import { ClientSession } from './ClientSession';
+import { stepFrameClock } from './frameClock';
 import { findDungeon, playableDungeons } from '../editor/store';
 import { LockOn } from './LockOn';
 import { Profile } from './Profile';
@@ -875,11 +876,12 @@ export class Game {
   };
 
   private update(now: number, draw: boolean): void {
-    // Clamp both ways: long stalls shouldn't teleport, and out-of-order timestamps
-    // must never produce a negative dt (it explodes the exponential smoothing).
-    const frameDt = Math.max(0, (now - this.lastTime) / 1000);
+    // Long stalls shouldn't teleport (realDt's clamp), and a stamp behind the clock (a
+    // late frame after the keep-alive worker stepped) is a zero step that never moves it back.
+    const clock = stepFrameClock(this.lastTime, now);
+    const frameDt = clock.dt;
     const realDt = Math.min(0.1, frameDt);
-    this.lastTime = now;
+    this.lastTime = clock.last;
 
     let actions = this.input.poll(realDt);
     // Before the next room's level: arriving in a village forgets carried finds the old room never banked.

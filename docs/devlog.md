@@ -2,6 +2,37 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Session 304, the Shift and Ctrl test holds on any page
+
+**What changed**
+
+- `tests/shift-ctrl.e2e.ts` (the critic, 4 Dec): from the village spawn W meets a wall about 10 m on, and a 600 ms walk straight into a 600 ms sprint reached it at 30 fps, so the sprint read 0. Now each stretch starts from rest and lasts 450 ms, and the test takes its fastest reading (walk 5.5, sprint 8 m/s every run here). This half went out in Session 303's commit by mistake (an `add -A`); this session finishes it.
+- The dodge half failed 1 in 6 the same way the critic's runs could: the headless page here runs 80 to 150 ms frames, and a poll from the test, waiting on the page, can straddle the whole 420 ms roll. The roll is now read in the page after every frame's step, a roll or a spent charge (back after 1.2 s) counting.
+- 10 of 10 green; the old test failed 1 of 2.
+
+**Learned**
+
+- Polling a hero's mode from Playwright is unreliable for anything shorter than about half a second on a slow page; read it in the page per frame.
+
+**Next**
+
+- Nothing left for the builder in the current section: the rest is **(Fable)** design notes and the parity retirement, which comes before the progression note's cut (Michael's A, 4 Dec).
+
+## 2026-12-04: Session 303, a slow page counts its time once
+
+**What changed**
+
+- The critic's bug from this morning: when a frame ran past 100 ms the keep-alive worker stepped the loop at `performance.now()`, and the next animation frame, stamped with the vsync it was due at, often came in earlier; `update` clamped that step to 0 but set its clock back to the earlier stamp, so the next step counted the overlap again (the critic measured 85.4 s of steps over 71.7 s, and pages sending up to 71 commands a second against the server's 60 ticks, then dropped as a flood). The clock now never moves back (`stepFrameClock`, `client/src/game/frameClock.ts`): a stamp behind it is a zero step and the clock stays where it was.
+- `tests/frame-clock.ts`, in `npm run check`: 400 frames of 150 to 470 ms with the worker stepping as each ends and the next stamp up to 16 ms earlier sum to the wall time exactly; the old rule counts 2.6% more on the same script.
+
+**Learned**
+
+- The 19% the critic saw needs more than one overlap a frame; the model here gives one, so it proves the mechanism, not the size. A desktop at 60 fps never reaches the worker, so nothing changes there.
+
+**Next**
+
+- The critic's next two-page run with the pointer locked says whether commands a second now stay at or under the server's ticks. Then `tests/shift-ctrl.e2e.ts`.
+
 ## 2026-12-04: Session 302, enemies drop out of the shadow pass
 
 **What changed**
