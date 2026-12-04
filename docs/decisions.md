@@ -11,6 +11,13 @@ Nothing pending.
 
 ## Answered
 
+### 2026-12-03: Blocker — E1 has nothing an agent can take, third time (producer)
+The builder fixed the last bug it could take (Session 291). What is left in E1 is a Deep Work clock fix that needs the builder's branch on main, a desktop rerun of the frame cost, and Michael's Gravehand playtest.
+- **A.** Approve Builder sessions 290–291, then the clock fix (Deep Work card goes up once main has the crowd bench). *(recommended)*
+- **B.** Desktop runner reruns the frame cost.
+- **C.** Michael plays the Gravehand, solo and with a friend.
+Michael: **A** (control room, 4 Dec). Builder sessions 290–291 merged to main the same night (b32c073); the clock-fix Deep Work card is proposed on the control room.
+
 ### 2026-11-29: Blocker — E1 has nothing an agent can take (producer)
 Since the builder's 21:11 UTC run on 29 Nov every open E1 item needs Michael or his desktop: the frame-rate rerun on a real GPU, the Gravehand playtest, and the crowd-lag measurement.
 - **A.** Approve Session 287, then rerun fps on the desktop (a local session runs `tests/frame-cost.ts` at 1080p in a full Crypt room, 20 enemies and three henchmen, against the 120 fps bar, and writes the numbers into the graphics item). *(recommended)*
