@@ -32,6 +32,8 @@ export class VillageRoom extends HostRoom {
    * banks add to it while they are away. Null until someone with a save has joined.
    */
   private save: VillageSave | null = null;
+  /** Henchmen home before the village's save has come (a lone player sent home to a fresh village): banked when it does. */
+  private unbankedHench: HenchmanCard[] = [];
   /** The owner's name as their hello last gave it. */
   private ownerName = "";
   /** Who here is the village's owner, by session. */
@@ -187,6 +189,7 @@ export class VillageRoom extends HostRoom {
     if (!this.save && msg.village) {
       this.save = msg.village;
       fresh = true;
+      bankHenchmen(this.save, this.unbankedHench.splice(0));
       this.settlePlots();
       this.log(`the village of ${msg.loadout.name || "a player"}: ${this.save.lumber} lumber, ${this.save.stone} stone`);
     }
@@ -216,10 +219,16 @@ export class VillageRoom extends HostRoom {
     for (const c of this.clients) this.sendVillage(c);
   }
 
-  /** Henchmen home from a run come back at what they banked: a wipe loses what they earned since (P12). */
+  /**
+   * Henchmen home from a run keep every point they earned, a wipe's too (Michael, 4 Dec: "exp should be
+   * 'sacred' and never taken back"): their XP is banked before the Tavern's rules settle them. A
+   * village with no save yet holds the cards until one arrives.
+   */
   welcomeHenchmen(cards: readonly HenchmanCard[]): void {
+    const kept = this.save ? bankHenchmen(this.save, cards) : (this.unbankedHench.push(...cards), false);
     super.welcomeHenchmen(cards);
     this.settleHenchmen();
+    if (kept) for (const c of this.clients) this.sendVillage(c);
   }
 
   /** The Tavern's rules on the hires here (P12): its cap, their banked XP, its top tier's quickness. */

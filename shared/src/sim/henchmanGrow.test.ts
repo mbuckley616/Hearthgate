@@ -45,7 +45,7 @@ describe('henchmen who grow (P12; Michael, 29 Oct)', () => {
     expect(levelFor(me.xp.sword)).toBe(10);
   });
 
-  it('in the village a hire is set to what it banked, under the cap: a wipe loses what a run earned since', () => {
+  it('in the village a hire is set to what it banked, under the cap', () => {
     const { host, me } = party();
     const h = host.addHenchman(me, 'bow', { xp: xpForLevel(30) })!;
     host.settleHenchmen(henchmanCap(2), { bow: xpForLevel(8) }, false);
@@ -57,6 +57,21 @@ describe('henchmen who grow (P12; Michael, 29 Oct)', () => {
     // The cap travels with the henchman through a ring.
     const card = readHenchmanCards([JSON.parse(JSON.stringify(henchmanCard(h)))])[0];
     expect(card.cap).toBe(12);
+  });
+
+  it('home from a wipe, a henchman keeps every point it earned (Michael, 4 Dec: XP is sacred)', () => {
+    // What VillageRoom.welcomeHenchmen does: the cards' XP is banked before the Tavern settles them.
+    const { host: floor, me } = party();
+    const h = floor.addHenchman(me, 'bow', { xp: xpForLevel(3) })!;
+    h.xp.bow = xpForLevel(6) + 7; // earned on a floor, never banked
+    const cards = readHenchmanCards(JSON.parse(JSON.stringify(floor.takeHenchmen())));
+    const save = { ...emptyVillage('v1'), hench: { bow: xpForLevel(3) } };
+    expect(bankHenchmen(save, cards)).toBe(true);
+    const { host: home } = party();
+    home.receiveHenchmen(cards);
+    home.settleHenchmen(henchmanCap(2), save.hench ?? {}, false);
+    expect(home.sim.players.find((p) => p.henchman)!.xp.bow).toBe(xpForLevel(6) + 7);
+    expect(save.hench?.bow).toBe(xpForLevel(6) + 7);
   });
 
   it('a level is its build: damagePerLevel more a level, and health as any hero', () => {

@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Session 307, henchmen keep their XP through a wipe
+
+**What changed**
+
+- Michael, 4 Dec: "Levels earned by henchmen look to be reset if you die in a dungeon? That shouldn't happen - exp should be 'sacred' and never taken back." Henchmen banked their XP only with a floor's bank, and `VillageRoom.welcomeHenchmen` set each hire home to its banked XP, so a wipe took back everything since the last bank. Now the village banks the arriving cards' XP (`bankHenchmen`, the most each kit has reached) before the Tavern settles them, and sends the village message so the owner's browser saves it too.
+- A lone player sent home to a fresh village (no save yet) brings henchmen before the save: the room holds those cards and banks them when the save arrives.
+- `henchmanGrow.test.ts`: a bow henchman at level 6 and 7 XP, banked at level 3, comes home from a wipe at level 6 and 7 XP, and the save says so.
+
+check (828) and test:net green.
+
+**Learned**
+
+- The floor's `banked` event still carries the henchmen's XP; it now only matters for a run's floors that bank on the way down, since the trip home banks it anyway.
+
+**Next**
+
+- Coin is always safe: a wipe keeps the run's coin.
+
 ## 2026-12-04: Session 306, the gold banners leave the dungeons
 
 **What changed**
