@@ -2,6 +2,22 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Session 304, the Shift and Ctrl test holds on any page
+
+**What changed**
+
+- `tests/shift-ctrl.e2e.ts` (the critic, 4 Dec): from the village spawn W meets a wall about 10 m on, and a 600 ms walk straight into a 600 ms sprint reached it at 30 fps, so the sprint read 0. Now each stretch starts from rest and lasts 450 ms, and the test takes its fastest reading (walk 5.5, sprint 8 m/s every run here). This half went out in Session 303's commit by mistake (an `add -A`); this session finishes it.
+- The dodge half failed 1 in 6 the same way the critic's runs could: the headless page here runs 80 to 150 ms frames, and a poll from the test, waiting on the page, can straddle the whole 420 ms roll. The roll is now read in the page after every frame's step, a roll or a spent charge (back after 1.2 s) counting.
+- 10 of 10 green; the old test failed 1 of 2.
+
+**Learned**
+
+- Polling a hero's mode from Playwright is unreliable for anything shorter than about half a second on a slow page; read it in the page per frame.
+
+**Next**
+
+- Nothing left for the builder in the current section: the rest is **(Fable)** design notes and the parity retirement, which comes before the progression note's cut (Michael's A, 4 Dec).
+
 ## 2026-12-04: Session 303, a slow page counts its time once
 
 **What changed**

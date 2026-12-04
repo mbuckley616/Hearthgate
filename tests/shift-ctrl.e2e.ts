@@ -31,11 +31,22 @@ test("Shift sprints and Ctrl dodges", async ({ page }) => {
   await page.keyboard.up("ShiftLeft");
   expect(run).toBeGreaterThan(walk + 1);
   await page.waitForTimeout(800);
-  const modes: string[] = [];
+  // Read after every frame's step, in the page: on a slow headless page (frames of 150 ms
+  // and more) one poll from here can straddle the whole 420 ms roll. A spent charge
+  // (back after 1.2 s) catches a roll that began and ended inside one long frame.
+  await page.evaluate(() => {
+    const w = window as any;
+    const s = w.game.session;
+    const step = s.advance.bind(s);
+    w.__dodge = [];
+    s.advance = (c: unknown, dt: number) => {
+      const r = step(c, dt);
+      if (s.me) w.__dodge.push(s.me.mode === "dodge" || s.me.dodgeCharges < w.tuning.dodge.charges);
+      return r;
+    };
+  });
   await page.keyboard.press("ControlLeft");
-  for (let i = 0; i < 20; i++) {
-    modes.push(await page.evaluate(() => (window as any).game.session.me.mode));
-    await page.waitForTimeout(20);
-  }
-  expect(modes).toContain("dodge");
+  await page.waitForTimeout(800);
+  const rolled: boolean[] = await page.evaluate(() => (window as any).__dodge);
+  expect(rolled).toContain(true);
 });
