@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Session 305, health carries through the ring to the next floor
+
+**What changed**
+
+- Michael, 4 Dec: "Health should remain wherever it was before entering the portal(s)." Every floor is its own room and a hero is built afresh from the loadout there, so the deeper ring healed everyone to full, henchmen too. Now `HostRoom.handOff` to a floor reads each hero's health (`HostSession.healthOf`) and the next room sets it on their hello (`awaitHealth`), the way focus already travels; henchmen carry theirs on their `HenchmanCard` (`hp`, only from `takeHenchmen(true)`). `keptHealth` caps it at the new room's maximum, and a hero carried through down arrives standing with 1, since a fresh room cannot start a bleed-out.
+- Home to the village nothing changes: everyone arrives whole, and a stranger joining a floor is whole.
+- `shared/src/game/healthKept.test.ts`: a hero at 37 and a henchman 41 short arrive so; the village's hand-off carries no health; the cap and the floor of 1.
+
+check and test:net green.
+
+**Learned**
+
+- The village's ring into floor 1 goes through the same path, so a hero hurt in the village (nothing hurts there today) would keep it too.
+
+**Next**
+
+- Drop the bold yellow banners in the dungeons.
+
 ## 2026-12-04: Session 304, the Shift and Ctrl test holds on any page
 
 **What changed**

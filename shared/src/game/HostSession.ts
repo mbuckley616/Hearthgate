@@ -61,6 +61,8 @@ export class HostSession {
   private awaitedLeaders = new Map<string, string>();
   /** Focus (B7) a connection brings from the floor before, by its session here: set on its hello. */
   private awaitedFocus = new Map<string, NonNullable<PlayerState['styleFocus']>>();
+  /** Health a connection brings from the floor before (Michael, 4 Dec), by its session here: set on its hello. */
+  private awaitedHealth = new Map<string, number>();
   /** Events since the last snapshot, for joiners. */
   private outbox: SimEvent[] = [];
   /** Seconds the whole party has stood in one open ring (T3), and which ring (the rest room has two, T4). */
@@ -141,6 +143,12 @@ export class HostSession {
         // The server's own count from the floor before; a swap on the way in loses it on the first step.
         const me = this.sim.players.find((p) => p.id === id);
         if (me) me.styleFocus = { ...focus };
+      }
+      const hp = this.awaitedHealth.get(peer);
+      if (hp !== undefined) {
+        this.awaitedHealth.delete(peer);
+        const me = this.sim.players.find((p) => p.id === id);
+        if (me) me.hp = keptHealth(hp, me.maxHp);
       }
       for (const [hid, lead] of this.awaitedLeaders) {
         if (lead !== peer) continue;
@@ -289,7 +297,7 @@ export class HostSession {
     h.style = kit;
     // Its health follows the level of its own kit, which is set only now (healthPerLevel).
     refreshLevelHealth(h);
-    h.hp = h.maxHp;
+    h.hp = card?.hp === undefined ? h.maxHp : keptHealth(card.hp, h.maxHp);
     if (card?.quick || card?.cap) h.brain = { threat: -1, seenAt: 0, answered: -1, guardUntil: -1, ...(card.quick ? { quick: true } : {}), ...(card.cap ? { cap: card.cap } : {}) };
     // A hire keeps to the hero who hired it (Michael, 15 Nov); one arriving with its party waits for its hirer's hello.
     if (!card?.name && beside) (h.brain ??= { threat: -1, seenAt: 0, answered: -1, guardUntil: -1 }).leader = beside.id;
@@ -315,12 +323,15 @@ export class HostSession {
     }
   }
 
-  /** The party's henchmen as they travel to the next room (P10), taken out of this one. */
-  takeHenchmen(): HenchmanCard[] {
+  /**
+   * The party's henchmen as they travel to the next room (P10), taken out of this one; with
+   * `keepHealth` (the ring to the next floor) each carries its health as it stands.
+   */
+  takeHenchmen(keepHealth = false): HenchmanCard[] {
     // A summon stays behind and crumbles with the room (its Necromancer has gone): only hires travel.
     const hench = this.sim.players.filter((p) => p.henchman && !p.summon);
     const cards = hench.map((h) => {
-      const card = henchmanCard(h);
+      const card: HenchmanCard = keepHealth ? { ...henchmanCard(h), hp: h.hp } : henchmanCard(h);
       const lead = this.leaderPeer(h);
       return lead === undefined ? card : { ...card, leader: lead };
     });
@@ -362,6 +373,16 @@ export class HostSession {
   /** A connection arriving from the floor before brings its focus (B7): the room calls this before the hand-off. */
   awaitFocus(peer: string, focus: NonNullable<PlayerState['styleFocus']>): void {
     this.awaitedFocus.set(peer, { ...focus });
+  }
+
+  /** A player's health here, by connection: what the next floor's room awaits for them (Michael, 4 Dec). */
+  healthOf(peer: string): number | undefined {
+    return this.playerOf(peer)?.hp;
+  }
+
+  /** A connection arriving from the floor before brings its health: the room calls this before the hand-off. */
+  awaitHealth(peer: string, hp: number): void {
+    this.awaitedHealth.set(peer, hp);
   }
 
   /** Henchmen arriving with their party from another room (P10). */
@@ -499,4 +520,13 @@ export class HostSession {
     this.send(msg);
     this.outbox = [];
   }
+}
+
+/**
+ * Health carried through a floor's ring (Michael, 4 Dec: "Health should remain wherever it was
+ * before entering the portal(s)"): never above this room's maximum, and a hero carried through
+ * down arrives on their feet with a sliver, as the room cannot start them bleeding out.
+ */
+export function keptHealth(hp: number, maxHp: number): number {
+  return Math.max(1, Math.min(maxHp, hp));
 }
