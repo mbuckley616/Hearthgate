@@ -173,7 +173,8 @@ export abstract class HostRoom extends Room {
     this.handingOff = true;
     const clients = [...this.clients];
     // The party's henchmen go with it (P10): into the new room's options, or straight to the one that is open.
-    const henchmen = this.host.takeHenchmen();
+    // The ring to the next floor heals nobody (Michael, 4 Dec); home to the village, they arrive whole.
+    const henchmen = this.host.takeHenchmen(level === "floor");
     try {
       const target = roomId ?? (await matchMaker.createRoom(roomName, { ...createOptions, henchmen })).roomId;
       if (roomId && henchmen.length > 0) rooms.get(roomId)?.welcomeHenchmen(henchmen);
@@ -184,6 +185,8 @@ export abstract class HostRoom extends Room {
         // Focus (B7) goes on down a run's floors and ends with the run.
         const focus = level === "floor" ? this.host.focusOf(c.sessionId) : undefined;
         if (focus) rooms.get(target)?.host.awaitFocus(reservation.sessionId, focus);
+        const hp = level === "floor" ? this.host.healthOf(c.sessionId) : undefined;
+        if (hp !== undefined) rooms.get(target)?.host.awaitHealth(reservation.sessionId, hp);
         const msg: ToPeer = { k: "handoff", reservation, level };
         c.send(MSG, msg);
       }

@@ -60,6 +60,8 @@ export interface HenchmanCard {
   cap?: number;
   /** Who hired it, as the server's connection to them (a session id), set only by the server as it hands the party on. */
   leader?: string;
+  /** Its health as it took the ring to the next floor (Michael, 4 Dec: a floor's ring heals nobody); absent, it arrives whole. */
+  hp?: number;
 }
 
 export function henchmanCard(p: PlayerState): HenchmanCard {
@@ -92,7 +94,8 @@ export function readHenchmanCards(v: unknown): HenchmanCard[] {
     if (typeof o.name !== 'string' || !(o.style === 'sword' || o.style === 'bow' || o.style === 'staff') || typeof o.xp !== 'number' || !Number.isFinite(o.xp)) return [];
     const cap = typeof o.cap === 'number' && Number.isInteger(o.cap) && o.cap >= 1 ? { cap: o.cap } : {};
     const leader = typeof o.leader === 'string' && o.leader.length > 0 && o.leader.length <= 64 ? { leader: o.leader } : {};
-    return [{ name: o.name.slice(0, 16), style: o.style, xp: Math.max(0, o.xp), ...(o.quick === true ? { quick: true } : {}), ...cap, ...leader }];
+    const hp = typeof o.hp === 'number' && Number.isFinite(o.hp) && o.hp > 0 ? { hp: o.hp } : {};
+    return [{ name: o.name.slice(0, 16), style: o.style, xp: Math.max(0, o.xp), ...(o.quick === true ? { quick: true } : {}), ...cap, ...leader, ...hp }];
   });
 }
 

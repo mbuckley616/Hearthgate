@@ -2,6 +2,42 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Session 306, the gold banners leave the dungeons
+
+**What changed**
+
+- Michael, 4 Dec: "The Bold Yellow text that pops up at different intervals in the dungeons can be discarded." That is `RunUi`'s banner, 40 px gold over the middle of the screen for 2.6 s at every room's start and clear, the rest room, each boss roar and reinforcements. On a generated floor it now shows none of them; the words moved into `floorBanners` (exported, pure) behind `look.floorBanners`, off, so the panel can bring them back for a look.
+- Kept: the arena's wave banners (the slice's test room, not a dungeon), the corner "Dungeon cleared" line with the count to the ring home, and the muted arrival and waiting prompts.
+- `tests/floor-banners.ts`, in `npm run check`: six floor events give no banner; with the switch on they come back as they were.
+
+check green (827 and the checks). Client and the look's switch only, so no `test:net`.
+
+**Learned**
+
+- Some of what the banners said (a boss's roar naming its next phase, "jump them") was the only telling of a mechanic; the menus note (a **(Fable)** design item) is where showing it without words belongs.
+
+**Next**
+
+- The current section's rest is **(Fable)** design and the parity retirement; the builder idles until one moves.
+
+## 2026-12-04: Session 305, health carries through the ring to the next floor
+
+**What changed**
+
+- Michael, 4 Dec: "Health should remain wherever it was before entering the portal(s)." Every floor is its own room and a hero is built afresh from the loadout there, so the deeper ring healed everyone to full, henchmen too. Now `HostRoom.handOff` to a floor reads each hero's health (`HostSession.healthOf`) and the next room sets it on their hello (`awaitHealth`), the way focus already travels; henchmen carry theirs on their `HenchmanCard` (`hp`, only from `takeHenchmen(true)`). `keptHealth` caps it at the new room's maximum, and a hero carried through down arrives standing with 1, since a fresh room cannot start a bleed-out.
+- Home to the village nothing changes: everyone arrives whole, and a stranger joining a floor is whole.
+- `shared/src/game/healthKept.test.ts`: a hero at 37 and a henchman 41 short arrive so; the village's hand-off carries no health; the cap and the floor of 1.
+
+check and test:net green.
+
+**Learned**
+
+- The village's ring into floor 1 goes through the same path, so a hero hurt in the village (nothing hurts there today) would keep it too.
+
+**Next**
+
+- Drop the bold yellow banners in the dungeons.
+
 ## 2026-12-04: Session 304, the Shift and Ctrl test holds on any page
 
 **What changed**

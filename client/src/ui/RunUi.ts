@@ -109,23 +109,7 @@ export class RunUi {
   }
 
   private handleFloor(events: SimEvent[]): void {
-    for (const ev of events) {
-      // The boss piece's own title is the Warden's whoever waits there, so the hall names the floor's boss.
-      if (ev.kind === 'waveStart') this.showBanner(ev.boss ? 'The last hall' : tuning.dungeon.shutDoors ? `Room ${ev.wave}  ·  the doors are shut` : `Room ${ev.wave}`, ev.boss && this.floor ? bossTitle(this.floor) : ev.title);
-      else if (ev.kind === 'waveCleared') {
-        // No heal after a room since D7, so the banner names none unless the panel turns it back on.
-        const heal = Math.round(tuning.dungeon.healOnClear * 100);
-        this.showBanner('Room cleared', heal > 0 ? `+${heal}% health` : 'Potions and revives are the only heal');
-      }
-      else if (ev.kind === 'rested') {
-        // Michael, 31 Oct: the rest room is the way out; what the run carries banks only at home.
-        const heal = Math.round(tuning.dungeon.restHeal * 100);
-        const head = tuning.loop.bankAtRest ? 'Your finds are banked' : heal > 0 ? `+${heal}% health  ·  nothing is banked yet` : 'A way out  ·  nothing is banked yet';
-        this.showBanner(head, `Gold ring home banks the run  ·  violet ring deeper, for ${Math.round(tuning.loop.depthBonus * 100)}% more, all of it at stake`);
-      }
-      else if (ev.kind === 'roar') this.showBanner(...roarBanner(ev.phase, ev.king, ev.hand, ev.mason, ev.chief));
-      else if (ev.kind === 'reinforcements') this.showBanner('More are coming', 'Reinforcements');
-    }
+    if (this.floor) for (const [sub, title] of floorBanners(events, this.floor)) this.showBanner(sub, title);
   }
 
   update(sim: SimState, dt: number, role: 'host' | 'client', carried = 0, bagFull: 'lumber' | 'stone' | null = null): void {
@@ -220,6 +204,33 @@ export class RunUi {
     this.bannerTitle.textContent = title;
     this.bannerUntil = this.now + BANNER_MS / 1000;
   }
+}
+
+/**
+ * The banners a floor's events would show, heading then title; none unless `look.floorBanners` is on
+ * (Michael, 4 Dec: the players figure it out).
+ */
+export function floorBanners(events: readonly SimEvent[], spec: FloorSpec): [string, string][] {
+  if (!tuning.look.floorBanners) return [];
+  const out: [string, string][] = [];
+  for (const ev of events) {
+    // The boss piece's own title is the Warden's whoever waits there, so the hall names the floor's boss.
+    if (ev.kind === 'waveStart') out.push([ev.boss ? 'The last hall' : tuning.dungeon.shutDoors ? `Room ${ev.wave}  ·  the doors are shut` : `Room ${ev.wave}`, ev.boss ? bossTitle(spec) : ev.title]);
+    else if (ev.kind === 'waveCleared') {
+      // No heal after a room since D7, so the banner names none unless the panel turns it back on.
+      const heal = Math.round(tuning.dungeon.healOnClear * 100);
+      out.push(['Room cleared', heal > 0 ? `+${heal}% health` : 'Potions and revives are the only heal']);
+    }
+    else if (ev.kind === 'rested') {
+      // Michael, 31 Oct: the rest room is the way out; what the run carries banks only at home.
+      const heal = Math.round(tuning.dungeon.restHeal * 100);
+      const head = tuning.loop.bankAtRest ? 'Your finds are banked' : heal > 0 ? `+${heal}% health  ·  nothing is banked yet` : 'A way out  ·  nothing is banked yet';
+      out.push([head, `Gold ring home banks the run  ·  violet ring deeper, for ${Math.round(tuning.loop.depthBonus * 100)}% more, all of it at stake`]);
+    }
+    else if (ev.kind === 'roar') out.push(roarBanner(ev.phase, ev.king, ev.hand, ev.mason, ev.chief));
+    else if (ev.kind === 'reinforcements') out.push(['More are coming', 'Reinforcements']);
+  }
+  return out;
 }
 
 /** Each roar names what the Warden's next phase brings (E1g); the slice's one roar calls for help. */
