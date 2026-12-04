@@ -163,7 +163,8 @@ async function main() {
     const base = tuning.coop.interpDelayMs;
     check(pct(crowd.aim, 1) <= base + 15, `a crowd alone leaves the drawn delay at its floor (target max ${f(pct(crowd.aim, 1))} ms)`);
     check(pct(queued.aim, 1) <= base + 15, `a long frame whose snapshots are taken first leaves it there (${f(pct(queued.aim, 1))} ms)`);
-    console.log(`info  a long frame followed by a frame before its snapshots: target max ${f(pct(overdue.aim, 1))} ms`);
+    // Session 292: the clock takes a long frame's length out of the wait it measures, so this order holds too.
+    check(pct(overdue.aim, 1) <= base + 15, `a long frame followed by a frame before its snapshots leaves it there too (${f(pct(overdue.aim, 1))} ms)`);
     process.exitCode = failures ? 1 : 0;
     running = false;
     await frames;

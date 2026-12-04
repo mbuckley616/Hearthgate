@@ -104,10 +104,92 @@ describe('the delay drawn behind it', () => {
     const c = createClockSync(cfg);
     addArrivalSample(c, cfg, 1, 5000);
     stepClock(c, cfg, 1);
-    // One snapshot 300 ms late: the target leaps, the delay walks.
+    // One snapshot 300 ms late while the page draws at 60 fps: the target leaps, the delay walks.
+    for (let now = 1; now <= 400; now += 1000 / 60) stepClock(c, cfg, now);
     stepClock(c, cfg, 400);
     expect(c.delayTarget).toBe(cfg.maxMs);
     stepClock(c, cfg, 1400);
     expect(c.delay).toBeLessThanOrEqual(cfg.baseMs + cfg.slewMsPerS * 1.4 + 1e-9);
+  });
+});
+
+/**
+ * Frames at 60 fps and a punctual snapshot every interval, with one long frame of `hitchMs` every
+ * 3 s; with `frameFirst` the frame after it runs before the snapshots that queued behind it (as
+ * Chrome orders an overdue frame), else they are taken first. Snapshots after `lateAt` come
+ * `lateMs` late, held by TCP behind it. Returns the clock and the largest delay target seen.
+ */
+function hitches(hitchMs: number, frameFirst: boolean, ms = 30000, lateAt = Infinity, lateMs = 0) {
+  const c = createClockSync(cfg);
+  const sent: { at: number; t: number }[] = [];
+  for (let i = 0; i * cfg.intervalMs < ms; i++) {
+    const t = i * cfg.intervalMs;
+    sent.push({ t: 5000 + t, at: t + 40 + (t >= lateAt && t < lateAt + cfg.intervalMs ? lateMs : 0) });
+  }
+  // TCP keeps order: nothing overtakes the late one.
+  for (let i = 1; i < sent.length; i++) sent[i].at = Math.max(sent[i].at, sent[i - 1].at);
+  let next = 0;
+  let maxTarget = 0;
+  const take = (upTo: number, stampAt: number) => {
+    while (next < sent.length && sent[next].at <= upTo) {
+      addArrivalSample(c, cfg, stampAt === -1 ? sent[next].at : stampAt, sent[next].t);
+      next++;
+    }
+  };
+  let now = 1;
+  let nextHitch = 3000;
+  while (now < ms) {
+    let stamp = -1;
+    if (now >= nextHitch) {
+      // The page is blocked: whatever arrives meanwhile is taken after it, stamped then.
+      nextHitch += 3000;
+      now += hitchMs;
+      if (frameFirst) {
+        stepClock(c, cfg, now);
+        maxTarget = Math.max(maxTarget, c.delayTarget);
+      }
+      stamp = now;
+    }
+    take(now, stamp);
+    if (c.hasOffset) {
+      remoteTimeAt(c, cfg, now);
+      maxTarget = Math.max(maxTarget, c.delayTarget);
+    }
+    now += 1000 / 60;
+  }
+  return { c, maxTarget };
+}
+
+describe('the page’s own long frames', () => {
+  it('a long frame drawn before the snapshots that queued behind it leaves the delay at 80 ms', () => {
+    for (const hitch of [100, 130, 300, 1000]) {
+      expect(hitches(hitch, true).maxTarget).toBe(cfg.baseMs);
+      expect(hitches(hitch, false).maxTarget).toBe(cfg.baseMs);
+    }
+  });
+
+  it('a page at 30 fps still measures its waits', () => {
+    const c = createClockSync(cfg);
+    addArrivalSample(c, cfg, 0, 5000);
+    for (let i = 0; i <= 6; i++) stepClock(c, cfg, (i * 1000) / 30);
+    // Nothing came for 200 ms, every frame 33 ms apart: all of it is waiting.
+    expect(c.delayTarget).toBeCloseTo(200, 6);
+  });
+
+  it('a genuinely late snapshot still widens it, frames running or not', () => {
+    // One snapshot 100 ms late, between two of the page's hitches.
+    const late = hitches(130, true, 10000, 7000, 100);
+    expect(late.maxTarget).toBeGreaterThan(cfg.baseMs + 40);
+    // A snapshot still late after the page's own stall: the frames after the stall see it.
+    const c = createClockSync(cfg);
+    addArrivalSample(c, cfg, 0, 5000);
+    stepClock(c, cfg, 0);
+    stepClock(c, cfg, 10); // newest is 10 ms old
+    stepClock(c, cfg, 140); // a 130 ms hitch: not counted
+    expect(c.delayTarget).toBe(cfg.baseMs);
+    for (let now = 140; now <= 300; now += 1000 / 60) stepClock(c, cfg, now);
+    // 10 ms before the hitch and 160 after it, less the interval it always costs.
+    expect(c.delayTarget).toBeGreaterThan(cfg.baseMs + 50);
+    expect(c.delayTarget).toBeLessThan(cfg.baseMs + 120);
   });
 });
