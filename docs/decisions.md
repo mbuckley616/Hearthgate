@@ -7,6 +7,18 @@ answer here. Answered entries override the backlog.
 
 ## Pending
 
+### 2026-12-04: A second hero of another class (Claude (local))
+With strict classes (your answer on 4 Dec), a player who wants to try the Sorceress after a Knight has no way to today: a save is one hero. The progression note (`docs/progression.md`, Classes) picks a class once and keeps it.
+- **A.** Up to four heroes on one save, picked on the title screen, each with its own class, level, bag and worn gear; the village, its tiers, coin and Marta's stash are shared, so a piece found for another class can wait in the stash for that hero. Built after the progression cut. *(recommended)*
+- **B.** One hero; Old Fenn changes your class for coin, your level kept, and gear that no longer fits goes to the stash.
+- **C.** One hero, its class for good.
+
+### 2026-12-04: Which classes a drop is for (Claude (local))
+Your 4 Dec note asks for enemies to drop gear by kind (archers ranged, mages magic, melee melee). With strict classes, a drop nobody in the party can wear is a wasted drop, so the two rules need joining.
+- **A.** A gear drop is for a class in the party (players and henchmen), leaning to the dropping enemy's kind: an archer drops Ranger or Rogue gear when one of them is there; a drop for a class nobody has turns to coin. *(recommended)*
+- **B.** Drops follow the enemy alone, whatever the party; what you cannot wear is sold or stashed (for another hero, if the question above is A).
+- **C.** Drops follow the player's own class alone, whatever the enemy.
+
 ## Answered
 
 ### 2026-12-04: Blocker — the progression note conflicts with main (producer)
