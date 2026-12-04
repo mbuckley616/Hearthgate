@@ -21,6 +21,15 @@
  * slice did, a lossy one gets what its worst recent snapshot needed. Offset and delay slew, so
  * the drawn world never skips. The wait is measured at the frames that ran, so a stall of this
  * client does not read as lateness.
+ *
+ * That last needs care about order. A snapshot is stamped when the page takes it, and after a
+ * long frame a browser runs its overdue next frame before the messages that queued behind the
+ * long one (Chrome renders first when a frame is late). That frame would see the newest snapshot
+ * a whole hitch old and pin the delay at its cap for the window (Session 290's bench: a 130 ms
+ * frame took the target to 140 ms). So a step more than two snapshot intervals after the last
+ * one is a stall of this page, and its length is taken out of every wait measured until the next
+ * snapshot: the wait counts only the time frames were running. A genuinely late snapshot still
+ * shows, at the frames that run after the stall while it has not come.
  */
 
 export interface ClockConfig {
@@ -55,6 +64,8 @@ export interface ClockSync {
   hasOffset: boolean;
   lastStepAt: number;
   newest: Sample | null;
+  /** This page's own stalls since the newest snapshot arrived, ms: not counted as waiting for it. */
+  stalled: number;
   /** The longest wait any frame in the window saw, less the snapshot interval it always costs, ms. */
   late: number;
   delayTarget: number;
@@ -63,7 +74,7 @@ export interface ClockSync {
 }
 
 export function createClockSync(cfg: ClockConfig): ClockSync {
-  return { samples: [], target: 0, offset: 0, hasOffset: false, lastStepAt: 0, newest: null, late: 0, delayTarget: cfg.baseMs, delay: cfg.baseMs };
+  return { samples: [], target: 0, offset: 0, hasOffset: false, lastStepAt: 0, newest: null, stalled: 0, late: 0, delayTarget: cfg.baseMs, delay: cfg.baseMs };
 }
 
 /** Record a snapshot stamped `serverTime` that arrived at client time `recvAt`. */
@@ -84,6 +95,7 @@ export function addArrivalSample(c: ClockSync, cfg: ClockConfig, recvAt: number,
   c.target = best;
   setLate(c, cfg, longestWait);
   c.newest = s;
+  c.stalled = 0;
   if (!c.hasOffset) {
     c.offset = c.target;
     c.hasOffset = true;
@@ -102,6 +114,10 @@ function setLate(c: ClockSync, cfg: ClockConfig, longestWait: number): void {
  */
 export function stepClock(c: ClockSync, cfg: ClockConfig, now: number): number {
   const dt = c.lastStepAt === 0 ? 0 : Math.max(0, now - c.lastStepAt);
+  // Two intervals: a page at 30 fps still measures every frame, and a frame this long is the page's
+  // own hitch (a figure built, a shader compiled), not the network's. Only the part of it since the
+  // newest snapshot came counts against that snapshot's wait (a hidden tab still takes messages).
+  if (dt > 2 * cfg.intervalMs && c.newest) c.stalled += Math.max(0, now - Math.max(c.lastStepAt, c.newest.at));
   c.lastStepAt = now;
   const gap = c.target - c.offset;
   if (Math.abs(gap) > cfg.snapMs) {
@@ -114,7 +130,7 @@ export function stepClock(c: ClockSync, cfg: ClockConfig, now: number): number {
   // and a budget that leaned on the sag would be short the moment a fresh best lifted it back.
   const newest = c.newest;
   if (newest) {
-    const wait = now + Math.max(c.offset, c.target) - (newest.at + newest.offset);
+    const wait = now + Math.max(c.offset, c.target) - (newest.at + newest.offset) - c.stalled;
     if (wait > newest.stale) {
       newest.stale = wait;
       if (wait - cfg.intervalMs > c.late) setLate(c, cfg, wait);

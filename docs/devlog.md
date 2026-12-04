@@ -239,6 +239,37 @@ The cover on the title screen, then Shift for sprint.
 
 Michael: the three questions in `decisions.md`. The producer: merge PR 243 and this branch (docs only). The builder: the six asks from 3 Dec, restarts first.
 
+## 2026-12-04: Session 292, the drawn delay ignores the page's own long frames
+
+**What changed**
+
+- The **(Fable)** item from Session 290 (card `crowd-clock`, Michael's A of 3–4 Dec): after a hitch, Chrome runs the overdue frame before the snapshots that queued behind it, and since a snapshot is stamped when `ClientSession` takes it, that frame measured a wait as long as the hitch and pinned the delay target near its 150 ms cap for the clock's 20 s window.
+- `shared/src/net/clock.ts`: a `stepClock` more than two snapshot intervals (66.7 ms) after the last is a stall of this page. The part of it since the newest snapshot arrived goes into `ClockSync.stalled`, which every wait measured is reduced by until the next snapshot (`addArrivalSample` clears it). The wait now counts only the time frames were running, as the file's comment always meant. Everything else is as it was: the least-delayed offset over 20 s, 10 ms/s slew, a 250 ms error taken at once, 80 ms floor, `lagGraceMs` cap, real late snapshots followed. No new tuning value. Pure, as before: it reads only the `now` it is passed.
+- `clock.test.ts`: hitches of 100, 130, 300 and 1000 ms every 3 s, frame first or messages first, leave the target at 80 ms (fails without the fix); a page at 30 fps still measures every wait; a 100 ms late snapshot between hitches still widens the target, and so does a snapshot that stays late after a stall (the frames after it see it). The "never jumps" test now steps at 60 fps, since its one 399 ms step is what this change stops reading as lateness.
+- `npm run bench:crowd`'s frame-first phase is now a check, not an info line: target max **138.5 ms before, 80.0 after**; the other phases unchanged at 80.
+- CLAUDE.md's Drawing paragraph says so.
+
+check green (820 tests; parity hashes unchanged, this is not the fight) and test:net green.
+
+**The lag lab** (`npm run lab -- --seconds 60`, this cloud box, before on origin/main in a worktree, after on this branch):
+
+| row | corr/min before → after | holds/min | drawn delay | fps (A/B) |
+|---|---|---|---|---|
+| 0 ms | 54 → 35 | 10 → 10 | 150 → 150 | 31/33 → 40/43 |
+| 50 ms | 76 → 33 | 13 → 12 | 150 → 150 | 34/35 → 39/41 |
+| 150 ms | 75 → 74 | 12 → 7 | 150 → 150 | 37/39 → 39/41 |
+| 50 ms ±20, 2% loss | 54 → 95 | 22 → 30 | 150 → 150 | 37/39 → 38/40 |
+
+**Learned**
+
+- The lab here cannot show this fix: both builds sit at the 150 ms cap on every row, as the critic's 3 Dec run did. Its pages run software GL at 30 to 40 fps with 250 ms of inputs in flight on a 0 ms link, so snapshots genuinely reach the page's script late; the frames are under the 66.7 ms stall line, so the clock follows them as it should. The lossy row still widens (to the cap) after the fix, which is the half of the proof the lab can give. Corrections and holds move with the box's frame rate run to run (the critic's spread since October); nothing in them is this change, which touches only the drawn clock.
+- The proof of the frame-first case is the bench, which runs the browser's own `ClientSession` at 60 frames a second with a 130 ms hitch every 3 s.
+- A step of 33 to 67 ms is still measured in full: at 30 fps that is every frame and must be. A 50 ms hitch can lift the target to about 85 ms; small, and the price of not losing a slow page's real waits.
+
+**Next**
+
+A desktop reading of `ClientSession.drawDelayMs` in the frame-cost room's crowd (Claude (local)) to see the 150 ms cap of 1 Dec come down; the crowd's long frames themselves stay the **(local)** item.
+
 ## 2026-12-03: Claude (local), the 3 Dec playtest filed, E1 closed, and the desktop rerun
 
 **What changed**
