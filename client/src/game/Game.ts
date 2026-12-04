@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Music, type Mood } from '../audio/Music';
 import { Sfx } from '../audio/Sfx';
 import { OrbitCamera } from '../camera/OrbitCamera';
-import { tuning } from '@hearthgate/shared/config/tuning';
+import { STYLES, tuning } from '@hearthgate/shared/config/tuning';
 import { DebugPanel } from '../debug/DebugPanel';
 import { HitboxOverlay } from '../debug/HitboxOverlay';
 import { GamepadSource } from '../input/GamepadSource';
@@ -318,6 +318,12 @@ export class Game {
         // The bag has room again: the server learns it with the loadout.
         this.applyProfile(false);
       },
+      () => this.myHenchmen(),
+      (kit) => {
+        // A henchman's gear (Michael, 4 Dec): the whole set to the server, and the bag's room with the loadout.
+        this.session.request({ k: 'henchGear', kit, worn: this.profile.henchWorn(kit) });
+        this.applyProfile(false);
+      },
     );
     this.bank = new BankScreen(
       this.profile,
@@ -328,7 +334,11 @@ export class Game {
       },
     );
     this.hire = new HireScreen(
-      (kit) => this.session.request({ k: 'hire', kit, coin: this.profile.data.coin }),
+      (kit) => {
+        // They come in what your save has them wear (Michael, 4 Dec).
+        const worn = this.profile.henchWorn(kit);
+        this.session.request({ k: 'hire', kit, coin: this.profile.data.coin, ...(Object.keys(worn).length > 0 ? { worn } : {}) });
+      },
       (kit) => {
         this.session.request({ k: 'dismiss', kit });
         this.hire.say(`${HIRES[kit].name} goes back to the hearth.`);
@@ -708,6 +718,18 @@ export class Game {
     this.keeperPath = false;
     this.kbm.requestPointerLock();
     this.updateOverlay();
+  }
+
+  /**
+   * The henchmen whose gear this player manages on the hero screen (Michael, 4 Dec): those they lead
+   * here, and any their save dresses who is back at the Tavern, so a dismissed one's things are never
+   * out of reach.
+   */
+  private myHenchmen(): Style[] {
+    const me = this.session.localId;
+    const here = this.session.view().curr?.players.filter((p) => p.henchman && !p.summon && p.brain?.leader === me).map((p) => p.style) ?? [];
+    const dressed = Object.entries(this.profile.village.gear ?? {}).filter(([, w]) => w && Object.keys(w).length > 0).map(([k]) => k as Style);
+    return STYLES.filter((s) => here.includes(s) || dressed.includes(s));
   }
 
   /** A keeper's menu, from their card: Wren's portal menu (P7), Aldous's shop (P5), Fenn's board (P10), Marta's stash (P9). */

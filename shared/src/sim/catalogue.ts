@@ -293,6 +293,16 @@ export function lookSlots(look: readonly string[]): Partial<Record<BodySlot, Cat
   return out;
 }
 
+/**
+ * Whether a henchman of this kit may wear the item (Michael, 4 Dec: strict classes; Garrick fights with
+ * a sword, Bryn a bow, Tamsin a staff): a weapon only of its kit's style, a family's included, anything
+ * else in its own slot, with the player's own rules on what it adds up to (wornMods).
+ */
+export function wearableBy(kit: Style, item: GearItem): boolean {
+  const e = entryOf(item);
+  return e.slot !== 'weapon' || e.shape.style === kit;
+}
+
 /** The style the weapon in hand fights with (the sword, with nothing in hand). */
 export function wornStyle(worn: Worn): Style {
   return worn.weapon ? (entryOf(worn.weapon).shape.style ?? 'sword') : 'sword';

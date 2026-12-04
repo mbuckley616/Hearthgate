@@ -34,9 +34,21 @@ function scalars(p: PlayerState): Record<string, unknown> {
 }
 
 /** The clock's numbers, read from tuning each time so the panel tunes them live. */
-/** The village as the room holds it: Marta's stash (P9) stays in this browser until Phase 3. */
+/**
+ * The village as the room holds it: Marta's stash (P9) stays in this browser until Phase 3. What the
+ * henchmen wear goes (Michael, 4 Dec), for a fresh room to dress the hires it welcomes back.
+ */
 function villageOnly(v: VillageSave): VillageSave {
-  return { id: v.id, lumber: v.lumber, stone: v.stone, tiers: { ...v.tiers }, ...(v.hench ? { hench: { ...v.hench } } : {}), ...(v.hired ? { hired: [...v.hired] } : {}) };
+  const gear = Object.entries(v.gear ?? {}).filter(([, worn]) => worn && Object.keys(worn).length > 0);
+  return {
+    id: v.id,
+    lumber: v.lumber,
+    stone: v.stone,
+    tiers: { ...v.tiers },
+    ...(v.hench ? { hench: { ...v.hench } } : {}),
+    ...(v.hired ? { hired: [...v.hired] } : {}),
+    ...(gear.length > 0 ? { gear: structuredClone(Object.fromEntries(gear)) } : {}),
+  };
 }
 
 /** The events the save reads (`Game.progress`): a hand-off must not drop them with the old room's effects. */
@@ -263,7 +275,7 @@ export class ClientSession implements Session {
   }
 
   /** Ask the server for something the slice's host did itself (a restart, a tuning edit, a cheat). */
-  request(msg: Extract<ToHost, { k: 'restart' | 'home' | 'drop' | 'dropMats' | 'tune' | 'cheat' | 'destination' | 'upgrade' | 'buy' | 'sell' | 'portal' | 'hire' | 'dismiss' }>): void {
+  request(msg: Extract<ToHost, { k: 'restart' | 'home' | 'drop' | 'dropMats' | 'tune' | 'cheat' | 'destination' | 'upgrade' | 'buy' | 'sell' | 'portal' | 'hire' | 'dismiss' | 'henchGear' }>): void {
     if (this.state === 'playing') this.send(msg);
   }
 

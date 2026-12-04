@@ -22,7 +22,8 @@ import {
   type SlottedId,
 } from '@hearthgate/shared/sim/champion';
 import type { ActionFrame } from '../input/actions';
-import type { Profile } from '../game/Profile';
+import type { Profile, Wearer } from '../game/Profile';
+import { HIRES, henchmanLoadout } from '@hearthgate/shared/sim/henchman';
 import { HeldGhost, POCKET_HEAD } from './heldItem';
 import { gearLine, nameOf } from './gearText';
 import { gearIconUrl } from './gearIcons';
@@ -103,6 +104,11 @@ export class EquipScreen {
   private resetArmed = 0;
   /** The grid cell whose item is picked up (F or A) to be put down elsewhere (Michael, 30 Oct). */
   private holding: number | null = null;
+  /**
+   * Whose worn slots the bag and body tab shows (Michael, 4 Dec: "different subtabs in the bag/body tab
+   * to flip between henchmen"): the player's own, or a henchman's by kit. The bag is always the player's.
+   */
+  private who: Wearer = 'me';
   /** The last click on a space, for a double click. */
   private lastClick = { cell: -1, at: 0 };
   /** Why the last put-down was refused, until the next press. */
@@ -122,6 +128,10 @@ export class EquipScreen {
     private atShrine: () => boolean = () => true,
     /** A stack of lumber or stone put down from the bag: Game asks the server to lay it at the hero's feet. */
     private onDropMats: (kind: 'lumber' | 'stone', n: number) => void = () => {},
+    /** The kits of the henchmen whose gear the player manages: those they lead here, and any the save dresses. */
+    private henchmen: () => Style[] = () => [],
+    /** A henchman's gear changed (Michael, 4 Dec): Game sends the whole set to the server. */
+    private onHenchGear: (kit: Style) => void = () => {},
   ) {
     this.root.className = 'equip';
     const card = document.createElement('div');
@@ -187,6 +197,11 @@ export class EquipScreen {
             : null;
     if (tab) {
       this.setTab(tab);
+      return;
+    }
+    if (this.tab === 'gear' && actions.pressed.has('wearerNext')) {
+      const all = this.wearers();
+      this.setWearer(all[(all.indexOf(this.who) + 1) % all.length]);
       return;
     }
     const held = actions.held;
@@ -323,6 +338,29 @@ export class EquipScreen {
     this.render();
   }
 
+  /** You, then each henchman whose gear you manage. */
+  private wearers(): Wearer[] {
+    return ['me', ...this.henchmen()];
+  }
+
+  private setWearer(who: Wearer): void {
+    this.who = this.wearers().includes(who) ? who : 'me';
+    this.holding = null;
+    this.note = '';
+    this.render();
+  }
+
+  /** What the wearer is called on the screen. */
+  private whoName(who: Wearer = this.who): string {
+    return who === 'me' ? 'You' : HIRES[who].name;
+  }
+
+  /** The worn slots changed: the player's own loadout, or the henchman's set, goes to the server. */
+  private changed(): void {
+    if (this.who === 'me') this.onChange();
+    else this.onHenchGear(this.who);
+  }
+
   /** Move the cursor to the nearest cell that way. */
   private step(dir: string): void {
     const at = this.grid[this.cursor];
@@ -365,17 +403,23 @@ export class EquipScreen {
         this.profile.swap({ area: 'bag', i: from.space }, { area: 'bag', i: at.space });
         done = true;
       } else if (from.area === 'bag' && at.area === 'worn') {
-        if (entryOf(item).slot === at.slot) {
-          this.profile.wear(from.space);
-          done = true;
-        } else this.note = `That goes on your ${BODY_SLOT_NAMES[entryOf(item).slot].toLowerCase()}, not your ${BODY_SLOT_NAMES[at.slot].toLowerCase()}.`;
+        if (entryOf(item).slot !== at.slot) this.note = `That goes on the ${BODY_SLOT_NAMES[entryOf(item).slot].toLowerCase()}, not the ${BODY_SLOT_NAMES[at.slot].toLowerCase()}.`;
+        else if (!this.profile.mayWear(this.who, item)) this.note = this.classNote();
+        else done = this.profile.wear(from.space, this.who);
       } else if (from.area === 'worn' && at.area === 'bag') {
-        done = this.profile.takeOffTo(from.slot, at.space);
-        if (!done) this.note = from.slot === 'weapon' && !this.itemAt(at) ? 'A hero always has a weapon in hand: swap it for another.' : `Only another ${BODY_SLOT_NAMES[from.slot].toLowerCase()} piece can swap with it.`;
+        done = this.profile.takeOffTo(from.slot, at.space, this.who);
+        const there = this.itemAt(at);
+        if (!done)
+          this.note =
+            from.slot === 'weapon' && !there
+              ? 'A hero always has a weapon in hand: swap it for another.'
+              : there && entryOf(there).slot === from.slot
+                ? this.classNote()
+                : `Only another ${BODY_SLOT_NAMES[from.slot].toLowerCase()} piece can swap with it.`;
       } else this.note = 'Each piece has its own slot.';
     }
     if (done) {
-      if (this.holding !== this.cursor && item) this.onChange();
+      if (this.holding !== this.cursor && item) this.changed();
       this.holding = null;
       this.note = '';
     }
@@ -383,10 +427,17 @@ export class EquipScreen {
   }
 
   private use(c: Cell): void {
-    if (c.area === 'bag') this.profile.wear(c.space);
-    else this.profile.takeOff(c.slot);
-    this.onChange();
+    const item = this.itemAt(c);
+    if (c.area === 'bag' && item && !this.profile.mayWear(this.who, item)) this.note = this.classNote();
+    else if (c.area === 'bag') this.profile.wear(c.space, this.who);
+    else this.profile.takeOff(c.slot, this.who);
+    this.changed();
     this.render();
+  }
+
+  /** Strict classes (Michael, 4 Dec): each henchman fights only with its own kit's weapons. */
+  private classNote(): string {
+    return this.who === 'me' ? '' : `${HIRES[this.who].name} fights only with a ${STYLE_NAMES[this.who].toLowerCase()}: a ${HIRES[this.who].title.toLowerCase()}'s own weapons.`;
   }
 
   /** E or Y (or the Runes button): set a rune from the pouch in the chosen weapon, or take its runes out. */
@@ -395,7 +446,7 @@ export class EquipScreen {
     if (!item) return;
     this.holding = null;
     this.note = this.profile.turnRune(item);
-    if (c.area === 'worn') this.onChange();
+    if (c.area === 'worn') this.changed();
     this.render();
   }
 
@@ -438,6 +489,7 @@ export class EquipScreen {
     if (action === 'drop') this.drop(this.grid[this.cursor]);
     if (action === 'rune') this.rune(this.grid[this.cursor]);
     if (action === 'tab') this.tab = el.dataset.tab === 'talents' || el.dataset.tab === 'champion' ? el.dataset.tab : 'gear';
+    if (action === 'wearer') return this.setWearer((el.dataset.who ?? 'me') as Wearer);
     if (action === 'cpUp' && talent) this.profile.changeChampion(talent as ChampionId, 1);
     if (action === 'cpDown' && talent) this.takeBack(() => this.profile.changeChampion(talent as ChampionId, -1));
     if (action === 'cpReset') this.takeBack(() => this.profile.resetChampion());
@@ -456,11 +508,18 @@ export class EquipScreen {
   }
 
   private itemAt(c: Cell): GearItem | null {
-    return c.area === 'bag' ? this.profile.data.bag[c.space] : (this.profile.data.worn[c.slot] ?? null);
+    return c.area === 'bag' ? this.profile.data.bag[c.space] : (this.wornNow()[c.slot] ?? null);
+  }
+
+  /** The worn slots on show: the wearer's, read without leaving an empty set in the save. */
+  private wornNow() {
+    return this.who === 'me' ? this.profile.data.worn : (this.profile.village.gear?.[this.who] ?? {});
   }
 
   private render(): void {
     this.grid = cells(this.profile.pocketSize());
+    // A henchman dismissed or left behind takes its subtab with it.
+    if (!this.wearers().includes(this.who)) this.who = 'me';
     const d = this.profile.data;
     const levels = STYLES.map((s) => {
       const xp = Math.floor(d.xp[s]);
@@ -489,7 +548,8 @@ export class EquipScreen {
     const slot = this.body.querySelector('.hero-preview-slot');
     if (slot) {
       slot.appendChild(this.preview.canvas);
-      this.preview.show(this.profile.loadout(), this.profile.style);
+      if (this.who === 'me') this.preview.show(this.profile.loadout(), this.profile.style);
+      else this.preview.show(henchmanLoadout(HIRES[this.who].name, { sword: 0, bow: 0, staff: 0 }, this.wornNow()), this.who);
     }
     this.ghost.update();
   }
@@ -522,28 +582,37 @@ export class EquipScreen {
     const pocketSize = this.profile.pocketSize();
     const html = (keep: (c: Cell) => boolean) => this.grid.map((c, i) => (keep(c) ? this.cellHtml(c, i) : '')).join('');
     const body = html((c) => c.area === 'worn');
+    // Subtabs above the worn slots (Michael, 4 Dec): you and each henchman, by C or LT, or a tap.
+    const all = this.wearers();
+    const wearerTabs =
+      all.length > 1
+        ? `<div class="wearer-tabs">${all
+            .map((w) => `<button data-action="wearer" data-who="${w}" class="${w === this.who ? 'on' : ''}">${this.whoName(w)}${w === 'me' ? '' : `<small>${STYLE_NAMES[w]}</small>`}</button>`)
+            .join('')}</div><div class="muted wearer-hint">C or LT: whose gear</div>`
+        : '';
     const pocketCells = html((c) => c.area === 'bag' && c.space < pocketSize);
     const rest = html((c) => c.area === 'bag' && c.space >= pocketSize);
-    const grid = `<div class="gear-body">${body}</div>
+    const grid = `<div class="gear-side">${wearerTabs}<div class="gear-body">${body}</div></div>
           <div class="gear-bag">
             ${pocketCells ? `<div class="pocket-box">${POCKET_HEAD}<div class="gear-bag-grid">${pocketCells}</div></div>` : ''}
             <div class="gear-bag-grid">${rest}</div>
           </div>`;
     const c = this.grid[this.cursor];
     const item = this.itemAt(c);
-    const style = this.profile.style;
-    const wrong = this.profile.mismatched();
+    const style = this.who === 'me' ? this.profile.style : this.who;
+    const wrong = this.who === 'me' ? this.profile.mismatched() : Object.entries(this.wornNow()).filter(([slot, i]) => slot !== 'weapon' && i && entryOf(i).kind !== 'none' && entryOf(i).kind !== STYLE_KIND[style]).length;
+    const whose = this.who === 'me' ? 'your' : `${this.whoName()}'s`;
     const penalty = wrong
-      ? `<div class="gear-warn">${wrong} worn piece${wrong > 1 ? 's' : ''} not ${STYLE_KIND[style]}: -${Math.round(wrong * tuning.gear.mismatchDamagePerPiece * 100)}% damage with your ${STYLE_NAMES[style].toLowerCase()}</div>`
+      ? `<div class="gear-warn">${wrong} worn piece${wrong > 1 ? 's' : ''} not ${STYLE_KIND[style]}: -${Math.round(wrong * tuning.gear.mismatchDamagePerPiece * 100)}% damage with ${whose} ${STYLE_NAMES[style].toLowerCase()}</div>`
       : '';
     const detail = item
       ? `<div class="item-name ${item.rarity}">${nameOf(item)}</div>
          <div class="item-stat">${gearLine(item)}</div>
          ${this.profile.isCarried(item) ? '<div class="gear-warn">Carried: found on this run and lost if the party wipes, even worn, until the gold ring home banks it.</div>' : ''}
-         <div class="gear-hint">${c.area === 'bag' ? 'F or A: pick up · J or RT: wear · Q or X: drop it at your feet' : c.slot === 'weapon' ? 'Your weapon for this outing: pick another from the bag, outside a fight' : 'F or A: pick up · J or RT: take off'}${socketsOf(item) > 0 ? ' · E or Y: set a rune, or take them out when none fits' : ''}</div>`
+         <div class="gear-hint">${c.area === 'bag' ? `F or A: pick up · J or RT: ${this.who === 'me' ? 'wear' : `put on ${this.whoName()}`} · Q or X: drop it at your feet` : c.slot === 'weapon' && this.who === 'me' ? 'Your weapon for this outing: pick another from the bag, outside a fight' : 'F or A: pick up · J or RT: take off'}${socketsOf(item) > 0 ? ' · E or Y: set a rune, or take them out when none fits' : ''}</div>`
       : c.area === 'bag' && this.profile.materialStacks().has(c.space)
         ? `<div class="item-name">${matLine(this.profile.materialStacks().get(c.space)!)}</div><div class="gear-warn">Carried for the village: it goes to the village when the gold ring home banks the run, and is lost if the party wipes.</div><div class="gear-hint">Q or X: drop it at your feet, to make room</div>`
-        : `<div class="muted">${c.area === 'bag' ? 'An empty space' : `Nothing on your ${BODY_SLOT_NAMES[c.slot].toLowerCase()}`}</div>`;
+        : `<div class="muted">${c.area === 'bag' ? 'An empty space' : this.who === 'me' ? `Nothing on your ${BODY_SLOT_NAMES[c.slot].toLowerCase()}` : c.slot === 'weapon' ? `${this.whoName()} fights with the Tavern's plain ${STYLE_NAMES[this.who].toLowerCase()}: give them one of yours` : `Nothing on ${this.whoName()}'s ${BODY_SLOT_NAMES[c.slot].toLowerCase()}`}</div>`;
     const free = this.profile.data.bag.filter((i) => !i).length - this.profile.materialStacks().size;
     const heldItem = this.holding === null ? null : this.itemAt(this.grid[this.holding]);
     const holding = heldItem
@@ -557,7 +626,7 @@ export class EquipScreen {
         <div class="gear-grid">${grid}</div>
         <div class="gear-detail">
           <div class="hero-preview-slot"></div>
-          <h3>${c.area === 'bag' ? 'Bag' : BODY_SLOT_NAMES[c.slot]}</h3>
+          <h3>${c.area === 'bag' ? 'Bag' : this.who === 'me' ? BODY_SLOT_NAMES[c.slot] : `${this.whoName()}: ${BODY_SLOT_NAMES[c.slot]}`}</h3>
           ${holding}${note}
           ${detail}
           ${penalty}

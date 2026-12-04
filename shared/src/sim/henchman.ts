@@ -1,5 +1,10 @@
 import { enemyStats, tuning, type Style } from '../config/tuning';
+import { readHenchWorn } from '../net/validate';
 import { abilityReady } from './abilities';
+import { lookOf, wornMods, type Worn } from './catalogue';
+import type { Loadout } from './coop';
+import { emptyMods } from './gear';
+import { emptyTalents } from './talents';
 import { isTargetable, nextRandom } from './combat';
 import { idleCommand, type EnemyState, type PlayerCommand, type PlayerState, type SimState } from './types';
 
@@ -62,6 +67,19 @@ export interface HenchmanCard {
   leader?: string;
   /** Its health as it took the ring to the next floor (Michael, 4 Dec: a floor's ring heals nobody); absent, it arrives whole. */
   hp?: number;
+  /** What it wears (Michael, 4 Dec), from its hirer's save; absent, it fights in the Tavern's plain kit. */
+  worn?: Worn;
+}
+
+/**
+ * The loadout a henchman fights with: its name and XP, no talents, and what it wears made into mods
+ * and a look by the player's own rules (wornMods, lookOf), so a sword on Garrick counts as it would
+ * in the player's hand and is drawn on him the same way.
+ */
+export function henchmanLoadout(name: string, xp: Record<Style, number>, worn: Worn | undefined): Loadout {
+  const mods = worn ? wornMods(worn) : emptyMods();
+  const look = worn ? lookOf(worn) : [];
+  return { name, xp: { ...xp }, talents: emptyTalents(), mods, maxHp: tuning.combat.heroMaxHp + mods.maxHp, ...(look.length > 0 ? { look } : {}) };
 }
 
 export function henchmanCard(p: PlayerState): HenchmanCard {
@@ -95,7 +113,9 @@ export function readHenchmanCards(v: unknown): HenchmanCard[] {
     const cap = typeof o.cap === 'number' && Number.isInteger(o.cap) && o.cap >= 1 ? { cap: o.cap } : {};
     const leader = typeof o.leader === 'string' && o.leader.length > 0 && o.leader.length <= 64 ? { leader: o.leader } : {};
     const hp = typeof o.hp === 'number' && Number.isFinite(o.hp) && o.hp > 0 ? { hp: o.hp } : {};
-    return [{ name: o.name.slice(0, 16), style: o.style, xp: Math.max(0, o.xp), ...(o.quick === true ? { quick: true } : {}), ...cap, ...leader, ...hp }];
+    const read = o.worn === undefined ? null : readHenchWorn(o.worn, o.style);
+    const worn = read && Object.keys(read).length > 0 ? { worn: read } : {};
+    return [{ name: o.name.slice(0, 16), style: o.style, xp: Math.max(0, o.xp), ...(o.quick === true ? { quick: true } : {}), ...cap, ...leader, ...hp, ...worn }];
   });
 }
 
