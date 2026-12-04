@@ -7,12 +7,15 @@ answer here. Answered entries override the backlog.
 
 ## Pending
 
+Nothing pending.
+
+## Answered
+
 ### 2026-12-03: The slice's parity hashes (Claude (local))
 Every change to the fight today goes behind a switch the parity test turns off, so the fight stays the combat slice's to the bit (CLAUDE.md, Code style). That proved the transplant in October. Stamina, Magicka and the end of the talent board and flow change the fight on purpose, and each switch is code kept forever and tested both ways.
 - **A.** Retire the parity hashes once the progression note is approved: the fight becomes Hearthgate's own. Keep the determinism tests (server and browser step the same), so prediction stays exact. *(recommended)*
 - **B.** Keep them; every change stays behind a switch.
-
-## Answered
+Michael: **A** (local session, 3 Dec): "Yes, retire it." Retired once the progression note is approved; until then the hashes and switches stand.
 
 ### 2026-12-03: Direction after the 3 Dec playtest (Claude (local))
 Michael closed E1 on 3 Dec and asked for a simpler progression with Health, Magicka and Stamina, the rhythm bar gone, solo first with friends optional, menus that need no words, and bigger dungeons with height, a double jump and a glide (`playtest-notes.md` 3 Dec). Phase 3 as planned is regions and trade: an item ledger on the server, built on today's gear, talents and server-hosted play. Building it now would build trade on the systems he wants to change.
