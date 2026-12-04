@@ -318,7 +318,14 @@ export class Game {
         this.applyProfile(false);
       },
     );
-    this.bank = new BankScreen(this.profile, (item) => this.sfx.item(item, true));
+    this.bank = new BankScreen(
+      this.profile,
+      (item) => this.sfx.item(item, true),
+      (item) => {
+        this.applyProfile(this.session.view().curr.run.phase === 'ante');
+        this.sfx.item(item, true);
+      },
+    );
     this.hire = new HireScreen(
       (kit) => this.session.request({ k: 'hire', kit, coin: this.profile.data.coin }),
       (kit) => {

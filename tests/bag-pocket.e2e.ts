@@ -72,3 +72,25 @@ test("at Marta's stash: into the stash and back into the pocket, under a lock", 
   expect((await uids(page, "bag"))[1]).toBe("t-sword");
   await expect(box.locator("[data-area=bag]").nth(1).locator("img")).toBeVisible();
 });
+
+test("at Marta's stash a double click wears a bag item, and J does too", async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => {
+    const g = (window as any).game;
+    g.profile.data.bag[4] = { uid: "t-staff", id: "ash-staff", rarity: "common", perk: null, bonus: null };
+    g.profile.village.tiers.storehouse = Math.max(2, g.profile.village.tiers.storehouse);
+    g.bank.setVisible(true);
+  });
+  const worn = () => page.evaluate(() => (window as any).game.profile.data.worn.weapon?.uid ?? null);
+  const before = await worn();
+  await page.locator(".bank [data-area=bag]").nth(8).dblclick();
+  expect(await worn()).toBe("t-sword");
+  // What it replaced took its space, and nothing is left held.
+  expect((await uids(page, "bag"))[8]).toBe(before);
+  await expect(page.locator(".bank .held-ghost")).toBeHidden();
+
+  await page.locator(".bank [data-area=bag]").nth(4).click();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("KeyJ");
+  await expect.poll(worn).toBe("t-staff");
+});

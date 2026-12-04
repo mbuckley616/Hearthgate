@@ -9,13 +9,15 @@ import { gearLine, nameOf } from './gearText';
 /** The stash's width, as a bank's: wide and short, the bag beside it four across as on the hero screen. */
 const STASH_COLS = 8;
 const BAG_COLS = 4;
+/** Two clicks on one space this close together are a double click, as on the hero screen. */
+const DOUBLE_CLICK_MS = 400;
 
 const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
 
 /**
  * Marta's stash (P9; Michael, 28 Oct: "closer to a RuneScape bank"). The Storehouse's spaces in a
  * wide grid, the bag beside it with its safe pocket marked (D5). Pick up and put down with F or A
- * (or a click), which swaps with what is there; X (or Q, or a shift-click) sends an item straight to
+ * (or a click), which swaps with what is there; J or RT (or a double click) wears a bag item; X (or Q, or a shift-click) sends an item straight to
  * the other side. Esc, Tab or B puts a held item back, then leaves. The stash is the owner's, in their
  * browser with the village until Phase 3's ledger.
  */
@@ -27,6 +29,8 @@ export class BankScreen {
   private repeat = 0;
   private lastDir = '';
   private note = '';
+  /** The last click on a space, for a double click: timed here, as every click redraws the grid. */
+  private lastClick = { key: '', at: 0 };
   private readonly ghost: HeldGhost;
   visible = false;
 
@@ -34,6 +38,8 @@ export class BankScreen {
     private profile: Profile,
     /** An item set down in the bag or the stash, for its sound. */
     private onPut: (item: GearItem) => void = () => {},
+    /** An item worn from the bag here: Game sends the new loadout, as the hero screen does. */
+    private onWear: (item: GearItem) => void = () => {},
   ) {
     this.root.className = 'equip bank';
     const card = document.createElement('div');
@@ -87,7 +93,8 @@ export class BankScreen {
     this.repeat -= dt;
     this.lastDir = dir;
     if (actions.pressed.has('interact')) this.pickOrPut();
-    else if (actions.pressed.has('attack') || actions.pressed.has('ability1')) this.quick();
+    else if (actions.pressed.has('attack')) this.wear();
+    else if (actions.pressed.has('ability1')) this.quick();
   }
 
   private size(area: Space['area']): number {
@@ -160,6 +167,20 @@ export class BankScreen {
     this.render();
   }
 
+  /** J or RT (or a double click), as on the hero screen: wear the chosen bag item; what it replaces takes its space. */
+  private wear(): void {
+    this.held = null;
+    const item = this.at.area === 'bag' ? this.profile.itemIn(this.at) : null;
+    if (!item) {
+      this.note = this.at.area === 'stash' ? 'Take it into your bag to wear it.' : '';
+    } else {
+      this.profile.wear(this.at.i);
+      this.note = '';
+      this.onWear(item);
+    }
+    this.render();
+  }
+
   /** X (or Q): straight to the first free space on the other side. */
   private quick(): void {
     this.held = null;
@@ -177,7 +198,12 @@ export class BankScreen {
     const el = (e.target as HTMLElement).closest<HTMLElement>('[data-area]');
     if (!el) return;
     this.at = { area: el.dataset.area as Space['area'], i: Number(el.dataset.i) };
+    const key = `${this.at.area}:${this.at.i}`;
+    const double = key === this.lastClick.key && e.timeStamp - this.lastClick.at < DOUBLE_CLICK_MS;
+    this.lastClick = double ? { key: '', at: 0 } : { key, at: e.timeStamp };
     if (quick || e.shiftKey) this.quick();
+    // A double click on a bag item wears it (Michael, 3 Dec): the first click lifted it, so the second wears instead of putting it back.
+    else if (double && this.at.area === 'bag' && this.profile.itemIn(this.at)) this.wear();
     else this.pickOrPut();
   }
 
@@ -214,7 +240,7 @@ export class BankScreen {
       </div>
       <div class="bank-detail">${detail}</div>
       <div class="store-note">${this.note}</div>
-      <div class="muted talent-note">Move to choose · F or A: pick up, put down · X or Q: send straight across · on a run a wipe takes the bag, all but its pocket; the stash and what you wear are safe</div>`;
+      <div class="muted talent-note">Move to choose · F or A: pick up, put down · J or RT: wear · X or Q: send straight across · on a run a wipe takes the bag, all but its pocket; the stash and what you wear are safe</div>`;
     this.ghost.update();
   }
 }

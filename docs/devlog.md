@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Session 300, a double click wears at Marta's stash
+
+**What changed**
+
+- The last of Michael's pick up and put down (3 Dec: "Double-clicking should equip if it can be equipped"): at Marta's stash a double click on a bag item wears it, and J or RT does the same for the chosen one, as on the hero screen. What it replaces takes its space. Timed by the screen, as the hero screen's is (Session 298): every click redraws the grid. A stash item says to take it into the bag first.
+- J or RT used to send an item across at the stash, beside X or Q; X or Q still do, and the footer names all three.
+- `Game`: a wear at the stash sends the new loadout and plays the item's sound, as the hero screen's does.
+- `tests/bag-pocket.e2e.ts`: a double click on a sword in the bag wears it and leaves the old weapon in its space; J wears a staff.
+
+check green. Client only, so no `test:net`. The item is done; its gate (a mouse alone and keys alone) is Michael's to feel.
+
+**Learned**
+
+Nothing new: the double click had to be timed by hand here for the same reason as on the hero screen.
+
+**Next**
+
+The rhythm bar goes: `flow.enabled` off by default, its bar and beat sounds gone.
+
 ## 2026-12-04: Session 299, the lifted item follows the pointer, and the pocket is its own row
 
 **What changed**
