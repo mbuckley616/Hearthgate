@@ -3594,6 +3594,10 @@ export const tuning = {
   dungeonLook: {
     /** Off: every floor in the slice's violet stone, as before. */
     enabled: true,
+    /** Each dungeon's one dressing (dressing.ts): skulls, candles, moss, puddles, embers or crystals. */
+    dressing: true,
+    /** At most this many in each room: corners for the upright ones, open floor for the flat. */
+    dressingPerRoom: 2,
     /** A random Haunted Crypt: the slice's violet dungeon, as it always was. */
     hauntedCryptFloorColor: 0xffffff,
     hauntedCryptWallColor: 0xffffff,
@@ -4886,6 +4890,7 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'look.embers': [0, 600, 10],
   'look.dust': [0, 800, 10],
   'look.fogDensity': [0, 0.1, 0.001],
+  'dungeonLook.dressingPerRoom': [0, 4, 1],
   'dungeonLook.hauntedCryptFogDensity': [0, 0.1, 0.001],
   'dungeonLook.goblinWarrensFogDensity': [0, 0.1, 0.001],
   'dungeonLook.oldCellarFogDensity': [0, 0.1, 0.001],

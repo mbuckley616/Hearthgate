@@ -2,6 +2,27 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Session 316, each dungeon its one dressing
+
+**What changed**
+
+- The second half of Michael's A on "Dungeons that look different" ("plus one dressing each"): `client/src/render/dressing.ts`. A random Haunted Crypt has small skull heaps in its rooms' corners; the Old Cellar melted candles; Mossgate Barrow moss on the floor; the Warrens (the Saltmarsh and a random run) dark wet puddles; Emberhall glowing ember cracks in the floor (past the tone map, so the bloom catches them); the Hollow Crown pale blue crystals in the corners.
+- Upright kinds sit in a room's inner corners clear of doorways (2.2 m), pillars, fires, the rest room's rings and masonry; flat kinds lie on the open floor enemies appear on. Staircases are left bare. Placement is a hash of the piece, so every browser dresses a floor alike; nothing collides or reaches the sim.
+- Each kind is merged into one mesh a material, one or two draws a floor. `tuning.dungeonLook.dressing` (switch) and `dressingPerRoom` (2, 0 to 4 on the panel).
+- `tests/dungeon-dressing.ts` in check: every look has a kind, six kinds in all; on three seeds every spot is inside a piece, the upright ones clear of doors and pillars, each floor one or two meshes; the switch empties it.
+- Seen on a local server (`?floor&play&seed=11`, headless): the floor builds with its two skull meshes and no page errors.
+
+check green (no net path touched).
+
+**Learned**
+
+- `mergeGeometries` needs every part indexed alike and with the same attributes: circles, planes and cones are indexed, so each is made non-indexed first and anything past position, normal and uv dropped.
+
+**Next**
+
+- Dungeon scale 2, rooms that rise (`docs/dungeon-scale.md`): wall height by room size, a vault and columns into the dark, arched doorways.
+- (local) the gate: a Crypt and a Warrens floor side by side, the Crypt beside `docs/art/look/03`, and `tests/frame-cost.ts` on a story floor.
+
 ## 2026-12-04: Session 315, each dungeon its own stone, light and fog
 
 **What changed**

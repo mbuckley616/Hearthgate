@@ -6,6 +6,7 @@ import type { Collider } from '@hearthgate/shared/level/geometry';
 import { DOOR_H } from '@hearthgate/shared/level/kit';
 import { DAIS_LEDGE, DAIS_STEP, SARC_HEIGHT, SARC_LONG, SARC_WIDE } from '@hearthgate/shared/level/setPieces';
 import { buildBrazier } from './decor';
+import { buildDressing } from './dressing';
 import { dungeonLookKey, dungeonValue } from './look';
 import { freezeStatic } from './freeze';
 import { labelTexture } from './PortalView';
@@ -94,6 +95,9 @@ export class FloorView {
       mesh.receiveShadow = true;
       this.group.add(mesh);
     }
+
+    // The dungeon's own dressing (skulls, candles, moss, puddles, embers or crystals), merged.
+    this.group.add(buildDressing(layout, this.lookKey));
 
     // Walls and lintels: each a block with its own material, so it can fade on its own.
     for (const c of world.colliders) {
