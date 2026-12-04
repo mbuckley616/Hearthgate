@@ -252,6 +252,21 @@ Nothing in the game: a design note and the pictures and numbers behind it.
 **Next**
 
 - Michael answers the two questions; on A the builder takes the prompt strip first.
+## 2026-12-04: Claude (local), the solo-first note drafted
+
+**What changed**
+
+- `docs/solo-first.md`, the design note for "Solo first, friends optional", for Michael's approval. A solo game's host runs in a Web Worker in the player's browser: the same `HostSession`, with the village's and the run's rules lifted out of `server/src/rooms/` into `shared/` so the server and the worker run one copy. The page stays a joiner over a `WorkerLink` shaped like `ServerLink`, so prediction, the clock and the views are unchanged. The server is only for a party: Invite in the village moves it there at once (a hello already rebuilds a village from its save), and during a run at the next ring. Saves stay in the browser, with `persist()`, one tab at a time, and export and import. Solo gains a real pause and loses the server's sleep, deploys and lag. The cut is three deep-work cards (the lift, the worker, the invite), two builder sessions and Michael's evening, and lands before the towns note's town rooms.
+- Three questions in `decisions.md` Pending (approve the note; rules 1 and 3; when a solo game becomes a party), A recommended on each. The backlog item is marked drafted.
+
+**Learned**
+
+- The server already guards nothing a solo player owns: the hero, bag, stash and village come from the browser's save in each hello. Moving solo into the browser changes who runs the fight, not what is trusted, and with trade gone rule 3's ledger has nothing left to guard.
+- `HostSession` and the sim already run anywhere; what is tied to the server is about 650 lines of room rules in Colyseus classes. That lift is the real cost, and it touches every room the builder has added to since T3, so it wants a `FREEZE:` issue while it runs.
+
+**Next**
+
+- Michael's answers. On approval the deep-work lane takes the lift of the room rules first.
 
 ## 2026-12-04: Session 306, the gold banners leave the dungeons
 

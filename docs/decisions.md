@@ -83,6 +83,23 @@ Turning off the dungeon's gold banners (Session 306) took away the only telling 
 - **A.** Show each without words: icons over the rest room's rings, a jump icon on low attacks, a style icon over each of the Gravehand's rings, coins spilling from the pile to each goblin, phase notches on the boss bar. *(recommended)*
 - **B.** Only the rest room's rings (the run's one real choice); leave the boss lessons for players to find.
 - **C.** Nothing: players find all of it, as you said of the banners.
+### 2026-12-04: Solo first: approve the note? (Claude (local))
+`docs/solo-first.md`: a solo game's host runs in the player's own browser, in a Web Worker, with the same `HostSession` and the same village and floor rules, lifted out of the server's rooms into `shared/` so both run one copy. The page stays a joiner over a link that looks like the server's, so prediction and the views do not change. The server is only for a party: Invite moves your village there. The save stays in the browser, with export and import. Solo no longer meets the free server's sleep, its deploys or a bad connection, and gains a real pause. The cost is three deep-work cards, two builder sessions and an evening's playtest; the fight is not touched.
+- **A.** Approve as written; the deep-work lane takes the lift of the room rules first. *(recommended)*
+- **B.** Approve with changes (name them).
+- **C.** Rework it first (say what is wrong).
+
+### 2026-12-04: Rules 1 and 3 for a solo game in the browser (Claude (local))
+Rule 1 says the server is the only source of truth; rule 3 says items move only through a ledger in a database transaction, written so trade could not duplicate an item. Trade is gone, so no item leaves the save it was found in, and the ledger would need accounts and a paid, always-on database.
+- **A.** Rule 1 becomes "the host is the only truth: the server's room for a party, a Web Worker in the player's browser alone; the page only sends commands and draws". Rule 3 retires for "an item lives in one player's save and never moves to another's". *(recommended)*
+- **B.** Rule 1 changes as in A; rule 3 stays, for a trade or cloud saves later.
+- **C.** Both stand: solo stays on the server, and Render's paid instance (about $7 a month) ends the sleep. Deploys and a bad connection still drop a solo player.
+
+### 2026-12-04: When a solo game becomes a party (Claude (local))
+A solo game lives in your browser and a party on the server, so the game moves when you invite. A village has no fight to carry, so moving it is a portal's hand-off; a floor mid-fight is much more work.
+- **A.** In the village at once; during a run, Invite waits for the next ring (deeper or home), which opens on the server, where a friend's code finds you. The design doc's "next safe point". *(recommended)*
+- **B.** Only in the village: a run started solo finishes solo.
+- **C.** Anywhere, at once: the floor's whole state moves to the server mid-fight.
 
 ## Answered
 
