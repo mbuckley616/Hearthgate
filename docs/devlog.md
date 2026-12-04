@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Session 306, the gold banners leave the dungeons
+
+**What changed**
+
+- Michael, 4 Dec: "The Bold Yellow text that pops up at different intervals in the dungeons can be discarded." That is `RunUi`'s banner, 40 px gold over the middle of the screen for 2.6 s at every room's start and clear, the rest room, each boss roar and reinforcements. On a generated floor it now shows none of them; the words moved into `floorBanners` (exported, pure) behind `look.floorBanners`, off, so the panel can bring them back for a look.
+- Kept: the arena's wave banners (the slice's test room, not a dungeon), the corner "Dungeon cleared" line with the count to the ring home, and the muted arrival and waiting prompts.
+- `tests/floor-banners.ts`, in `npm run check`: six floor events give no banner; with the switch on they come back as they were.
+
+check green (827 and the checks). Client and the look's switch only, so no `test:net`.
+
+**Learned**
+
+- Some of what the banners said (a boss's roar naming its next phase, "jump them") was the only telling of a mechanic; the menus note (a **(Fable)** design item) is where showing it without words belongs.
+
+**Next**
+
+- The current section's rest is **(Fable)** design and the parity retirement; the builder idles until one moves.
+
 ## 2026-12-04: Session 305, health carries through the ring to the next floor
 
 **What changed**

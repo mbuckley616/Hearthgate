@@ -3463,6 +3463,11 @@ export const tuning = {
      * the shadow pass was a third of a crowded frame); heroes and henchmen keep real shadows. Read as a figure is built.
      */
     enemyBlobShadows: true,
+    /**
+     * The big gold banners over a dungeon floor ("Room 2", "Room cleared", a boss's roar): off since Michael's 4 Dec note
+     * ("a bit heavy handed in explaining what's happening, we can let the players figure it out"). The arena keeps its waves'.
+     */
+    floorBanners: false,
     /** The blob's radius as a multiple of the enemy's collision radius, and its darkness at the centre. Read as a figure is built. */
     blobScale: 1.5,
     blobOpacity: 0.55,
