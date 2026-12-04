@@ -3,8 +3,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { tuning } from '@hearthgate/shared/config/tuning';
 import type { World } from '@hearthgate/shared/level/arena';
 import type { PieceInfo } from '@hearthgate/shared/level/floor';
-import type { Collider } from '@hearthgate/shared/level/geometry';
-import { DOOR_H } from '@hearthgate/shared/level/kit';
+import type { BoxCollider, Collider } from '@hearthgate/shared/level/geometry';
+import { DOOR_H, WALL_H as WALL_H_KIT, type Side } from '@hearthgate/shared/level/kit';
 import { DAIS_LEDGE, DAIS_STEP, SARC_HEIGHT, SARC_LONG, SARC_WIDE } from '@hearthgate/shared/level/setPieces';
 import { buildBrazier } from './decor';
 import { buildDressing } from './dressing';
@@ -111,7 +111,19 @@ export class FloorView {
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       this.group.add(mesh);
-      this.faders.set(c.id, { materials: [mat], opacity: 1 });
+      const materials: THREE.MeshStandardMaterial[] = [mat];
+      // An arch round the doorway under a lintel (dungeon scale 2), fading with its lintel.
+      const lintel = /^lintel-(\d+)-([nsew])-/.exec(c.id);
+      const piece = lintel ? layout.pieces[Number(lintel[1])] : undefined;
+      const arch = piece ? buildDoorArch(c, lintel![2] as Side, piece) : null;
+      if (arch) {
+        const archMat = new THREE.MeshStandardMaterial({ map: wallTex.map, roughness: 0.9, color: new THREE.Color(wallTint).multiplyScalar(0.85) });
+        const m = new THREE.Mesh(arch, archMat);
+        m.castShadow = true;
+        this.group.add(m);
+        materials.push(archMat);
+      }
+      this.faders.set(c.id, { materials, opacity: 1 });
     }
 
     // Portcullises in the fight rooms' doorways.
@@ -577,4 +589,49 @@ export function buildVault(p: PieceInfo): { geometry: THREE.BufferGeometry; spri
   parts.push(ridge.toNonIndexed());
   const geometry = mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)), false);
   return geometry ? { geometry, springY } : null;
+}
+
+
+/** The great rooms, whose doorways take the grander arch. */
+const GREAT_ROOMS: ReadonlySet<string> = new Set(['greatHall', 'cavern', 'boss', 'arena']);
+
+/**
+ * The arch round a doorway on a room's inner face (dungeon scale 2: "doorways that say what is behind
+ * them"): jambs up the sides and a half ring over the top, a fight room's plain, a great room's thicker
+ * with a keystone. The doorway itself is the kit's, so joining is untouched. Null for a hall's doorway,
+ * a room that neither fights nor rises, or a doorway too low under its wall for an arch.
+ */
+export function buildDoorArch(lintel: BoxCollider, side: Side, p: PieceInfo): THREE.BufferGeometry | null {
+  if (p.ramp || !(p.fight || p.wallH > WALL_H_KIT)) return null;
+  const grand = GREAT_ROOMS.has(p.kind);
+  const ns = side === 'n' || side === 's';
+  const a0 = ns ? lintel.min.x : lintel.min.z;
+  const a1 = ns ? lintel.max.x : lintel.max.z;
+  const half = (a1 - a0) / 2;
+  const mid = (a0 + a1) / 2;
+  const spring = lintel.min.y;
+  const room = lintel.max.y - spring - 0.25;
+  if (room < 0.6) return null;
+  const tube = grand ? 0.34 : 0.22;
+  const rise = Math.min(half + tube, room);
+  // The inner face, and a hand's breadth into the room.
+  const face = side === 'n' ? lintel.max.z : side === 's' ? lintel.min.z : side === 'w' ? lintel.max.x : lintel.min.x;
+  const into = side === 'n' || side === 'w' ? 1 : -1;
+  const depth = grand ? 0.4 : 0.26;
+  const off = face + into * (depth / 2);
+  const parts: THREE.BufferGeometry[] = [];
+  const ring = new THREE.TorusGeometry(half + tube / 2, tube, 6, 16, Math.PI).scale(1, rise / (half + tube / 2), depth / tube / 2);
+  parts.push(ring.translate(0, spring, 0));
+  const jambW = grand ? 0.55 : 0.36;
+  // The jambs stand the doorway's height, floor to springing.
+  const jambH = DOOR_H;
+  for (const sgn of [-1, 1]) parts.push(new THREE.BoxGeometry(jambW, jambH, depth).translate(sgn * (half + tube / 2), spring - jambH / 2, 0));
+  if (grand) parts.push(new THREE.BoxGeometry(0.6, 0.7, depth * 1.3).translate(0, spring + rise - 0.1, 0));
+  const g = mergeGeometries(parts.map((x) => (x.index ? x.toNonIndexed() : x)), false);
+  if (!g) return null;
+  // Built across x at the origin; turned to run along the wall and set on its face.
+  if (!ns) g.rotateY(Math.PI / 2);
+  if (ns) g.translate(mid, 0, off);
+  else g.translate(off, 0, mid);
+  return g;
 }

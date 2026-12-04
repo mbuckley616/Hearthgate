@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Session 318, doorways that say what is behind them
+
+**What changed**
+
+- Dungeon scale 2's last part: an arch round each doorway on the inner face of a fight room or a room that rises (`buildDoorArch` in `FloorView`): stone jambs the doorway's 3.2 m and a half ring over it, flattened to fit under the wall's top; into a great room (the great hall, the cavern, the arena room, the boss's hall) thicker and deeper, with a keystone. Built from the lintel's collider, so the doorway itself is the kit's and joining is untouched; drawn only, and it fades with its lintel when the wall hides the hero. Halls, connectors, staircases and quiet small rooms keep plain doorways.
+- `tests/vault.ts`: 26 doorways arched on two seeds, each on its own room's face, framing the gap, under the wall's top; none on a hall.
+- Seen on a local server from inside seed 11's great hall: the far doorway arched with its keystone, the vault overhead.
+
+check green (client only).
+
+**Learned**
+
+- Each joined doorway has two lintels, one in each piece's wall, so a doorway between a hall and a room is arched on the room's side alone, which is the side that should read as the way in.
+
+**Next**
+
+- Dungeon scale 3, rooms that are not boxes: the cross, the nave, the octagon, the cave, the T-hall, the kit weighted by type (generator tests: every floor joins, a bot reaches every room).
+- (local) the gate for items 1 and 2: a Crypt and a Warrens floor side by side, the great hall beside `docs/art/look/03`, `tests/frame-cost.ts` no worse.
+
 ## 2026-12-04: Session 317, rooms that rise: taller walls, pillars and a vault
 
 **What changed**
