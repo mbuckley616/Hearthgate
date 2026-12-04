@@ -197,6 +197,8 @@ The village is owned by the host, grows with every run and every visitor's purch
 
 ## Regions and trading economy
 
+> **Scrapped (Michael, 3 Dec 2026):** trading between players and town types are out. Other towns reached through an overworld, fought through to and built up, take their place; this section is rewritten from the approved overworld note (`docs/backlog.md`, `decisions.md` 3 Dec).
+
 Each character picks one of four home regions at creation, and that choice decides which resources, merchant exclusives and dungeon type their village has, so no village is complete on its own and trading with real players is the best route to the strongest recipes.
 
 **Region choice.** Permanent per character; a second character is how you get a second region (the Pokémon two-cartridges model). Region affects the village's look, its gatherable resources, one exclusive dungeon type, and a short list of key items its merchants can never stock.
@@ -259,6 +261,8 @@ Hearthgate is a browser game first: fully playable on a laptop with keyboard onl
 **Mobile-specific risks.** Battery and heat on long sessions, 8-player netcode over cellular, and virtual sticks for precise dodging. Mobile is designed-for-later, not promised; the rule is only that nothing built now rules it out.
 
 ## Art and audio direction
+
+> **The look changed (Michael, 26 Oct and 3 Dec 2026):** dark-fantasy pixel art on a CRT, firelight against violet shadow, home-made in code. [The style guide](style-guide.md) and the cover and concept art in `docs/art/look/` win where this section disagrees (low-poly, packs, the cosy tone, region palettes).
 
 Lightweight low-poly fantasy with flat or lightly gradient shading: inspired by the colour and variety of RuneScape 3 and World of Warcraft, not a copy of either, and built so one person plus commissioned packs can produce it.
 
