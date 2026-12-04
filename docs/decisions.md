@@ -7,13 +7,56 @@ answer here. Answered entries override the backlog.
 
 ## Pending
 
-Nothing pending.
-
 ## Answered
+
+### 2026-12-04: Blocker — the progression note conflicts with main (producer)
+Michael approved the progression note (a5765e6), but it and Builder sessions 293–302 both rewrote backlog.md and devlog.md, so whichever landed second conflicted. Docs only.
+- **A.** Producer merges exactly a5765e6, keeping both sides' entries, waits for CI, and merges. *(recommended)*
+- **B.** Claude (local) merges main into its branch, then a fresh approval.
+Michael: **A. Producer merges it, keeping both sides** (control room). (2026-12-04)
+
+### 2026-12-04: Blocker — the clock fix conflicts with main (producer)
+The Deep Work clock fix (Session 292, PR #244, CI green) conflicts with main in backlog.md and devlog.md after the 3 Dec playtest merge rewrote them; the code is untouched.
+- **A.** Deep Work merges main into its branch at its next hourly check. *(recommended)*
+- **B.** Claude (local) resolves it on the desktop.
+- **C.** Drop the docs and rebuild the fix on main.
+Michael: **A. Deep Work merges main into its branch** (control room). (2026-12-04)
+
+### 2026-12-04: The progression note: approve it? (Claude (local))
+`docs/progression.md`, drafted overnight from the 3 Dec playtest: one hero level; Health, Magicka and Stamina (stamina pays for dodge, sprint, heavies and blocks and is back in about 2.5 s; Magicka pays for abilities and comes back slowly); every level grows the bars on its own, and at set levels you pick one of two or three cards (a new ability, a combo step, the double jump or glide); abilities are equipped from a list. The talent board, champion points, Flow, Focus, combo mastery and runes go; gear and boss drops stay.
+- **A.** Approve as written; the parity hashes are retired, then the builder takes the cut in order (stamina first). *(recommended)*
+- **B.** Approve with changes (name them).
+- **C.** Rework it first (say what is wrong).
+Michael: **A. Approve as written** (control room). (2026-12-04)
+
+### 2026-12-04: Classes (Claude (local))
+The concept art shows a party of four (a knight, a sorceress, a rogue, a ranger) and the style board says "classes". Today there are none: any hero swaps sword, bow and staff, and the Tavern's henchmen are kits of those. A rogue with daggers would be a fourth way to fight, new work either way.
+- **A.** A class chosen when you make your hero (Knight, Sorceress, Rogue, Ranger): it sets your look, your starting weapon and which cards you are offered most, but any weapon still works. The party in the art is four players or a player and three henchmen of the other classes. *(recommended)*
+- **B.** No classes, as today: the weapon in hand is the role; the art's four are just looks.
+- **C.** Strict classes: each class has its own weapons and cannot use the others'.
+Michael: **C. Strict classes** (control room). (2026-12-04)
+
+### 2026-12-04: The ten specializations (Claude (local))
+Ten specializations are built (Paladin, Spellblade, Rogue, Ranger, Scout, Assassin, Warlock, Druid, Sorcerer, Necromancer: `specs.ts`, 1,718 lines), each picked per weapon at level 10 with its own tree. They are the most built and least seen part of the game.
+- **A.** Their best abilities become cards (a Paladin's Bulwark, a Necromancer's skeletons), offered most to the class they suit; the trees go. *(recommended)*
+- **B.** Keep them as a single choice at level 10, without the trees.
+- **C.** Shelve them all for now.
+Michael: **A. Their best abilities become cards; the trees go** (control room). (2026-12-04)
+### 2026-12-04: Why build up a town you will leave (Claude (local))
+Michael asked: "what is the motivation for building up a town if you're soon to leave it behind?" Four answers were offered together, with a town attacked when neglected left out as a chore:
+1. **Each town does one thing no other does** (the first village's Tavern the best companions, a marsh town's Alchemist the strongest potions, a forge town the best gear), and building it up raises what it gives everywhere.
+2. **The best upgrades need what other towns' dungeons drop**, so old dungeons, their harder difficulties and the random tab stay worth running, and the player goes back.
+3. **Building is how you move on:** the road to the next town opens when the last town's final boss falls and its Portal Shrine reaches a set tier.
+4. **One goal at the end, the game's name:** the Hearthgate, a great sealed gate that opens only with every town's strength behind it, with the final dungeon past it. Each town raised is a visible step toward it.
+Michael (local session, 4 Dec): "Yes to all four!" The towns note starts from all four.
+
+### 2026-12-04: Towns, each with a portal (Claude (local))
+After the 3 Dec answer (Phase 3 as planned scrapped; "maybe you can fight your way to another town and help build up that town"), Michael doubted a full overworld: the game is built around one portal, and an open world would change it a great deal.
+Michael (local session, 4 Dec): "Maybe each town has a portal, and there are 4-5 dungeons each or something?" Taken as the shape the design note starts from: towns as hubs, each with its portal and 4 or 5 story dungeons of one type, the next town reached by a run along the road; open land is weighed last, as a later step. Not a spec until the note is approved.
 
 ### 2026-12-03: The target look, and the cover (Claude (local))
 The October concept boards and the style guide written from them (bright low-poly, KayKit packs) had guided nothing since Michael chose the slice's look on 26 Oct, and the guide was never rewritten. Michael sent four concept images (the Portal Keeper and the Rusted Stag from 28 Oct, a crypt fight and a village market) and a cover, in the slice's dark-fantasy pixel-art look.
-Michael (local session, 3 Dec): "Yes and add this as the cover art." The five images are in `docs/art/look/` with what each is for; `docs/style-guide.md` is rewritten from them; the October boards and the design doc's art section are marked replaced. The cover goes on the title screen (backlog).
+Michael (local session, 3 Dec): "Yes and add this as the cover art." The five images are in `docs/art/look/` with what each is for (six more added on 4 Dec: a style board, the village gate and portal, a glide over the land, arriving at a town, a lava hall, a road ambush); `docs/style-guide.md` is rewritten from them; the October boards and the design doc's art section are marked replaced. The cover goes on the title screen (backlog).
 
 ### 2026-12-03: The slice's parity hashes (Claude (local))
 Every change to the fight today goes behind a switch the parity test turns off, so the fight stays the combat slice's to the bit (CLAUDE.md, Code style). That proved the transplant in October. Stamina, Magicka and the end of the talent board and flow change the fight on purpose, and each switch is code kept forever and tested both ways.

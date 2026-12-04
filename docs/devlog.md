@@ -222,6 +222,22 @@ check and test:net green.
 **Next**
 
 The cover on the title screen, then Shift for sprint.
+## 2026-12-04: Claude (local), the night's decisions and the progression draft
+
+**What changed**
+
+- Recorded Michael's answers from the evening: Phase 3 as planned (trade, town types) scrapped; towns, each with its own portal and 4 or 5 dungeons, in its place, with all four reasons to build one up (a thing only it does, upgrades needing other towns' drops, building as the way onward, the Hearthgate as the goal); "more overworld" as outside the walls first; the parity hashes retired after the progression note.
+- The look: his cover and ten concept images in `docs/art/look/` (WebP, made in headless Chromium), the style guide rewritten from them, the October boards and the design doc's art section marked replaced; the cover on the title screen is a builder item.
+- `docs/progression.md`, a draft for his approval: one hero level; Health, Magicka and Stamina; bars that grow on their own and cards at set levels; what becomes of every system today. Three questions in `decisions.md` Pending.
+
+**Learned**
+
+- A new player meets about 14 numbers or currencies in the first hour, and no ability or move costs anything but a cooldown: there is no resource in the game today, so Stamina and Magicka are new state, not a rename.
+- The ten specializations (1,718 lines) are the largest part of the progression and need level 10, about eight runs, before a player sees one.
+
+**Next**
+
+Michael: the three questions in `decisions.md`. The producer: merge PR 243 and this branch (docs only). The builder: the six asks from 3 Dec, restarts first.
 
 ## 2026-12-03: Claude (local), the 3 Dec playtest filed, E1 closed, and the desktop rerun
 
