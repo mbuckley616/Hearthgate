@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-03: Claude (local), the 3 Dec playtest filed, E1 closed, and the desktop rerun
+
+**What changed**
+
+- Michael played the hosted build solo tonight, could not reach some bosses for the server dropping, and closed E1: "Let's assume those all played fine - please unblock anything holding back further development." His notes are in `playtest-notes.md` (3 Dec), verbatim.
+- The backlog's E1 section is closed and the Gravehand's playtest ticked on his word. A new current section, "After E1: the 3 Dec playtest", holds his six direct asks for the builder (server restarts, Shift and Ctrl swapped back, hires that stay hired, keeper cards that take a click and play a sound, pick up and put down with a visible safe pocket, the rhythm bar off) and five design items. Phase 3 waits on three questions in `decisions.md` Pending (the direction, A recommended: Phase 3 waits for four short design notes; the slice's parity hashes, A recommended: retire them once the progression note is approved; what "more overworld" means). CLAUDE.md's current-work line follows.
+- `tests/frame-cost.ts` rerun on the GTX 1660 Super (1080p, vsync off, 20 enemies, three henchmen, `npm run dev` on main 4fa05b8), two passes: regular 62 to 78 fps, retro 63, unmerged 64 to 65, the moon's shadow off 97 to 103, enemy shadows off 82, torches or bloom off unchanged, enemies hidden 150. The numbers are in the graphics item, which loses its **(local)** mark. No game code changed.
+
+**Learned**
+
+- The "crashes" were at least partly deploys: main was pushed at 22:56 and 23:02 Central while he played, and `render.yaml` redeploys the server on every push to main, docs included. Render's logs were not read, so a crash of the server's own is not ruled out.
+- His "constantly re-hiring" is a real gap, not a feel: a hire is a player in the village room's session and the save keeps only XP by kit, so every reload, restart or closed room loses them, and he pays again.
+- Sessions 288 and 289 (frozen matrices, one program lookup) did not move the desktop's number: 74 on 1 Dec, about 75 now. The shadow pass is the lever left (a third of the frame); with every cost off, 20 figures still hold the frame near 100, so the 120 bar may want Michael's word on a 60 Hz screen.
+- From 4 to 21 Nov the builder logged 8 to 39 sessions a day. Since then, 1 to 4: every open item needed Michael, this desktop or a deep-work card, so most hourly runs ended idle.
+
+**Next**
+
+The builder: the six asks, restarts first. Michael: the three questions in `decisions.md`. The deep-work lane: the progression note once the direction is answered.
+
 ## 2026-12-03: Session 291, a party frame counts a down hero up, not a frozen bleed-out
 
 **What changed**
