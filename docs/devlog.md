@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Session 314, sent home mid-floor: a test script restarted the server
+
+**What changed**
+
+- Michael, 4 Dec: "I was in the middle of floor 2 of Emberhall, and I randomly teleported back to the town, without dying." The producer merged #256 to main at 16:07 UTC. Its only runtime-free change outside `tests/` was the root `package.json`'s `test:net` script, and the root `package.json` was in the server's `buildFilter`, so Render redeployed the server and Session 293's restart path took him home. (The 15:56 UTC merge of #244 changed `shared/src/net/clock.ts` and deployed rightly.)
+- `render.yaml`: the server's filter drops the root `package.json` (its edits are test scripts; a dependency change moves `package-lock.json`, which stays). A change to `start:server` alone now waits for the next deploy, said in the file. The client's filter keeps it: a static redeploy drops nobody.
+- With the server back at once, "The server restarted. Taking you home…" flashed by in under a second, so the landing looked random. `ClientSession.takeDroppedHome()` is true once after a dropped room's trip home lands, and the village shows "The run was cut short: the server restarted or the connection dropped, so you were brought home". `tests/server-restart.ts` checks it is told once.
+
+check (836) and test:net green.
+
+**Learned**
+
+- Every approved code merge still restarts the server under whoever is playing; only Colyseus reconnection (a seat kept for a dropped client for a while) would carry a run through one, and that is netcode, a (Fable) item if Michael wants it.
+
+**Next**
+
+- The current section's builder items wait on answers: the Crypt's variety (`decisions.md` Pending) and dungeons that look different (with the concept-art note).
+
 ## 2026-12-04: Session 313, more crates, barrels and urns, in clusters, now and then with gear
 
 **What changed**

@@ -890,6 +890,9 @@ export class Game {
     if (this.session.levelVersion !== this.shownLevel) this.enterLevel();
     if (this.session.playing) this.playedOnce = true;
     this.loading.update(!this.title.visible && !this.session.playing && !this.session.ended, !this.playedOnce, this.session.status());
+    if (this.session.playing && this.session.takeDroppedHome()) {
+      this.hud.toast('<b>The run was cut short</b><span>The server restarted or the connection dropped, so you were brought home</span>', 'common');
+    }
     if (this.title.visible) {
       this.titleFrame(realDt, draw);
       return;
