@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Session 301, the rhythm bar goes
+
+**What changed**
+
+- Michael, 3 Dec: "I hardly notice it and don't find it that compelling." `tuning.flow.enabled` is now false by default, so no hero keeps a meter: the HUD's Flow bar never shows, the fight music adds no Flow layers, the sword trail runs at its untiered heat, and attacks run at the untiered speed. The code stays until the progression note says what becomes of it (`docs/progression.md` proposes it goes).
+- `shared/src/sim/flow.test.ts` turns Flow on for its own tests and checks the default is off. CLAUDE.md's Flow line says so.
+
+check green (821), test:net green.
+
+**Learned**
+
+With Flow off, the ten specializations' level-50 Crescendos (which fire with Flow's Crescendo) and the Druid's Bloom root (from Flow II) no longer fire. Michael's progression note retires both, so nothing was rewired; if the note is not approved, they need their own trigger.
+
+**Next**
+
+The builder's 3 Dec asks are all built. The rest of the section is design notes for the deep-work lane and Michael's answers on the progression note.
+
 ## 2026-12-04: Session 300, a double click wears at Marta's stash
 
 **What changed**

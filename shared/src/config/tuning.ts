@@ -2711,7 +2711,7 @@ export const tuning = {
    * the attack's earnings land with its first hit. Off in the parity test: the slice has no meter.
    */
   flow: {
-    enabled: true,
+    enabled: false,
     max: 300,
     beatEarlyMs: 120,
     beatLateMs: 160,
