@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Session 310, "+N XP" over each enemy as it falls
+
+**What changed**
+
+- Michael, 4 Dec: "We should show XP callouts when we defeat enemies, to give a bit of a dopamine hit and show the player that they are progressing." When an enemy dies, a green "+N XP" rises over it, larger than a damage number: what the player earned from that enemy, their own hits on it summed and capped at its health, times `progression.xpPerDamage` (the sim's own rule, overkill not counted), whoever landed the last blow. An enemy the player never touched gives none. `render/xpCallout.ts` (`XpCallouts`), drawn by `FxView` through the damage numbers' layer; `hitFeel.xpCallouts` turns it off.
+- `tests/xp-callout.ts`, in `npm run check`: an ally's killing blow calls out the 60 the player dealt; an 80 then a 500 heavy on a 100-health enemy is 100 (times 2 at `xpPerDamage` 2); no hits, no callout.
+
+check green (829 and the checks). Client only, so no `test:net`.
+
+**Learned**
+
+- The player's own melee hits are the prediction's, so a kill the prediction guessed wrong (a priest's heal landing first) can show its callout a blow early or late; the number is still what the hits were worth.
+
+**Next**
+
+- The rest of the item: progress to the next level on the hero screen, the player's and each henchman's.
+
 ## 2026-12-04: Session 309, the goblins, pigs, hounds and wraiths stand out from the stone
 
 **What changed**

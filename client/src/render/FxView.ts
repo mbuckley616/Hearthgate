@@ -3,6 +3,7 @@ import { tuning, type Style } from '@hearthgate/shared/config/tuning';
 import type { SimEvent, SimState } from '@hearthgate/shared/sim/types';
 import { ELEMENT_COLOUR } from '@hearthgate/shared/sim/specs';
 import { FROST } from './props';
+import { XpCallouts } from './xpCallout';
 
 const MAX_SPARKS = 500;
 const NUMBER_LIFE = 0.85;
@@ -57,6 +58,7 @@ export class FxView {
   private sparkPoints: THREE.Points;
   private decals: Decal[] = [];
   private numbers: DamageNumber[] = [];
+  private xp = new XpCallouts();
   private numberLayer = document.createElement('div');
 
   constructor(private camera: THREE.PerspectiveCamera) {
@@ -81,10 +83,15 @@ export class FxView {
   }
 
   /** React to this frame's sim events. */
-  handle(events: SimEvent[], sim: SimState): void {
+  handle(events: SimEvent[], sim: SimState, localId?: string): void {
     for (const ev of events) {
       switch (ev.kind) {
         case 'hit': {
+          if (tuning.hitFeel.xpCallouts && localId !== undefined) {
+            const maxHp = sim.enemies.find((e) => e.id === ev.enemyId)?.maxHp ?? ev.damage;
+            const xp = this.xp.hit(ev.enemyId, ev.attackerId === localId, ev.damage, ev.killed, maxHp, tuning.progression.xpPerDamage);
+            if (xp > 0) this.spawnLabel(ev.x, ev.y + 1.3, ev.z, `+${xp} XP`, 'xp');
+          }
           const attacker = sim.players.find((p) => p.id === ev.attackerId);
           const color = new THREE.Color(ev.heavy ? 0xffc35a : SPARK_COLORS[attacker?.style ?? 'sword']);
           const count = Math.round(tuning.hitFeel.sparkCount * (ev.heavy ? 1.8 : 1));

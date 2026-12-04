@@ -279,6 +279,12 @@ canvas {
   color: #ffcf5a;
 }
 
+/* What a fallen enemy gave (Michael, 4 Dec): larger, and green, apart from damage. */
+.damage-number.xp {
+  color: #9fe07a;
+  font-size: 20px;
+}
+
 .hud-abilities {
   position: fixed;
   left: 50%;

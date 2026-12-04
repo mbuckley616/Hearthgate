@@ -1054,6 +1054,8 @@ export const tuning = {
     sparkSpeed: 5,
     trailLifeMs: 160,
     damageNumbers: true,
+    /** "+N XP" over an enemy as it falls, what the player earned from it (Michael, 4 Dec). */
+    xpCallouts: true,
     sfxVolume: 0.5,
     /** Multiplies every camera shake and FOV punch (a player setting). */
     screenShake: 1,
