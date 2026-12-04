@@ -2,6 +2,27 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Session 317, rooms that rise: taller walls, pillars and a vault
+
+**What changed**
+
+- Dungeon scale 2, "Rooms that rise" (`docs/dungeon-scale.md`, approved by Michael on 4 Dec), its first two parts. A piece's walls now rise with its size (`wallHeightFor`, `PieceInfo.wallH`): halls, connectors, staircases, the way in and the small guard room keep the kit's 4.5 m; rooms three cells or more across and the rest room rise to 7 m (`tuning.dungeon.wallRoomH`); the great hall, the cavern, the arena room and the boss's hall to 10 m (`wallGreatH`). Colliders and drawing alike, so the walls fade as before when they hide the hero; `risingWalls` turns it off. Floors only: the arena and the parity hashes are untouched.
+- Pillars in a rising room run up to its top (were 5.5 m everywhere).
+- A vault over every rising room (`buildVault` in `FloorView`): a stone arch across its short span every cell along its long one, springing from the wall top less its rise, and a ridge down the middle; one merged mesh a room in the wall stone darkened, unlit by the torches so it sits in the dark. Hidden while the camera is above where it springs (`FloorView.setEye`), so zoomed out it never hangs between the camera and the hero.
+- Tests: `risingWalls.test.ts` (heights by kind, every wall collider at its piece's height on a seeded floor, the switch), `tests/vault.ts` in check (18 rising rooms on three seeds, each vault under its own walls and inside its room, no hall vaulted).
+- Seen on a local server, a camera put inside seed 11's great hall: the pillars run to the top and the arches show dark overhead; no page errors.
+
+check (846) and test:net green.
+
+**Learned**
+
+- A floor's levels are 2.4 m apart, so the camera over a hero on an upper level can be 10 m up; the vault's eye test is in world height for that reason, not above the floor.
+
+**Next**
+
+- Item 2's last part: arched doorways, an arch over a fight room's doorway and a grander one into the great rooms (the doorway stays 4 m). Then item 3, rooms that are not boxes.
+- (local) frame cost of items 1 and 2 on the desktop.
+
 ## 2026-12-04: Session 316, each dungeon its one dressing
 
 **What changed**

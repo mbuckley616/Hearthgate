@@ -1,3 +1,4 @@
+import { tuning } from '../config/tuning';
 import type { LevelDef, Surface, World } from './arena';
 import type { Collider } from './geometry';
 import { generateFloor, pieceBounds, type FloorDef, type FloorSpec, type Piece } from './generate';
@@ -7,7 +8,7 @@ import { bladesFor, crumbleCollider, crumbleFor, CRUMBLE_SIZE, spikesFor, SPIKE_
 import type { BoxCollider } from './geometry';
 import { daisesFor, daisRect, daisSurfaces, rectDistance, sarcCollider, sarcophagiFor, sarcRect, type Dais, type Sarcophagus } from './setPieces';
 import { secretsFor, secretWalls, treasureFor, type SecretRoom, type TreasureRoom } from './secrets';
-import { CELL, DOOR_H, DOOR_W, KIT, LANDING, OPPOSITE, SIDE_DIR, STEP_H, WALL_H, WALL_T, rotPoint, rotSide, type Side } from './kit';
+import { CELL, DOOR_H, DOOR_W, KIT, LANDING, OPPOSITE, SIDE_DIR, STEP_H, WALL_H, WALL_T, rotPoint, rotSide, type PieceKind, type Side } from './kit';
 
 /**
  * A generated floor as a level (T4): the generator's pieces (generate.ts) turned into what the
@@ -62,6 +63,25 @@ export interface PieceInfo {
   blocks: Rect[];
   /** The L-room's point out from its inside corner (kit.ts `elbow`). */
   elbow?: { x: number; z: number };
+  /** How high its walls rise above its top (dungeon scale 2: halls low, rooms higher, the great rooms highest). */
+  wallH: number;
+}
+
+/** The great rooms, whose walls rise highest. */
+const GREAT: ReadonlySet<PieceKind> = new Set(['greatHall', 'cavern', 'boss', 'arena']);
+
+/**
+ * A piece's wall height (Michael, 4 Dec, A on the dungeon-scale note's "Rooms that rise"): halls,
+ * connectors, staircases and small rooms keep the kit's 4.5 m; a room three cells or more across
+ * rises to `tuning.dungeon.wallRoomH`, a great room to `wallGreatH`. Drawn and collided alike; the
+ * camera looks over a floor's walls and fades them, so only the look changes.
+ */
+export function wallHeightFor(kind: PieceKind): number {
+  const d = tuning.dungeon;
+  if (!d.risingWalls) return WALL_H;
+  if (GREAT.has(kind)) return Math.max(WALL_H, d.wallGreatH);
+  const def = KIT[kind];
+  return (def.room || kind === 'rest') && Math.max(def.w, def.d) >= 3 ? Math.max(WALL_H, d.wallRoomH) : WALL_H;
 }
 
 /** Is (x, z) within `margin` of any of the piece's masonry? */
@@ -259,7 +279,7 @@ function pieceInfo(p: Piece): PieceInfo {
     const c = at(r.maxX, r.maxZ);
     return { minX: Math.min(a.x, c.x), maxX: Math.max(a.x, c.x), minZ: Math.min(a.z, c.z), maxZ: Math.max(a.z, c.z) };
   });
-  const info: PieceInfo = { id: p.id, kind: p.kind, title: def.title, bounds: b, inner, y, top, fight: p.fight, doors, spots: [], pillars, braziers, ramp, rings, blocks };
+  const info: PieceInfo = { id: p.id, kind: p.kind, title: def.title, bounds: b, inner, y, top, fight: p.fight, doors, spots: [], pillars, braziers, ramp, rings, blocks, wallH: wallHeightFor(p.kind) };
   if (def.elbow) info.elbow = at(def.elbow.x, def.elbow.z);
   if (def.room || p.kind === 'rest' || p.kind === 'entrance') info.spots = spotsFor(info);
   return info;
@@ -431,7 +451,7 @@ const box = (id: string, minX: number, maxX: number, minY: number, maxY: number,
 function sideWalls(info: PieceInfo, side: Side, out: Collider[], gates: Collider[], secrets: readonly (SecretRoom | TreasureRoom)[]): void {
   const b = info.bounds;
   const T = WALL_T;
-  const H = info.top + WALL_H;
+  const H = info.top + info.wallH;
   const ns = side === 'n' || side === 's';
   // North and south walls run the full width; east and west fit between them, so corners never overlap.
   const lo = ns ? b.minX : b.minZ + T;
@@ -485,7 +505,7 @@ export function buildFloorWorld(level: LevelDef): World {
       colliders.push({ kind: 'cylinder', id: `pillar-${info.id}-${i}`, x: p.x, z: p.z, radius: p.radius, yMin: 0, yMax: info.y + 5.5, blocksMovement: true, blocksCamera: false, fadeable: true }),
     );
     // The round chamber's masonry (G5's B): wall blocks, so they are drawn and fade as walls do.
-    info.blocks.forEach((r, k) => colliders.push(box(`wall-${info.id}-block-${k}`, r.minX, r.maxX, 0, info.top + WALL_H, r.minZ, r.maxZ)));
+    info.blocks.forEach((r, k) => colliders.push(box(`wall-${info.id}-block-${k}`, r.minX, r.maxX, 0, info.top + info.wallH, r.minZ, r.maxZ)));
     info.braziers.forEach((br, i) =>
       colliders.push({ kind: 'cylinder', id: `brazier-${info.id}-${i}`, x: br.x, z: br.z, radius: 0.45, yMin: 0, yMax: info.y + 1.2, blocksMovement: true, blocksCamera: false, fadeable: false }),
     );

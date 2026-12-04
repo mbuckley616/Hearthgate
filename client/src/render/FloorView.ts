@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { tuning } from '@hearthgate/shared/config/tuning';
 import type { World } from '@hearthgate/shared/level/arena';
 import type { PieceInfo } from '@hearthgate/shared/level/floor';
@@ -68,6 +69,8 @@ export class FloorView {
   /** The lava's one material (D6): its crust drifts and its glow breathes. */
   private lava: THREE.MeshBasicMaterial | null = null;
 
+  /** Each rising room's vault and the height the camera must stay under to see it. */
+  private vaults: { mesh: THREE.Mesh; below: number }[] = [];
   /** Whose stone and torches these are (`tuning.dungeonLook`), so each dungeon looks its own. */
   private lookKey: string | null;
 
@@ -123,7 +126,8 @@ export class FloorView {
     // Pillars: shaft plus a plinth and capital, sharing one material so they fade together.
     for (const p of layout.pieces) {
       p.pillars.forEach((pl, i) => {
-        const h = 5.5;
+        // In a room that rises, the pillars run up to its vault (dungeon scale 2).
+        const h = Math.max(5.5, p.wallH);
         const pt = pillarTextures(2 * Math.PI * pl.radius, h);
         const mat = new THREE.MeshStandardMaterial({ map: pt.map, bumpMap: pt.bump, bumpScale: 2, roughness: 0.9 });
         const pillar = new THREE.Group();
@@ -149,6 +153,18 @@ export class FloorView {
         this.addFire(new THREE.Vector3(b.x, p.y + 1.6, b.z), flame, 0.8);
         this.fireSources.push(new THREE.Vector3(b.x, p.y + 1.3, b.z));
       }
+    }
+
+    // The vault (dungeon scale 2): over a room that rises, stone arches span it every cell along its
+    // length, lost in the dark above the torches. Drawn only, one merged mesh a room, and hidden while
+    // the camera is above its springing (zoomed out), so it never hangs between the camera and the hero.
+    const vaultMat = new THREE.MeshStandardMaterial({ map: wallTex.map, roughness: 0.95, color: new THREE.Color(wallTint).multiplyScalar(0.75) });
+    for (const p of layout.pieces) {
+      const vault = buildVault(p);
+      if (!vault) continue;
+      const mesh = new THREE.Mesh(vault.geometry, vaultMat);
+      this.group.add(mesh);
+      this.vaults.push({ mesh, below: vault.springY });
     }
 
     // Tombs (G5's B): a plinth, the chest and an overhanging lid, one shared material and geometry set.
@@ -302,6 +318,11 @@ export class FloorView {
       const range = tuning.look.exitLabelRange;
       this.lockLabel.visible = clearsLeft > 0 && this.lockLabel.position.distanceToSquared(focus) < range * range;
     }
+  }
+
+  /** Where the camera is: a vault shows only while the eye is under it. */
+  setEye(eye: THREE.Vector3): void {
+    for (const v of this.vaults) v.mesh.visible = eye.y < v.below;
   }
 
   update(dt: number, time: number, occluders: ReadonlySet<string>, _gateClosed = false): void {
@@ -524,4 +545,36 @@ function lavaTexture(): THREE.CanvasTexture {
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
+}
+
+/**
+ * A rising room's vault: an arch across its short span every cell along its long one, springing
+ * from the top of the walls less its rise. Null for a room at the kit's height.
+ */
+export function buildVault(p: PieceInfo): { geometry: THREE.BufferGeometry; springY: number } | null {
+  if (p.ramp || p.wallH < 6) return null;
+  const { inner } = p;
+  const w = inner.maxX - inner.minX;
+  const d = inner.maxZ - inner.minZ;
+  const alongX = w >= d;
+  const span = alongX ? d : w;
+  const length = alongX ? w : d;
+  const rise = Math.min(span / 2, p.wallH * 0.3);
+  const springY = p.top + p.wallH - rise;
+  const n = Math.max(1, Math.round(length / 6));
+  const parts: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < n; i++) {
+    const t = ((i + 0.5) / n) * length;
+    // A half ring in its own plane, squashed to the rise; the tube keeps a rib's thickness.
+    const g = new THREE.TorusGeometry(span / 2, 0.28, 6, 18, Math.PI).scale(1, rise / (span / 2), 1);
+    if (alongX) g.rotateY(Math.PI / 2).translate(inner.minX + t, springY, (inner.minZ + inner.maxZ) / 2);
+    else g.translate((inner.minX + inner.maxX) / 2, springY, inner.minZ + t);
+    parts.push(g);
+  }
+  // The ridge the arches meet at, down the middle of the room.
+  const ridge = new THREE.BoxGeometry(alongX ? length : 0.5, 0.4, alongX ? 0.5 : length);
+  ridge.translate((inner.minX + inner.maxX) / 2, springY + rise, (inner.minZ + inner.maxZ) / 2);
+  parts.push(ridge.toNonIndexed());
+  const geometry = mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)), false);
+  return geometry ? { geometry, springY } : null;
 }

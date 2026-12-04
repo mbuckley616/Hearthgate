@@ -1123,6 +1123,7 @@ export class Game {
     if (this.room instanceof FloorView) {
       this.room.sync(world.floor && world.run.gateClosed ? world.floor.room : -1, this.hero.root.position, clearsLeft(this.world, world), world.floor?.cleared);
       this.gfx.followShadow(this.hero.root.position.x, this.hero.root.position.z);
+      this.room.setEye(this.cam.camera.position);
     }
     if (this.room instanceof VillageView) this.room.setEye(this.cam.camera.position);
     this.room.update(realDt, this.presentTime, this.cam.occluders, world.run.gateClosed);

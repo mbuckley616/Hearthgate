@@ -48,7 +48,7 @@ The approved notes' build cuts (Michael, 4 Dec), each item as its note writes it
 - [ ] Towns 2 and 3: grave silver; the road kit (`docs/towns.md` 2, 3). After towns 1.
 - [ ] **(Fable)** Towns 4: roads as runs and towns as rooms (`docs/towns.md` 4). After solo first 1 and towns 1 to 3.
 - [ ] Towns 5 to 8: Mossford, the Druid Ruins roster, its story dungeons, the Hearthgate on the skyline (`docs/towns.md` 5 to 8). After towns 4.
-- [ ] Dungeon scale 1 to 4, in order: dressing by type, rooms that rise, rooms that are not boxes, set pieces (`docs/dungeon-scale.md`, "The build cut" 1 to 4). Item 1 is "Dungeons that look different" below. (Sessions 315 and 316: item 1 built, its desktop shots and frame cost left; item 2, rooms that rise, next.)
+- [ ] Dungeon scale 1 to 4, in order: dressing by type, rooms that rise, rooms that are not boxes, set pieces (`docs/dungeon-scale.md`, "The build cut" 1 to 4). Item 1 is "Dungeons that look different" below. (Sessions 315 and 316: item 1 built, its desktop shots and frame cost left. Session 317: item 2's wall heights, pillars and vaults; its arched doorways next, then item 3.)
 - [ ] **(Fable)** Dungeon scale 5: height in the engine (`docs/dungeon-scale.md` 5). After the parity retirement.
 - [ ] Dungeon scale 6 to 8: rooms with height, the double jump, the glide (`docs/dungeon-scale.md` 6 to 8). After dungeon scale 5 and the progression cards.
 - [ ] The look 1 to 6, in order: dusk and fire, heroic figures, the four class looks, the square's furniture, a village that fills, the skyline (`docs/look.md`, "The build cut" 1 to 6). Item 1 as Michael's B: the village's light turns from afternoon to dusk to night over real time, not always dusk.

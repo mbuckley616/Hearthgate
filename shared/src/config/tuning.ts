@@ -2966,6 +2966,14 @@ export const tuning = {
     /** The dungeon's difficulty until the portal offers a choice: floors per run are 2 + tier (3 to 5). */
     tier: 1,
     /**
+     * Rooms that rise (dungeon scale 2): a room three cells across or more has walls this high, a great
+     * room (the great hall, the cavern, the arena room, the boss's hall) these; halls stay at the kit's
+     * 4.5 m. A floor's walls are built when it is made, so an edit shows on the next floor.
+     */
+    risingWalls: true,
+    wallRoomH: 7,
+    wallGreatH: 10,
+    /**
      * A portal's difficulty (portalChoice.ts DIFFICULTIES) also multiplies every enemy's health and
      * the damage it deals by the difficulty's own mult, set where the enemy is made (Michael, 2 Nov:
      * the story dungeons were "very very easy"). Floors only; off in the parity test.
@@ -4890,6 +4898,8 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'look.embers': [0, 600, 10],
   'look.dust': [0, 800, 10],
   'look.fogDensity': [0, 0.1, 0.001],
+  'dungeon.wallRoomH': [4.5, 12, 0.5],
+  'dungeon.wallGreatH': [4.5, 14, 0.5],
   'dungeonLook.dressingPerRoom': [0, 4, 1],
   'dungeonLook.hauntedCryptFogDensity': [0, 0.1, 0.001],
   'dungeonLook.goblinWarrensFogDensity': [0, 0.1, 0.001],
