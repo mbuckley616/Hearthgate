@@ -185,9 +185,15 @@ export class Profile {
       const n = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? Math.max(0, Math.round(x)) : 0);
       // P1's save had only lumber and stone; it gains an id and the starting tiers.
       const save = { ...emptyVillage(typeof v.id === 'string' ? v.id : newVillageId()), tiers: { shrine: 1, store: 1, storehouse: 1, tavern: 1 }, lumber: n(v.lumber), stone: n(v.stone) };
-      // The henchmen's banked XP (P12) is checked with the rest; if it is bad, the village keeps all but that.
+      // The henchmen's banked XP (P12) and who is hired are checked with the rest; if they are bad, the village keeps all but them.
       const tiers = { ...save.tiers, ...v.tiers };
-      const read: OwnVillage = (v.hench ? readVillageSave({ ...save, tiers, hench: v.hench }) : null) ?? readVillageSave({ ...save, tiers }) ?? save;
+      const hired = v.hired ? { hired: v.hired } : {};
+      const read: OwnVillage =
+        (v.hench ? readVillageSave({ ...save, tiers, hench: v.hench, ...hired }) : null) ??
+        (v.hench ? readVillageSave({ ...save, tiers, hench: v.hench }) : null) ??
+        readVillageSave({ ...save, tiers, ...hired }) ??
+        readVillageSave({ ...save, tiers }) ??
+        save;
       if (Array.isArray(v.stash)) read.stash = v.stash.map((i) => (i && CATALOGUE.has(i.id) ? i : null));
       return read;
     } catch {

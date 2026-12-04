@@ -67,7 +67,7 @@ export class VillageRoom extends HostRoom {
     if (msg.k === "buy") this.onBuy(client, msg);
     if (msg.k === "portal") this.onPortalChoice(msg);
     if (msg.k === "hire") this.onHire(client, msg);
-    if (msg.k === "dismiss") this.host.dismissHenchman(msg.kit);
+    if (msg.k === "dismiss") this.onDismiss(client, msg.kit);
     if (msg.k === "sell") this.onSell(client, msg);
   }
 
@@ -99,6 +99,35 @@ export class VillageRoom extends HostRoom {
     this.settleHenchmen();
     const done: ToPeer = { k: "hired", kit: msg.kit, coin: tuning.village.hireCoin };
     client.send(MSG, done);
+    // The owner's hires stay hired (3 Dec playtest): the save remembers them until they are dismissed.
+    if (this.save && this.owners.has(client.sessionId) && !this.save.hired?.includes(msg.kit)) {
+      this.save.hired = [...(this.save.hired ?? []), msg.kit];
+      for (const c of this.clients) this.sendVillage(c);
+    }
+  }
+
+  /** Dismissed at the Tavern: gone from the party and, when the owner sends them off, from the save. */
+  private onDismiss(client: Client, kit: Style) {
+    this.host.dismissHenchman(kit);
+    if (!this.save?.hired?.includes(kit) || !this.owners.has(client.sessionId)) return;
+    this.save.hired = this.save.hired.filter((k) => k !== kit);
+    for (const c of this.clients) this.sendVillage(c);
+  }
+
+  /**
+   * A fresh village room (a reload, a restart, the room closed) welcomes back the owner's hires at
+   * what they banked, for no coin, beside the owner, within the Tavern's count and the party's four.
+   */
+  private welcomeHires(client: Client) {
+    if (!this.save?.hired?.length) return;
+    const tier = this.save.tiers.tavern;
+    const owner = this.host.playerOf(client.sessionId);
+    for (const kit of this.save.hired) {
+      const hench = this.host.sim.players.filter((p) => p.henchman && !p.summon);
+      if (hench.length >= tavernHenchmen(tier) || hench.some((p) => p.style === kit)) continue;
+      this.host.addHenchman(owner, kit, { quick: tier >= 4, xp: this.save.hench?.[kit] ?? 0 });
+    }
+    this.settleHenchmen();
   }
 
   /** Today's shelves at the store's tier, rolled afresh when the day or the tier changes. */
@@ -154,14 +183,17 @@ export class VillageRoom extends HostRoom {
 
   private onHello(client: Client, msg: Extract<ToHost, { k: "hello" }>) {
     if (msg.version !== PROTOCOL_VERSION) return;
+    let fresh = false;
     if (!this.save && msg.village) {
       this.save = msg.village;
+      fresh = true;
       this.settlePlots();
       this.log(`the village of ${msg.loadout.name || "a player"}: ${this.save.lumber} lumber, ${this.save.stone} stone`);
     }
     if (this.save && msg.village?.id === this.save.id) {
       this.owners.add(client.sessionId);
       this.ownerName = msg.loadout.name;
+      if (fresh) this.welcomeHires(client);
     }
     this.sendVillage(client);
   }

@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Session 296, hires stay hired
+
+**What changed**
+
+- Michael, 3 Dec: "I am constantly having to re-hire companions, so i just keep burning gold on them." A hire was only a player in the village room's session, so a reload, a restart or the room closing sent them away and he paid again.
+- `shared/src/game/villageSave.ts`: `VillageSave.hired`, the kits the owner has hired and not dismissed, checked on read (kits there are, each once) and sent in the village's view.
+- `server/src/rooms/VillageRoom.ts`: the owner's hire adds its kit to the save and tells the village; the owner's dismissal at the Tavern takes it out. A fresh village room (the first save a hello brings) welcomes the hires back beside the owner, at the XP they banked, within the Tavern's count and the party's four, and sends no `hired`, so no coin. A visitor's hire is not written into the host's save.
+- The browser keeps `hired` with the rest of its village (`Profile`, `ClientSession.villageOnly`, `Game`'s village message). `ServerLink.close()` now lets go of its room first, so leaving on purpose is not read as the server going away (Session 293); `ClientSession.close()` for the tests.
+- `villageSave.test.ts` (3 tests); `tests/hires-kept.ts` in `npm run test:net`: hire a bow (150 coin), reload into a fresh village room, the bow is at your side and no coin was asked; dismissed, gone from party and save.
+
+check and test:net green.
+
+**Learned**
+
+A hire's XP was already kept by kit (P12), so a hire coming back at its banked level needed only the list of who is hired.
+
+**Next**
+
+The keeper cards answering a click with a sound, then pick up and put down.
+
 ## 2026-12-04: Session 295, sprint held on Shift again, dodge on Ctrl, full screen locks the keys
 
 **What changed**

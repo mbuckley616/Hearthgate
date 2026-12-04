@@ -123,8 +123,11 @@ export class ServerLink {
     });
   }
 
+  /** Leave on purpose: not the room going away under us, so no `closed`. */
   close(): void {
-    void this.room?.leave();
+    const room = this.room;
+    this.room = null;
+    void room?.leave();
   }
 
   private attach(room: Room): void {

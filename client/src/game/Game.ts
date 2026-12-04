@@ -1342,7 +1342,7 @@ export class Game {
     this.homeIsOurs = v.yours;
     if (!v.yours) return;
     // The room's count of lumber, stone and tiers; the stash is this browser's alone (P9).
-    this.profile.village = { ...this.profile.village, lumber: v.view.lumber, stone: v.view.stone, tiers: { ...v.view.tiers }, ...(v.view.hench ? { hench: { ...v.view.hench } } : {}) };
+    this.profile.village = { ...this.profile.village, lumber: v.view.lumber, stone: v.view.stone, tiers: { ...v.view.tiers }, ...(v.view.hench ? { hench: { ...v.view.hench } } : {}), hired: [...(v.view.hired ?? [])] };
     this.profile.save();
     this.session.setVillageSave(this.profile.village);
   }
