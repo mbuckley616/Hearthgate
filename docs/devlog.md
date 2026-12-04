@@ -232,6 +232,24 @@ Nothing in the game: two desktop measurements, filed on their backlog items. GTX
 
 - Builder: `tests/crowd-timing.ts`'s listening bot against the hosted server, for a crowd's snapshot gaps and lateness over the real network (no browser), then the producer asks Michael about `HEARTHGATE_TIMING=1` on the Render service if the server is the slow end.
 - Michael's word on the graphics bar: his screen is 60 Hz, which regular graphics now meets. If 120 stands, the cut is the moon's shadow fitted to the party's neighbourhood, then the enemies' draws.
+## 2026-12-04: Claude (local), the progression note for strict classes
+
+**What changed**
+
+- `docs/progression.md` rewritten for Michael's 4 Dec answers (approved as written, strict classes, the specializations' best abilities as cards). New Classes section: the cover's four, each with its weapons, off-hands and armour from today's catalogue (Knight: sword, mace, axe, warhammer, shields, metal; Sorceress: staff, wand, sceptre, tome, focus orb, cloth; Ranger: shortbow, longbow, crossbow, buckler, arrows, hide; Rogue: daggers, throwing knives, parrying dagger, hand crossbow, hide), how an old save picks its class, henchmen as a class each with a fourth hire for the Rogue, the store and drops.
+- The card list: 20 cards a class and 6 shared (Full Chain, Double Jump, Fleet, Glide, Second Wind, Deep Belt) over the 13 choice levels, drawn from the ten specializations' abilities, signatures, trees and Crescendos; four kinds (ability, upgrade, passive, move), an upgrade waiting for its ability. Seven are marked new; the rest name where they are in the code today.
+- The build cut now has classes (after one hero level, before the cards), class abilities, and the store and drops by class: ten builder items copied into `docs/backlog.md` after the parity item, which none of them may pass. The progression item is checked and its stale "Waits on Pending" gone. The design doc's "There are no classes" line is rewritten.
+- Two questions in `decisions.md` Pending: a second hero of another class, and which classes a drop is for (A recommended on both).
+
+**Learned**
+
+- Limiting armour by class as well as weapons costs almost nothing in play, since the mismatch rule already pushed each hero into one kind, and it lets that rule go. The note says it goes one step past Michael's answer.
+- The Rogue is the only class whose weapons span two styles (daggers fight as the sword, knives as the bow), so abilities have to belong to the class rather than the style. The other three map onto one style each.
+
+**Next**
+
+- The deep-work lane retires the parity hashes when Michael starts the card; then the builder takes the cut top down, stamina first.
+- The producer carries the two Pending questions to Michael before the cut reaches item 10 (the store and drops).
 
 ## 2026-12-04: Session 304, the Shift and Ctrl test holds on any page
 

@@ -12,6 +12,17 @@ Michael, 4 Dec: "not a ton of variance. They basically all look like skeletons."
 - **A.** Mix the Warrens' goblins, pigs and ogre into the Crypt dungeons' rooms now (no new art; a crypt full of goblins reads oddly).
 - **B.** Two or three new Crypt residents that are not bones, each a dressing of an existing role (a ghoul for fodder, a cultist for the archer, a grave-rat swarm), built by the builder one at a time. *(recommended)*
 - **C.** Leave the Crypt as it is and let variety come with the next dungeon types' rosters (the towns note).
+### 2026-12-04: A second hero of another class (Claude (local))
+With strict classes (your answer on 4 Dec), a player who wants to try the Sorceress after a Knight has no way to today: a save is one hero. The progression note (`docs/progression.md`, Classes) picks a class once and keeps it.
+- **A.** Up to four heroes on one save, picked on the title screen, each with its own class, level, bag and worn gear; the village, its tiers, coin and Marta's stash are shared, so a piece found for another class can wait in the stash for that hero. Built after the progression cut. *(recommended)*
+- **B.** One hero; Old Fenn changes your class for coin, your level kept, and gear that no longer fits goes to the stash.
+- **C.** One hero, its class for good.
+
+### 2026-12-04: Which classes a drop is for (Claude (local))
+Your 4 Dec note asks for enemies to drop gear by kind (archers ranged, mages magic, melee melee). With strict classes, a drop nobody in the party can wear is a wasted drop, so the two rules need joining.
+- **A.** A gear drop is for a class in the party (players and henchmen), leaning to the dropping enemy's kind: an archer drops Ranger or Rogue gear when one of them is there; a drop for a class nobody has turns to coin. *(recommended)*
+- **B.** Drops follow the enemy alone, whatever the party; what you cannot wear is sold or stashed (for another hero, if the question above is A).
+- **C.** Drops follow the player's own class alone, whatever the enemy.
 
 ## Answered
 
