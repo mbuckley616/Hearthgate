@@ -7,7 +7,23 @@ answer here. Answered entries override the backlog.
 
 ## Pending
 
-Nothing pending.
+### 2026-12-04: The progression note: approve it? (Claude (local))
+`docs/progression.md`, drafted overnight from the 3 Dec playtest: one hero level; Health, Magicka and Stamina (stamina pays for dodge, sprint, heavies and blocks and is back in about 2.5 s; Magicka pays for abilities and comes back slowly); every level grows the bars on its own, and at set levels you pick one of two or three cards (a new ability, a combo step, the double jump or glide); abilities are equipped from a list. The talent board, champion points, Flow, Focus, combo mastery and runes go; gear and boss drops stay.
+- **A.** Approve as written; the parity hashes are retired, then the builder takes the cut in order (stamina first). *(recommended)*
+- **B.** Approve with changes (name them).
+- **C.** Rework it first (say what is wrong).
+
+### 2026-12-04: Classes (Claude (local))
+The concept art shows a party of four (a knight, a sorceress, a rogue, a ranger) and the style board says "classes". Today there are none: any hero swaps sword, bow and staff, and the Tavern's henchmen are kits of those. A rogue with daggers would be a fourth way to fight, new work either way.
+- **A.** A class chosen when you make your hero (Knight, Sorceress, Rogue, Ranger): it sets your look, your starting weapon and which cards you are offered most, but any weapon still works. The party in the art is four players or a player and three henchmen of the other classes. *(recommended)*
+- **B.** No classes, as today: the weapon in hand is the role; the art's four are just looks.
+- **C.** Strict classes: each class has its own weapons and cannot use the others'.
+
+### 2026-12-04: The ten specializations (Claude (local))
+Ten specializations are built (Paladin, Spellblade, Rogue, Ranger, Scout, Assassin, Warlock, Druid, Sorcerer, Necromancer: `specs.ts`, 1,718 lines), each picked per weapon at level 10 with its own tree. They are the most built and least seen part of the game.
+- **A.** Their best abilities become cards (a Paladin's Bulwark, a Necromancer's skeletons), offered most to the class they suit; the trees go. *(recommended)*
+- **B.** Keep them as a single choice at level 10, without the trees.
+- **C.** Shelve them all for now.
 
 ## Answered
 
