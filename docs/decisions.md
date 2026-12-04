@@ -9,6 +9,13 @@ answer here. Answered entries override the backlog.
 
 ## Answered
 
+### 2026-12-04: Dungeons that look different: now, or with the concept-art note? (builder)
+Michael, 4 Dec: "Dungeons themselves are also pretty monochromatic, and uniform. Same colors and shapes of rooms, not enough variance. They all have stone, no unique features to distinguish them from each other." The backlog ties this to the (Fable) concept-art note, which has no card yet, so the item has sat idle since Session 313. Four of the five story dungeons are Haunted Crypts and every floor draws the same grey stone and light.
+- **A.** The builder gives each story dungeon (and each dungeon type for random runs) its own look now, on today's pieces: floor and wall colour and texture, light colour and fog (the Old Cellar's brown brick, Mossgate's mossy green barrow, the Warrens' mud, Emberhall's soot and ember glow, the Hollow Crown's cold blue-violet), plus one dressing each (roots, braziers, puddles, banners), all in `tuning.look` on the panel. No new room shapes; the concept-art note can still rework it later. *(recommended)*
+- **B.** Wait for the concept-art note, so the look is decided once against `docs/art/look/`.
+- **C.** A only for the light and fog colour (an hour's work), the rest with the note.
+Michael: **A. Each dungeon its own look now, on today's pieces** (control room). (2026-12-04)
+
 ### 2026-12-04: More varied enemies in the Crypt's story dungeons: which way? (builder)
 Michael, 4 Dec: "not a ton of variance. They basically all look like skeletons." Session 309 made the non-skeleton enemies more colourful; the variety half needs a call. Three of the five story dungeons are Haunted Crypts, whose roster is skeletons with a hound and a wraith.
 - **A.** Mix the Warrens' goblins, pigs and ogre into the Crypt dungeons' rooms now (no new art; a crypt full of goblins reads oddly).
