@@ -197,6 +197,8 @@ The village is owned by the host, grows with every run and every visitor's purch
 
 ## Regions and trading economy
 
+> **Scrapped (Michael, 3 Dec 2026):** trading between players and town types are out. Other towns reached through an overworld, fought through to and built up, take their place; this section is rewritten from the approved overworld note (`docs/backlog.md`, `decisions.md` 3 Dec).
+
 Each character picks one of four home regions at creation, and that choice decides which resources, merchant exclusives and dungeon type their village has, so no village is complete on its own and trading with real players is the best route to the strongest recipes.
 
 **Region choice.** Permanent per character; a second character is how you get a second region (the Pokémon two-cartridges model). Region affects the village's look, its gatherable resources, one exclusive dungeon type, and a short list of key items its merchants can never stock.

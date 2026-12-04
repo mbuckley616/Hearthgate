@@ -7,24 +7,26 @@ answer here. Answered entries override the backlog.
 
 ## Pending
 
+### 2026-12-03: The slice's parity hashes (Claude (local))
+Every change to the fight today goes behind a switch the parity test turns off, so the fight stays the combat slice's to the bit (CLAUDE.md, Code style). That proved the transplant in October. Stamina, Magicka and the end of the talent board and flow change the fight on purpose, and each switch is code kept forever and tested both ways.
+- **A.** Retire the parity hashes once the progression note is approved: the fight becomes Hearthgate's own. Keep the determinism tests (server and browser step the same), so prediction stays exact. *(recommended)*
+- **B.** Keep them; every change stays behind a switch.
+
+## Answered
+
 ### 2026-12-03: Direction after the 3 Dec playtest (Claude (local))
 Michael closed E1 on 3 Dec and asked for a simpler progression with Health, Magicka and Stamina, the rhythm bar gone, solo first with friends optional, menus that need no words, and bigger dungeons with height, a double jump and a glide (`playtest-notes.md` 3 Dec). Phase 3 as planned is regions and trade: an item ledger on the server, built on today's gear, talents and server-hosted play. Building it now would build trade on the systems he wants to change.
 - **A.** Phase 3 waits. The builder takes the six direct asks now (restarts, the Shift/Ctrl swap, hires that stay, clickable keeper cards with sounds, pick up and put down, the rhythm bar off). The deep-work lane writes four short design notes for approval, one card each: progression and stats first, then solo first, then dungeon scale and height, then the menus. Phase 3 is re-planned from the answers. *(recommended)*
 - **B.** Phase 3 as planned now, beside the six asks; the design notes after it.
 - **C.** The six asks and the progression note only; the rest wait for another playtest.
-
-### 2026-12-03: The slice's parity hashes (Claude (local))
-Every change to the fight today goes behind a switch the parity test turns off, so the fight stays the combat slice's to the bit (CLAUDE.md, Code style). That proved the transplant in October. Stamina, Magicka and the end of the talent board and flow change the fight on purpose, and each switch is code kept forever and tested both ways.
-- **A.** Retire the parity hashes once the progression note is approved: the fight becomes Hearthgate's own. Keep the determinism tests (server and browser step the same), so prediction stays exact. *(recommended)*
-- **B.** Keep them; every change stays behind a switch.
+Michael (local session, 3 Dec): Phase 3 as planned is scrapped: "I'm kind of over the whole idea we had for Phase 3 - trading with other players, having different town types, etc. We can scrap that. OR - maybe we have it be other towns the player can move to or something. Idk. Maybe there's an overworld expansion element we can lean into for that. Maybe you can fight your way to another town and help build up that town." Taken as **A** with trade gone: the builder takes the six asks now; the deep-work lane writes the design notes, and the overworld note (below) takes Phase 3's place.
 
 ### 2026-12-03: What "more overworld" means (Claude (local))
 Michael: "The village is cool, but it is really simple. I wonder if we need to add more overworld elements."
 - **A.** A world outside the walls: a road from the village to a few places (a ruin, a camp, a shrine), each a dungeon's door, which become Phase 3's regions. *(recommended)*
 - **B.** More inside the village: more buildings, people with errands, things to do between runs.
 - **C.** Both, the village first.
-
-## Answered
+Michael (local session, 3 Dec): "I think it's places outside the village walls, and maybe more inside the village. Unsure but open to ideas." Taken as **C** led by the outside: the overworld note proposes the world outside the walls first (with his idea of fighting through to another town and building it up), and a smaller list for inside the village; he chooses from it.
 
 ### 2026-12-03: Blocker — E1 has nothing an agent can take, third time (producer)
 The builder fixed the last bug it could take (Session 291). What is left in E1 is a Deep Work clock fix that needs the builder's branch on main, a desktop rerun of the frame cost, and Michael's Gravehand playtest.
