@@ -2,6 +2,27 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Session 293, a deploy no longer strands a player: docs pushes deploy nothing, and a lost room takes you home
+
+**What changed**
+
+- The 3 Dec playtest's top ask: two of Michael's drops were the 22:56 and 23:02 pushes to main, docs included, each a server redeploy.
+- `render.yaml`: both services get a `buildFilter`. The server deploys only on `server/`, `shared/`, the root package and tsconfig files and `render.yaml`; the client on `client/`, `shared/` and the same root files. Markdown anywhere and `*.test.ts` never deploy. A docs-only push (critic, producer, decisions) now leaves the hosted server's uptime unbroken; the producer or Michael checks it on the next one.
+- `client/src/net/ServerLink.ts`: a room that closes under the browser reports its close code, and `home()` asks for a fresh village every 2 s for up to 150 s (Render's deploy brings the new server up in about a minute), then gives up with the plain "Could not reach the server".
+- `client/src/game/ClientSession.ts`: on a room closing (anything but the input-flood kick, 4001) the browser drops the old room as a hand-off does, reads "The server restarted. Taking you home…" on the loading screen, and lands in a village of its own. Before, it sat on a dead room reading "Lost the connection to the server".
+- `tests/server-restart.ts` in `npm run test:net`: a ClientSession playing in the arena, the server sent SIGTERM as Render sends it, the line shown, the server booted again on the same port, the browser playing in a fresh village.
+
+check and test:net green.
+
+**Learned**
+
+- Render's `buildFilter` applies only to auto-deploys from a push; a manual deploy or a blueprint sync still deploys, which is what we want.
+- What is lost on a restart is what any wipe loses: the floor's unbanked finds. The village save lives in the browser, so the village it comes home to is the one it left, rebuilt from that save.
+
+**Next**
+
+The cover on the title screen, then Shift for sprint.
+
 ## 2026-12-03: Claude (local), the 3 Dec playtest filed, E1 closed, and the desktop rerun
 
 **What changed**

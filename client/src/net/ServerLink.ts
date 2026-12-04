@@ -6,6 +6,11 @@ import { Client, type Room } from 'colyseus.js';
 const MSG = 'm';
 /** A seat the server reserved and nobody took is given up after this long; the village is the fallback. */
 const SEAT_TIMEOUT_MS = 8000;
+/** A server that went away is asked for a fresh village this often, for this long: Render's deploy brings the new one up in about a minute. */
+const HOME_RETRY_MS = 2000;
+const HOME_GIVE_UP_MS = 150_000;
+/** The server's close for a flood of inputs (server/src/rooms/HostRoom.ts): a kick, not a restart. */
+export const CLOSE_INPUT_FLOOD = 4001;
 
 /**
  * What the link can tell us: the slice's relay events, the ones a joiner heard. A joined room
@@ -16,7 +21,7 @@ export type LinkEvent =
   | { t: 'joined'; code: string; kind: LevelKind }
   | { t: 'error'; reason: string }
   | { t: 'msg'; d: unknown }
-  | { t: 'closed' };
+  | { t: 'closed'; code: number };
 
 /**
  * A hosted client bakes its server in at build time (VITE_SERVER_URL); a dev client talks to the
@@ -91,6 +96,27 @@ export class ServerLink {
     }
   }
 
+  /**
+   * The room went away under us (a deploy restarted the server, or the link dropped): start a
+   * village of our own, as a refused hand-off does, asking again until the server answers.
+   */
+  async home(): Promise<void> {
+    this.room = null;
+    const start = Date.now();
+    for (;;) {
+      try {
+        this.attach(await this.client.create('village'));
+        return;
+      } catch (err) {
+        if (Date.now() - start > HOME_GIVE_UP_MS) {
+          this.emit({ t: 'error', reason: `Could not reach the server (${err instanceof Error ? err.message : String(err)})` });
+          return;
+        }
+        await new Promise((r) => setTimeout(r, HOME_RETRY_MS));
+      }
+    }
+  }
+
   send(d: unknown): void {
     this.later(() => {
       if (this.open) this.room!.send(MSG, d);
@@ -105,7 +131,7 @@ export class ServerLink {
     this.room = room;
     room.onMessage(MSG, (d: unknown) => this.later(() => this.room === room && this.emit({ t: 'msg', d })));
     // Leaving the old room on a hand-off is not the connection closing.
-    room.onLeave(() => this.later(() => this.room === room && this.emit({ t: 'closed' })));
+    room.onLeave((code) => this.later(() => this.room === room && this.emit({ t: 'closed', code })));
     this.emit({ t: 'joined', code: room.roomId, kind: kindOf(room) });
   }
 

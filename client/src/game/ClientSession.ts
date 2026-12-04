@@ -15,7 +15,7 @@ import { stepPlayer } from '@hearthgate/shared/sim/player';
 import type { PlayerCommand, PlayerState, SimEvent, SimState } from '@hearthgate/shared/sim/types';
 import { createSimState, worldNow } from '@hearthgate/shared/sim/world';
 import { addArrivalSample, createClockSync, remoteTimeAt, type ClockConfig, type ClockSync } from '@hearthgate/shared/net/clock';
-import { ServerLink, type LinkEvent } from '../net/ServerLink';
+import { CLOSE_INPUT_FLOOD, ServerLink, type LinkEvent } from '../net/ServerLink';
 import { SNAP_M, isPredictedFor, placedBy, placedEaseM, swingEaseM, thrownBy, thrownEaseM, swingMispredicted, withoutPresses, type Blend, type Session } from '@hearthgate/shared/game/Session';
 
 /**
@@ -129,6 +129,8 @@ export class ClientSession implements Session {
   code: string;
   private relay: ServerLink;
   private state: 'joining' | 'playing' | 'refused' | 'hostLeft' = 'joining';
+  /** The room went away under us and a village of our own is on its way (`ServerLink.home`). */
+  private homeward = false;
   private message = '';
   private snaps: Snapshot[] = [];
   /** Latest snapshot with the predicted hero in it: what prediction runs against. */
@@ -230,6 +232,7 @@ export class ClientSession implements Session {
   status(): string {
     switch (this.state) {
       case 'joining':
+        if (this.homeward) return 'The server restarted. Taking you home…';
         return this.code ? `Joining game ${this.code}…` : 'Starting a game…';
       case 'playing': {
         if (!this.me) return `Joined ${this.code}, waiting for the fight…`;
@@ -398,7 +401,16 @@ export class ClientSession implements Session {
         this.message = ev.reason;
         break;
       case 'closed':
-        if (this.state === 'playing' || this.state === 'joining') this.state = 'hostLeft';
+        if (this.state !== 'playing' && this.state !== 'joining') break;
+        if (ev.code === CLOSE_INPUT_FLOOD) {
+          this.state = 'hostLeft';
+          break;
+        }
+        // Every deploy restarts the server and drops whoever is playing: say so, and go home to a
+        // village of our own rather than leave the player on a dead room (3 Dec playtest).
+        this.leaveRoom();
+        this.homeward = true;
+        void this.relay.home();
         break;
       case 'msg':
         this.onMessage(fromWire(ev.d as ToPeerWire));
@@ -408,6 +420,7 @@ export class ClientSession implements Session {
 
   private onMessage(msg: ToPeer): void {
     if (msg.k === 'welcome') {
+      this.homeward = false;
       this.localId = msg.id;
       this.state = 'playing';
       if (msg.floor) this.enterWorld('floor', floorWorldFor(msg.floor));
