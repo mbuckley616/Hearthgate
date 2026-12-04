@@ -48,6 +48,9 @@ async function main() {
     check(player.kind === "village", `home in a village (${player.code})`);
     check(player.code !== first, "a fresh room, not the one that went away");
     check(player.status() !== LINE, `the line is gone once home: "${player.status()}"`);
+    // The line flashes by when the server is already back, so the village says why (4 Dec).
+    check(player.takeDroppedHome(), "the game is told once that the run was cut short");
+    check(!player.takeDroppedHome(), "and only once");
   } catch (err) {
     console.log(`FAIL  ${err instanceof Error ? err.message : String(err)}`);
     failures++;

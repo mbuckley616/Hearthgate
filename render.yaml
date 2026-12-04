@@ -17,12 +17,14 @@ services:
     healthCheckPath: /health
     autoDeploy: true
     # Every deploy restarts the server and drops whoever is playing (two of Michael's drops on 3 Dec
-    # were docs pushes), so a push that touches nothing the server runs deploys nothing.
+    # were docs pushes), so a push that touches nothing the server runs deploys nothing. The root
+    # package.json is left out: its edits are test scripts (#256 sent Michael home mid-floor on 4 Dec
+    # for one), and a dependency change moves package-lock.json too. A change to `start:server` alone
+    # waits for the next deploy.
     buildFilter:
       paths:
         - server/**
         - shared/**
-        - package.json
         - package-lock.json
         - tsconfig.base.json
         - tsconfig.json

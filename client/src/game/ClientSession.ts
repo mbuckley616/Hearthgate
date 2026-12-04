@@ -40,7 +40,7 @@ function villageOnly(v: VillageSave): VillageSave {
 }
 
 /** The events the save reads (`Game.progress`): a hand-off must not drop them with the old room's effects. */
-const SAVE_EVENTS: ReadonlySet<SimEvent['kind']> = new Set(['banked', 'findsLost', 'bagLost', 'pickup', 'lootTaken', 'levelUp', 'potionTaken', 'drank', 'runWon', 'runLost', 'masteryRank']);
+const SAVE_EVENTS: ReadonlySet<SimEvent['kind']> = new Set(['banked', 'findsLost', 'coinKept', 'bagLost', 'pickup', 'lootTaken', 'levelUp', 'potionTaken', 'drank', 'runWon', 'runLost', 'masteryRank']);
 
 export function keptAcrossHandoff(ev: SimEvent): boolean {
   return SAVE_EVENTS.has(ev.kind);
@@ -131,6 +131,12 @@ export class ClientSession implements Session {
   private state: 'joining' | 'playing' | 'refused' | 'hostLeft' = 'joining';
   /** The room went away under us and a village of our own is on its way (`ServerLink.home`). */
   private homeward = false;
+  /**
+   * Set as a homeward trip lands, until the game takes it (`takeDroppedHome`): the loading line
+   * flashes by in under a second when the server is already back, so the village says why the run
+   * ended (Michael, 4 Dec: "randomly teleported back to the town, without dying").
+   */
+  private droppedHome = false;
   private message = '';
   private snaps: Snapshot[] = [];
   /** Latest snapshot with the predicted hero in it: what prediction runs against. */
@@ -244,6 +250,13 @@ export class ClientSession implements Session {
       case 'hostLeft':
         return 'Lost the connection to the server';
     }
+  }
+
+  /** True once after a dropped room's trip home has landed; reading it clears it. */
+  takeDroppedHome(): boolean {
+    const was = this.droppedHome;
+    this.droppedHome = false;
+    return was;
   }
 
   /** The loadout the next room's hello carries, without telling this room (D4: the potion belt). */
@@ -426,6 +439,7 @@ export class ClientSession implements Session {
 
   private onMessage(msg: ToPeer): void {
     if (msg.k === 'welcome') {
+      if (this.homeward) this.droppedHome = true;
       this.homeward = false;
       this.localId = msg.id;
       this.state = 'playing';

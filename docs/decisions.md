@@ -7,6 +7,12 @@ answer here. Answered entries override the backlog.
 
 ## Pending
 
+### 2026-12-04: More varied enemies in the Crypt's story dungeons: which way? (builder)
+Michael, 4 Dec: "not a ton of variance. They basically all look like skeletons." Session 309 made the non-skeleton enemies more colourful; the variety half needs a call. Three of the five story dungeons are Haunted Crypts, whose roster is skeletons with a hound and a wraith.
+- **A.** Mix the Warrens' goblins, pigs and ogre into the Crypt dungeons' rooms now (no new art; a crypt full of goblins reads oddly).
+- **B.** Two or three new Crypt residents that are not bones, each a dressing of an existing role (a ghoul for fodder, a cultist for the archer, a grave-rat swarm), built by the builder one at a time. *(recommended)*
+- **C.** Leave the Crypt as it is and let variety come with the next dungeon types' rosters (the towns note).
+
 ## Answered
 
 ### 2026-12-04: Blocker — the progression note conflicts with main (producer)

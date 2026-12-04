@@ -2,6 +2,151 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Session 314, sent home mid-floor: a test script restarted the server
+
+**What changed**
+
+- Michael, 4 Dec: "I was in the middle of floor 2 of Emberhall, and I randomly teleported back to the town, without dying." The producer merged #256 to main at 16:07 UTC. Besides the client and its tests, it changed only the root `package.json`'s `test:net` script; the root `package.json` was in the server's `buildFilter`, so Render redeployed the server and Session 293's restart path took him home. (The 15:56 UTC merge of #244 changed `shared/src/net/clock.ts` and deployed rightly.)
+- `render.yaml`: the server's filter drops the root `package.json` (its edits are test scripts; a dependency change moves `package-lock.json`, which stays). A change to `start:server` alone now waits for the next deploy, said in the file. The client's filter keeps it: a static redeploy drops nobody.
+- With the server back at once, "The server restarted. Taking you home…" flashed by in under a second, so the landing looked random. `ClientSession.takeDroppedHome()` is true once after a dropped room's trip home lands, and the village shows "The run was cut short: the server restarted or the connection dropped, so you were brought home". `tests/server-restart.ts` checks it is told once.
+
+check (836) and test:net green.
+
+**Learned**
+
+- Every approved code merge still restarts the server under whoever is playing; only Colyseus reconnection (a seat kept for a dropped client for a while) would carry a run through one, and that is netcode, a (Fable) item if Michael wants it.
+
+**Next**
+
+- The current section's builder items wait on answers: the Crypt's variety (`decisions.md` Pending) and dungeons that look different (with the concept-art note).
+
+## 2026-12-04: Session 313, more crates, barrels and urns, in clusters, now and then with gear
+
+**What changed**
+
+- Michael, 4 Dec: "We should be more generous with adding crates/urns/boxes to dungeons... they don't have to be on the edges of the room. Also having more 'clusters' where 2-4 are placed together. Should also be a small % chance that they can drop items, like weapons or armor." An 18-piece floor now has about 44 props where it had 18 (six seeds' average):
+  - more against the walls (a wall spot's share 0.13 to 0.2 in rooms, 0.08 to 0.12 in halls);
+  - a cluster of two to four out on a fight room's floor in three rooms of four, a second, apart from the first, in two of five large ones; never the boss's room, and clear of doorways, pillars, braziers, tombs, daises, lava, spikes and collapsing tiles as the wall props are (props never block movement). Placed after every wall prop (`clustersFor` in `level/floor.ts`), so those keep their ids.
+  - a smashed crate, barrel or urn holds a piece of gear, tier 1 or 2, one in 25 (`gear.propDropChance`, on the panel), laid for each player as other drops are; drawn after the smash's other rolls, so those roll as they did.
+- `smash.test.ts`: a prop off the walls is only ever in a fight room, never the boss's; six seeds' floors have clusters, none more than four together. `enemyDrops.test.ts`: a smash at a chance of 1 lays a tier 1 or 2 piece where it stood.
+
+check (836) and test:net green.
+
+**Learned**
+
+- More props are more meshes; the frame-cost item under Found in play should be measured with these floors when it is rerun on the desktop.
+
+**Next**
+
+- The current section's builder items are done but two: dungeons that look different (tied to the concept-art design note) and the variety of enemies (asked in `decisions.md`).
+
+## 2026-12-04: Session 312, regular enemies drop gear of their own kind
+
+**What changed**
+
+- Michael, 4 Dec: "make item drops more common - we can have more 'mid tier' weapons be dropped by regular enemies... a % chance depending on the enemy difficulty, and have the tier of the weapon depend on the enemy difficulty as well... rangers drop ranged equipment/weapons, mages drop magical gear, melee mobs drop melee gear". On a generated floor every enemy that falls rolls once (the sim's seeded rng): fodder, archers, casters and chargers 5% for tiers 1 to 2; heavies, shields and leaders 15% for tiers 2 to 3; elites (the Barrow Knight, the Goblin Chieftain) 35% for tier 3. Archers drop ranged gear, casters and leaders magic, the rest melee, weapon or armour. A hit lays one piece for each player where it fell, as the room drops do (personal loot, the depth's rare chance). Bosses keep their own drops; Wardstones and the loot pile drop nothing; a Haunted enemy risen drops nothing the second time.
+- `killEnemy` notes the fall in `SimState.floor.felled`; `stepFloorRun` rolls it (`enemyDrops`, `enemyDropRule` in `drops.ts`) where the world is to hand. `rollGear` takes an optional pick of entries. The three chances are `gear.enemyDropChance`, `enemyDropChanceStrong`, `enemyDropChanceElite`, on the panel; `gear.enemyDrops` turns it off. The arena never sets `floor`, so the parity hashes stand.
+- `enemyDrops.test.ts`: the rules by role; three archers drop six ranged tier 1 to 2 pieces for two players at a chance of 1; a knight's are tier 3 melee; 400 grunts at 5% drop between 5 and 40; nothing in the arena or with the switch off.
+
+check (834) and test:net green.
+
+**Learned**
+
+- With about ten enemies a room, a player now finds roughly one piece every two rooms on top of the big rooms' drop; the chances are on the panel for Michael to turn.
+
+**Next**
+
+- More crates, urns and boxes, in clusters, sometimes with gear.
+
+## 2026-12-04: Session 311, progress to the next level on the hero screen, henchmen's too
+
+**What changed**
+
+- Michael, 4 Dec: "You should also be able to view your progress towards next level in the 'your hero' menu, and view that for each henchman as well." On the hero screen's Talents tab each weapon's card now says "1,240 / 2,000 XP to level 7" under its bar, and below them a card for each hired henchman (Garrick, Bryn, Tamsin): level, bar, kit and XP to the next, or "Held at level 12 by the Tavern" at its cap. The Bag and body tab's foot line leads with the weapon in hand's level and XP to the next.
+- Henchmen's XP is what the village last banked (`OwnVillage.hench`), which since Session 307 is everything they earned once home; mid-run the party bar shows their live level.
+- `ui/xpText.ts` (`xpToNext`); `tests/xp-text.ts`, in `npm run check`: into the level against its need, level 1, max level and the Tavern's cap.
+
+check green (829 and the checks). Client only, so no `test:net`.
+
+**Learned**
+
+- The bars were there already, on the Talents tab only and without numbers; the progression note (one hero level) will rework this screen, so this stays a text line on the existing cards.
+
+**Next**
+
+- Enemies drop gear more often, matched to who dropped it.
+
+## 2026-12-04: Session 310, "+N XP" over each enemy as it falls
+
+**What changed**
+
+- Michael, 4 Dec: "We should show XP callouts when we defeat enemies, to give a bit of a dopamine hit and show the player that they are progressing." When an enemy dies, a green "+N XP" rises over it, larger than a damage number: what the player earned from that enemy, their own hits on it summed and capped at its health, times `progression.xpPerDamage` (the sim's own rule, overkill not counted), whoever landed the last blow. An enemy the player never touched gives none. `render/xpCallout.ts` (`XpCallouts`), drawn by `FxView` through the damage numbers' layer; `hitFeel.xpCallouts` turns it off.
+- `tests/xp-callout.ts`, in `npm run check`: an ally's killing blow calls out the 60 the player dealt; an 80 then a 500 heavy on a 100-health enemy is 100 (times 2 at `xpPerDamage` 2); no hits, no callout.
+
+check green (829 and the checks). Client only, so no `test:net`.
+
+**Learned**
+
+- The player's own melee hits are the prediction's, so a kill the prediction guessed wrong (a priest's heal landing first) can show its callout a blow early or late; the number is still what the hits were worth.
+
+**Next**
+
+- The rest of the item: progress to the next level on the hero screen, the player's and each henchman's.
+
+## 2026-12-04: Session 309, the goblins, pigs, hounds and wraiths stand out from the stone
+
+**What changed**
+
+- Michael, 4 Dec: "we should make them slightly more colorful (skeletons exempt) - they kinda just blend into the grey backgrounds of the dungeons." `render/enemyColour.ts`: as an enemy's view is built, every lit material of a kind that is not bones (the Warrens' goblins, War Pigs, Grubnose and the Cave Ogre; the Crypt's hounds and wraiths) has its saturation multiplied by `look.enemySaturation` (1.5) and its lightness lifted `look.enemyLift` (0.12) of the way to white, hue kept. Both are on the debug panel. Skeletons, bosses and the glowing parts are untouched.
+- `tests/enemy-colour.ts`, in `npm run check`: six such kinds come out livelier in at least half their colours (most in all but one) and never duller or darker; five skeleton kinds are colour for colour as before.
+- The variety half of the item ("they basically all look like skeletons") is a question in `decisions.md` Pending: goblins in the Crypt (A), new non-bone Crypt residents (B, recommended), or wait for the next dungeon types (C).
+
+check green (829 and the checks). Client and the look's tuning only, so no `test:net`.
+
+**Learned**
+
+- Done once in the constructor, the lift costs nothing a frame and survives the figure merge (`merge.ts` keeps the materials, only regroups meshes).
+
+**Next**
+
+- XP callouts and progress to the next level (the dungeons-look-different item waits on the concept-art design note it goes with).
+
+## 2026-12-04: Session 308, coin is always safe
+
+**What changed**
+
+- Michael, 4 Dec: "I think we may want to have coins be something that you keep even if you die. Those should always be considered 'safe'." A wipe now pays each player the run's coin, exactly what the gold ring home would have (`runPurse`: the purse from the floors before, the rooms cleared, the coin picked up or still lying about, at the floor's depth), in a new `coinKept` event; finds, the bag past its pocket, lumber and stone are lost as before. Behind `tuning.loop.coinSafe` (on).
+- The browser adds it to the player's coin and the run summary's tally, and toasts "Kept N coin · Coin is always safe". The run line's "carrying ... at risk" no longer counts coin.
+- `loop.test.ts`: a wipe with 50 coin in the purse and 10 picked up pays both players the full `runPurse` coin; with the switch off, nothing.
+
+check (829) and test:net green.
+
+**Learned**
+
+- Henchmen and summons get no `coinKept`: coin is a player's, and the browser only reads its own id anyway.
+
+**Next**
+
+- More varied, more colourful enemies in the story dungeons.
+
+## 2026-12-04: Session 307, henchmen keep their XP through a wipe
+
+**What changed**
+
+- Michael, 4 Dec: "Levels earned by henchmen look to be reset if you die in a dungeon? That shouldn't happen - exp should be 'sacred' and never taken back." Henchmen banked their XP only with a floor's bank, and `VillageRoom.welcomeHenchmen` set each hire home to its banked XP, so a wipe took back everything since the last bank. Now the village banks the arriving cards' XP (`bankHenchmen`, the most each kit has reached) before the Tavern settles them, and sends the village message so the owner's browser saves it too.
+- A lone player sent home to a fresh village (no save yet) brings henchmen before the save: the room holds those cards and banks them when the save arrives.
+- `henchmanGrow.test.ts`: a bow henchman at level 6 and 7 XP, banked at level 3, comes home from a wipe at level 6 and 7 XP, and the save says so.
+
+check (828) and test:net green.
+
+**Learned**
+
+- The floor's `banked` event still carries the henchmen's XP; it now only matters for a run's floors that bank on the way down, since the trip home banks it anyway.
+
+**Next**
+
+- Coin is always safe: a wipe keeps the run's coin.
+
 ## 2026-12-04: Session 306, the gold banners leave the dungeons
 
 **What changed**

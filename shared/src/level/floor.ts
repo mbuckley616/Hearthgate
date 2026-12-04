@@ -187,6 +187,8 @@ export function levelFromFloor(def: FloorDef): LevelDef {
   }
   const props: PropInfo[] = [];
   for (const info of pieces) propsFor(info, def.spec.seed, props, lava, spikes, sarcophagi);
+  // Clusters out in the rooms (Michael, 4 Dec), after every wall prop so those keep their ids.
+  for (const info of pieces) clustersFor(info, def.spec.seed, props, lava, spikes, sarcophagi, crumble, daises);
   // After everything else is placed, so a seed builds the same floor with a crack in it as without.
   const secrets = secretsFor(def, pieces, lava, spikes, crumble, sarcophagi, daises);
   const treasure = treasureFor(def, pieces, secrets);
@@ -283,8 +285,12 @@ function spotsFor(info: PieceInfo): { x: number; z: number }[] {
 const PROP_INSET = 0.8;
 const PROP_STEP = 2;
 /** The share of places along a wall that get a prop: rooms more than halls. */
-const PROP_ROOM_SHARE = 0.13;
-const PROP_HALL_SHARE = 0.08;
+// More of them (Michael, 4 Dec: "We should be more generous with adding crates/urns/boxes").
+const PROP_ROOM_SHARE = 0.2;
+const PROP_HALL_SHARE = 0.12;
+/** A fight room's chance of a cluster out on its floor, and of a second in a room of four cells or more. */
+const CLUSTER_CHANCE = 0.75;
+const CLUSTER_SECOND = 0.45;
 
 /** A number in [0, 1) from the floor's seed, a piece and a place in it: the same in every browser and on the server. */
 function propHash(seed: number, piece: number, k: number): number {
@@ -324,6 +330,64 @@ function propsFor(info: PieceInfo, seed: number, out: PropInfo[], lava: readonly
       const pick = propHash(seed ^ 0x5bd1e995, info.id, k);
       const kind: PropKind = pick < 0.45 ? 'crate' : pick < 0.8 ? 'barrel' : 'urn';
       out.push({ id: out.length, kind, x, y: info.y, z, yaw: propHash(seed ^ 0x1b873593, info.id, k) * Math.PI * 2, piece: info.id, inward: (INWARD_YAW[side] * Math.PI) / 180, room: i });
+    }
+  }
+}
+
+/**
+ * Two to four props together out on a fight room's floor (Michael, 4 Dec: "they don't have to be on
+ * the edges of the room. Also having more 'clusters' where 2-4 are placed together"). Kept off the
+ * doorways, pillars, braziers, tombs, daises, lava, spikes and collapsing tiles, as the wall props are;
+ * props never block movement, so a cluster never shuts a way through.
+ */
+function clustersFor(
+  info: PieceInfo,
+  seed: number,
+  out: PropInfo[],
+  lava: readonly LavaStrip[],
+  spikes: readonly SpikeTile[],
+  tombs: readonly Sarcophagus[],
+  crumble: readonly CrumbleTile[],
+  daises: readonly Dais[],
+): void {
+  if (!KIT[info.kind].room || info.kind === 'boss' || info.y !== info.top) return;
+  const i = info.inner;
+  const w = i.maxX - i.minX;
+  const d = i.maxZ - i.minZ;
+  if (w < 6 || d < 6) return;
+  const s = seed ^ 0x2c1b3c6d;
+  const count = (propHash(s, info.id, 0) < CLUSTER_CHANCE ? 1 : 0) + (w * d >= 4 * CELL * CELL && propHash(s, info.id, 1) < CLUSTER_SECOND ? 1 : 0);
+  const clear = (x: number, z: number) =>
+    x > i.minX + 1.2 && x < i.maxX - 1.2 && z > i.minZ + 1.2 && z < i.maxZ - 1.2 &&
+    !info.doors.some((dr) => dr.open && Math.hypot(dr.x - x, dr.z - z) < 3.5) &&
+    !info.pillars.some((p) => Math.hypot(p.x - x, p.z - z) < p.radius + 1) &&
+    !info.braziers.some((b) => Math.hypot(b.x - x, b.z - z) < 1.4) &&
+    !tombs.some((t) => t.piece === info.id && rectDistance(sarcRect(t), x, z) < 1) &&
+    !daises.some((ds) => ds.piece === info.id && rectDistance(daisRect(ds), x, z) < 1) &&
+    !nearBlock(info, x, z, 0.6) &&
+    !lava.some((l) => l.piece === info.id && inLavaBand(l, x, z, 1.2)) &&
+    !spikes.some((t) => t.piece === info.id && Math.abs(t.x - x) < SPIKE_SIZE / 2 + 0.8 && Math.abs(t.z - z) < SPIKE_SIZE / 2 + 0.8) &&
+    !crumble.some((t) => t.piece === info.id && Math.abs(t.x - x) < CRUMBLE_SIZE / 2 + 0.6 && Math.abs(t.z - z) < CRUMBLE_SIZE / 2 + 0.6);
+  const centres: { x: number; z: number }[] = [];
+  for (let c = 0; c < count; c++) {
+    const k = 10 + c * 10;
+    // Out on the floor, a fifth to four fifths of the way across each way.
+    const cx = i.minX + w * (0.2 + 0.6 * propHash(s, info.id, k));
+    const cz = i.minZ + d * (0.2 + 0.6 * propHash(s, info.id, k + 1));
+    // Two clusters stand apart, or they read as one heap.
+    if (centres.some((o) => Math.hypot(o.x - cx, o.z - cz) < 4.5)) continue;
+    centres.push({ x: cx, z: cz });
+    const n = 2 + Math.floor(propHash(s, info.id, k + 2) * 3);
+    const turn = propHash(s, info.id, k + 3) * Math.PI * 2;
+    for (let j = 0; j < n; j++) {
+      // The first at the middle, the rest round it a step apart.
+      const a = turn + (j * Math.PI * 2) / Math.max(1, n - 1);
+      const x = j === 0 ? cx : cx + Math.cos(a) * 0.95;
+      const z = j === 0 ? cz : cz + Math.sin(a) * 0.95;
+      if (!clear(x, z)) continue;
+      const pick = propHash(s ^ 0x5bd1e995, info.id, k + j);
+      const kind: PropKind = pick < 0.45 ? 'crate' : pick < 0.8 ? 'barrel' : 'urn';
+      out.push({ id: out.length, kind, x, y: info.y, z, yaw: propHash(s ^ 0x1b873593, info.id, k + j) * Math.PI * 2, piece: info.id, inward: a, room: i });
     }
   }
 }

@@ -890,6 +890,9 @@ export class Game {
     if (this.session.levelVersion !== this.shownLevel) this.enterLevel();
     if (this.session.playing) this.playedOnce = true;
     this.loading.update(!this.title.visible && !this.session.playing && !this.session.ended, !this.playedOnce, this.session.status());
+    if (this.session.playing && this.session.takeDroppedHome()) {
+      this.hud.toast('<b>The run was cut short</b><span>The server restarted or the connection dropped, so you were brought home</span>', 'common');
+    }
     if (this.title.visible) {
       this.titleFrame(realDt, draw);
       return;
@@ -1006,7 +1009,7 @@ export class Game {
 
     // React to what happened.
     this.cameraFeel(events, localId);
-    this.fx.handle(events, world);
+    this.fx.handle(events, world, localId);
     this.sfx.handle(events, localId, world);
     this.hud.handle(events, localId, world);
     this.runUi.handle(events);
@@ -1284,6 +1287,12 @@ export class Game {
         dirty = true;
       }
       if (ev.kind === 'findsLost' && ev.playerId === localId && this.tally) this.tally.lost += ev.count;
+      // Coin is always safe (Michael, 4 Dec): a wipe pays the run's coin as a bank would.
+      if (ev.kind === 'coinKept' && ev.playerId === localId) {
+        this.profile.data.coin += ev.coin;
+        if (this.tally) this.tally.coin += ev.coin;
+        dirty = true;
+      }
       // A wipe takes the bag but its pocket (D5): the server says so, and the bag is this browser's to empty.
       if (ev.kind === 'bagLost' && ev.playerId === localId) {
         // Carried finds go wherever they are, worn or pocketed (D3; findsLost has counted them); then the bag.

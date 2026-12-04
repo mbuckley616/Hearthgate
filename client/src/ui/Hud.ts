@@ -204,6 +204,9 @@ export class Hud {
       if (ev.kind === 'potionTaken' && ev.playerId === localId) {
         this.toast(`<b class="potion">Health potion</b><span>${ev.potions} on your belt  ·  G, 4 or d-pad left to drink</span>`, 'common');
       }
+      if (ev.kind === 'coinKept' && ev.playerId === localId) {
+        this.toast(`<b>Kept ${ev.coin} coin</b><span>Coin is always safe</span>`, 'level');
+      }
       if (ev.kind === 'findsLost' && ev.playerId === localId) {
         this.toast(`<b>Lost ${ev.count} unbanked find${ev.count === 1 ? '' : 's'}</b><span>Only the gold ring home banks a run</span>`, 'common');
       }
