@@ -7,6 +7,23 @@ answer here. Answered entries override the backlog.
 
 ## Pending
 
+### 2026-12-04: The towns note: approve it? (Claude (local))
+`docs/towns.md`, in Phase 3's place: four towns (today's village first, then a forest town, a forge town and a frost town), each a village with its own portal onto four or five story dungeons of one type and a boss, and one thing no other town does (the Tavern's companions, the Alchemist's potions, the Forge's gear, the Enchanter's enchantments). Upgrades past tier II need other towns' materials; a town's gate opens onto the next road when its last boss falls and its shrine reaches the road's tier (II, III, IV); the road is an outdoor run of ambushes ending at the next town's gatehouse; each town lights a seal on the Hearthgate; opened towns are a moment apart from any gate's road map. Open land is left for later. The phase ends at town two.
+- **A.** Approve as written; the deep-work lane takes the world save, then the builder the cut in order. *(recommended)*
+- **B.** Approve with changes (name them: the towns, their one thing, the materials, the names).
+- **C.** Rework it first (say what is wrong).
+
+### 2026-12-04: Does a new town start ruined? (Claude (local))
+The road was dangerous, so a new town is reached in need. Built up from nothing, it costs evenings before it is any use; standing whole, building it is only buying tiers.
+- **A.** Half-ruined: the square stands and the shrine lights as you arrive, but the town's own building is a ruin and its store a plot; its first build, paid from the road's pay, is its own building, and people come back as its tiers rise. *(recommended)*
+- **B.** Whole, at tier I everywhere, its keepers waiting.
+- **C.** Fully ruined: every building a plot, the shrine included.
+
+### 2026-12-04: Does a friend's world open towns in yours? (Claude (local))
+A friend joining your town plays in your world: your towns, your roads, your keepers. What they earn (XP, gear, coin) is theirs either way.
+- **A.** No: a town opens in your world only when you walk its road in your own world (a friend may walk it with you). The game stays solo first, and nobody is carried past a town. *(recommended)*
+- **B.** Yes: a town you have played in with a friend opens in your world too, so a newer friend can catch up.
+
 ## Answered
 
 ### 2026-12-04: Blocker — the progression note conflicts with main (producer)

@@ -2,6 +2,22 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Claude (local), the towns note drafted
+
+**What changed**
+
+- `docs/towns.md`, the design note in Phase 3's place, for Michael's approval, from his 4 Dec shape and his yes to all four reasons to build a town: four towns (today's village as Hearthwick, then Mossford, Cinderholt and Rimeholm, working names), each with its own portal onto four or five story dungeons of one type and a boss, and one thing no other town does (Tavern companions, Alchemist potions, Forge gear, Enchanter enchantments). Tiers III and IV need other towns' materials (one each: grave silver, heartwood, ember ore, rime crystal), in one purse for all towns; a road's shrine tier (II, III, IV) never needs a material from past it. The road is an outdoor run of ambushes with a camp between stretches, ending at the next town's gatehouse; a new town starts half-ruined; the Hearthgate's four seals light on the skyline (ember when a town's boss falls, full when its own building reaches IV); towns are a moment apart from any gate's road map; a friend plays in your world. Open land is weighed last. The build cut ends the phase at town two, with Michael's solo evening as its gate.
+- Three questions in `decisions.md` Pending (approve the note; does a new town start ruined; does a friend's world open towns in yours), A recommended on each. The backlog item is marked drafted.
+
+**Learned**
+
+- Locking each road behind a shrine tier and each tier behind other towns' materials can make a loop (a road wanting a material only the town past it drops). The note's table is drawn so it cannot, and says so; any later change to it needs the same check.
+- Towns ask little of the fight: the road reuses the floor generator and the rest room, so most of the new work is a world save, an outdoor kit and look, and one roster and boss per town (each about the size of E1i's Warrens).
+
+**Next**
+
+- Michael's answers. On approval the deep-work lane takes the world save (today's `VillageSave` becomes town one), the builder the note's cut, and the design doc's Regions section and Phase 3 milestone are rewritten from it.
+
 ## 2026-12-04: Session 304, the Shift and Ctrl test holds on any page
 
 **What changed**
