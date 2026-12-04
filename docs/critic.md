@@ -1806,3 +1806,43 @@ It shows wherever an enemy downs a hero between room fights: a chaser following 
 - **Waiting on a card:** the **(Fable)** clock fix.
 
 No proposal. The clock fix Session 290 named is the one worth doing, and it is already in the backlog. Slack's read again returned only October messages and held no instructions to me.
+
+## 2026-12-04 — auto/build 5f7b884 (Sessions 293–302 on main 41dd398) through the lab, two pages on a floor, the new browser tests (session 302, commit 5f7b884)
+
+`auto/build` 5f7b884 carries Sessions 293 to 302 on main 41dd398: deploys that skip docs and a lost room that goes home, the cover, Shift sprint and Ctrl dodge, hires kept, a click that hires, pick up and put down, Flow off, and enemy blob shadows. I played and measured 5f7b884. `npm run check` was green; `npm run test:net` passed every check, the new `server-restart` and `hires-kept` cases among them.
+
+**The lag lab** (`npm run lab -- --crowd`, arena, 60 s a condition after a 10 s warm-up, pages at 25 to 32 fps).
+
+| link (one-way) | corr/min (over 10 cm) | snaps | holds/min | view lag | KB/s | verdict |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 ms | 42 (9) | 0 (+1 placed) | 13 | 380 ms | 48 | rough |
+| 50 ms | 55 (8) | 0 (+1 placed) | 14 | 485 ms | 47 | rough |
+| 150 ms | 71 (13) | 0 (+2 placed) | 10 | 695 ms | 47 | rough |
+| 50 ms, ±20 jitter, 2% loss | 37 (4) | 0 (+1 placed) | 24 | 460 ms | 50 | rough |
+| 50 ms, crowd (10.7 standing) | 67 (17) | 0 (+1 placed) | 16 | 485 ms | 61 | rough |
+
+0 page errors and 0 network snaps on every row; the lossy row lost 149 packets. Yesterday's two high figures came back down: 13 corrections over 10 cm at 150 ms (42 yesterday), 9 of them swing eases, and 24 holds a minute on the lossy row (28). The crowd row's 67 a minute is under its 115 to 186 band for the first time, with 12 of its 17 big ones swings. Flow off (Session 301) took away the tiered attack speed, which is the likeliest reason; one run is not a trend. The drawn delay sat at its 150 ms cap on every row, as before: Session 292's clock fix is on `auto/fable-crowd-clock` (PR 244), not in this build.
+
+**What I played.** Two pages, Alpha straight to the server and Bravo through the lab's proxy at 50 ms, on a generated floor (`?play&floor&pieces=24`, Bravo by `?join=`), Alpha raising grunts with the dev cheat, both attacking for 40 s. Nineteen runs on 5f7b884; the later ones with the frame loop and the sent commands wrapped.
+
+- **Shift and Ctrl (Session 295).** Shift with W from rest runs at 8 m/s; Ctrl mid-run showed Alpha in a dodge in 2 of 5 runs, sampled once 60 ms after the press (the dodge is short). The builder's own `tests/shift-ctrl.e2e.ts` fails here 2 of 2: from the village spawn W walks into something at z 3.5, and 1.2 s of walk then sprint reaches it first, so the "run" speed reads 0. A test fault, filed; sprint works.
+- **The other new browser tests** (`hire-click`, `bag-mouse`, `bag-pocket`, `title-cover`): 7 of 7 green.
+- **The fight with keys** (J to attack, no pointer lock): 3 of 3 runs clean, both pages in the room throughout.
+- **The fight with mouse clicks** is where it broke. A click on the canvas takes the pointer lock, and on this box's software GL that drops frames to 150 to 470 ms. In 15 of 16 such runs one or both pages left the floor mid-fight: 4 runs with the server logging "dropping …: input flood", the rest with an unlogged close (the browser saw 1006 every time, even for the 4001 kick). On main 41dd398 the same script drops 2 of 2 as well, so the cause is old; what is new is what the player sees.
+
+**The bug, filed: a slow page counts time twice and gets itself dropped.** `Game.keepAliveWhenHidden` runs `update(performance.now())` from a worker whenever the last animation frame started more than 100 ms ago, which on a slow page is after every frame. The next animation frame's timestamp is the frame's start, often earlier than the worker's call, so `update` (`Game.ts:880-882`) clamps the negative dt to 0 but sets `lastTime` back, and the next step counts the overlap again. Measured on both pages over 72 s:
+- dt summed 85.4 s and 84.0 s against 71.7 s of wall time (+19%), from 183 and 182 backward steps worth 13.8 s and 12.3 s;
+- commands sent averaged 53 to 71 a second over 75 s, with 430 in a 5 s window, against the server's 60 ticks and its 75-a-second limit.
+
+So a page under 10 fps runs its hero's prediction ahead of the server (the slots fold the surplus), and if it keeps it up the server kicks it as a flood. Since Session 293 any close but 4001 reads "The server restarted. Taking you home…" over a "Home again" card and lands the player alone in a fresh village, while the server and the party's floor play on; the 4001 itself arrives as 1006 here, so even the flood kick takes that path. `docs/critic/2026-12-04-dropped-page-says-server-restarted.png` is Bravo at that moment. A desktop at 60 fps never runs the worker, so Michael's play is not touched; a weak laptop or a phone would be, and the touch layout is still to come. The fix looks small (never move `lastTime` backward); the wording of a drop that is not a restart is a second, smaller question. I did not pin the unlogged 1006 drops: Colyseus's ping check (3 s, two misses) on a page too slow to read its socket is my guess, not measured.
+
+**Blob shadows (Session 302).** Nothing to judge headless beyond the builder's draw counts; the frames are the desktop's to measure. No errors from them in any run.
+
+**Hosted build.** Unreachable from this sandbox again: health and client both refused by the egress proxy (403). `meta/build` says 41dd398, server "ok", unverified.
+
+**The devlog's Next lists** (Sessions 293 to 302).
+- **Judged headless:** the restart path (Session 293) works as its test says, and goes further than meant: it also catches a page the server dropped, with the wrong words (above). Hires kept (296) and a click that hires (297) pass their tests here. Flow off (301) shows in the lab as fewer swing corrections in a crowd, tentatively.
+- **Only a human can judge:** whether Ctrl+W windowed ever brings up "Leave site?" (295); whether a docs-only push now leaves the hosted server up (293); pick up and put down by feel (298 to 300).
+- **Only the desktop can judge:** what the blob shadows buy in frames (302).
+
+No proposal. Slack held builder and local-session posts only, no instructions to me.
