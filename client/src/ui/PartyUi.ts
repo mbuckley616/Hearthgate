@@ -22,6 +22,19 @@ function frameLine(p: PlayerState): string {
   return `${heroTitle(p, p.style)}  ·  ${weapon}`;
 }
 
+/**
+ * A party frame's word for a down hero, as their own HUD reads it. Out of a run's fight a downed hero
+ * stands up alone on `downTime` and the bleed-out never ticks (`stepPlayer`), so a frame reading
+ * `bleed` there showed a frozen "down 30s" (the critic, 3 Dec). In a fight: Hearthgate's bleed-out
+ * left (T5), or out until the room is cleared; the slice's downs just wait.
+ */
+export function downWords(p: PlayerState, inRun: boolean): string {
+  if (p.mode !== 'down') return '';
+  if (!inRun) return p.downTime > 0 ? ` · up in ${Math.ceil(p.downTime)}s` : ' · down';
+  if (p.bleed === undefined) return ' · down';
+  return p.bleed > 0 ? ` · down ${Math.ceil(p.bleed)}s` : ' · out';
+}
+
 export interface PartyActions {
   /** Host: open a room and return its code. */
   invite: () => Promise<string>;
@@ -141,12 +154,12 @@ export class PartyUi {
 
     // Everyone else in the party: name, health, down. A Necromancer's skeletons come and go too fast for a frame.
     const others = sim.players.filter((p) => p.id !== localId && !p.summon);
+    const inRun = sim.run.phase === 'intro' || sim.run.phase === 'wave' || sim.run.phase === 'rest';
     const html = others
       .map((p) => {
         const frac = Math.max(0, p.hp / p.maxHp);
         const down = p.mode === 'down';
-        // Hearthgate's downs (T5): the bleed-out left, or out until the room is cleared.
-        const state = !down ? '' : p.bleed === undefined ? ' · down' : p.bleed > 0 ? ` · down ${Math.ceil(p.bleed)}s` : ' · out';
+        const state = downWords(p, inRun);
         const level = levelFor(p.xp[p.style]);
         return `<div class="party-frame ${down ? 'down' : ''}">
             <img class="party-frame-head pixel-art" src="${headFor(p)}" alt="">
