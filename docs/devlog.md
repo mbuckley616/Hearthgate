@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Session 297, a click hires at the Tavern, and a hire sounds like a purchase
+
+**What changed**
+
+- Michael, 3 Dec: "You cannot click with the mouse to hire companions. Also there is no sound that confirms the purchase / hire." The cause: `Game` updates Fenn's board every frame and `HireScreen.render` rebuilt its buttons every time, so a button pressed in one frame was a different element by the release and the click landed nowhere. Keys and the pad were never affected.
+- `client/src/ui/HireScreen.ts`: the board is redrawn only when what it shows changes (the keeper card already did this).
+- `client/src/game/Game.ts`: the room's `hired` answer plays the coins' clinks, as a buy and a sale do; a build already plays its fanfare. The hire's toast and the coin going down already happen on the same answer.
+- `tests/hire-click.e2e.ts`: a press and a release 120 ms apart on Hire asks the room to hire. It fails without the fix and passes with it.
+
+check green. Client only, so no `test:net`.
+
+**Learned**
+
+Of the keeper screens only the hire board was redrawn each frame; the keeper card keys its redraw on what it shows, and the store, the stash and Wren's menu redraw only on an answer or a key, so their clicks were never lost.
+
+**Next**
+
+Pick up and put down on the hero screen and at Marta's stash, with the safe pocket drawn as its own row.
+
 ## 2026-12-04: Session 296, hires stay hired
 
 **What changed**

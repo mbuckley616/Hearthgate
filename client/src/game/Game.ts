@@ -778,6 +778,8 @@ export class Game {
       this.profile.data.coin = Math.max(0, this.profile.data.coin - h.coin);
       this.profile.save();
       this.hire.say(`${HIRES[h.kit].name} joins you, for ${h.coin} coin.`);
+      // A hire is paid for like a purchase, and sounds like one (3 Dec playtest).
+      this.sfx.coins();
       this.hud.toast(`<b>${HIRES[h.kit].name} joins the party</b><span>${HIRES[h.kit].title}  ·  -${h.coin} coin</span>`, 'level');
     }
   }
