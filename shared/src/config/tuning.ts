@@ -3458,6 +3458,14 @@ export const tuning = {
     shadowMinPartM: 0.07,
     /** A figure's rigid parts joined into one mesh a bone and material and its limbs skinned (render/merge.ts), enemies and heroes alike. Read as a figure is built. */
     mergeFigures: true,
+    /**
+     * Enemies cast nothing into the moon's shadow map and draw a soft disc under their feet instead (3 Dec desktop rerun:
+     * the shadow pass was a third of a crowded frame); heroes and henchmen keep real shadows. Read as a figure is built.
+     */
+    enemyBlobShadows: true,
+    /** The blob's radius as a multiple of the enemy's collision radius, and its darkness at the centre. Read as a figure is built. */
+    blobScale: 1.5,
+    blobOpacity: 0.55,
     /** A floor's stone, walls and props keep the matrices they were built with, and so does the scene, instead of three recomposing them every frame (render/freeze.ts). Read as a floor is built and when the renderer starts. */
     freezeStatic: true,
     /** Screen pixels per game pixel: the scene renders this much smaller and is scaled up with hard edges. 1 = off. */
@@ -4744,6 +4752,8 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'look.exitLabelRange': [4, 40, 1],
   'look.maxPixelRatio': [0.5, 3, 0.25],
   'look.shadowMinPartM': [0, 0.3, 0.01],
+  'look.blobScale': [0.5, 3, 0.05],
+  'look.blobOpacity': [0, 1, 0.05],
   'look.pixelSize': [1, 6, 1],
   'audio.masterVolume': [0, 1, 0.01],
   'audio.musicVolume': [0, 1, 0.01],

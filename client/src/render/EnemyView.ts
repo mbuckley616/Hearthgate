@@ -244,6 +244,9 @@ export class EnemyView {
   private handLift = 0;
   private ice: THREE.Mesh;
   private mark: THREE.Mesh;
+  /** A soft dark disc under the feet in place of the figure's own shadow (`look.enemyBlobShadows`); null when off. */
+  private blob: THREE.Mesh | null = null;
+  private blobSize = 1;
   private hpBack: THREE.Sprite;
   private hpFill: THREE.Sprite;
 
@@ -447,6 +450,18 @@ export class EnemyView {
       skinParts([...Object.values(this.arms), ...Object.values(this.legs)].flatMap((l) => Object.values(l) as THREE.Mesh[]));
     }
     shadowFromLargeParts(this.root, tuning.look.shadowMinPartM);
+    // The 3 Dec desktop rerun: the moon's shadow pass was a third of a crowded frame, most of it the
+    // enemies. A blob is one draw a figure and none in the shadow pass; heroes keep their real shadows.
+    if (tuning.look.enemyBlobShadows) {
+      this.root.traverse((o) => {
+        if (o instanceof THREE.Mesh) o.castShadow = false;
+      });
+      this.blob = new THREE.Mesh(blobGeometry(), blobMaterial());
+      this.blobSize = enemyStats(kind).radius * tuning.look.blobScale;
+      this.blob.scale.setScalar(this.blobSize);
+      this.blob.position.y = BLOB_LIFT;
+      this.root.add(this.blob);
+    }
   }
 
   // --- Builders ---
@@ -1112,6 +1127,11 @@ export class EnemyView {
         rise += tuning.launch.arcHeightM * 4 * a * (1 - a);
       }
     } else this.flew = false;
+    if (this.blob) {
+      // On the ground under a hop or a flight, shrinking as the body climbs out or sinks away.
+      this.blob.position.y = BLOB_LIFT - this.root.position.y;
+      this.blob.scale.setScalar(this.blobSize * clamp01(1 + rise / 0.6));
+    }
     // A Wraith hangs in the air and bobs, until it falls.
     this.rig.position.y = rise + ((curr.kind === 'wraith' || curr.kind === 'chanter' || curr.kind === 'crownbearer') && curr.ai !== 'dead' ? 0.35 + Math.sin(this.time * 2.2) * 0.06 : 0);
     this.body.rotation.x = (curr.kind === 'warden' ? 1 : -1) * topple * Math.PI * 0.48;
@@ -1394,6 +1414,8 @@ export class EnemyView {
     // Sprites share three's global quad geometry, so only meshes give theirs back.
     this.root.traverse((o) => {
       if (o instanceof THREE.SkinnedMesh) o.skeleton.dispose();
+      // The blob's disc and material are every figure's.
+      if (o === this.blob) return;
       if (o instanceof THREE.Mesh) {
         o.geometry.dispose();
         (o.material as THREE.Material).dispose();
@@ -1402,6 +1424,34 @@ export class EnemyView {
       }
     });
   }
+}
+
+/** Over the floor and under the combo mark (0.05). */
+const BLOB_LIFT = 0.02;
+let sharedBlobGeometry: THREE.BufferGeometry | null = null;
+let sharedBlobMaterial: THREE.MeshBasicMaterial | null = null;
+
+/** A unit disc on the floor; scaled to each kind's radius. */
+function blobGeometry(): THREE.BufferGeometry {
+  return (sharedBlobGeometry ??= new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2));
+}
+
+/** One material for every blob, so the crowd's blobs share a program; a radial fall-off made in code (no canvas, so Node can build it). */
+function blobMaterial(): THREE.MeshBasicMaterial {
+  if (sharedBlobMaterial) return sharedBlobMaterial;
+  const n = 32;
+  const data = new Uint8Array(n * n * 4);
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      const d = Math.hypot((x + 0.5) / n - 0.5, (y + 0.5) / n - 0.5) * 2;
+      const a = clamp01(1 - d);
+      data[(y * n + x) * 4 + 3] = Math.round(255 * a * a * (3 - 2 * a));
+    }
+  const map = new THREE.DataTexture(data, n, n);
+  map.magFilter = map.minFilter = THREE.LinearFilter;
+  map.needsUpdate = true;
+  sharedBlobMaterial = new THREE.MeshBasicMaterial({ color: 0x000000, map, transparent: true, opacity: tuning.look.blobOpacity, depthWrite: false });
+  return sharedBlobMaterial;
 }
 
 /** 0..1 through any telegraphed windup (drives eye flare, glint and the ground telegraphs). */

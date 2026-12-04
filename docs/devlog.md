@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Session 302, enemies drop out of the shadow pass
+
+**What changed**
+
+- The 3 Dec desktop rerun's next cut (GTX 1660 Super, 20 enemies and three henchmen: 62 to 78 fps, 97 to 103 with the moon's shadow off, 82 with enemy shadows alone off). Enemies now cast nothing into the moon's shadow map and draw a soft dark disc under their feet instead (`look.enemyBlobShadows`, on): one draw a figure, all the crowd's blobs on one material and one disc, so one program. Heroes and henchmen keep their real shadows.
+- The blob is sized by the kind's collision radius (`look.blobScale` 1.5) at `look.blobOpacity` 0.55, both on the panel; it stays on the floor under a hop or a launched corpse and shrinks as a body climbs out at spawn or sinks away in death. Its fall-off is made in code, not a canvas, so the Node draw counts build it.
+- `tests/enemy-draws.ts`: every kind casts nothing and draws one blob, on the one shared material, held on the floor under a hop; with the switch off a grunt casts again. Counts: a grunt 19 draws and 15 shadow draws to 20 and 0, an archer 38 and 20 to 39 and 0; all 33 kinds 403 shadow draws to none.
+
+check green (821 and the draw checks). Client only, so no `test:net`.
+
+**Learned**
+
+The headless count says the shadow pass loses every enemy draw; only the desktop says what that buys in frames, and the rerun put enemy shadows alone at about 82 fps against 75.
+
+**Next**
+
+**(local)** One more desktop rerun of `tests/frame-cost.ts` with this in, regular graphics, 20 enemies and three henchmen. Past that, the backlog's note stands: Michael's screen runs at 60 Hz, so the 120 bar wants his word before more cuts.
+
 ## 2026-12-04: Session 301, the rhythm bar goes
 
 **What changed**
