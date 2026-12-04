@@ -90,7 +90,70 @@ body {
 }
 
 .title-left {
+  position: relative;
   width: min(560px, 60vw);
+}
+
+/* The cover (3 Dec): whole, never cropped, over a blurred, darkened fill of itself, with the old
+   gradient on top so the menu stays readable where it overlaps the picture. */
+.title-backdrop,
+.title-cover {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.title-screen.has-cover .title-backdrop {
+  inset: -60px;
+  background: url("/cover.webp") center / cover no-repeat;
+  filter: blur(28px) brightness(0.32) saturate(1.2);
+}
+
+.title-screen.has-cover .title-cover {
+  background:
+    linear-gradient(90deg, rgba(8, 4, 14, 0.8) 0%, rgba(8, 4, 14, 0.35) 30%, rgba(8, 4, 14, 0) 45%),
+    url("/cover.webp") center / contain no-repeat;
+}
+
+.title-screen.has-cover {
+  overflow: hidden;
+  background: #0b0612;
+}
+
+.title-screen.has-cover .title-logo,
+.title-screen.has-cover .title-tag {
+  display: none;
+}
+
+.title-menu .menu-btn {
+  min-height: 48px;
+}
+
+/* A tall screen (a phone): the cover at the top, its logo whole, the menu along the bottom. */
+@media (max-aspect-ratio: 1/1) {
+  .title-screen.has-cover {
+    align-items: flex-end;
+    padding: 0 16px 56px;
+  }
+
+  .title-screen.has-cover .title-cover {
+    background:
+      linear-gradient(0deg, rgba(8, 4, 14, 0.85) 0%, rgba(8, 4, 14, 0.4) 30%, rgba(8, 4, 14, 0) 45%),
+      url("/cover.webp") center top / contain no-repeat;
+  }
+
+  .title-screen.has-cover .title-left {
+    width: 100%;
+  }
+
+  .title-screen.has-cover .title-menu {
+    width: 100%;
+  }
+
+  .title-screen.has-cover .title-foot {
+    left: 16px;
+    bottom: 16px;
+  }
 }
 
 .title-logo canvas {
@@ -128,6 +191,7 @@ body {
 }
 
 .title-side {
+  position: relative;
   display: none;
   max-height: 76vh;
   overflow: auto;

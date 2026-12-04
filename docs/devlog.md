@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Session 294, the cover on the title screen
+
+**What changed**
+
+- Michael's ask of 3 Dec ("add this as the cover art"): `docs/art/look/00-cover.webp` copied to `client/public/cover.webp` (606 KB) and drawn behind the title screen's menu.
+- `client/src/theme.css`: the cover is drawn whole (`contain`, never cropped) over a blurred, darkened fill of itself, so the screen's sides are the picture's own colours rather than black bars. Wide screens centre it with the menu on the left over the old gradient; a tall screen (a phone) puts it at the top, logo whole, and the menu along the bottom at full width. The title's buttons are 48 px tall now (they were about 37; rule 5).
+- `client/src/ui/TitleScreen.ts`: the cover carries the logo's own lettering, so the drawn pixel logo and its "A combat slice" line step aside once the picture has loaded; a page that cannot fetch it keeps the old title.
+- `tests/title-cover.e2e.ts` (`npm run test:e2e`): at 1920x1080 and 390x844 the picture fits its box whole and fills one side of it, every visible title button is at least 48 px, the drawn logo is hidden. Both pass; screenshots looked right at both sizes and at 1366x768.
+
+check green. Client only, so no `test:net`.
+
+**Learned**
+
+The title's buttons had been under the 48 px rule since M6; nothing measured them.
+
+**Next**
+
+Sprint back on Shift, dodge on Ctrl, with the keyboard lock in fullscreen.
+
 ## 2026-12-04: Session 293, a deploy no longer strands a player: docs pushes deploy nothing, and a lost room takes you home
 
 **What changed**
