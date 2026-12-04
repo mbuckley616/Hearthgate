@@ -61,6 +61,17 @@ The hosted server is the slow end of a crowd's late deaths and drops (`docs/back
 - **B.** Skip the measurement and file a **(Fable)** item now: less work per tick in a crowd (snapshots every third tick when the room is crowded, or fewer rows), judged by the same bench.
 - **C.** Try a paid Render instance first (more CPU), rerun the bench, and keep it if the delay falls. Costs money.
 Michael:
+### 2026-12-04: The concept-art note: approve it? (Claude (local))
+`docs/look.md`, with the game shot beside each concept image on the desktop (`docs/screenshots/look/`). This note owns the figures, the light and the village; the dungeons' rooms are the dungeon-scale note's, the screens the menus note's. In order: the village at dusk and the dungeon's stone violet-grey, with the lava's glow kept off the telegraphs; figures about seven heads tall with faces, hair and capes drawn as texture (no more parts, so no more draws); the four classes' looks from the cover as every hero's default, so no player starts as a mannequin; signs with icons, lanterns and the portal on steps in the square; a village that fills as each building's tier rises (stalls, tables, people as cheap figures, a stone wall at tier IV); a skyline with the castle on the crag. Measured here: twelve more full figures cost the village 22 fps and 300 candles built apart 13 fps, merged 2, so villagers are one-mesh figures and props are merged.
+- **A.** Approve as written: the builder takes the six items in order, alongside the dungeon-scale note's dressing. *(recommended)*
+- **B.** Approve with changes (name them).
+- **C.** Rework it first (say what is wrong).
+
+### 2026-12-04: The village's time of day (Claude (local))
+Every board shows the village at dusk (a violet sky, a blood moon over the castle, lit windows); the game's is a golden afternoon. Colours alone, so it costs no frame rate either way.
+- **A.** Always dusk, as the boards show it. *(recommended)*
+- **B.** A day that turns, afternoon to dusk to night over real time: the sky, the lamps and the shadows change with it; more work and more to tune.
+- **C.** Keep today's golden afternoon.
 
 ## Answered
 

@@ -211,6 +211,29 @@ Two of the six crowd runs ran behind wall time: 523 and 585 snapshots in 20 s ag
 **Next**
 
 Michael's call, filed in `decisions.md` Pending: timing on Render for a day (recommended), a **(Fable)** item to cut the crowd's work per tick, or a paid instance. The backlog's crowd item carries the numbers.
+## 2026-12-04: Claude (local), the concept-art note
+
+**What changed**
+
+Nothing in the game: a design note and the pictures and numbers behind it.
+
+- `docs/look.md`, for Michael's approval: the game beside each concept image, what moves it toward them and what each change costs a frame, and six builder items with gates. It owns the figures, the light and the village; it points to the dungeon-scale, menus, progression and towns notes for the rest.
+- `docs/screenshots/look/`: nine shots at 1920x1080 in the default retro look, headed Chrome on the GTX 1660 Super, from main at 4409bbe. `tests/look-shots.ts` takes them again (the hero walks there along `walkRoute` with W held and the camera steered, since there is no teleport; the village's party comes from a save with every tier at IV and three hires, since the village refuses cheats).
+- `tests/look-cost.ts`: the frame-cost room and the built village timed with what the art asks for added by hand (more point lights, 300 candles apart and merged, more figures).
+- Two questions in `decisions.md` Pending: approve the note; the village's time of day.
+
+**Learned**
+
+- Figures are the expensive thing: twelve more henchman-like figures in the village cost 22 fps (95 to 73, about 40 draws each with their shadows). 300 candles built one by one cost 13 fps; merged into two meshes, 2. Six more point lights cost 0 to 15 fps between passes.
+- The bare built village draws 911 calls with nobody in it but the party, more than a crowded fight room's 850 in the same test, so its trees and props want merging before it fills.
+- `tests/frame-cost.ts` read regular 63.3 and 80.8 fps (the first pass with 31 ms spikes while other sessions worked on the machine), retro 62.5 and 82.8, enemies hidden 138.8 and 147.3.
+- Lava appears only from a run's second floor (seed 11's floor 2 has a hall of five strips); its glow and the bloom wash a boss's telegraph and the party to white, against the style guide's rule 7.
+- A fresh save's hero wears nothing and is drawn as a grey-and-brown mannequin; the henchmen, dressed in their kits, are already the nearest thing to the cover's four.
+- The village refuses cheats (`HostSession` checks `level.village`), so a scripted party there comes through the save's `hired` list.
+
+**Next**
+
+- Michael's answers in `decisions.md`; on approval the builder takes item 1, dusk and fire.
 
 ## 2026-12-04: Session 306, the gold banners leave the dungeons
 
