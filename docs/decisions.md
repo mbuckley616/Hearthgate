@@ -7,6 +7,13 @@ answer here. Answered entries override the backlog.
 
 ## Pending
 
+### 2026-12-04: Turn on the server's tick timing on Render, or go straight to a fix? (Claude (local))
+The hosted server is the slow end of a crowd's late deaths and drops (`docs/backlog.md`, "Late deaths and drops in a crowded fight"): six runs of `npm run bench:crowd -- --server wss://hearthgate-8lrq.onrender.com` show snapshots 33 ms apart in an empty room but 44 to 154 of 600 gaps over 50 ms in a crowd (3 to 7 empty), and in two of six crowd runs the server's own clock fell behind wall time. The wire is not it (1.4 Mbit/s). That points at the free plan's CPU, but nobody has measured a hosted tick, because `HEARTHGATE_TIMING` is off on Render. Turning it on is one env var in `render.yaml`; it redeploys the server (whoever is playing is dropped once), prints a short line per room every 5 s into Render's logs, and costs nothing when removed.
+- **A.** Add `HEARTHGATE_TIMING: "1"` to `render.yaml`'s server envVars for a day, rerun the bench against the hosted server, read the tick, packing and broadcast times from the Render logs (Michael: paste a few `timing` lines, or the producer reads them), then remove it. The fix is chosen from that. *(recommended)*
+- **B.** Skip the measurement and file a **(Fable)** item now: less work per tick in a crowd (snapshots every third tick when the room is crowded, or fewer rows), judged by the same bench.
+- **C.** Try a paid Render instance first (more CPU), rerun the bench, and keep it if the delay falls. Costs money.
+Michael:
+
 ## Answered
 
 ### 2026-12-04: Blocker — the progression note conflicts with main (producer)

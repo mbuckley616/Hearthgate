@@ -2,6 +2,35 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Claude (local), a crowd's snapshots against the hosted server
+
+**What changed**
+
+No game code. `tests/crowd-timing.ts` (`npm run bench:crowd`) takes `--server wss://...`: it boots nothing, plays the frame-cost floor against that server with the browser's `ClientSession` and a listening bot, runs the room empty and then crowded (20 raised, three henchmen), skips the hitch phases (they measure the page), prints each phase's bytes on the wire as the socket delivered them and the count of gaps over 50, 100 and 200 ms, and probes the server's `/health` every 100 ms (a request the snapshots do not ride on). Before it leaves it puts back the tuning the crowd changed on the server (god mode, `combat.baseDamage`, `hirelings.attackEveryTicks`), reading what the server held after the welcome, and says so. The local mode is as it was.
+
+Six hosted runs from the desktop (about 32 ms to `/health`), 20 s a phase, a fresh floor room each, nobody else on the server, the server already awake:
+
+| | empty room | crowd |
+|---|---|---|
+| snapshot size | 1.16 KB (34 KB/s) | 5.7 KB p50, 6.5 max (147 to 170 KB/s) |
+| arrival gap p50 | 33.2 to 33.4 ms | 33.0 to 33.1 (one run 21.5, catch-up bursts) |
+| arrival gap p99 / max | 40 to 73 / 97 to 134 | 87 to 198 / 103 to 204 |
+| gaps over 50 ms of 600 | 3 to 7 | 44 to 154 |
+| lateness p99 / max (four runs at wall pace) | 13 to 66 / 69 to 102 | 97 to 232 / 132 to 301 |
+| drawn delay the client settled on, p50 | 80 every run | 87, 122, 125, 150, 150, 150 |
+
+Two of the six crowd runs ran behind wall time: 523 and 585 snapshots in 20 s against 600, lateness growing through the phase to 2.8 s and 0.6 s. Local, the same crowd (Session 290): gaps p99 36.7, at most 7 ms late, delay 80.
+
+**Learned**
+
+- The slow end is the hosted server, and the best-supported cause is its CPU, not the wire. A snapshot's bytes cannot make the server's own sim clock fall behind wall time, and two runs did; 1.4 Mbit/s is nothing for the link, and the empty room's snapshots cross the same path 33.3 ms apart with a 40 to 73 ms p99; the long gaps grow with the crowd by a factor of ten, the bytes by five. The `/health` probe agrees without proving it: median 31 to 35 ms in both phases, but in the run where the sim fell behind its tail went to p99 290 ms, max 407 (empty: 79, 81), and in the other two crowd runs to p99 132 and 96 (empty: 88, 63). The event loop was busy.
+- The wire's own share is the empty room's: lateness p99 up to 66 ms and max up to 102 from this desktop, which the 80 ms floor absorbs (the client's delay stays 80). The crowd adds 100 to 230 ms at p99 on top, and that is what pins the delay at 132 to 150, as the 4 Dec desktop rerun found.
+- What is not measured: a hosted tick. `HEARTHGATE_TIMING` is off on Render, so "ticks cost more than 16.7 ms there" is inferred (locally a crowd's tick is 1.5 ms at p50, so the free plan would be running 10 times slower or worse). One client, one network; a player far from Ohio adds to the empty room's numbers, not the crowd's.
+
+**Next**
+
+Michael's call, filed in `decisions.md` Pending: timing on Render for a day (recommended), a **(Fable)** item to cut the crowd's work per tick, or a paid instance. The backlog's crowd item carries the numbers.
+
 ## 2026-12-04: Session 306, the gold banners leave the dungeons
 
 **What changed**
