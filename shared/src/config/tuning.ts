@@ -1054,6 +1054,8 @@ export const tuning = {
     sparkSpeed: 5,
     trailLifeMs: 160,
     damageNumbers: true,
+    /** "+N XP" over an enemy as it falls, what the player earned from it (Michael, 4 Dec). */
+    xpCallouts: true,
     sfxVolume: 0.5,
     /** Multiplies every camera shake and FOV punch (a player setting). */
     screenShake: 1,
@@ -2403,6 +2405,17 @@ export const tuning = {
      * parity test plays (loot is rolled in the fight, so it must be the slice's there).
      */
     catalogue: true,
+    /**
+     * Regular enemies on a generated floor drop gear of their kind now and then (Michael, 4 Dec):
+     * archers ranged, casters and leaders magic, the rest melee. The chance a fallen enemy: fodder,
+     * archers, casters and chargers tiers 1 to 2; heavies, shields and leaders tiers 2 to 3; elites tier 3.
+     */
+    enemyDrops: true,
+    enemyDropChance: 0.05,
+    enemyDropChanceStrong: 0.15,
+    enemyDropChanceElite: 0.35,
+    /** A smashed crate, barrel or urn's chance of a piece of gear, tier 1 or 2 (Michael, 4 Dec). */
+    propDropChance: 0.04,
     /** Armour a piece gives per tier and per unit of its shape's weight (a platebody weighs 2). */
     armourPerTierWeight: 0.012,
     /** Hide and cloth give less armour than metal. */
@@ -3473,6 +3486,12 @@ export const tuning = {
      * ("a bit heavy handed in explaining what's happening, we can let the players figure it out"). The arena keeps its waves'.
      */
     floorBanners: false,
+    /**
+     * The enemies that are not bones, livelier against the grey stone (Michael, 4 Dec): their
+     * materials' saturation times this, and their lightness lifted this share of the way to white.
+     */
+    enemySaturation: 1.5,
+    enemyLift: 0.12,
     /** The blob's radius as a multiple of the enemy's collision radius, and its darkness at the centre. Read as a figure is built. */
     blobScale: 1.5,
     blobOpacity: 0.55,
@@ -4643,6 +4662,10 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'run.extraPlayerHealth': [0, 2, 0.01],
 
   'progression.xpPerDamage': [0, 10, 0.1],
+  'gear.enemyDropChance': [0, 1, 0.01],
+  'gear.enemyDropChanceStrong': [0, 1, 0.01],
+  'gear.enemyDropChanceElite': [0, 1, 0.01],
+  'gear.propDropChance': [0, 1, 0.01],
   'progression.healthPerLevel': [0, 50, 1],
   'progression.level2Xp': [10, 20000, 10],
   'progression.level3Xp': [10, 20000, 10],
@@ -4754,6 +4777,8 @@ export const tuningRanges: Record<string, [number, number, number]> = {
 
   'look.exposure': [0.2, 3, 0.01],
   'look.kingDim': [0, 0.9, 0.05],
+  'look.enemySaturation': [1, 2.5, 0.05],
+  'look.enemyLift': [0, 0.4, 0.01],
   'traps.crumbleShakeS': [0.1, 3, 0.05],
   'traps.crumbleHeroFrac': [0, 1, 0.05],
   'look.kingDimS': [0, 5, 0.1],

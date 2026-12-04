@@ -1028,7 +1028,7 @@ export class Game {
 
     // React to what happened.
     this.cameraFeel(events, localId);
-    this.fx.handle(events, world);
+    this.fx.handle(events, world, localId);
     this.sfx.handle(events, localId, world);
     this.hud.handle(events, localId, world);
     this.runUi.handle(events);
