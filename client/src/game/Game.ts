@@ -1284,6 +1284,12 @@ export class Game {
         dirty = true;
       }
       if (ev.kind === 'findsLost' && ev.playerId === localId && this.tally) this.tally.lost += ev.count;
+      // Coin is always safe (Michael, 4 Dec): a wipe pays the run's coin as a bank would.
+      if (ev.kind === 'coinKept' && ev.playerId === localId) {
+        this.profile.data.coin += ev.coin;
+        if (this.tally) this.tally.coin += ev.coin;
+        dirty = true;
+      }
       // A wipe takes the bag but its pocket (D5): the server says so, and the bag is this browser's to empty.
       if (ev.kind === 'bagLost' && ev.playerId === localId) {
         // Carried finds go wherever they are, worn or pocketed (D3; findsLost has counted them); then the bag.

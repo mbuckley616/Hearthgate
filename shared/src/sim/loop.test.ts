@@ -6,6 +6,7 @@ import { floorLevel, openMiddle } from '../level/floor';
 import type { FloorSpec } from '../level/generate';
 import { PROTOCOL_VERSION } from '../net/protocol';
 import { rollGear, type GearItem } from './catalogue';
+import { runPurse } from './floorRun';
 import { emptyMods } from './gear';
 import { emptyTalents } from './talents';
 import type { SimEvent } from './types';
@@ -123,6 +124,34 @@ describe('the loop’s stakes and rewards (P1)', () => {
     const roll = () => 0.36;
     expect(rollGear(roll, false, 1).rarity).toBe('common');
     expect(rollGear(roll, false, 1 + 2 * tuning.loop.depthBonus).rarity).toBe('rare');
+  });
+
+  it('keeps the run\'s coin through a wipe (Michael, 4 Dec: coin is always safe)', () => {
+    const wipe = () => {
+      const s = session(spec);
+      const f = s.host.sim.floor!;
+      f.found.coin = 10;
+      f.purse = { coin: 50, lumber: 7, stone: 3 };
+      f.room = s.world.level.dungeon!.pieces.find((pc) => pc.fight)!.id;
+      s.host.sim.run.phase = 'wave';
+      const coin = runPurse(s.host.sim, s.world).coin;
+      for (const pl of s.host.sim.players) pl.mode = 'down';
+      s.tick();
+      expect(s.host.sim.run.phase).toBe('lost');
+      return { coin, kept: s.events.filter((e) => e.kind === 'coinKept') };
+    };
+    const { coin, kept } = wipe();
+    expect(coin).toBeGreaterThanOrEqual(60);
+    expect(kept).toEqual([
+      { kind: 'coinKept', playerId: 'p1', coin },
+      { kind: 'coinKept', playerId: 'p2', coin },
+    ]);
+    tuning.loop.coinSafe = false;
+    try {
+      expect(wipe().kept).toEqual([]);
+    } finally {
+      tuning.loop.coinSafe = true;
+    }
   });
 
   it('loses what was not banked when the party wipes', () => {

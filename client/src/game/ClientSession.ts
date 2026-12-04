@@ -40,7 +40,7 @@ function villageOnly(v: VillageSave): VillageSave {
 }
 
 /** The events the save reads (`Game.progress`): a hand-off must not drop them with the old room's effects. */
-const SAVE_EVENTS: ReadonlySet<SimEvent['kind']> = new Set(['banked', 'findsLost', 'bagLost', 'pickup', 'lootTaken', 'levelUp', 'potionTaken', 'drank', 'runWon', 'runLost', 'masteryRank']);
+const SAVE_EVENTS: ReadonlySet<SimEvent['kind']> = new Set(['banked', 'findsLost', 'coinKept', 'bagLost', 'pickup', 'lootTaken', 'levelUp', 'potionTaken', 'drank', 'runWon', 'runLost', 'masteryRank']);
 
 export function keptAcrossHandoff(ev: SimEvent): boolean {
   return SAVE_EVENTS.has(ev.kind);

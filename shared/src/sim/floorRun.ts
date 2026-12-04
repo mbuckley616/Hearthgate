@@ -233,7 +233,7 @@ export function stepFloorRun(state: SimState, dt: number, world: World): void {
     r.phase = 'lost';
     r.timer = 0;
     r.gateClosed = false;
-    loseUnbanked(state, f);
+    loseUnbanked(state, world, f);
     state.events.push({ kind: 'runLost', wave: r.wave });
   }
 }
@@ -354,9 +354,14 @@ function bank(state: SimState, world: World, f: FloorRunState): void {
   state.drops = state.drops.filter((d) => d.dropped);
 }
 
-/** A wipe (P1): what was carried since the last bank, and what still lay on the ground, is gone. */
-function loseUnbanked(state: SimState, f: FloorRunState): void {
+/**
+ * A wipe (P1): what was carried since the last bank, and what still lay on the ground, is gone; the
+ * run's coin is paid all the same while loop.coinSafe is on (Michael, 4 Dec).
+ */
+function loseUnbanked(state: SimState, world: World, f: FloorRunState): void {
+  const coin = tuning.loop.coinSafe ? runPurse(state, world).coin : 0;
   for (const p of state.players) {
+    if (coin > 0 && !p.henchman && !p.summon) state.events.push({ kind: 'coinKept', playerId: p.id, coin });
     const count = unbanked(state, p.id).length;
     if (count > 0) state.events.push({ kind: 'findsLost', playerId: p.id, count });
     state.events.push({ kind: 'bagLost', playerId: p.id });

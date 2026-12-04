@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Session 308, coin is always safe
+
+**What changed**
+
+- Michael, 4 Dec: "I think we may want to have coins be something that you keep even if you die. Those should always be considered 'safe'." A wipe now pays each player the run's coin, exactly what the gold ring home would have (`runPurse`: the purse from the floors before, the rooms cleared, the coin picked up or still lying about, at the floor's depth), in a new `coinKept` event; finds, the bag past its pocket, lumber and stone are lost as before. Behind `tuning.loop.coinSafe` (on).
+- The browser adds it to the player's coin and the run summary's tally, and toasts "Kept N coin · Coin is always safe". The run line's "carrying ... at risk" no longer counts coin.
+- `loop.test.ts`: a wipe with 50 coin in the purse and 10 picked up pays both players the full `runPurse` coin; with the switch off, nothing.
+
+check (829) and test:net green.
+
+**Learned**
+
+- Henchmen and summons get no `coinKept`: coin is a player's, and the browser only reads its own id anyway.
+
+**Next**
+
+- More varied, more colourful enemies in the story dungeons.
+
 ## 2026-12-04: Session 307, henchmen keep their XP through a wipe
 
 **What changed**

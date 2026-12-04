@@ -2805,6 +2805,11 @@ export const tuning = {
      */
     bankAtRest: false,
     /**
+     * Coin is always safe (Michael, 4 Dec: "coins be something that you keep even if you die"): a
+     * wipe pays each player the run's coin (`runPurse`) in a `coinKept` event, and loses the rest.
+     */
+    coinSafe: true,
+    /**
      * The Warden's fall on a generated floor (Michael, 31 Oct, A): each player gets one rare a
      * difficulty step past Normal (Easy and Normal 1, Hard 2, Nightmare and up 3), at most
      * bossDropsMax, of a material from bossDropMinTier up, above what the rooms drop.

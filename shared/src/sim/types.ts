@@ -595,6 +595,8 @@ export type SimEvent =
     }
   /** A wipe lost a player's unbanked finds (P1). */
   | { kind: 'findsLost'; playerId: string; count: number }
+  /** A wipe paid a player the run's coin all the same (loop.coinSafe; Michael, 4 Dec). */
+  | { kind: 'coinKept'; playerId: string; coin: number }
   /**
    * A wipe takes a player's bag (D5; Michael, 28 Oct, extraction-style): all but its safe pocket.
    * The bag is the browser's until Phase 3, so the server says so and the browser empties it.
