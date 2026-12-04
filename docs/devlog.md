@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Session 309, the goblins, pigs, hounds and wraiths stand out from the stone
+
+**What changed**
+
+- Michael, 4 Dec: "we should make them slightly more colorful (skeletons exempt) - they kinda just blend into the grey backgrounds of the dungeons." `render/enemyColour.ts`: as an enemy's view is built, every lit material of a kind that is not bones (the Warrens' goblins, War Pigs, Grubnose and the Cave Ogre; the Crypt's hounds and wraiths) has its saturation multiplied by `look.enemySaturation` (1.5) and its lightness lifted `look.enemyLift` (0.12) of the way to white, hue kept. Both are on the debug panel. Skeletons, bosses and the glowing parts are untouched.
+- `tests/enemy-colour.ts`, in `npm run check`: six such kinds come out livelier in at least half their colours (most in all but one) and never duller or darker; five skeleton kinds are colour for colour as before.
+- The variety half of the item ("they basically all look like skeletons") is a question in `decisions.md` Pending: goblins in the Crypt (A), new non-bone Crypt residents (B, recommended), or wait for the next dungeon types (C).
+
+check green (829 and the checks). Client and the look's tuning only, so no `test:net`.
+
+**Learned**
+
+- Done once in the constructor, the lift costs nothing a frame and survives the figure merge (`merge.ts` keeps the materials, only regroups meshes).
+
+**Next**
+
+- XP callouts and progress to the next level (the dungeons-look-different item waits on the concept-art design note it goes with).
+
 ## 2026-12-04: Session 308, coin is always safe
 
 **What changed**

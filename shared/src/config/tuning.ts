@@ -3473,6 +3473,12 @@ export const tuning = {
      * ("a bit heavy handed in explaining what's happening, we can let the players figure it out"). The arena keeps its waves'.
      */
     floorBanners: false,
+    /**
+     * The enemies that are not bones, livelier against the grey stone (Michael, 4 Dec): their
+     * materials' saturation times this, and their lightness lifted this share of the way to white.
+     */
+    enemySaturation: 1.5,
+    enemyLift: 0.12,
     /** The blob's radius as a multiple of the enemy's collision radius, and its darkness at the centre. Read as a figure is built. */
     blobScale: 1.5,
     blobOpacity: 0.55,
@@ -4754,6 +4760,8 @@ export const tuningRanges: Record<string, [number, number, number]> = {
 
   'look.exposure': [0.2, 3, 0.01],
   'look.kingDim': [0, 0.9, 0.05],
+  'look.enemySaturation': [1, 2.5, 0.05],
+  'look.enemyLift': [0, 0.4, 0.01],
   'traps.crumbleShakeS': [0.1, 3, 0.05],
   'traps.crumbleHeroFrac': [0, 1, 0.05],
   'look.kingDimS': [0, 5, 0.1],
