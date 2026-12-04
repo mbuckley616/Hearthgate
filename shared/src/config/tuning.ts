@@ -2966,6 +2966,14 @@ export const tuning = {
     /** The dungeon's difficulty until the portal offers a choice: floors per run are 2 + tier (3 to 5). */
     tier: 1,
     /**
+     * Rooms that rise (dungeon scale 2): a room three cells across or more has walls this high, a great
+     * room (the great hall, the cavern, the arena room, the boss's hall) these; halls stay at the kit's
+     * 4.5 m. A floor's walls are built when it is made, so an edit shows on the next floor.
+     */
+    risingWalls: true,
+    wallRoomH: 7,
+    wallGreatH: 10,
+    /**
      * A portal's difficulty (portalChoice.ts DIFFICULTIES) also multiplies every enemy's health and
      * the damage it deals by the difficulty's own mult, set where the enemy is made (Michael, 2 Nov:
      * the story dungeons were "very very easy"). Floors only; off in the parity test.
@@ -3583,6 +3591,91 @@ export const tuning = {
      * step at III): the Storehouse to dressed stone, the Store and the Tavern a lived-in upper floor.
      */
     stepTier: 3,
+  },
+
+  /**
+   * Each dungeon its own stone, light and fog (Michael, 4 Dec, A on "Dungeons that look different":
+   * the dungeon-scale note's step 1, on today's pieces). A story dungeon's prefix is its id in camel
+   * case; a random run takes its type's. Floor and wall tint the stone; the rest replace the look's
+   * fog, fill, key light and torches while on that dungeon's floors. Only the browser reads these.
+   */
+  dungeonLook: {
+    /** Off: every floor in the slice's violet stone, as before. */
+    enabled: true,
+    /** Each dungeon's one dressing (dressing.ts): skulls, candles, moss, puddles, embers or crystals. */
+    dressing: true,
+    /** At most this many in each room: corners for the upright ones, open floor for the flat. */
+    dressingPerRoom: 2,
+    /** A random Haunted Crypt: the slice's violet dungeon, as it always was. */
+    hauntedCryptFloorColor: 0xffffff,
+    hauntedCryptWallColor: 0xffffff,
+    hauntedCryptFogColor: 0x1d1030,
+    hauntedCryptHemiSkyColor: 0x5c4e86,
+    hauntedCryptHemiGroundColor: 0x2a1610,
+    hauntedCryptMoonColor: 0xc8bcff,
+    hauntedCryptTorchColor: 0xff8a3a,
+    hauntedCryptBackgroundColor: 0x0b0712,
+    hauntedCryptFogDensity: 0.018,
+    /** A random Goblin Warrens: mud and smoke. */
+    goblinWarrensFloorColor: 0xb09470,
+    goblinWarrensWallColor: 0xa08460,
+    goblinWarrensFogColor: 0x1e180c,
+    goblinWarrensHemiSkyColor: 0x6a5c38,
+    goblinWarrensHemiGroundColor: 0x2c2010,
+    goblinWarrensMoonColor: 0xe6d39a,
+    goblinWarrensTorchColor: 0xff7c2a,
+    goblinWarrensBackgroundColor: 0x0c0904,
+    goblinWarrensFogDensity: 0.02,
+    /** The Old Cellar: brown brick under the inn. */
+    oldCellarFloorColor: 0xd0a47c,
+    oldCellarWallColor: 0xc08a66,
+    oldCellarFogColor: 0x26170c,
+    oldCellarHemiSkyColor: 0x80603f,
+    oldCellarHemiGroundColor: 0x2e1c0c,
+    oldCellarMoonColor: 0xffd6a6,
+    oldCellarTorchColor: 0xff9a48,
+    oldCellarBackgroundColor: 0x100a05,
+    oldCellarFogDensity: 0.016,
+    /** Mossgate Barrow: a mossy green barrow. */
+    mossgateFloorColor: 0xa2c08c,
+    mossgateWallColor: 0x90b07a,
+    mossgateFogColor: 0x0f2216,
+    mossgateHemiSkyColor: 0x4f805c,
+    mossgateHemiGroundColor: 0x1c2610,
+    mossgateMoonColor: 0xc2ecc2,
+    mossgateTorchColor: 0xffb060,
+    mossgateBackgroundColor: 0x060e08,
+    mossgateFogDensity: 0.02,
+    /** The Saltmarsh Warrens: wet mud. */
+    saltmarshFloorColor: 0xa89068,
+    saltmarshWallColor: 0x96805c,
+    saltmarshFogColor: 0x1a1c10,
+    saltmarshHemiSkyColor: 0x5e6a40,
+    saltmarshHemiGroundColor: 0x262010,
+    saltmarshMoonColor: 0xdcd8a0,
+    saltmarshTorchColor: 0xff8434,
+    saltmarshBackgroundColor: 0x0a0a05,
+    saltmarshFogDensity: 0.022,
+    /** Emberhall: soot and ember glow. */
+    emberhallFloorColor: 0x8c7470,
+    emberhallWallColor: 0x705c58,
+    emberhallFogColor: 0x2c0c06,
+    emberhallHemiSkyColor: 0x6e3020,
+    emberhallHemiGroundColor: 0x3c1006,
+    emberhallMoonColor: 0xffa070,
+    emberhallTorchColor: 0xff6420,
+    emberhallBackgroundColor: 0x120402,
+    emberhallFogDensity: 0.022,
+    /** The Hollow Crown: cold blue-violet. */
+    hollowCrownFloorColor: 0xaab6e6,
+    hollowCrownWallColor: 0x9ca6dc,
+    hollowCrownFogColor: 0x0c1432,
+    hollowCrownHemiSkyColor: 0x4a60a6,
+    hollowCrownHemiGroundColor: 0x141a32,
+    hollowCrownMoonColor: 0xaccaff,
+    hollowCrownTorchColor: 0x96b8ff,
+    hollowCrownBackgroundColor: 0x050818,
+    hollowCrownFogDensity: 0.017,
   },
 
   debug: {
@@ -4805,6 +4898,16 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'look.embers': [0, 600, 10],
   'look.dust': [0, 800, 10],
   'look.fogDensity': [0, 0.1, 0.001],
+  'dungeon.wallRoomH': [4.5, 12, 0.5],
+  'dungeon.wallGreatH': [4.5, 14, 0.5],
+  'dungeonLook.dressingPerRoom': [0, 4, 1],
+  'dungeonLook.hauntedCryptFogDensity': [0, 0.1, 0.001],
+  'dungeonLook.goblinWarrensFogDensity': [0, 0.1, 0.001],
+  'dungeonLook.oldCellarFogDensity': [0, 0.1, 0.001],
+  'dungeonLook.mossgateFogDensity': [0, 0.1, 0.001],
+  'dungeonLook.saltmarshFogDensity': [0, 0.1, 0.001],
+  'dungeonLook.emberhallFogDensity': [0, 0.1, 0.001],
+  'dungeonLook.hollowCrownFogDensity': [0, 0.1, 0.001],
   'look.hemiIntensity': [0, 3, 0.01],
   'look.moonIntensity': [0, 5, 0.01],
   'look.shadowMapSize': [512, 4096, 512],

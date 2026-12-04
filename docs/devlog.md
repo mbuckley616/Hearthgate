@@ -2,6 +2,87 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Session 318, doorways that say what is behind them
+
+**What changed**
+
+- Dungeon scale 2's last part: an arch round each doorway on the inner face of a fight room or a room that rises (`buildDoorArch` in `FloorView`): stone jambs the doorway's 3.2 m and a half ring over it, flattened to fit under the wall's top; into a great room (the great hall, the cavern, the arena room, the boss's hall) thicker and deeper, with a keystone. Built from the lintel's collider, so the doorway itself is the kit's and joining is untouched; drawn only, and it fades with its lintel when the wall hides the hero. Halls, connectors, staircases and quiet small rooms keep plain doorways.
+- `tests/vault.ts`: 26 doorways arched on two seeds, each on its own room's face, framing the gap, under the wall's top; none on a hall.
+- Seen on a local server from inside seed 11's great hall: the far doorway arched with its keystone, the vault overhead.
+
+check green (client only).
+
+**Learned**
+
+- Each joined doorway has two lintels, one in each piece's wall, so a doorway between a hall and a room is arched on the room's side alone, which is the side that should read as the way in.
+
+**Next**
+
+- Dungeon scale 3, rooms that are not boxes: the cross, the nave, the octagon, the cave, the T-hall, the kit weighted by type (generator tests: every floor joins, a bot reaches every room).
+- (local) the gate for items 1 and 2: a Crypt and a Warrens floor side by side, the great hall beside `docs/art/look/03`, `tests/frame-cost.ts` no worse.
+
+## 2026-12-04: Session 317, rooms that rise: taller walls, pillars and a vault
+
+**What changed**
+
+- Dungeon scale 2, "Rooms that rise" (`docs/dungeon-scale.md`, approved by Michael on 4 Dec), its first two parts. A piece's walls now rise with its size (`wallHeightFor`, `PieceInfo.wallH`): halls, connectors, staircases, the way in and the small guard room keep the kit's 4.5 m; rooms three cells or more across and the rest room rise to 7 m (`tuning.dungeon.wallRoomH`); the great hall, the cavern, the arena room and the boss's hall to 10 m (`wallGreatH`). Colliders and drawing alike, so the walls fade as before when they hide the hero; `risingWalls` turns it off. Floors only: the arena and the parity hashes are untouched.
+- Pillars in a rising room run up to its top (were 5.5 m everywhere).
+- A vault over every rising room (`buildVault` in `FloorView`): a stone arch across its short span every cell along its long one, springing from the wall top less its rise, and a ridge down the middle; one merged mesh a room in the wall stone darkened, unlit by the torches so it sits in the dark. Hidden while the camera is above where it springs (`FloorView.setEye`), so zoomed out it never hangs between the camera and the hero.
+- Tests: `risingWalls.test.ts` (heights by kind, every wall collider at its piece's height on a seeded floor, the switch), `tests/vault.ts` in check (18 rising rooms on three seeds, each vault under its own walls and inside its room, no hall vaulted).
+- Seen on a local server, a camera put inside seed 11's great hall: the pillars run to the top and the arches show dark overhead; no page errors.
+
+check (846) and test:net green.
+
+**Learned**
+
+- A floor's levels are 2.4 m apart, so the camera over a hero on an upper level can be 10 m up; the vault's eye test is in world height for that reason, not above the floor.
+
+**Next**
+
+- Item 2's last part: arched doorways, an arch over a fight room's doorway and a grander one into the great rooms (the doorway stays 4 m). Then item 3, rooms that are not boxes.
+- (local) frame cost of items 1 and 2 on the desktop.
+
+## 2026-12-04: Session 316, each dungeon its one dressing
+
+**What changed**
+
+- The second half of Michael's A on "Dungeons that look different" ("plus one dressing each"): `client/src/render/dressing.ts`. A random Haunted Crypt has small skull heaps in its rooms' corners; the Old Cellar melted candles; Mossgate Barrow moss on the floor; the Warrens (the Saltmarsh and a random run) dark wet puddles; Emberhall glowing ember cracks in the floor (past the tone map, so the bloom catches them); the Hollow Crown pale blue crystals in the corners.
+- Upright kinds sit in a room's inner corners clear of doorways (2.2 m), pillars, fires, the rest room's rings and masonry; flat kinds lie on the open floor enemies appear on. Staircases are left bare. Placement is a hash of the piece, so every browser dresses a floor alike; nothing collides or reaches the sim.
+- Each kind is merged into one mesh a material, one or two draws a floor. `tuning.dungeonLook.dressing` (switch) and `dressingPerRoom` (2, 0 to 4 on the panel).
+- `tests/dungeon-dressing.ts` in check: every look has a kind, six kinds in all; on three seeds every spot is inside a piece, the upright ones clear of doors and pillars, each floor one or two meshes; the switch empties it.
+- Seen on a local server (`?floor&play&seed=11`, headless): the floor builds with its two skull meshes and no page errors.
+
+check green (no net path touched).
+
+**Learned**
+
+- `mergeGeometries` needs every part indexed alike and with the same attributes: circles, planes and cones are indexed, so each is made non-indexed first and anything past position, normal and uv dropped.
+
+**Next**
+
+- Dungeon scale 2, rooms that rise (`docs/dungeon-scale.md`): wall height by room size, a vault and columns into the dark, arched doorways.
+- (local) the gate: a Crypt and a Warrens floor side by side, the Crypt beside `docs/art/look/03`, and `tests/frame-cost.ts` on a story floor.
+
+## 2026-12-04: Session 315, each dungeon its own stone, light and fog
+
+**What changed**
+
+- Michael, 4 Dec, A on "Dungeons that look different" (control room, 20:02 UTC): each story dungeon, and each type for random runs, its own look on today's pieces. This session is the colour half; the one dressing each is next.
+- `tuning.dungeonLook` (a panel folder, browser only, `enabled` switch): for each of the Old Cellar (brown brick, warm), Mossgate Barrow (mossy green), the Saltmarsh Warrens (wet mud), Emberhall (soot, red-orange fog, ember torches), the Hollow Crown (cold blue-violet, spectral blue torches), a random Goblin Warrens (mud and smoke) and a random Haunted Crypt (the slice's violet, unchanged): a floor and a wall tint over the stone, the fog's colour and density, the hemisphere's sky and ground, the key light, the torches and the background.
+- `render/look.ts`: `setLookMood` takes the floor's spec; a story dungeon's look is its id in camel case, else its type's (`dungeonLookKey`); `activeLook()` lays that dungeon's light over `tuning.look` on a floor, so fog, fill, key light, embers and the grade follow it through the existing per-frame sync. `FloorView` tints its floor and wall materials and lights its torches, braziers and flames in the dungeon's colour, reading the torch colour each frame without allocating (`dungeonValue`).
+- `tests/dungeon-look.ts` in check: every story dungeon and open type has a look, no two share stone or fog, a random Crypt keeps the slice's, the arena and the switch keep the slice's.
+
+check green (no net path touched).
+
+**Learned**
+
+- The debug panel walks only `section.key`, so per-dungeon values are flat keys with the dungeon as a prefix (`emberhallFogColor`), which also gives each a colour picker.
+- Not seen in a browser: headless Chromium here draws software GL and there is no URL to open a story floor directly (Wren's menu is the way in), so the gate's side-by-side screenshots and the frame cost (it should be nil: tints and colours, no new meshes or lights) are for the desktop.
+
+**Next**
+
+- The dressing, one each: roots (Mossgate), puddles (the Warrens), braziers (Emberhall), banners (the Crypt and the Cellar), the Hollow Crown's pale crystals, merged geometry, in `tuning.dungeonLook` too.
+
 ## 2026-12-04: Session 314, sent home mid-floor: a test script restarted the server
 
 **What changed**

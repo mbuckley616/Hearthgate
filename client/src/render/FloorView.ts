@@ -1,11 +1,14 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { tuning } from '@hearthgate/shared/config/tuning';
 import type { World } from '@hearthgate/shared/level/arena';
 import type { PieceInfo } from '@hearthgate/shared/level/floor';
-import type { Collider } from '@hearthgate/shared/level/geometry';
-import { DOOR_H } from '@hearthgate/shared/level/kit';
+import type { BoxCollider, Collider } from '@hearthgate/shared/level/geometry';
+import { DOOR_H, WALL_H as WALL_H_KIT, type Side } from '@hearthgate/shared/level/kit';
 import { DAIS_LEDGE, DAIS_STEP, SARC_HEIGHT, SARC_LONG, SARC_WIDE } from '@hearthgate/shared/level/setPieces';
 import { buildBrazier } from './decor';
+import { buildDressing } from './dressing';
+import { dungeonLookKey, dungeonValue } from './look';
 import { freezeStatic } from './freeze';
 import { labelTexture } from './PortalView';
 import { floorTextures, pillarTextures, wallTextures } from './textures';
@@ -66,12 +69,21 @@ export class FloorView {
   /** The lava's one material (D6): its crust drifts and its glow breathes. */
   private lava: THREE.MeshBasicMaterial | null = null;
 
+  /** Each rising room's vault and the height the camera must stay under to see it. */
+  private vaults: { mesh: THREE.Mesh; below: number }[] = [];
+  /** Whose stone and torches these are (`tuning.dungeonLook`), so each dungeon looks its own. */
+  private lookKey: string | null;
+
   constructor(world: World) {
     const layout = world.level.dungeon!;
+    this.lookKey = dungeonLookKey(layout.def.spec);
+    const stoneTint = new THREE.Color(dungeonValue(this.lookKey, 'floorColor', 0xffffff));
+    const wallTint = dungeonValue(this.lookKey, 'wallColor', 0xffffff);
+    const torchColor = dungeonValue(this.lookKey, 'torchColor', tuning.look.torchColor);
     const floorTex = floorTextures(FLOOR_TILE);
     const wallTex = wallTextures(WALL_TILE, WALL_TILE);
-    const floorMat = (tint: number) => new THREE.MeshStandardMaterial({ map: floorTex.map, bumpMap: floorTex.bump, bumpScale: 1.5, roughness: 0.92, metalness: 0, color: tint });
-    const wallMat = () => new THREE.MeshStandardMaterial({ map: wallTex.map, bumpMap: wallTex.bump, bumpScale: 2, roughness: 0.95 });
+    const floorMat = (tint: number) => new THREE.MeshStandardMaterial({ map: floorTex.map, bumpMap: floorTex.bump, bumpScale: 1.5, roughness: 0.92, metalness: 0, color: new THREE.Color(tint).multiply(stoneTint) });
+    const wallMat = () => new THREE.MeshStandardMaterial({ map: wallTex.map, bumpMap: wallTex.bump, bumpScale: 2, roughness: 0.95, color: wallTint });
     // The rest room reads warm and the Warden's hall dark red; everything else is the arena's stone.
     const floors = { stone: floorMat(0xffffff), rest: floorMat(0xffd9a8), boss: floorMat(0xc98a80) };
     const sideMat = wallMat();
@@ -87,6 +99,9 @@ export class FloorView {
       this.group.add(mesh);
     }
 
+    // The dungeon's own dressing (skulls, candles, moss, puddles, embers or crystals), merged.
+    this.group.add(buildDressing(layout, this.lookKey));
+
     // Walls and lintels: each a block with its own material, so it can fade on its own.
     for (const c of world.colliders) {
       if (c.kind !== 'box' || !/^(wall|lintel)-/.test(c.id)) continue;
@@ -96,7 +111,19 @@ export class FloorView {
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       this.group.add(mesh);
-      this.faders.set(c.id, { materials: [mat], opacity: 1 });
+      const materials: THREE.MeshStandardMaterial[] = [mat];
+      // An arch round the doorway under a lintel (dungeon scale 2), fading with its lintel.
+      const lintel = /^lintel-(\d+)-([nsew])-/.exec(c.id);
+      const piece = lintel ? layout.pieces[Number(lintel[1])] : undefined;
+      const arch = piece ? buildDoorArch(c, lintel![2] as Side, piece) : null;
+      if (arch) {
+        const archMat = new THREE.MeshStandardMaterial({ map: wallTex.map, roughness: 0.9, color: new THREE.Color(wallTint).multiplyScalar(0.85) });
+        const m = new THREE.Mesh(arch, archMat);
+        m.castShadow = true;
+        this.group.add(m);
+        materials.push(archMat);
+      }
+      this.faders.set(c.id, { materials, opacity: 1 });
     }
 
     // Portcullises in the fight rooms' doorways.
@@ -111,7 +138,8 @@ export class FloorView {
     // Pillars: shaft plus a plinth and capital, sharing one material so they fade together.
     for (const p of layout.pieces) {
       p.pillars.forEach((pl, i) => {
-        const h = 5.5;
+        // In a room that rises, the pillars run up to its vault (dungeon scale 2).
+        const h = Math.max(5.5, p.wallH);
         const pt = pillarTextures(2 * Math.PI * pl.radius, h);
         const mat = new THREE.MeshStandardMaterial({ map: pt.map, bumpMap: pt.bump, bumpScale: 2, roughness: 0.9 });
         const pillar = new THREE.Group();
@@ -131,12 +159,24 @@ export class FloorView {
         this.faders.set(`pillar-${p.id}-${i}`, { materials: [mat], opacity: 1 });
       });
       for (const b of p.braziers) {
-        const { group, flame } = buildBrazier(tuning.look.torchColor);
+        const { group, flame } = buildBrazier(torchColor);
         group.position.set(b.x, p.y, b.z);
         this.group.add(group);
         this.addFire(new THREE.Vector3(b.x, p.y + 1.6, b.z), flame, 0.8);
         this.fireSources.push(new THREE.Vector3(b.x, p.y + 1.3, b.z));
       }
+    }
+
+    // The vault (dungeon scale 2): over a room that rises, stone arches span it every cell along its
+    // length, lost in the dark above the torches. Drawn only, one merged mesh a room, and hidden while
+    // the camera is above its springing (zoomed out), so it never hangs between the camera and the hero.
+    const vaultMat = new THREE.MeshStandardMaterial({ map: wallTex.map, roughness: 0.95, color: new THREE.Color(wallTint).multiplyScalar(0.75) });
+    for (const p of layout.pieces) {
+      const vault = buildVault(p);
+      if (!vault) continue;
+      const mesh = new THREE.Mesh(vault.geometry, vaultMat);
+      this.group.add(mesh);
+      this.vaults.push({ mesh, below: vault.springY });
     }
 
     // Tombs (G5's B): a plinth, the chest and an overhanging lid, one shared material and geometry set.
@@ -197,7 +237,7 @@ export class FloorView {
     const armGeo = new THREE.BoxGeometry(0.08, 0.08, 0.45);
     const cupGeo = new THREE.CylinderGeometry(0.12, 0.07, 0.18, 8);
     const flameGeo = new THREE.ConeGeometry(0.1, 0.32, 8);
-    const flameMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(tuning.look.torchColor).multiplyScalar(4), toneMapped: false });
+    const flameMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(torchColor).multiplyScalar(4), toneMapped: false });
     for (const tc of layout.torches) {
       const yaw = tc.facingYawDeg * DEG;
       const out = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
@@ -216,7 +256,7 @@ export class FloorView {
       this.fireSources.push(new THREE.Vector3(tc.x, tc.y + 0.4, tc.z).addScaledVector(out, 0.45));
     }
     for (let i = 0; i < LIGHTS; i++) {
-      const light = new THREE.PointLight(tuning.look.torchColor, 0, tuning.look.torchRange, 2);
+      const light = new THREE.PointLight(torchColor, 0, tuning.look.torchRange, 2);
       this.group.add(light);
       this.lights.push({ light, fire: null });
     }
@@ -292,6 +332,11 @@ export class FloorView {
     }
   }
 
+  /** Where the camera is: a vault shows only while the eye is under it. */
+  setEye(eye: THREE.Vector3): void {
+    for (const v of this.vaults) v.mesh.visible = eye.y < v.below;
+  }
+
   update(dt: number, time: number, occluders: ReadonlySet<string>, _gateClosed = false): void {
     // Gates drop fast and rise slowly, and vanish once up: the walls are lower than a raised portcullis.
     for (const [room, gates] of this.gates) {
@@ -352,7 +397,7 @@ export class FloorView {
       const n = Math.sin(s * 7.3) * 0.5 + Math.sin(s * 13.1 + 1.7) * 0.3 + Math.sin(s * 23.7 + 4.1) * 0.2;
       l.light.intensity = look.torchIntensity * (1 + n * look.torchFlicker) * l.fire.scale;
       l.light.distance = look.torchRange * l.fire.scale;
-      l.light.color.setHex(look.torchColor);
+      l.light.color.setHex(dungeonValue(this.lookKey, 'torchColor', look.torchColor));
     }
 
     if (this.lava) {
@@ -512,4 +557,81 @@ function lavaTexture(): THREE.CanvasTexture {
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
+}
+
+/**
+ * A rising room's vault: an arch across its short span every cell along its long one, springing
+ * from the top of the walls less its rise. Null for a room at the kit's height.
+ */
+export function buildVault(p: PieceInfo): { geometry: THREE.BufferGeometry; springY: number } | null {
+  if (p.ramp || p.wallH < 6) return null;
+  const { inner } = p;
+  const w = inner.maxX - inner.minX;
+  const d = inner.maxZ - inner.minZ;
+  const alongX = w >= d;
+  const span = alongX ? d : w;
+  const length = alongX ? w : d;
+  const rise = Math.min(span / 2, p.wallH * 0.3);
+  const springY = p.top + p.wallH - rise;
+  const n = Math.max(1, Math.round(length / 6));
+  const parts: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < n; i++) {
+    const t = ((i + 0.5) / n) * length;
+    // A half ring in its own plane, squashed to the rise; the tube keeps a rib's thickness.
+    const g = new THREE.TorusGeometry(span / 2, 0.28, 6, 18, Math.PI).scale(1, rise / (span / 2), 1);
+    if (alongX) g.rotateY(Math.PI / 2).translate(inner.minX + t, springY, (inner.minZ + inner.maxZ) / 2);
+    else g.translate((inner.minX + inner.maxX) / 2, springY, inner.minZ + t);
+    parts.push(g);
+  }
+  // The ridge the arches meet at, down the middle of the room.
+  const ridge = new THREE.BoxGeometry(alongX ? length : 0.5, 0.4, alongX ? 0.5 : length);
+  ridge.translate((inner.minX + inner.maxX) / 2, springY + rise, (inner.minZ + inner.maxZ) / 2);
+  parts.push(ridge.toNonIndexed());
+  const geometry = mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)), false);
+  return geometry ? { geometry, springY } : null;
+}
+
+
+/** The great rooms, whose doorways take the grander arch. */
+const GREAT_ROOMS: ReadonlySet<string> = new Set(['greatHall', 'cavern', 'boss', 'arena']);
+
+/**
+ * The arch round a doorway on a room's inner face (dungeon scale 2: "doorways that say what is behind
+ * them"): jambs up the sides and a half ring over the top, a fight room's plain, a great room's thicker
+ * with a keystone. The doorway itself is the kit's, so joining is untouched. Null for a hall's doorway,
+ * a room that neither fights nor rises, or a doorway too low under its wall for an arch.
+ */
+export function buildDoorArch(lintel: BoxCollider, side: Side, p: PieceInfo): THREE.BufferGeometry | null {
+  if (p.ramp || !(p.fight || p.wallH > WALL_H_KIT)) return null;
+  const grand = GREAT_ROOMS.has(p.kind);
+  const ns = side === 'n' || side === 's';
+  const a0 = ns ? lintel.min.x : lintel.min.z;
+  const a1 = ns ? lintel.max.x : lintel.max.z;
+  const half = (a1 - a0) / 2;
+  const mid = (a0 + a1) / 2;
+  const spring = lintel.min.y;
+  const room = lintel.max.y - spring - 0.25;
+  if (room < 0.6) return null;
+  const tube = grand ? 0.34 : 0.22;
+  const rise = Math.min(half + tube, room);
+  // The inner face, and a hand's breadth into the room.
+  const face = side === 'n' ? lintel.max.z : side === 's' ? lintel.min.z : side === 'w' ? lintel.max.x : lintel.min.x;
+  const into = side === 'n' || side === 'w' ? 1 : -1;
+  const depth = grand ? 0.4 : 0.26;
+  const off = face + into * (depth / 2);
+  const parts: THREE.BufferGeometry[] = [];
+  const ring = new THREE.TorusGeometry(half + tube / 2, tube, 6, 16, Math.PI).scale(1, rise / (half + tube / 2), depth / tube / 2);
+  parts.push(ring.translate(0, spring, 0));
+  const jambW = grand ? 0.55 : 0.36;
+  // The jambs stand the doorway's height, floor to springing.
+  const jambH = DOOR_H;
+  for (const sgn of [-1, 1]) parts.push(new THREE.BoxGeometry(jambW, jambH, depth).translate(sgn * (half + tube / 2), spring - jambH / 2, 0));
+  if (grand) parts.push(new THREE.BoxGeometry(0.6, 0.7, depth * 1.3).translate(0, spring + rise - 0.1, 0));
+  const g = mergeGeometries(parts.map((x) => (x.index ? x.toNonIndexed() : x)), false);
+  if (!g) return null;
+  // Built across x at the origin; turned to run along the wall and set on its face.
+  if (!ns) g.rotateY(Math.PI / 2);
+  if (ns) g.translate(mid, 0, off);
+  else g.translate(off, 0, mid);
+  return g;
 }
