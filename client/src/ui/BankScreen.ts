@@ -3,6 +3,7 @@ import { entryOf, type GearItem } from '@hearthgate/shared/sim/catalogue';
 import type { ActionFrame } from '../input/actions';
 import type { Profile, Space } from '../game/Profile';
 import { gearIconUrl } from './gearIcons';
+import { HeldGhost, POCKET_HEAD } from './heldItem';
 import { gearLine, nameOf } from './gearText';
 
 /** The stash's width, as a bank's: wide and short, the bag beside it four across as on the hero screen. */
@@ -26,6 +27,7 @@ export class BankScreen {
   private repeat = 0;
   private lastDir = '';
   private note = '';
+  private readonly ghost: HeldGhost;
   visible = false;
 
   constructor(
@@ -46,6 +48,7 @@ export class BankScreen {
       e.preventDefault();
       this.onClick(e, true);
     });
+    this.ghost = new HeldGhost(this.root);
     document.body.appendChild(this.root);
     this.setVisible(false);
   }
@@ -77,6 +80,7 @@ export class BankScreen {
     const dir = Math.abs(x) > 0.5 ? (x > 0 ? 'right' : 'left') : Math.abs(y) > 0.5 ? (y > 0 ? 'up' : 'down') : actions.tapY ? (actions.tapY > 0 ? 'up' : 'down') : '';
     if (dir && (dir !== this.lastDir || this.repeat <= 0)) {
       this.step(dir);
+      this.ghost.followCursor();
       this.render();
       this.repeat = dir === this.lastDir ? 0.12 : 0.35;
     }
@@ -90,23 +94,56 @@ export class BankScreen {
     return area === 'bag' ? this.profile.data.bag.length : this.profile.stash().length;
   }
 
-  private cols(area: Space['area']): number {
-    return area === 'bag' ? BAG_COLS : STASH_COLS;
+  /** A bag space's column and row as drawn: the pocket's rows first, the rest from a fresh row. */
+  private bagAt(i: number): [number, number] {
+    const p = this.profile.pocketSize();
+    const k = i < p ? i : i - p;
+    return [k % BAG_COLS, (i < p ? 0 : Math.ceil(p / BAG_COLS)) + Math.floor(k / BAG_COLS)];
+  }
+
+  /** The bag space nearest that way from a column and row as drawn, or -1. */
+  private bagToward(col: number, row: number, dx: number, dy: number): number {
+    let best = -1;
+    let bestScore = Infinity;
+    for (let i = 0; i < this.size('bag'); i++) {
+      const [c, r] = this.bagAt(i);
+      const along = (c - col) * dx + (r - row) * dy;
+      if (along <= 0) continue;
+      const score = along + Math.abs(dx ? r - row : c - col) * 3;
+      if (score < bestScore) {
+        bestScore = score;
+        best = i;
+      }
+    }
+    return best;
   }
 
   /** Move the cursor; right off the stash's edge is the bag, left off the bag's is the stash. */
   private step(dir: string): void {
     const { area, i } = this.at;
-    const cols = this.cols(area);
-    const col = i % cols;
-    const row = Math.floor(i / cols);
+    const [dx, dy] = dir === 'left' ? [-1, 0] : dir === 'right' ? [1, 0] : dir === 'up' ? [0, -1] : [0, 1];
+    if (area === 'bag') {
+      const [col, row] = this.bagAt(i);
+      if (dir === 'left' && col === 0) {
+        this.at = { area: 'stash', i: Math.min(this.size('stash') - 1, row * STASH_COLS + STASH_COLS - 1) };
+        return;
+      }
+      const to = this.bagToward(col, row, dx, dy);
+      if (to >= 0) this.at = { area, i: to };
+      return;
+    }
+    const col = i % STASH_COLS;
+    const row = Math.floor(i / STASH_COLS);
     const n = this.size(area);
-    if (dir === 'up' && row > 0) this.at = { area, i: i - cols };
-    else if (dir === 'down' && i + cols < n) this.at = { area, i: i + cols };
+    if (dir === 'up' && row > 0) this.at = { area, i: i - STASH_COLS };
+    else if (dir === 'down' && i + STASH_COLS < n) this.at = { area, i: i + STASH_COLS };
     else if (dir === 'left' && col > 0) this.at = { area, i: i - 1 };
-    else if (dir === 'right' && col < cols - 1 && i + 1 < n) this.at = { area, i: i + 1 };
-    else if (dir === 'right' && area === 'stash') this.at = { area: 'bag', i: Math.min(this.size('bag') - BAG_COLS, row * BAG_COLS) };
-    else if (dir === 'left' && area === 'bag') this.at = { area: 'stash', i: Math.min(this.size('stash') - 1, row * STASH_COLS + STASH_COLS - 1) };
+    else if (dir === 'right' && col < STASH_COLS - 1 && i + 1 < n) this.at = { area, i: i + 1 };
+    else if (dir === 'right') {
+      // Into the bag's first column, on the row drawn level with this one or the last.
+      const to = this.bagToward(-1, row, 1, 0);
+      if (to >= 0) this.at = { area: 'bag', i: to };
+    }
   }
 
   /** F or A: pick up what is here, or put the held item down here (swapping with what is there). */
@@ -148,8 +185,7 @@ export class BankScreen {
     const chosen = this.at.area === area && this.at.i === i ? ' chosen' : '';
     const held = this.held && this.held.area === area && this.held.i === i ? ' held' : '';
     const lock = pocket ? ' pocket' : '';
-    const label = pocket ? '<span class="gear-slot">pocket</span>' : '';
-    if (!item) return `<button class="gear-cell empty${lock}${chosen}" data-area="${area}" data-i="${i}">${label}</button>`;
+    if (!item) return `<button class="gear-cell empty${lock}${chosen}" data-area="${area}" data-i="${i}"></button>`;
     const e = entryOf(item);
     const icon = gearIconUrl(e);
     const picture = icon
@@ -164,7 +200,9 @@ export class BankScreen {
     const room = stashSpaces(this.profile.village.tiers.storehouse);
     const pocket = this.profile.pocketSize();
     const stashCells = stash.map((it, i) => this.cellHtml(it, 'stash', i, false)).join('');
-    const bagCells = this.profile.data.bag.map((it, i) => this.cellHtml(it, 'bag', i, i < pocket)).join('');
+    const bag = this.profile.data.bag.map((it, i) => this.cellHtml(it, 'bag', i, i < pocket));
+    // The safe pocket is its own row, set apart under a lock (Michael, 3 Dec).
+    const bagCells = `${pocket > 0 ? `<div class="pocket-box">${POCKET_HEAD}<div class="bank-grid bag-grid">${bag.slice(0, pocket).join('')}</div></div>` : ''}<div class="bank-grid bag-grid">${bag.slice(pocket).join('')}</div>`;
     const shown = this.profile.itemIn(this.held ?? this.at);
     const detail = shown
       ? `<div class="item-name ${shown.rarity}">${nameOf(shown)}${this.held ? ' <span class="muted">(held: put it down with F or A)</span>' : ''}</div><div class="muted">${gearLine(shown)}</div>`
@@ -172,10 +210,11 @@ export class BankScreen {
     this.body.innerHTML = `
       <div class="bank-cols">
         <section><h3>The stash <span class="muted">${used} of ${room}</span></h3><div class="bank-grid stash-grid">${stashCells}</div></section>
-        <section><h3>Your bag <span class="muted">pocket: the first ${pocket}</span></h3><div class="bank-grid bag-grid">${bagCells}</div></section>
+        <section><h3>Your bag</h3><div class="bank-bag">${bagCells}</div></section>
       </div>
       <div class="bank-detail">${detail}</div>
       <div class="store-note">${this.note}</div>
       <div class="muted talent-note">Move to choose · F or A: pick up, put down · X or Q: send straight across · on a run a wipe takes the bag, all but its pocket; the stash and what you wear are safe</div>`;
+    this.ghost.update();
   }
 }

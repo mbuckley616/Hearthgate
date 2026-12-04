@@ -23,6 +23,7 @@ import {
 } from '@hearthgate/shared/sim/champion';
 import type { ActionFrame } from '../input/actions';
 import type { Profile } from '../game/Profile';
+import { HeldGhost, POCKET_HEAD } from './heldItem';
 import { gearLine, nameOf } from './gearText';
 import { gearIconUrl } from './gearIcons';
 import { HeroPreview } from './HeroPreview';
@@ -58,9 +59,18 @@ const DOUBLE_CLICK_MS = 400;
 
 type Cell = { area: 'worn'; slot: BodySlot; col: number; row: number } | { area: 'bag'; space: number; col: number; row: number };
 
-function cells(): Cell[] {
+/**
+ * The worn slots and the bag's spaces, where the cursor steps between them. The safe pocket's spaces
+ * are rows of their own above the rest (Michael, 3 Dec), so the rest start on a fresh row.
+ */
+function cells(pocket: number): Cell[] {
   const out: Cell[] = BODY_SLOTS.map((slot) => ({ area: 'worn' as const, slot, col: BODY_AT[slot][0], row: BODY_AT[slot][1] }));
-  for (let i = 0; i < 28; i++) out.push({ area: 'bag', space: i, col: BAG_LEFT + (i % BAG_COLS), row: Math.floor(i / BAG_COLS) });
+  const pocketRows = Math.ceil(pocket / BAG_COLS);
+  for (let i = 0; i < 28; i++) {
+    const k = i < pocket ? i : i - pocket;
+    const row = (i < pocket ? 0 : pocketRows) + Math.floor(k / BAG_COLS);
+    out.push({ area: 'bag', space: i, col: BAG_LEFT + (k % BAG_COLS), row });
+  }
   return out;
 }
 
@@ -84,7 +94,7 @@ export class EquipScreen {
   /** The champion board's cursor: a constellation and a perk in it. */
   private cCol = 0;
   private cRow = 0;
-  private readonly grid = cells();
+  private grid = cells(0);
   private cursor = 0;
   /** Seconds until a held direction moves the cursor again. */
   private repeat = 0;
@@ -98,6 +108,7 @@ export class EquipScreen {
   /** Why the last put-down was refused, until the next press. */
   private note = '';
   private readonly preview = new HeroPreview();
+  private readonly ghost: HeldGhost;
   visible = false;
 
   constructor(
@@ -121,6 +132,7 @@ export class EquipScreen {
     card.append(head, this.body);
     this.root.appendChild(card);
     this.root.addEventListener('click', (e) => this.onClick(e));
+    this.ghost = new HeldGhost(this.root);
     document.body.appendChild(this.root);
     this.setVisible(false);
   }
@@ -331,6 +343,7 @@ export class EquipScreen {
     });
     if (best >= 0) {
       this.cursor = best;
+      this.ghost.followCursor();
       this.render();
     }
   }
@@ -447,6 +460,7 @@ export class EquipScreen {
   }
 
   private render(): void {
+    this.grid = cells(this.profile.pocketSize());
     const d = this.profile.data;
     const levels = STYLES.map((s) => {
       const xp = Math.floor(d.xp[s]);
@@ -477,6 +491,7 @@ export class EquipScreen {
       slot.appendChild(this.preview.canvas);
       this.preview.show(this.profile.loadout(), this.profile.style);
     }
+    this.ghost.update();
   }
 
   private cellHtml(c: Cell, i: number): string {
@@ -485,8 +500,9 @@ export class EquipScreen {
     const pocket = c.area === 'bag' && c.space < this.profile.pocketSize() ? ' pocket' : '';
     // A find carried on this run (D3): marked until the gold ring home banks it.
     const carried = this.profile.isCarried(item) ? ' carried' : '';
-    const label = c.area === 'worn' ? BODY_SLOT_NAMES[c.slot] : pocket ? 'pocket' : '';
-    const at = `grid-column:${c.col + 1};grid-row:${c.row + 1}`;
+    const label = c.area === 'worn' ? BODY_SLOT_NAMES[c.slot] : '';
+    // Worn slots stand where a body would wear them; bag spaces flow in their own grids.
+    const at = c.area === 'worn' ? `grid-column:${c.col + 1};grid-row:${c.row + 1}` : '';
     const chosen = (i === this.cursor ? ' chosen' : '') + (i === this.holding ? ' held' : '');
     // Lumber and stone fill the bag's last empty spaces, a stack a space (Michael, 31 Oct, A).
     const pile = !item && c.area === 'bag' ? this.profile.materialStacks().get(c.space) : undefined;
@@ -503,7 +519,16 @@ export class EquipScreen {
   }
 
   private gearHtml(): string {
-    const grid = this.grid.map((c, i) => this.cellHtml(c, i)).join('');
+    const pocketSize = this.profile.pocketSize();
+    const html = (keep: (c: Cell) => boolean) => this.grid.map((c, i) => (keep(c) ? this.cellHtml(c, i) : '')).join('');
+    const body = html((c) => c.area === 'worn');
+    const pocketCells = html((c) => c.area === 'bag' && c.space < pocketSize);
+    const rest = html((c) => c.area === 'bag' && c.space >= pocketSize);
+    const grid = `<div class="gear-body">${body}</div>
+          <div class="gear-bag">
+            ${pocketCells ? `<div class="pocket-box">${POCKET_HEAD}<div class="gear-bag-grid">${pocketCells}</div></div>` : ''}
+            <div class="gear-bag-grid">${rest}</div>
+          </div>`;
     const c = this.grid[this.cursor];
     const item = this.itemAt(c);
     const style = this.profile.style;

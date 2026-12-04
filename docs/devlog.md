@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Session 299, the lifted item follows the pointer, and the pocket is its own row
+
+**What changed**
+
+- Michael, 3 Dec: "left-click to select, which lifts it from the container. You can then place it in a new spot." A lifted item now rides under the pointer (`client/src/ui/heldItem.ts`, `HeldGhost`) on the hero screen and at Marta's stash, and its own space draws empty with a dashed gold edge. Moved by keys or a pad, it sits over the chosen space instead. It never takes a click; the space beneath it does.
+- The safe pocket (D5) is its own row on both screens, set apart in a teal box under a lock and "Kept if you fall"; the rest of the bag starts on a fresh row beneath it. The cursor's steps follow the rows as drawn (the hero screen's `cells(pocket)`, the stash's `bagAt`), so up from the bag's first row reaches the pocket.
+- Marta's stash already took a click to lift and put down, and keys and a pad, since P9; it now shows the same pocket and the same riding item.
+- `tests/bag-pocket.e2e.ts`: the pocket box with its lock and words and as many spaces as `pocketSize`; a sword clicked up rides within 4 px of the pointer and its space shows no picture; put into the pocket; at the stash, into the stash and back into the pocket.
+
+check green. Client only, so no `test:net`.
+
+**Learned**
+
+The stash had the clicks all along (P9); the missing parts of the item were how it looked. At a phone's 390 px the hero screen's bag runs past the card's edge, as it did before this change: the bag and body are 500 px wide.
+
+**Next**
+
+The last of the item: a double click at the stash wears a bag item (the hero screen has it), and a pad's second button to wear there. Then the rhythm bar comes off.
+
 ## 2026-12-04: Session 298, pick up and put down with a mouse on the hero screen (part one)
 
 **What changed**
