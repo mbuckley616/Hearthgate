@@ -1,0 +1,77 @@
+import { floorLevel } from '../../level/floor';
+import type { SimEvent } from '../../sim/types';
+import type { PortalTo } from '../portal';
+import { floorSpecFor, readRunPlan, type RunPlan } from '../runPlan';
+import { RoomRules, type RoomLink } from './RoomRules';
+import { villageByCode } from './VillageRules';
+
+/**
+ * One floor of a generated dungeon run (T4): made when a village's party takes its ring, or when a
+ * rest room's deeper ring takes them on. It carries the run's plan (seed, tier, floors, the party's
+ * level) to the next floor; the rest room's other ring, and the ring that opens where a run ends,
+ * take the party home to the village they came from. The room closes once the party has left.
+ */
+export class FloorRules<Seat = unknown> extends RoomRules<Seat> {
+  /** The village this run's party came from. */
+  readonly home: string;
+  readonly plan: RunPlan;
+  readonly floor: number;
+
+  get kind() {
+    return 'floor' as const;
+  }
+
+  constructor(link: RoomLink<Seat>, options: Record<string, unknown>) {
+    const home = typeof options.home === 'string' ? options.home : '';
+    const plan = readRunPlan(options);
+    const floor = typeof options.floor === 'number' ? Math.max(1, Math.min(plan.floors, Math.round(options.floor))) : 1;
+    const spec = floorSpecFor(plan, floor);
+    link.log(`floor ${spec.floor} of ${spec.floors}, seed ${spec.seed}, ${spec.pieces} pieces`);
+    super(link, floorLevel(spec));
+    this.home = home;
+    this.plan = plan;
+    this.floor = floor;
+  }
+
+  open(options: Record<string, unknown>): void {
+    super.open(options);
+    const key = `${this.home}:${this.floor}`;
+    const purse = this.link.lobby.purses.get(key);
+    if (purse && this.home) {
+      this.link.lobby.purses.delete(key);
+      this.host.receivePurse(purse);
+    }
+    // The village keeps itself open while any floor of its party's run is.
+    villageByCode(this.link, this.home)?.runOpened();
+  }
+
+  closed(): void {
+    villageByCode(this.link, this.home)?.runClosed();
+  }
+
+  protected onPortal(to: PortalTo) {
+    if (to === 'deeper' && this.floor < this.plan.floors) {
+      const purse = this.host.runPurse();
+      if (purse && this.home) this.link.lobby.purses.set(`${this.home}:${this.floor + 1}`, purse);
+      void this.handOff('floor', 'floor', null, { ...this.plan, home: this.home, floor: this.floor + 1 });
+      return;
+    }
+    const home = villageByCode(this.link, this.home);
+    void this.handOff('village', 'village', home ? this.home : null, {});
+  }
+
+  /**
+   * A bank pays the village the run came from (P2). Each player's banked event carries the same
+   * lumber and stone, the party's, so one a tick is the village's share.
+   */
+  onEvents(events: readonly SimEvent[]) {
+    const bank = events.find((e) => e.kind === 'banked');
+    if (bank?.kind === 'banked') villageByCode(this.link, this.home)?.credit(bank.lumber, bank.stone, bank.hench);
+  }
+
+  /** The end card's button (D10): this player alone goes back to the village the run left from. */
+  protected onHome(peer: string) {
+    const home = villageByCode(this.link, this.home);
+    void this.handOne(peer, home ? this.home : null);
+  }
+}
