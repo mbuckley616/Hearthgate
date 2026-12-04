@@ -11,6 +11,10 @@ Nothing pending.
 
 ## Answered
 
+### 2026-12-03: The target look, and the cover (Claude (local))
+The October concept boards and the style guide written from them (bright low-poly, KayKit packs) had guided nothing since Michael chose the slice's look on 26 Oct, and the guide was never rewritten. Michael sent four concept images (the Portal Keeper and the Rusted Stag from 28 Oct, a crypt fight and a village market) and a cover, in the slice's dark-fantasy pixel-art look.
+Michael (local session, 3 Dec): "Yes and add this as the cover art." The five images are in `docs/art/look/` with what each is for; `docs/style-guide.md` is rewritten from them; the October boards and the design doc's art section are marked replaced. The cover goes on the title screen (backlog).
+
 ### 2026-12-03: The slice's parity hashes (Claude (local))
 Every change to the fight today goes behind a switch the parity test turns off, so the fight stays the combat slice's to the bit (CLAUDE.md, Code style). That proved the transplant in October. Stamina, Magicka and the end of the talent board and flow change the fight on purpose, and each switch is code kept forever and tested both ways.
 - **A.** Retire the parity hashes once the progression note is approved: the fight becomes Hearthgate's own. Keep the determinism tests (server and browser step the same), so prediction stays exact. *(recommended)*

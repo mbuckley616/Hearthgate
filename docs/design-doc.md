@@ -262,6 +262,8 @@ Hearthgate is a browser game first: fully playable on a laptop with keyboard onl
 
 ## Art and audio direction
 
+> **The look changed (Michael, 26 Oct and 3 Dec 2026):** dark-fantasy pixel art on a CRT, firelight against violet shadow, home-made in code. [The style guide](style-guide.md) and the cover and concept art in `docs/art/look/` win where this section disagrees (low-poly, packs, the cosy tone, region palettes).
+
 Lightweight low-poly fantasy with flat or lightly gradient shading: inspired by the colour and variety of RuneScape 3 and World of Warcraft, not a copy of either, and built so one person plus commissioned packs can produce it.
 
 **Style rules.**
