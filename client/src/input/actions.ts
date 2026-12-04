@@ -6,7 +6,7 @@ export const BUTTON_ACTIONS = [
   'dodge',
   'jump',
   'sprint',
-  // The keyboard's sprint, a toggle (Michael, 16 Nov, A): Ctrl, with a double W beside it.
+  // The keyboard's sprint toggle (Michael, 16 Nov, A): a double W; Shift holds sprint since 3 Dec.
   'sprintToggle',
   'attack',
   'block',

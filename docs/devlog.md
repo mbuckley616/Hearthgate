@@ -2,6 +2,196 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Session 302, enemies drop out of the shadow pass
+
+**What changed**
+
+- The 3 Dec desktop rerun's next cut (GTX 1660 Super, 20 enemies and three henchmen: 62 to 78 fps, 97 to 103 with the moon's shadow off, 82 with enemy shadows alone off). Enemies now cast nothing into the moon's shadow map and draw a soft dark disc under their feet instead (`look.enemyBlobShadows`, on): one draw a figure, all the crowd's blobs on one material and one disc, so one program. Heroes and henchmen keep their real shadows.
+- The blob is sized by the kind's collision radius (`look.blobScale` 1.5) at `look.blobOpacity` 0.55, both on the panel; it stays on the floor under a hop or a launched corpse and shrinks as a body climbs out at spawn or sinks away in death. Its fall-off is made in code, not a canvas, so the Node draw counts build it.
+- `tests/enemy-draws.ts`: every kind casts nothing and draws one blob, on the one shared material, held on the floor under a hop; with the switch off a grunt casts again. Counts: a grunt 19 draws and 15 shadow draws to 20 and 0, an archer 38 and 20 to 39 and 0; all 33 kinds 403 shadow draws to none.
+
+check green (821 and the draw checks). Client only, so no `test:net`.
+
+**Learned**
+
+The headless count says the shadow pass loses every enemy draw; only the desktop says what that buys in frames, and the rerun put enemy shadows alone at about 82 fps against 75.
+
+**Next**
+
+**(local)** One more desktop rerun of `tests/frame-cost.ts` with this in, regular graphics, 20 enemies and three henchmen. Past that, the backlog's note stands: Michael's screen runs at 60 Hz, so the 120 bar wants his word before more cuts.
+
+## 2026-12-04: Session 301, the rhythm bar goes
+
+**What changed**
+
+- Michael, 3 Dec: "I hardly notice it and don't find it that compelling." `tuning.flow.enabled` is now false by default, so no hero keeps a meter: the HUD's Flow bar never shows, the fight music adds no Flow layers, the sword trail runs at its untiered heat, and attacks run at the untiered speed. The code stays until the progression note says what becomes of it (`docs/progression.md` proposes it goes).
+- `shared/src/sim/flow.test.ts` turns Flow on for its own tests and checks the default is off. CLAUDE.md's Flow line says so.
+
+check green (821), test:net green.
+
+**Learned**
+
+With Flow off, the ten specializations' level-50 Crescendos (which fire with Flow's Crescendo) and the Druid's Bloom root (from Flow II) no longer fire. Michael's progression note retires both, so nothing was rewired; if the note is not approved, they need their own trigger.
+
+**Next**
+
+The builder's 3 Dec asks are all built. The rest of the section is design notes for the deep-work lane and Michael's answers on the progression note.
+
+## 2026-12-04: Session 300, a double click wears at Marta's stash
+
+**What changed**
+
+- The last of Michael's pick up and put down (3 Dec: "Double-clicking should equip if it can be equipped"): at Marta's stash a double click on a bag item wears it, and J or RT does the same for the chosen one, as on the hero screen. What it replaces takes its space. Timed by the screen, as the hero screen's is (Session 298): every click redraws the grid. A stash item says to take it into the bag first.
+- J or RT used to send an item across at the stash, beside X or Q; X or Q still do, and the footer names all three.
+- `Game`: a wear at the stash sends the new loadout and plays the item's sound, as the hero screen's does.
+- `tests/bag-pocket.e2e.ts`: a double click on a sword in the bag wears it and leaves the old weapon in its space; J wears a staff.
+
+check green. Client only, so no `test:net`. The item is done; its gate (a mouse alone and keys alone) is Michael's to feel.
+
+**Learned**
+
+Nothing new: the double click had to be timed by hand here for the same reason as on the hero screen.
+
+**Next**
+
+The rhythm bar goes: `flow.enabled` off by default, its bar and beat sounds gone.
+
+## 2026-12-04: Session 299, the lifted item follows the pointer, and the pocket is its own row
+
+**What changed**
+
+- Michael, 3 Dec: "left-click to select, which lifts it from the container. You can then place it in a new spot." A lifted item now rides under the pointer (`client/src/ui/heldItem.ts`, `HeldGhost`) on the hero screen and at Marta's stash, and its own space draws empty with a dashed gold edge. Moved by keys or a pad, it sits over the chosen space instead. It never takes a click; the space beneath it does.
+- The safe pocket (D5) is its own row on both screens, set apart in a teal box under a lock and "Kept if you fall"; the rest of the bag starts on a fresh row beneath it. The cursor's steps follow the rows as drawn (the hero screen's `cells(pocket)`, the stash's `bagAt`), so up from the bag's first row reaches the pocket.
+- Marta's stash already took a click to lift and put down, and keys and a pad, since P9; it now shows the same pocket and the same riding item.
+- `tests/bag-pocket.e2e.ts`: the pocket box with its lock and words and as many spaces as `pocketSize`; a sword clicked up rides within 4 px of the pointer and its space shows no picture; put into the pocket; at the stash, into the stash and back into the pocket.
+
+check green. Client only, so no `test:net`.
+
+**Learned**
+
+The stash had the clicks all along (P9); the missing parts of the item were how it looked. At a phone's 390 px the hero screen's bag runs past the card's edge, as it did before this change: the bag and body are 500 px wide.
+
+**Next**
+
+The last of the item: a double click at the stash wears a bag item (the hero screen has it), and a pad's second button to wear there. Then the rhythm bar comes off.
+
+## 2026-12-04: Session 298, pick up and put down with a mouse on the hero screen (part one)
+
+**What changed**
+
+- Michael, 3 Dec: "left-click to select, which lifts it from the container. You can then place it in a new spot... Double-clicking should equip." The hero screen's keys and pad already lifted and put down (F or A, since 30 Oct); a click only moved the cursor, and a second click on the chosen space wore it.
+- `client/src/ui/EquipScreen.ts`: a click on a space lifts what is there and a click on another puts it down (swapping, or onto the worn slot it fits, with the same words when it does not), across the bag, the pocket and the worn slots. Two clicks on one space within 400 ms wear it or take it off. Timed by the screen itself: every click redraws the grid, so the browser's own `dblclick` went to a button no longer in the page.
+- `tests/bag-mouse.e2e.ts`: a sword clicked in space 6 and then on space 10 moves there; a double click on it wears it.
+
+check green. Client only, so no `test:net`.
+
+**Learned**
+
+A redraw on every click loses the browser's double click the same way the hire board lost its clicks (Session 297); any screen that rebuilds its buttons on a click has to time its own.
+
+**Next**
+
+The rest of the item: the lifted item following the pointer with its space shown empty; Marta's stash taking the same clicks (and the keys and pad, across bag and stash); the safe pocket drawn as its own row with a lock and "Kept if you fall".
+
+## 2026-12-04: Session 297, a click hires at the Tavern, and a hire sounds like a purchase
+
+**What changed**
+
+- Michael, 3 Dec: "You cannot click with the mouse to hire companions. Also there is no sound that confirms the purchase / hire." The cause: `Game` updates Fenn's board every frame and `HireScreen.render` rebuilt its buttons every time, so a button pressed in one frame was a different element by the release and the click landed nowhere. Keys and the pad were never affected.
+- `client/src/ui/HireScreen.ts`: the board is redrawn only when what it shows changes (the keeper card already did this).
+- `client/src/game/Game.ts`: the room's `hired` answer plays the coins' clinks, as a buy and a sale do; a build already plays its fanfare. The hire's toast and the coin going down already happen on the same answer.
+- `tests/hire-click.e2e.ts`: a press and a release 120 ms apart on Hire asks the room to hire. It fails without the fix and passes with it.
+
+check green. Client only, so no `test:net`.
+
+**Learned**
+
+Of the keeper screens only the hire board was redrawn each frame; the keeper card keys its redraw on what it shows, and the store, the stash and Wren's menu redraw only on an answer or a key, so their clicks were never lost.
+
+**Next**
+
+Pick up and put down on the hero screen and at Marta's stash, with the safe pocket drawn as its own row.
+
+## 2026-12-04: Session 296, hires stay hired
+
+**What changed**
+
+- Michael, 3 Dec: "I am constantly having to re-hire companions, so i just keep burning gold on them." A hire was only a player in the village room's session, so a reload, a restart or the room closing sent them away and he paid again.
+- `shared/src/game/villageSave.ts`: `VillageSave.hired`, the kits the owner has hired and not dismissed, checked on read (kits there are, each once) and sent in the village's view.
+- `server/src/rooms/VillageRoom.ts`: the owner's hire adds its kit to the save and tells the village; the owner's dismissal at the Tavern takes it out. A fresh village room (the first save a hello brings) welcomes the hires back beside the owner, at the XP they banked, within the Tavern's count and the party's four, and sends no `hired`, so no coin. A visitor's hire is not written into the host's save.
+- The browser keeps `hired` with the rest of its village (`Profile`, `ClientSession.villageOnly`, `Game`'s village message). `ServerLink.close()` now lets go of its room first, so leaving on purpose is not read as the server going away (Session 293); `ClientSession.close()` for the tests.
+- `villageSave.test.ts` (3 tests); `tests/hires-kept.ts` in `npm run test:net`: hire a bow (150 coin), reload into a fresh village room, the bow is at your side and no coin was asked; dismissed, gone from party and save.
+
+check and test:net green.
+
+**Learned**
+
+A hire's XP was already kept by kit (P12), so a hire coming back at its banked level needed only the list of who is hired.
+
+**Next**
+
+The keeper cards answering a click with a sound, then pick up and put down.
+
+## 2026-12-04: Session 295, sprint held on Shift again, dodge on Ctrl, full screen locks the keys
+
+**What changed**
+
+- Michael, 3 Dec: "Control and Shift should swap back. Shift is better for sprint." `client/src/input/bindings.ts`: `sprint` is held on Shift, `dodge` is Ctrl; the double W tap still starts a toggled sprint (`sprintToggle` has no key of its own now). Pads unchanged (B dodges, the left stick click sprints).
+- Full screen: the pause menu has a "Full screen" button (keys and pad reach it as the other pause buttons; it toggles). On `fullscreenchange` the game calls `navigator.keyboard.lock(GAME_KEYS)`: W, A, S, D, N and every letter, digit and Tab the game binds, so Ctrl+W, Ctrl+T and Ctrl+N reach the game rather than the browser. Escape is left out, so it still lets go of the pointer and of full screen as before. Leaving full screen unlocks.
+- Windowed: no page can stop Ctrl+W, so the "Leave site?" guard (while the pointer is locked) stays, and now guards the dodge. Not tested in a headed Chrome: the cloud has none, and headless Chromium does not run the browser's own shortcuts.
+- The controls list reads "Hold Shift, or double-tap W" for sprint and "Ctrl" for dodge. The lag lab's Alpha holds Shift to sprint and taps Ctrl to dodge, the same draws from its seeded schedule.
+- `tests/controls-keys.ts`: the new bindings and `GAME_KEYS` (W, T, N, the move keys in; Escape, mouse and wheel out). `tests/shift-ctrl.e2e.ts`: on a real page, W with Shift held runs faster than W alone, and a Ctrl press puts the hero in a dodge.
+
+check green, the two browser tests green. Client only, so no `test:net`.
+
+**Learned**
+
+On Windows a key's auto-repeat moves to the last key pressed, so holding W and tapping Ctrl repeats Ctrl, not W; Ctrl+W windowed needs W pressed while Ctrl is down, which a dodge tapped mid-run can still do.
+
+**Next**
+
+Michael, windowed in Chrome: run forward and dodge with Ctrl a few times; if the "Leave site?" box ever shows, say so and the dodge can go back to Shift windowed. Then hires that stay hired.
+
+## 2026-12-04: Session 294, the cover on the title screen
+
+**What changed**
+
+- Michael's ask of 3 Dec ("add this as the cover art"): `docs/art/look/00-cover.webp` copied to `client/public/cover.webp` (606 KB) and drawn behind the title screen's menu.
+- `client/src/theme.css`: the cover is drawn whole (`contain`, never cropped) over a blurred, darkened fill of itself, so the screen's sides are the picture's own colours rather than black bars. Wide screens centre it with the menu on the left over the old gradient; a tall screen (a phone) puts it at the top, logo whole, and the menu along the bottom at full width. The title's buttons are 48 px tall now (they were about 37; rule 5).
+- `client/src/ui/TitleScreen.ts`: the cover carries the logo's own lettering, so the drawn pixel logo and its "A combat slice" line step aside once the picture has loaded; a page that cannot fetch it keeps the old title.
+- `tests/title-cover.e2e.ts` (`npm run test:e2e`): at 1920x1080 and 390x844 the picture fits its box whole and fills one side of it, every visible title button is at least 48 px, the drawn logo is hidden. Both pass; screenshots looked right at both sizes and at 1366x768.
+
+check green. Client only, so no `test:net`.
+
+**Learned**
+
+The title's buttons had been under the 48 px rule since M6; nothing measured them.
+
+**Next**
+
+Sprint back on Shift, dodge on Ctrl, with the keyboard lock in fullscreen.
+
+## 2026-12-04: Session 293, a deploy no longer strands a player: docs pushes deploy nothing, and a lost room takes you home
+
+**What changed**
+
+- The 3 Dec playtest's top ask: two of Michael's drops were the 22:56 and 23:02 pushes to main, docs included, each a server redeploy.
+- `render.yaml`: both services get a `buildFilter`. The server deploys only on `server/`, `shared/`, the root package and tsconfig files and `render.yaml`; the client on `client/`, `shared/` and the same root files. Markdown anywhere and `*.test.ts` never deploy. A docs-only push (critic, producer, decisions) now leaves the hosted server's uptime unbroken; the producer or Michael checks it on the next one.
+- `client/src/net/ServerLink.ts`: a room that closes under the browser reports its close code, and `home()` asks for a fresh village every 2 s for up to 150 s (Render's deploy brings the new server up in about a minute), then gives up with the plain "Could not reach the server".
+- `client/src/game/ClientSession.ts`: on a room closing (anything but the input-flood kick, 4001) the browser drops the old room as a hand-off does, reads "The server restarted. Taking you home…" on the loading screen, and lands in a village of its own. Before, it sat on a dead room reading "Lost the connection to the server".
+- `tests/server-restart.ts` in `npm run test:net`: a ClientSession playing in the arena, the server sent SIGTERM as Render sends it, the line shown, the server booted again on the same port, the browser playing in a fresh village.
+
+check and test:net green.
+
+**Learned**
+
+- Render's `buildFilter` applies only to auto-deploys from a push; a manual deploy or a blueprint sync still deploys, which is what we want.
+- What is lost on a restart is what any wipe loses: the floor's unbanked finds. The village save lives in the browser, so the village it comes home to is the one it left, rebuilt from that save.
+
+**Next**
+
+The cover on the title screen, then Shift for sprint.
+
 ## 2026-12-04: Session 292, the drawn delay ignores the page's own long frames
 
 **What changed**
@@ -32,6 +222,25 @@ check green (820 tests; parity hashes unchanged, this is not the fight) and test
 **Next**
 
 A desktop reading of `ClientSession.drawDelayMs` in the frame-cost room's crowd (Claude (local)) to see the 150 ms cap of 1 Dec come down; the crowd's long frames themselves stay the **(local)** item.
+
+## 2026-12-03: Claude (local), the 3 Dec playtest filed, E1 closed, and the desktop rerun
+
+**What changed**
+
+- Michael played the hosted build solo tonight, could not reach some bosses for the server dropping, and closed E1: "Let's assume those all played fine - please unblock anything holding back further development." His notes are in `playtest-notes.md` (3 Dec), verbatim.
+- The backlog's E1 section is closed and the Gravehand's playtest ticked on his word. A new current section, "After E1: the 3 Dec playtest", holds his six direct asks for the builder (server restarts, Shift and Ctrl swapped back, hires that stay hired, keeper cards that take a click and play a sound, pick up and put down with a visible safe pocket, the rhythm bar off) and five design items. Phase 3 waits on three questions in `decisions.md` Pending (the direction, A recommended: Phase 3 waits for four short design notes; the slice's parity hashes, A recommended: retire them once the progression note is approved; what "more overworld" means). CLAUDE.md's current-work line follows.
+- `tests/frame-cost.ts` rerun on the GTX 1660 Super (1080p, vsync off, 20 enemies, three henchmen, `npm run dev` on main 4fa05b8), two passes: regular 62 to 78 fps, retro 63, unmerged 64 to 65, the moon's shadow off 97 to 103, enemy shadows off 82, torches or bloom off unchanged, enemies hidden 150. The numbers are in the graphics item, which loses its **(local)** mark. No game code changed.
+
+**Learned**
+
+- The "crashes" were at least partly deploys: main was pushed at 22:56 and 23:02 Central while he played, and `render.yaml` redeploys the server on every push to main, docs included. Render's logs were not read, so a crash of the server's own is not ruled out.
+- His "constantly re-hiring" is a real gap, not a feel: a hire is a player in the village room's session and the save keeps only XP by kit, so every reload, restart or closed room loses them, and he pays again.
+- Sessions 288 and 289 (frozen matrices, one program lookup) did not move the desktop's number: 74 on 1 Dec, about 75 now. The shadow pass is the lever left (a third of the frame); with every cost off, 20 figures still hold the frame near 100, so the 120 bar may want Michael's word on a 60 Hz screen.
+- From 4 to 21 Nov the builder logged 8 to 39 sessions a day. Since then, 1 to 4: every open item needed Michael, this desktop or a deep-work card, so most hourly runs ended idle.
+
+**Next**
+
+The builder: the six asks, restarts first. Michael: the three questions in `decisions.md`. The deep-work lane: the progression note once the direction is answered.
 
 ## 2026-12-03: Session 291, a party frame counts a down hero up, not a frozen bleed-out
 

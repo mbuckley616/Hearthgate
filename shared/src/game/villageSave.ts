@@ -28,6 +28,11 @@ export interface VillageSave {
    * so a hire comes back at the level it banked. Absent until one has banked.
    */
   hench?: Partial<Record<Style, number>>;
+  /**
+   * The kits the owner has hired at the Tavern and not dismissed (3 Dec playtest: "I am constantly having
+   * to re-hire companions"). A fresh village room welcomes them back at their banked XP for no coin.
+   */
+  hired?: Style[];
 }
 
 /** What every player in the village is sent: the save without its owner's id, and the store's shelves today (P5). */
@@ -75,7 +80,17 @@ export function readVillageSave(v: unknown): VillageSave | null {
   }
   const hench = readHench(o.hench);
   if (hench === null) return null;
-  return { id: o.id, lumber, stone, tiers, ...(hench ? { hench } : {}) };
+  const hired = readHired(o.hired);
+  if (hired === null) return null;
+  return { id: o.id, lumber, stone, tiers, ...(hench ? { hench } : {}), ...(hired ? { hired } : {}) };
+}
+
+/** The kits hired, from a save: each a kit there is, once; undefined when absent, null when wrong. */
+function readHired(v: unknown): Style[] | undefined | null {
+  if (v === undefined) return undefined;
+  if (!Array.isArray(v) || v.length > STYLES.length) return null;
+  if (v.some((k, i) => !STYLES.includes(k as Style) || v.indexOf(k) !== i)) return null;
+  return [...(v as Style[])];
 }
 
 /** Henchmen's XP from a save: whole, within bounds, by a kit there is; undefined when absent, null when wrong. */
@@ -91,7 +106,7 @@ function readHench(v: unknown): Partial<Record<Style, number>> | undefined | nul
 }
 
 export function villageView(save: VillageSave): VillageView {
-  return { lumber: save.lumber, stone: save.stone, tiers: { ...save.tiers }, ...(save.hench ? { hench: { ...save.hench } } : {}) };
+  return { lumber: save.lumber, stone: save.stone, tiers: { ...save.tiers }, ...(save.hench ? { hench: { ...save.hench } } : {}), ...(save.hired ? { hired: [...save.hired] } : {}) };
 }
 
 /** The highest level the Tavern's henchmen reach at this tier (P12). */

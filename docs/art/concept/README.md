@@ -1,5 +1,7 @@
 # Concept sheets
 
+> **Replaced (Michael, 3 Dec 2026).** These October boards are history only. The game's look is the dark-fantasy pixel art of the cover and concept art in [docs/art/look/](../look/README.md), and [the style guide](../../style-guide.md) is written from those.
+
 Six ChatGPT concept boards Michael generated on 2026-10-13 from the prompts below (the sixth from a follow-up prompt for what the first five missed), for `docs/style-guide.md`. Moved here from the guide on 2026-10-14 so the guide fits on a page.
 
 **They settle the look, not the content.** The style landed: faceted low-poly, chunky 4.5-head figures, warm saturated villages, torch-lit dungeons with one accent each, floor telegraphs, outlines and name tags. Where a sheet shows a feature, building, skill or control that the design doc does not have, the design doc wins; those are listed under each sheet so nobody builds from them by accident.

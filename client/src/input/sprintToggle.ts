@@ -1,9 +1,8 @@
 import { tuning } from '@hearthgate/shared/config/tuning';
 
 /**
- * The keyboard's sprint (Michael, 16 Nov, A): Ctrl toggles it and two quick taps of W start it, so
- * no key is ever held with W. A held Ctrl made sprinting forward Ctrl+W, which closes the tab and no
- * page can block. It ends once the keyboard has moved and then stopped for a moment (a short grace, so the
+ * The keyboard's toggled sprint (Michael, 16 Nov, A): two quick taps of W start it (Ctrl toggled it until
+ * 3 Dec, when Shift went back to a held sprint and Ctrl to the dodge; `sprintToggle` has no key now). It ends once the keyboard has moved and then stopped for a moment (a short grace, so the
  * frame between letting go of A and pressing D does not end it). The pad keeps its held stick click.
  */
 export class SprintToggle {
