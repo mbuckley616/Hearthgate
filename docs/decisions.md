@@ -7,6 +7,23 @@ answer here. Answered entries override the backlog.
 
 ## Pending
 
+### 2026-12-04: The dungeon-scale note: approve it? (Claude (local))
+`docs/dungeon-scale.md`, from "much larger / more imposing rooms", the double jump and glide, and "Same colors and shapes of rooms" (4 Dec). Three steps: first, with no engine change, rooms that rise (walls up to 10 m, a vault into the dark), rooms that are not boxes (crosses, naves, octagons, caves), set-piece rooms, and each dungeon type its own stone, light, shapes and props; then height inside rooms (ledges, pits, pillar tops, bridges), with enemies and henchmen climbing by stairs; then the double jump and glide as shortcuts and secrets, never the only way through.
+- **A.** Approve as written: the builder takes the first four items now (dressing by type first); the height engine is a deep-work card after the parity hashes are retired. *(recommended)*
+- **B.** Approve step 1 only (looks, shapes, set pieces); height and the moves wait for another look.
+- **C.** Rework it first (say what is wrong).
+
+### 2026-12-04: How far height goes in a dungeon (Claude (local))
+The game's world has one ground height under every point. That covers nearly all of the lava hall (`docs/art/look/09`): pillars over lava, ledges, a bridge over a drop. It cannot have two floors over one spot, a bridge you could also walk under.
+- **A.** One ground height under every point: ledges, galleries, pits and bridges over drops, nothing walks under anything. The minimap stays flat and true. *(recommended)*
+- **B.** Floors over floors as well: about twice the height work, every ground check in the fight changed, and a minimap of layers.
+
+### 2026-12-04: What a fall costs (Claude (local))
+With height comes falling: into a chasm, off a bridge, into the lava below a pillar.
+- **A.** A quarter of your health (as a collapsing tile today) and you are put back on the edge you fell from; an enemy that falls is gone, so knocking one off is a tactic. *(recommended)*
+- **B.** A fall downs you, to be revived.
+- **C.** No drops at all: height only as raised ledges over the floor.
+
 ## Answered
 
 ### 2026-12-04: Blocker — the progression note conflicts with main (producer)
