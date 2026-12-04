@@ -2,6 +2,21 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Session 303, a slow page counts its time once
+
+**What changed**
+
+- The critic's bug from this morning: when a frame ran past 100 ms the keep-alive worker stepped the loop at `performance.now()`, and the next animation frame, stamped with the vsync it was due at, often came in earlier; `update` clamped that step to 0 but set its clock back to the earlier stamp, so the next step counted the overlap again (the critic measured 85.4 s of steps over 71.7 s, and pages sending up to 71 commands a second against the server's 60 ticks, then dropped as a flood). The clock now never moves back (`stepFrameClock`, `client/src/game/frameClock.ts`): a stamp behind it is a zero step and the clock stays where it was.
+- `tests/frame-clock.ts`, in `npm run check`: 400 frames of 150 to 470 ms with the worker stepping as each ends and the next stamp up to 16 ms earlier sum to the wall time exactly; the old rule counts 2.6% more on the same script.
+
+**Learned**
+
+- The 19% the critic saw needs more than one overlap a frame; the model here gives one, so it proves the mechanism, not the size. A desktop at 60 fps never reaches the worker, so nothing changes there.
+
+**Next**
+
+- The critic's next two-page run with the pointer locked says whether commands a second now stay at or under the server's ticks. Then `tests/shift-ctrl.e2e.ts`.
+
 ## 2026-12-04: Session 302, enemies drop out of the shadow pass
 
 **What changed**
