@@ -2,6 +2,36 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Claude (local), the desktop reruns after Sessions 302 and 292
+
+**What changed**
+
+Nothing in the game: two desktop measurements, filed on their backlog items. GTX 1660 Super, Chrome headed, `npm run dev` on main 69bc73e (Sessions 292 and 302 in), 1080p.
+
+- `npx tsx tests/frame-cost.ts` (vsync off, 20 enemies and three henchmen, ten looks, the second pass reversed). Frames a second, first pass then second: regular 71.5 and 93.8 (14.0 and 10.5 ms, p95 16.3 and 12.2, gpu 10.4 and 7.8), retro 75.5 and 86.3, the moon's shadow off 102.5 and 104, torches off 87 and 94, bloom off 90.8 and 93.3, pixel ratio 1 76.8 and 90.8, figures unmerged 79 and 79.3, all four off 98.5 and 113.5, enemies hidden 169 and 170. The "no enemy shadow" row (84.5 and 88.8) now changes nothing, since enemies cast none. Draws a frame: regular 1,256 and 1,203, shadow off 1,021 and 1,015, enemies hidden 632 and 678. 3 Dec: regular 62 to 78, shadow off 97 to 103.
+- `ClientSession.drawDelayMs` and its target (`sync.delayTarget`) read on every animation frame for 15 s in the frame-cost room (seed 11, 24 pieces; empty, then god mode, three henchmen and 20 raised enemies as `frame-cost` raises them), the local client against the local server, then against `wss://hearthgate-8lrq.onrender.com`. A scratch script, not committed: it is `frame-cost`'s first 30 lines plus a per-frame read, 25 s after load.
+
+| Drawn delay (ms) | empty | crowd |
+|---|---|---|
+| 1 Dec, local | 80 | 150 (cap) |
+| 1 Dec, hosted | 124 | 150 (cap) |
+| 4 Dec, local | 80 | 85.4, steady |
+| 4 Dec, hosted, run 1 | 80 (95 for the first 5 s) | 150 from the spawn, 15 s |
+| 4 Dec, hosted, run 2 | 88 | 88, then 108, then 132 |
+
+**Learned**
+
+- The blobs took the enemies out of the shadow pass (about 570 draws to about 235) and regular reads 72 to 94 against 62 to 78, but the two passes differ by 20 fps on the same look (retro too), so part of that is a GPU warming up and a boost clock, not the cut. Shadows off barely moved (103 and 104), so what is left of the shadow pass is the heroes', the props' and the floor's, and it still costs 10 to 31 fps. The 60 Hz screen's bar is met in both passes; 120 is not.
+- Enemies hidden is 170 fps against about 83 drawn: 20 figures are still half the frame, split between their 570 draws and the render CPU (4.6 ms with them hidden, 9.2 drawn).
+- The clock fix works where the page was the cause: locally a 200 ms frame at the spawn left the delay at 85. Hosted, run 1 had no long frame (longest 35.7 ms) and still went to 150 the moment the crowd was raised, so the rest of the 1 Dec pin is late snapshots from Render's free plan or the wire, not the page. Run 2's steps (108, then 132) look like a few late snapshots each widening the target.
+- A read in the first 20 s after load pins at 150 for the whole 15 s however good the room is (the load's long frames sit in the clock's window; the slew down is 10 ms a second). My first local read did this; read late.
+- The hosted run raised the server's god mode, `combat.baseDamage` and `hirelings.attackEveryTicks` (tuning is one per process); the script put all three back.
+
+**Next**
+
+- Builder: `tests/crowd-timing.ts`'s listening bot against the hosted server, for a crowd's snapshot gaps and lateness over the real network (no browser), then the producer asks Michael about `HEARTHGATE_TIMING=1` on the Render service if the server is the slow end.
+- Michael's word on the graphics bar: his screen is 60 Hz, which regular graphics now meets. If 120 stands, the cut is the moon's shadow fitted to the party's neighbourhood, then the enemies' draws.
+
 ## 2026-12-04: Session 304, the Shift and Ctrl test holds on any page
 
 **What changed**
