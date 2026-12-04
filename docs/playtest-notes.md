@@ -25,6 +25,40 @@ Decisions
 
 ## Sessions
 
+## 2026-12-03: E1 gate: Michael solo on the hosted build (main b32c073, then 4fa05b8), home wifi
+
+Filed by Claude (local) from Michael's notes the same night.
+
+Ping (HUD): not read
+Corrections (HUD, after 5 minutes): not read
+Session length: one evening
+
+Gate questions (not asked tonight: the evening's notes are about design, below)
+1. Does your own movement feel instant? Not answered. "Movement is alright."
+2. Do hits land where they look like they land, for you and for the other player? Not answered (solo).
+3. Did anything teleport, rubber-band, or freeze? When? "I wasn't able to get to some of the bosses, as the server kept crashing." Main was pushed twice during the evening (22:56 and 23:02 Central: Sessions 290 and 291, then the producer's notes), and Render restarts the server on every push to main, docs included, so at least two of the drops were deploys. A crash of the server's own is not ruled out: Render's logs were not read.
+
+Michael on the gate: "Let's assume those all played fine - please unblock anything holding back further development." E1 is closed on his word; the bosses he did not reach (the Gravehand among them) are judged in a later playtest.
+
+Other notes (Michael's, verbatim)
+- Control and Shift should swap back. Shift is better for sprint.
+- The companion hiring interface needs to be polished. You cannot click with the mouse to hire companions. Also there is no sound that confirms the purchase / hire. I also feel like I am constantly having to re-hire companions, so i just keep burning gold on them.
+- Safe pocket doesn't work / it's not clear how to move things into the safe pocket. Moving things in the inventory/in the bank feels odd/clunky. It should be left-click to select, which lifts it from the container. You can then place it in a new spot, whether that be another place in your bag, in the safe slot, or also potentially in the bank as well when in that interface. Double-clicking should equip if it can be equipped.
+- I'm starting to really dislike the talents and champion points system. I might prefer to have a more dumbed-down version that again is more akin to Kingdom Hearts. I also think we should have Health, Magicka, and Stamina. Stamina should recover at a reasonable rate, like in Elden Ring. Magicka should recover a bit slower.
+- I think we can get rid of the whole 'rhythm' bar. I hardly notice it and don't find it that compelling after playing with it a bunch. Would rather have magicka / stamina.
+- I think we need to do a comprehensive deep dive session on what this skill tree / levelling system needs to look like. It feels to serious and math-heavy. I want it to be more streamlined and obvious. People playing a browser game are not going to want to get entrenched in a really intricate system.
+- I am also wondering if making this server-based is a bad idea. Maybe having it be more single-player oriented, with the OPTION to invite friends, is the way to go.
+- Interfaces and menus need to be a bit more user-friendly. If we're having to explain what to do / how to do it with text, we've missed the mark. Let's use UI/UX best practices and make sure accessibility is really strong & that the interfaces are intuitive and simple.
+- The village is cool, but it is really simple. I wonder if we need to add more overworld elements.
+- Dungeons are functionally solid but still feeling pretty repetitive. I think we need to get more creative and maybe be open to making much larger / more imposing rooms and dungeons overall. The rooms don't all need to be 10x10 boxes. I want to give the player a sense of exploration and awe.
+- Movement is alright, but I think making sure we have a double-jump added, as well as a 'glide' mechanic like in Kingdom Hearts that we can unlock, would be awesome, and it would make it feel worth having especially if we made our dungeons much larger, added more verticality, and some platforming elements. Again, we can take heavy inspiration from Kingdom Hearts on those elements.
+
+Found while filing
+- Hired henchmen live only in the village room's session (`VillageRoom.onHire` adds a player; `VillageSave` keeps only their XP by kit), so a server restart, a reload or the room closing sends them away and they must be hired again. Tonight's two deploys would each have done it.
+
+Decisions
+- E1 closed (Michael, 3 Dec). What comes next, and whether Phase 3 waits, is in `decisions.md` Pending.
+
 ## 2026-10-03: Michael, two tabs on one machine (local, no real network)
 
 Ping (HUD): host 13 ms, friend 15 ms
