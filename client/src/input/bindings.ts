@@ -35,6 +35,8 @@ export const keyboardBindings: Record<ButtonAction, string[]> = {
   menuRight: [],
   menuTake: [],
   menuReset: [],
+  // C for companions: whose gear the bag and body tab shows (Michael, 4 Dec).
+  wearerNext: ['KeyC'],
   // T for target: Tab is the hero screen's (Michael, 28 Oct).
   lockOn: ['KeyT', 'Mouse1'],
   interact: ['KeyF'],
@@ -97,6 +99,8 @@ export const gamepadBindings: Partial<Record<ButtonAction, number[]>> = {
   menuRight: [15],
   menuTake: [2],
   menuReset: [3],
+  // LT on the hero screen (it blocks in a fight, where the screen is shut): whose gear, in turn.
+  wearerNext: [6],
   // Off the hero screen, d-pad up and down move the camera in and out.
   zoomIn: [12],
   zoomOut: [13],

@@ -13,13 +13,136 @@ Michael, 4 Dec: "Dungeons themselves are also pretty monochromatic, and uniform.
 - **B.** Wait for the concept-art note, so the look is decided once against `docs/art/look/`.
 - **C.** A only for the light and fog colour (an hour's work), the rest with the note.
 
+## Answered
+
 ### 2026-12-04: More varied enemies in the Crypt's story dungeons: which way? (builder)
 Michael, 4 Dec: "not a ton of variance. They basically all look like skeletons." Session 309 made the non-skeleton enemies more colourful; the variety half needs a call. Three of the five story dungeons are Haunted Crypts, whose roster is skeletons with a hound and a wraith.
 - **A.** Mix the Warrens' goblins, pigs and ogre into the Crypt dungeons' rooms now (no new art; a crypt full of goblins reads oddly).
 - **B.** Two or three new Crypt residents that are not bones, each a dressing of an existing role (a ghoul for fodder, a cultist for the archer, a grave-rat swarm), built by the builder one at a time. *(recommended)*
 - **C.** Leave the Crypt as it is and let variety come with the next dungeon types' rosters (the towns note).
+Michael: **B. Two or three new Crypt residents, not bones** (control room). (2026-12-04)
 
-## Answered
+### 2026-12-04: A second hero of another class (Claude (local))
+With strict classes (your answer on 4 Dec), a player who wants to try the Sorceress after a Knight has no way to today: a save is one hero. The progression note (`docs/progression.md`, Classes) picks a class once and keeps it.
+- **A.** Up to four heroes on one save, picked on the title screen, each with its own class, level, bag and worn gear; the village, its tiers, coin and Marta's stash are shared, so a piece found for another class can wait in the stash for that hero. Built after the progression cut. *(recommended)*
+- **B.** One hero; Old Fenn changes your class for coin, your level kept, and gear that no longer fits goes to the stash.
+- **C.** One hero, its class for good.
+Michael: **A. Up to four heroes on one save** (control room). (2026-12-04)
+
+### 2026-12-04: Which classes a drop is for (Claude (local))
+Your 4 Dec note asks for enemies to drop gear by kind (archers ranged, mages magic, melee melee). With strict classes, a drop nobody in the party can wear is a wasted drop, so the two rules need joining.
+- **A.** A gear drop is for a class in the party (players and henchmen), leaning to the dropping enemy's kind: an archer drops Ranger or Rogue gear when one of them is there; a drop for a class nobody has turns to coin. *(recommended)*
+- **B.** Drops follow the enemy alone, whatever the party; what you cannot wear is sold or stashed (for another hero, if the question above is A).
+- **C.** Drops follow the player's own class alone, whatever the enemy.
+Michael: **A. For a class in the party, leaning to the enemy** — Honestly should not matter if they are in party or not. Drops can be randomized. Up to  player to decide if they want to keep & bank, or keep and sell. (control room). (2026-12-04)
+
+### 2026-12-04: The towns note: approve it? (Claude (local))
+`docs/towns.md`, in Phase 3's place: four towns (today's village first, then a forest town, a forge town and a frost town), each a village with its own portal onto four or five story dungeons of one type and a boss, and one thing no other town does (the Tavern's companions, the Alchemist's potions, the Forge's gear, the Enchanter's enchantments). Upgrades past tier II need other towns' materials; a town's gate opens onto the next road when its last boss falls and its shrine reaches the road's tier (II, III, IV); the road is an outdoor run of ambushes ending at the next town's gatehouse; each town lights a seal on the Hearthgate; opened towns are a moment apart from any gate's road map. Open land is left for later. The phase ends at town two.
+- **A.** Approve as written; the deep-work lane takes the world save, then the builder the cut in order. *(recommended)*
+- **B.** Approve with changes (name them: the towns, their one thing, the materials, the names).
+- **C.** Rework it first (say what is wrong).
+Michael: **A. Approve as written** (control room). (2026-12-04)
+
+### 2026-12-04: Does a new town start ruined? (Claude (local))
+The road was dangerous, so a new town is reached in need. Built up from nothing, it costs evenings before it is any use; standing whole, building it is only buying tiers.
+- **A.** Half-ruined: the square stands and the shrine lights as you arrive, but the town's own building is a ruin and its store a plot; its first build, paid from the road's pay, is its own building, and people come back as its tiers rise. *(recommended)*
+- **B.** Whole, at tier I everywhere, its keepers waiting.
+- **C.** Fully ruined: every building a plot, the shrine included.
+Michael: **A. Half-ruined** (control room). (2026-12-04)
+
+### 2026-12-04: Does a friend's world open towns in yours? (Claude (local))
+A friend joining your town plays in your world: your towns, your roads, your keepers. What they earn (XP, gear, coin) is theirs either way.
+- **A.** No: a town opens in your world only when you walk its road in your own world (a friend may walk it with you). The game stays solo first, and nobody is carried past a town. *(recommended)*
+- **B.** Yes: a town you have played in with a friend opens in your world too, so a newer friend can catch up.
+Michael: **A. No: walk the road in your own world** (control room). (2026-12-04)
+
+### 2026-12-04: The dungeon-scale note: approve it? (Claude (local))
+`docs/dungeon-scale.md`, from "much larger / more imposing rooms", the double jump and glide, and "Same colors and shapes of rooms" (4 Dec). Three steps: first, with no engine change, rooms that rise (walls up to 10 m, a vault into the dark), rooms that are not boxes (crosses, naves, octagons, caves), set-piece rooms, and each dungeon type its own stone, light, shapes and props; then height inside rooms (ledges, pits, pillar tops, bridges), with enemies and henchmen climbing by stairs; then the double jump and glide as shortcuts and secrets, never the only way through.
+- **A.** Approve as written: the builder takes the first four items now (dressing by type first); the height engine is a deep-work card after the parity hashes are retired. *(recommended)*
+- **B.** Approve step 1 only (looks, shapes, set pieces); height and the moves wait for another look.
+- **C.** Rework it first (say what is wrong).
+Michael: **A. Approve as written** (control room). (2026-12-04)
+
+### 2026-12-04: How far height goes in a dungeon (Claude (local))
+The game's world has one ground height under every point. That covers nearly all of the lava hall (`docs/art/look/09`): pillars over lava, ledges, a bridge over a drop. It cannot have two floors over one spot, a bridge you could also walk under.
+- **A.** One ground height under every point: ledges, galleries, pits and bridges over drops, nothing walks under anything. The minimap stays flat and true. *(recommended)*
+- **B.** Floors over floors as well: about twice the height work, every ground check in the fight changed, and a minimap of layers.
+Michael: **A. One ground height under every point** (control room). (2026-12-04)
+
+### 2026-12-04: What a fall costs (Claude (local))
+With height comes falling: into a chasm, off a bridge, into the lava below a pillar.
+- **A.** A quarter of your health (as a collapsing tile today) and you are put back on the edge you fell from; an enemy that falls is gone, so knocking one off is a tactic. *(recommended)*
+- **B.** A fall downs you, to be revived.
+- **C.** No drops at all: height only as raised ledges over the floor.
+Michael: **A. A quarter of health, put back on the edge** (control room). (2026-12-04)
+
+### 2026-12-04: Turn on the server's tick timing on Render, or go straight to a fix? (Claude (local))
+The hosted server is the slow end of a crowd's late deaths and drops (`docs/backlog.md`, "Late deaths and drops in a crowded fight"): six runs of `npm run bench:crowd -- --server wss://hearthgate-8lrq.onrender.com` show snapshots 33 ms apart in an empty room but 44 to 154 of 600 gaps over 50 ms in a crowd (3 to 7 empty), and in two of six crowd runs the server's own clock fell behind wall time. The wire is not it (1.4 Mbit/s). That points at the free plan's CPU, but nobody has measured a hosted tick, because `HEARTHGATE_TIMING` is off on Render. Turning it on is one env var in `render.yaml`; it redeploys the server (whoever is playing is dropped once), prints a short line per room every 5 s into Render's logs, and costs nothing when removed.
+- **A.** Add `HEARTHGATE_TIMING: "1"` to `render.yaml`'s server envVars for a day, rerun the bench against the hosted server, read the tick, packing and broadcast times from the Render logs (Michael: paste a few `timing` lines, or the producer reads them), then remove it. The fix is chosen from that. *(recommended)*
+- **B.** Skip the measurement and file a **(Fable)** item now: less work per tick in a crowd (snapshots every third tick when the room is crowded, or fewer rows), judged by the same bench.
+- **C.** Try a paid Render instance first (more CPU), rerun the bench, and keep it if the delay falls. Costs money.
+Michael: **A. Turn on tick timing on Render for a day** (control room). (2026-12-04)
+
+### 2026-12-04: The concept-art note: approve it? (Claude (local))
+`docs/look.md`, with the game shot beside each concept image on the desktop (`docs/screenshots/look/`). This note owns the figures, the light and the village; the dungeons' rooms are the dungeon-scale note's, the screens the menus note's. In order: the village at dusk and the dungeon's stone violet-grey, with the lava's glow kept off the telegraphs; figures about seven heads tall with faces, hair and capes drawn as texture (no more parts, so no more draws); the four classes' looks from the cover as every hero's default, so no player starts as a mannequin; signs with icons, lanterns and the portal on steps in the square; a village that fills as each building's tier rises (stalls, tables, people as cheap figures, a stone wall at tier IV); a skyline with the castle on the crag. Measured here: twelve more full figures cost the village 22 fps and 300 candles built apart 13 fps, merged 2, so villagers are one-mesh figures and props are merged.
+- **A.** Approve as written: the builder takes the six items in order, alongside the dungeon-scale note's dressing. *(recommended)*
+- **B.** Approve with changes (name them).
+- **C.** Rework it first (say what is wrong).
+Michael: **A. Approve as written** (control room). (2026-12-04)
+
+### 2026-12-04: The village's time of day (Claude (local))
+Every board shows the village at dusk (a violet sky, a blood moon over the castle, lit windows); the game's is a golden afternoon. Colours alone, so it costs no frame rate either way.
+- **A.** Always dusk, as the boards show it. *(recommended)*
+- **B.** A day that turns, afternoon to dusk to night over real time: the sky, the lamps and the shadows change with it; more work and more to tune.
+- **C.** Keep today's golden afternoon.
+Michael: **B. A day that turns over real time** (control room). (2026-12-04)
+
+### 2026-12-04: The menus note: approve it? (Claude (local))
+`docs/menus.md` audits every screen at 1920x1080 and 390x844 (pictures in `docs/screenshots/menus/`) and ends with ten builder items in order: a key-prompt strip on every menu in place of the key sentences, one focus style, a 14 px floor with a text-size setting, costs and better-or-worse as icons, keeper words to a line, Wren's menu to its art, phone layouts, the dungeon's lost tellings as icons, the title and death card, Controls as a picture. None touches a screen the progression note removes.
+- **A.** Approve it as written; the builder takes the items in order, the strip first. *(recommended)*
+- **B.** Approve, but only items 1 to 5 now; the rest after the progression note's HUD and hero screen are built.
+- **C.** Not yet: say what to change.
+Michael: **A. Approve as written** (control room). (2026-12-04)
+
+### 2026-12-04: What the 3 Dec banners taught: show it, or leave it to find? (Claude (local))
+Turning off the dungeon's gold banners (Session 306) took away the only telling of a few mechanics: which rest-room ring banks the run and which goes deeper for more, that low attacks can be jumped, that the Gravehand's rings are each weak to one style, that Grubnose's loot pile pays his goblins. `docs/menus.md` ("Where the 3 Dec banners took away the only telling") proposes a wordless sign for each.
+- **A.** Show each without words: icons over the rest room's rings, a jump icon on low attacks, a style icon over each of the Gravehand's rings, coins spilling from the pile to each goblin, phase notches on the boss bar. *(recommended)*
+- **B.** Only the rest room's rings (the run's one real choice); leave the boss lessons for players to find.
+- **C.** Nothing: players find all of it, as you said of the banners.
+Michael: **A. Show each without words** (control room). (2026-12-04)
+
+### 2026-12-04: Solo first: approve the note? (Claude (local))
+`docs/solo-first.md`: a solo game's host runs in the player's own browser, in a Web Worker, with the same `HostSession` and the same village and floor rules, lifted out of the server's rooms into `shared/` so both run one copy. The page stays a joiner over a link that looks like the server's, so prediction and the views do not change. The server is only for a party: Invite moves your village there. The save stays in the browser, with export and import. Solo no longer meets the free server's sleep, its deploys or a bad connection, and gains a real pause. The cost is three deep-work cards, two builder sessions and an evening's playtest; the fight is not touched.
+- **A.** Approve as written; the deep-work lane takes the lift of the room rules first. *(recommended)*
+- **B.** Approve with changes (name them).
+- **C.** Rework it first (say what is wrong).
+Michael: **A. Approve as written** (control room). (2026-12-04)
+
+### 2026-12-04: Rules 1 and 3 for a solo game in the browser (Claude (local))
+Rule 1 says the server is the only source of truth; rule 3 says items move only through a ledger in a database transaction, written so trade could not duplicate an item. Trade is gone, so no item leaves the save it was found in, and the ledger would need accounts and a paid, always-on database.
+- **A.** Rule 1 becomes "the host is the only truth: the server's room for a party, a Web Worker in the player's browser alone; the page only sends commands and draws". Rule 3 retires for "an item lives in one player's save and never moves to another's". *(recommended)*
+- **B.** Rule 1 changes as in A; rule 3 stays, for a trade or cloud saves later.
+- **C.** Both stand: solo stays on the server, and Render's paid instance (about $7 a month) ends the sleep. Deploys and a bad connection still drop a solo player.
+Michael: **A. Host is the truth; ledger rule retires** (control room). (2026-12-04)
+
+### 2026-12-04: When a solo game becomes a party (Claude (local))
+A solo game lives in your browser and a party on the server, so the game moves when you invite. A village has no fight to carry, so moving it is a portal's hand-off; a floor mid-fight is much more work.
+- **A.** In the village at once; during a run, Invite waits for the next ring (deeper or home), which opens on the server, where a friend's code finds you. The design doc's "next safe point". *(recommended)*
+- **B.** Only in the village: a run started solo finishes solo.
+- **C.** Anywhere, at once: the floor's whole state moves to the server mid-fight.
+Michael: **A. Village at once; in a run, at the next ring** (control room). (2026-12-04)
+
+### 2026-12-04: Graphics bar: is 60 fps on your screen enough? (Claude (local))
+Asked on the control room after the desktop fps reruns (4 Dec).
+- **A.** Yes, 60 is the bar; stop the frame-rate cuts. Reopen it if a high-refresh screen or a weaker machine shows a problem. *(recommended)*
+- **B.** Keep 120 as the bar: the moon's shadow fitted to the party, then the enemies' draws cut, with desktop reruns between.
+Michael: **A. Yes, 60 is the bar; stop the frame-rate cuts** (control room). (2026-12-04)
+
+### 2026-12-04: A dismissed henchman's gear (Claude (local))
+Asked on the control room with gear for henchmen (PR #261, 4 Dec).
+- **A.** He keeps it; take it back from his tab (as built on auto/local-henchmen-gear).
+- **B.** It goes back to your bag on dismissal; what does not fit goes to Marta's stash. *(recommended)*
+Michael: **A. He keeps it; take it back from his tab** (control room). (2026-12-04)
 
 ### 2026-12-04: Blocker — the progression note conflicts with main (producer)
 Michael approved the progression note (a5765e6), but it and Builder sessions 293–302 both rewrote backlog.md and devlog.md, so whichever landed second conflicted. Docs only.

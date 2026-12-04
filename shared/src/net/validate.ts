@@ -1,7 +1,7 @@
 import { FAMILY_STYLE, OFFHAND_ABILITY, STYLES, tuning, type EnemyKind, type OffhandKind, type Style, type WeaponFamily } from '../config/tuning';
 import type { Loadout } from '../sim/coop';
 import { emptyMods, type Perk, type StatKind } from '../sim/gear';
-import { BAG_SIZE, BODY_SLOTS, CATALOGUE, socketsOf, type GearItem } from '../sim/catalogue';
+import { BAG_SIZE, BODY_SLOTS, CATALOGUE, entryOf, socketsOf, wearableBy, type BodySlot, type GearItem, type Worn } from '../sim/catalogue';
 import { TALENT_IDS, boardProblem, type TalentRanks } from '../sim/talents';
 import { readMastery } from '../sim/mastery';
 import { CHAMPION_IDS, SLOTTED_IDS, championProblem, type ChampionRanks, type ChampionState, type SlottedId } from '../sim/champion';
@@ -311,6 +311,35 @@ export function readGearItem(v: unknown): GearItem | null {
   return item;
 }
 
+/**
+ * What a henchman of this kit wears (Michael, 4 Dec), or null: each piece an item readGearItem takes,
+ * in the slot its catalogue entry names, and a weapon only of the kit's style (strict classes,
+ * `wearableBy`). The server makes the mods and the look from it itself (henchmanLoadout), so nothing
+ * the browser says about what gear adds up to is taken on trust.
+ */
+export function readHenchWorn(v: unknown, kit: Style): Worn | null {
+  if (!isObj(v)) return null;
+  const worn: Worn = {};
+  for (const [slot, raw] of Object.entries(v)) {
+    if (!BODY_SLOTS.includes(slot as BodySlot)) return null;
+    const item = readGearItem(raw);
+    if (!item || entryOf(item).slot !== slot || !wearableBy(kit, item)) return null;
+    worn[slot as BodySlot] = item;
+  }
+  return worn;
+}
+
+/** Every kit's worn gear from a village save; a kit whose gear fails the check is left out, the rest kept. */
+export function readHenchGear(v: unknown): Partial<Record<Style, Worn>> | undefined {
+  if (!isObj(v)) return undefined;
+  const out: Partial<Record<Style, Worn>> = {};
+  for (const kit of STYLES) {
+    const worn = v[kit] === undefined ? null : readHenchWorn(v[kit], kit);
+    if (worn && Object.keys(worn).length > 0) out[kit] = worn;
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
 /** One message from a player, checked, or null. */
 export function readToHost(v: unknown): ToHost | null {
   if (!isObj(v)) return null;
@@ -320,7 +349,11 @@ export function readToHost(v: unknown): ToHost | null {
       if (!isNum(v.version) || !loadout) return null;
       if (v.village === undefined) return { k: 'hello', version: v.version, loadout };
       const village = readVillageSave(v.village);
-      return village ? { k: 'hello', version: v.version, loadout, village } : null;
+      if (!village) return null;
+      // The henchmen's gear (Michael, 4 Dec) is checked apart: a bad piece costs that kit its gear, never the join.
+      const gear = readHenchGear((v.village as Record<string, unknown>).gear);
+      if (gear) village.gear = gear;
+      return { k: 'hello', version: v.version, loadout, village };
     }
     case 'input': {
       if (!Array.isArray(v.cmds) || v.cmds.length > MAX_CMDS_PER_MESSAGE) return null;
@@ -361,8 +394,18 @@ export function readToHost(v: unknown): ToHost | null {
       const dungeon = readDungeon(v.dungeon);
       return dungeon && checkHandDungeon(dungeon).playable ? { k: 'destination', dungeon } : null;
     }
-    case 'hire':
-      return STYLES.includes(v.kit as Style) && isNum(v.coin) && v.coin >= 0 ? { k: 'hire', kit: v.kit as Style, coin: Math.floor(v.coin) } : null;
+    case 'hire': {
+      if (!STYLES.includes(v.kit as Style) || !isNum(v.coin) || v.coin < 0) return null;
+      const kit = v.kit as Style;
+      if (v.worn === undefined) return { k: 'hire', kit, coin: Math.floor(v.coin) };
+      const worn = readHenchWorn(v.worn, kit);
+      return worn ? { k: 'hire', kit, coin: Math.floor(v.coin), worn } : null;
+    }
+    case 'henchGear': {
+      if (!STYLES.includes(v.kit as Style)) return null;
+      const worn = readHenchWorn(v.worn, v.kit as Style);
+      return worn ? { k: 'henchGear', kit: v.kit as Style, worn } : null;
+    }
     case 'dismiss':
       return STYLES.includes(v.kit as Style) ? { k: 'dismiss', kit: v.kit as Style } : null;
     case 'buy':

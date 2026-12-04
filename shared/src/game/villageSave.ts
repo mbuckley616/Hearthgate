@@ -1,6 +1,6 @@
 import { STYLES, tuning, type Style } from '../config/tuning';
 import type { Building } from '../level/village';
-import type { GearItem } from '../sim/catalogue';
+import type { GearItem, Worn } from '../sim/catalogue';
 import { DIFFICULTIES, maxDifficulty } from './portalChoice';
 
 /**
@@ -33,6 +33,13 @@ export interface VillageSave {
    * to re-hire companions"). A fresh village room welcomes them back at their banked XP for no coin.
    */
   hired?: Style[];
+  /**
+   * What each kit's henchman wears (Michael, 4 Dec: "allow you to place your items on your henchmen"),
+   * put on from the owner's bag on the hero screen. Kept in the owner's browser; the room reads it
+   * from the hello (validate.ts, readHenchGear) only to dress the hires a fresh room welcomes back,
+   * and never sends it to anyone. Never lost on a wipe, as a player's worn gear is not.
+   */
+  gear?: Partial<Record<Style, Worn>>;
 }
 
 /** What every player in the village is sent: the save without its owner's id, and the store's shelves today (P5). */

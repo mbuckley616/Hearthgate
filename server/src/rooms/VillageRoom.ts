@@ -96,7 +96,8 @@ export class VillageRoom extends HostRoom {
     const hench = this.host.sim.players.filter((p) => p.henchman && !p.summon);
     if (hench.length >= tavernHenchmen(tier) || hench.some((p) => p.style === msg.kit)) return;
     if (msg.coin < tuning.village.hireCoin) return;
-    const h = this.host.addHenchman(this.host.playerOf(client.sessionId), msg.kit, { quick: tier >= 4, xp: 0 });
+    // In what the player's save has them wear (Michael, 4 Dec), checked with the message.
+    const h = this.host.addHenchman(this.host.playerOf(client.sessionId), msg.kit, { quick: tier >= 4, xp: 0, ...(msg.worn ? { worn: msg.worn } : {}) });
     if (!h) return;
     this.settleHenchmen();
     const done: ToPeer = { k: "hired", kit: msg.kit, coin: tuning.village.hireCoin };
@@ -118,7 +119,8 @@ export class VillageRoom extends HostRoom {
 
   /**
    * A fresh village room (a reload, a restart, the room closed) welcomes back the owner's hires at
-   * what they banked, for no coin, beside the owner, within the Tavern's count and the party's four.
+   * what they banked, for no coin, beside the owner, within the Tavern's count and the party's four,
+   * in what the owner's save has them wear (Michael, 4 Dec).
    */
   private welcomeHires(client: Client) {
     if (!this.save?.hired?.length) return;
@@ -127,7 +129,8 @@ export class VillageRoom extends HostRoom {
     for (const kit of this.save.hired) {
       const hench = this.host.sim.players.filter((p) => p.henchman && !p.summon);
       if (hench.length >= tavernHenchmen(tier) || hench.some((p) => p.style === kit)) continue;
-      this.host.addHenchman(owner, kit, { quick: tier >= 4, xp: this.save.hench?.[kit] ?? 0 });
+      const worn = this.save.gear?.[kit];
+      this.host.addHenchman(owner, kit, { quick: tier >= 4, xp: this.save.hench?.[kit] ?? 0, ...(worn ? { worn } : {}) });
     }
     this.settleHenchmen();
   }
