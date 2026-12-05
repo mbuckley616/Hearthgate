@@ -31,6 +31,12 @@ export interface FloorSpec {
   modifier?: 'cursed' | 'haunted';
   /** The run's dungeon type (E1a): its name, its roster and the shapes its kit favours (`fromHallFor`, dungeon scale 3). The Haunted Crypt when absent, on the kit as it was before. */
   type?: DungeonType;
+  /**
+   * Where the party starts (jump-ins, `game/jumps.ts`): just outside the floor's exit (the boss's
+   * hall or the rest room), or outside its biggest fight room. The entrance when absent. Placement
+   * only: the floor itself is built from the other fields alone.
+   */
+  start?: 'exit' | 'big';
 }
 
 export interface PlacedSocket {

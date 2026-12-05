@@ -283,9 +283,36 @@ export function levelFromFloor(def: FloorDef): LevelDef {
     torches: [],
     braziers: [],
     banners: [],
-    spawn: { x: mid.x - ahead.x * 3, z: mid.z - ahead.z * 3, yawDeg: (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI },
+    spawn: startSpot(def, pieces) ?? { x: mid.x - ahead.x * 3, z: mid.z - ahead.z * 3, yawDeg: (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI },
     dungeon: { def, pieces, torches, bounds, props, lava, spikes, blades, crumble, crumbleWalls, sarcophagi, daises, secrets, treasure, smashable, processional, chasm, emberLake, lootHeap },
   };
+}
+
+/**
+ * A jump's start (`FloorSpec.start`): three metres outside a doorway of the piece it names, facing in,
+ * so the party walks into that room's fight. The doorway preferred is one whose far side is not a fight
+ * room of its own (standing there would start that fight first), the one nearest the entrance on a tie.
+ */
+function startSpot(def: FloorDef, pieces: readonly PieceInfo[]): { x: number; z: number; yawDeg: number } | null {
+  const start = def.spec.start;
+  if (!start) return null;
+  const area = (p: PieceInfo) => (p.inner.maxX - p.inner.minX) * (p.inner.maxZ - p.inner.minZ);
+  const target =
+    start === 'exit'
+      ? pieces[def.exit]
+      : pieces.filter((p) => p.fight && p.id !== def.exit).reduce<PieceInfo | null>((best, p) => (!best || area(p) > area(best) ? p : best), null);
+  if (!target) return null;
+  const from = pieces[def.entrance].inner;
+  const ex = (from.minX + from.maxX) / 2;
+  const ez = (from.minZ + from.maxZ) / 2;
+  const doors = target.doors
+    .map((d, i) => ({ d, next: def.pieces[target.id].sockets[i]?.link ?? -1 }))
+    .filter(({ d, next }) => d.open && next >= 0)
+    .sort((a, b) => Number(pieces[a.next].fight) - Number(pieces[b.next].fight) || Math.hypot(a.d.x - ex, a.d.z - ez) - Math.hypot(b.d.x - ex, b.d.z - ez));
+  const door = doors[0]?.d;
+  if (!door) return null;
+  const out = SIDE_DIR[door.side];
+  return { x: door.x + out.x * 3, z: door.z + out.z * 3, yawDeg: (Math.atan2(-out.x, -out.z) * 180) / Math.PI };
 }
 
 function pieceInfo(p: Piece, seed: number, caveHall = false): PieceInfo {

@@ -1,6 +1,7 @@
 import { floorLevel } from '../../level/floor';
 import type { SimEvent } from '../../sim/types';
 import type { PortalTo } from '../portal';
+import { jumpById, jumpFloorOptions } from '../jumps';
 import { floorSpecFor, readRunPlan, type RunPlan } from '../runPlan';
 import { RoomRules, type RoomLink } from './RoomRules';
 import { villageByCode } from './VillageRules';
@@ -22,12 +23,15 @@ export class FloorRules<Seat = unknown> extends RoomRules<Seat> {
   }
 
   constructor(link: RoomLink<Seat>, options: Record<string, unknown>) {
+    // A jump (docs/jump-ins.md) is built from its id alone: whatever else the options say is ignored.
+    const jump = jumpById(options.jump);
+    if (jump) options = { jump: jump.id, ...jumpFloorOptions(jump) };
     const home = typeof options.home === 'string' ? options.home : '';
     const plan = readRunPlan(options);
     const floor = typeof options.floor === 'number' ? Math.max(1, Math.min(plan.floors, Math.round(options.floor))) : 1;
-    const spec = floorSpecFor(plan, floor);
-    link.log(`floor ${spec.floor} of ${spec.floors}, seed ${spec.seed}, ${spec.pieces} pieces`);
-    super(link, floorLevel(spec));
+    const spec = { ...floorSpecFor(plan, floor), ...(jump?.start ? { start: jump.start } : {}) };
+    link.log(`floor ${spec.floor} of ${spec.floors}, seed ${spec.seed}, ${spec.pieces} pieces${jump ? `, jump ${jump.id}` : ''}`);
+    super(link, floorLevel(spec), jump);
     this.home = home;
     this.plan = plan;
     this.floor = floor;

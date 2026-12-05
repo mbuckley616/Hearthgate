@@ -115,6 +115,8 @@ export function clearsLeft(world: World, state: SimState): number {
   const layout = world.level.dungeon;
   const f = state.floor;
   if (!layout || !f) return 0;
+  // A jump to the way out (docs/jump-ins.md) starts at its door: the clears before it are waived.
+  if (layout.def.spec.start === 'exit') return 0;
   const d = tuning.dungeon;
   const fights = layout.pieces.filter((p) => p.fight && p.kind !== 'boss' && p.id !== layout.def.exit);
   const need = Math.min(fights.length, Math.max(0, Math.round(layout.def.spec.floor >= d.clearsDeepFrom ? d.clearsBeforeExitDeep : d.clearsBeforeExit)));

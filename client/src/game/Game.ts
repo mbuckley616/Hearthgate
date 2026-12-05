@@ -80,6 +80,8 @@ import { stepFrameClock } from './frameClock';
 import { findDungeon, playableDungeons } from '../editor/store';
 import { LockOn } from './LockOn';
 import { Profile } from './Profile';
+import { jumpById } from '@hearthgate/shared/game/jumps';
+import { restartJump, showJumpBanner } from '../ui/jumps';
 
 /** How near Keeper Wren a hero stands to be at the shrine (m): the square in front of it. */
 const SHRINE_REACH = 6;
@@ -195,7 +197,10 @@ export class Game {
   /** A spinning Spellblade's spectral blades. */
   private spectral = new SpectralBladesView();
   private trapView: TrapView | null = null;
-  private readonly profile = new Profile();
+  /** A jump-in (docs/jump-ins.md): the room, hero and company from `JUMPS` by the id in `?jump=`. */
+  private readonly jump = jumpById(new URLSearchParams(location.search).get('jump'));
+  /** A jump plays on a throwaway profile; the real save is never written. */
+  private readonly profile = new Profile(this.jump);
   private readonly equip: EquipScreen;
   /** Aldous's General Store (P5), opened by a second F (or A) to him. */
   private readonly store: StoreScreen;
@@ -244,7 +249,8 @@ export class Game {
     const join = params.get('join');
     // ?dungeon (with ?play) makes the slice's arena straight away: the lab and the browser tests start in a fight.
     // ?floor makes a generated floor (T4), ?seed=N&pieces=N picking which: the gate's five floors.
-    const create = params.has('floor') ? 'floor' : params.has('dungeon') ? 'dungeon' : 'village';
+    // ?jump=<id> makes the jump's floor on the server from its id alone (docs/jump-ins.md).
+    const create = this.jump || params.has('floor') ? 'floor' : params.has('dungeon') ? 'dungeon' : 'village';
     const num = (k: string) => (params.has(k) ? Number(params.get(k)) : undefined);
     // ?hand=NAME plays a hand-built dungeon from this browser or the game's own (the editor's Play, T4b).
     const hand = params.has('hand') ? findDungeon(params.get('hand')!) : null;
@@ -255,7 +261,8 @@ export class Game {
     // ?host=worker puts the tests' floors and arena in the worker too (the frame-cost comparison).
     const host = params.get('host');
     this.solo = !join && typeof Worker !== 'undefined' && (host === 'worker' || (create === 'village' && host !== 'server' && !params.has('server')));
-    this.session = new ClientSession(join ? join.toUpperCase() : null, this.profile.loadout(), this.solo ? new WorkerLink() : undefined, create, create === 'floor' ? floorOptions : {});
+    const createOptions = this.jump ? { jump: this.jump.id } : create === 'floor' ? floorOptions : {};
+    this.session = new ClientSession(join ? join.toUpperCase() : null, this.profile.loadout(), this.solo ? new WorkerLink() : undefined, create, createOptions);
     this.session.setVillageSave(this.profile.village);
     this.builtWorld = this.world;
     setLookMood(this.session.kind, this.world.level.dungeon?.def.spec);
@@ -432,7 +439,8 @@ export class Game {
       this.controlsEl,
     );
     // Following a join link skips the title; so does ?play (the tests and the lag lab).
-    if (join || params.has('play')) this.title.setVisible(false);
+    if (join || params.has('play') || this.jump) this.title.setVisible(false);
+    if (this.jump) showJumpBanner(this.jump, () => this.session.playing);
     // Host, or Invite from a solo game, lands here on the server with the invite open.
     if (params.has('invite') && !this.solo) this.party.inviteNow();
     // Ctrl dodges, and a windowed page can never block Ctrl+W: ask before leaving mid-play. In full
@@ -443,7 +451,8 @@ export class Game {
       else kb?.unlock?.();
     });
     window.addEventListener('beforeunload', (e) => {
-      if (!this.kbm.pointerLocked) return;
+      // A jump is throwaway: nothing to lose, and Backspace restarts it with a reload.
+      if (!this.kbm.pointerLocked || this.jump) return;
       e.preventDefault();
       e.returnValue = '';
     });
@@ -1681,6 +1690,8 @@ export class Game {
       if (document.fullscreenElement) void document.exitFullscreen();
       else document.documentElement.requestFullscreen().catch(() => {});
     });
+    // A jump starts again from its id (Backspace on keys; here for a pad, Start then this).
+    if (this.jump) button('Restart jump', restartJump);
     button('Quit to title', () => {
       location.href = `${location.origin}${location.pathname}`;
     });

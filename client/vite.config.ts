@@ -2,6 +2,10 @@ import { resolve } from "node:path";
 import { defineConfig } from "vite";
 
 export default defineConfig({
+  // The build a jump-in's banner names (docs/jump-ins.md): Render's commit, or "dev" locally.
+  define: {
+    "import.meta.env.VITE_BUILD": JSON.stringify((process.env.RENDER_GIT_COMMIT ?? "dev").slice(0, 7))
+  },
   server: {
     port: 5173,
     strictPort: true

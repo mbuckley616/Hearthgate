@@ -2,6 +2,28 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 381, jump-in links
+
+**What changed**
+
+- `?jump=<id>` on the game's address opens a jump point (`docs/jump-ins.md`; Michael, 5 Dec). `shared/src/game/jumps.ts` is the one table, `JUMPS`: each entry a name, the one question, the run (as a floor room's create options), which floor, where the party starts, the hero (style, level, worn catalogue ids, potions) and the company. Two so far: `gravehand` (Mossgate Barrow's floor 2, a level-5 iron knight with Bryn at level 5, at the Gravehand's door) and `crypt-first-room` (a fresh level-1 hero at a Crypt run's entrance). The next item adds the rest of the first twelve.
+- The server builds it from the id alone (rule 1): `FloorRules` replaces whatever else the create options say with the table's, the room gives every hello and loadout message the table's loadout (`jumpLoadout`) in place of the browser's, and the first hello brings the company (`jumpHenchmen`). Fixed seeds, so it starts the same every time.
+- Where the party starts is `FloorSpec.start` ('exit' or 'big'): three metres outside a doorway of the floor's exit (the boss's hall or the rest room) or its biggest fight room, facing in, on a doorway whose far side is not a fight room of its own. It rides on the spec, so the browser builds the same spawn. A jump to the exit waives the clears before it (`clearsLeft` returns 0 when `start` is 'exit'), or the hall's door stays shut ("Clear 1 more fight room" in the first screenshot). A floor with no `start` is built and gated as before; the parity hashes are unchanged.
+- The page: a jump goes to the server (as `?floor` does), skips the title, and plays on a throwaway `Profile` built from the same table and saved under `hearthgate.jump.*` keys; the real save is read for the player's name only. A banner at the top shows the name, the question, the jump id, the build (Render's commit, `VITE_BUILD`) and "Backspace restarts", for six seconds of play (a cold page can take most of six seconds to load). Backspace, or "Restart jump" on the pause card for a pad, reloads it from the id; a jump skips the leave-site guard. `?jump` alone, or an unknown id, lists every jump point as 48 px buttons, arrows or the d-pad to choose, Enter or A to go.
+- Tests: `shared/src/game/jumps.test.ts` (ids unique, gear in the catalogue, the gravehand room is floor 2 of Mossgate with the party 3 m outside the boss hall facing in and its clears waived while the plain floor keeps them, the seed the browser sends ignored, the hello's starter loadout replaced by the iron knight, the company once). `tests/jumps.ts` in `test:net` opens every id on a real server through the browser's own ClientSession: gravehand plays in 416 ms, crypt-first-room in 350 ms, each hero at its start with the table's level and gear and its company. `tests/jumps.e2e.ts`: gravehand reaches play in 9.7 s headless from a cold page, and the real save's three keys read the same before and after; the list page shows the ids with 48 px buttons and arrows move between them.
+
+check green (911); test:net green (seven suites).
+
+**Learned**
+
+- The way out of a floor is gated on clears (`clearsLeft`), so a jump to a boss is not only a spawn point: the gate had to know about it too, from the spec, so prediction agrees.
+- Every pad button is bound already; the pause card is the pad's way to a new action without stealing one.
+
+**Next**
+
+- The first jump points: the other ten of the twelve, each with a few seconds of `demo` input (the `demo` field does not exist yet; the village jumps need the village room to take a jump too).
+- For Michael's eyes, once on main: jump: gravehand, `https://hearthgate-client.onrender.com/?jump=gravehand`. Does it stand you at the Gravehand's door within fifteen seconds of a warm server, and does your own save look the same after?
+
 ## 2026-12-05: Session 380, Solo first 2: the worker host
 
 **What changed**

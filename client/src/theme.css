@@ -2441,3 +2441,57 @@ small {
     bottom: 196px;
   }
 }
+
+/* Jump-ins (docs/jump-ins.md): the banner over a jump as it opens, and the list `?jump` shows. */
+.jump-banner {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(640px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 16px;
+  background: rgba(18, 12, 28, 0.88);
+  border: 1px solid var(--gold);
+  border-radius: 8px;
+  color: #f2ead8;
+  font-size: 16px;
+  text-align: center;
+  z-index: 50;
+  pointer-events: none;
+  transition: opacity 1s;
+}
+.jump-banner b { color: var(--gold); font-size: 18px; }
+.jump-banner span:last-child { font-size: 14px; opacity: 0.8; }
+.jump-banner.gone { opacity: 0; }
+.jump-list {
+  max-width: 560px;
+  height: 100%;
+  overflow-y: auto;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #f2ead8;
+  font-size: 16px;
+}
+.jump-list h1 { color: var(--gold); margin: 0 0 8px; }
+.jump-list a {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  border: 1px solid #5a4a78;
+  border-radius: 8px;
+  background: #22183a;
+  color: #f2ead8;
+  text-decoration: none;
+}
+.jump-list a span { font-size: 14px; opacity: 0.75; font-family: ui-monospace, Consolas, monospace; }
+.jump-list a:focus, .jump-list a:hover { outline: 2px solid var(--gold); background: #3a2a5a; }

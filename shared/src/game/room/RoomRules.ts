@@ -4,6 +4,7 @@ import type { Purse } from '../../sim/floorRun';
 import { readHenchmanCards, type HenchmanCard } from '../../sim/henchman';
 import type { SimEvent } from '../../sim/types';
 import { HostSession } from '../HostSession';
+import { jumpHenchmen, jumpLoadout, type JumpPoint } from '../jumps';
 import type { PortalTo } from '../portal';
 
 /*
@@ -97,6 +98,8 @@ export abstract class RoomRules<Seat = unknown> {
     protected readonly link: RoomLink<Seat>,
     /** The level this room plays (a floor reads it from its run plan before calling super). */
     level: LevelDef,
+    /** The jump this room was made for (docs/jump-ins.md): it gives every hero its loadout and the first its company. */
+    protected readonly jump: JumpPoint | null = null,
   ) {
     const world = buildWorld(level);
     this.host = new HostSession(
@@ -130,9 +133,23 @@ export abstract class RoomRules<Seat = unknown> {
 
   /** A message from a player, already checked by validate.ts. */
   onMessage(peer: string, msg: ToHost): void {
+    const j = this.jump;
+    if (j && (msg.k === 'hello' || msg.k === 'loadout')) {
+      // A jump's hero is the table's, whatever the browser sent (rule 1); its company comes with the first.
+      msg = { ...msg, loadout: jumpLoadout(j, msg.loadout.name) };
+      const first = msg.k === 'hello' && !this.jumpCompany;
+      this.host.onMessage(peer, msg);
+      if (first && this.host.hasPeer(peer)) {
+        this.jumpCompany = true;
+        this.host.receiveHenchmen(jumpHenchmen(j));
+      }
+      this.onPeerMessage(peer, msg);
+      return;
+    }
     this.host.onMessage(peer, msg);
     this.onPeerMessage(peer, msg);
   }
+  private jumpCompany = false;
 
   onLeave(peer: string): void {
     this.host.onPeerLeft(peer);
