@@ -2,6 +2,37 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 384, the parity hashes go (deep-work session, retire-parity 1 of 3)
+
+**What changed**
+
+- `shared/src/parity/golden.json`, `tests/parity.ts` and `npm run test:parity` are gone (Michael, 3 Dec, A: "Yes, retire it"; unblocked by his A on the progression note, 4 Dec). Nothing compares Hearthgate's fight with the slice's any more.
+- The scripted parties moved to `shared/src/replay/scenario.ts` and drive Hearthgate's sim directly at its live tuning (no `SimApi`, no overrides). Two scripts joined the slice's two: a generated floor (seed 202, 18 pieces, three bots walking the route from the entrance and fighting what they meet) and a run's last floor from outside the boss's hall (`start: 'exit'`), so the floor's rooms, props, loot and boss rules are stepped too, which the arena never did.
+- `replay.test.ts` (in `npm test`) replaces `parity.test.ts`: each script played twice must hash the same at every tick, and each script stopped halfway, its state put through JSON and taken up again (the bots' generator and minds too), must end on the same hashes as the uninterrupted play; that is what a browser does with a snapshot. No new golden file: a recorded hash of Hearthgate's own fight would fail on every change to the fight on purpose, which is the cost Michael retired, and tells nothing a determinism test does not.
+- The parity runner's overrides, with each switch's live default (the next two sessions remove or keep them):
+
+| Override | Live | Fate |
+| --- | --- | --- |
+| `coop.bleedOut` | on | removed, on path kept |
+| `gear.catalogue` | on | removed, on path kept |
+| `progression.level4DamageBonus` (0.1 for parity) | 0 | removed, with its term |
+| `progression.maxLevel` (20), `healthPerLevel` (0), `dodge.cancelAfterMs` (240), `heal.regenPerS` (0) | 50, 10, 170, 0.01 | feel values, not switches: kept, override gone |
+| `abilities.meleeGuard`, `combo.heavies`, `dodge.keepIframesOnCancel`, `launch.enabled`, `jump.clearsLow`, `combat.sweepFastMoves`, `combat.postStaggerArmour`, `warden.threePhases`, `combos.elementStates`, `heal.selfOnly`, `bosses.partyScaling`, `bosses.attention`, `bosses.damageTypes`, `bosses.addWeakness`, `bosses.signatureDrops`, `king.underRules`, `guard.shieldStance`, `warden.underRules` | on | removed, on path kept |
+| `flow.enabled` | off | kept: `docs/progression.md` says Flow goes, so its code leaves with the cut's Removal item |
+| `mastery.enabled`, `bosses.focus` | on | kept: combo mastery and Focus go in the same Removal item |
+| `combo.swapInFight` | off | kept: Michael's test switch on the debug panel (15 Nov), not a parity switch |
+
+check green (920).
+
+**Learned**
+
+- The arena scripts alone never stepped a floor: half the switches on the list (the catalogue's drops, props, the boss halls) only act on one, so the floor scripts are where removing them could have gone wrong unseen.
+- A whole play of all four scripts takes about 4 s, so a before-and-after hash of the live fight is a cheap proof for every switch removal: recorded once before this session (not committed) and compared after each batch.
+
+**Next**
+
+- Session 385: remove the switches, a few a commit, each proved by the live fight hashing the same before and after.
+
 ## 2026-12-05: Session 383, the backfill's jump points
 
 **What changed**
