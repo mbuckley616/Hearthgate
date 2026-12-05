@@ -29,7 +29,7 @@ export interface FloorSpec {
   story?: string;
   /** The run's twist (P8): Cursed or Haunted. */
   modifier?: 'cursed' | 'haunted';
-  /** The run's dungeon type (E1a): its name and its roster, never its layout. The Haunted Crypt when absent. */
+  /** The run's dungeon type (E1a): its name, its roster and the shapes its kit favours (`fromHallFor`, dungeon scale 3). The Haunted Crypt when absent, on the kit as it was before. */
   type?: DungeonType;
 }
 
@@ -117,6 +117,43 @@ const FROM_HALL: [PieceKind, number][] = [
   // And the L-room.
   ['ell', 1.4],
 ];
+/**
+ * The kit weighted by dungeon type (dungeon scale 3, `docs/dungeon-scale.md`'s table of shapes each
+ * type favours). A spec with no type keeps FROM_HALL as it always was, so every floor a seed built
+ * before (the tests' pinned floors, `?floor&seed=N`) is the same floor; every run Wren makes carries
+ * its type and takes its own list. The Crypt: today's rooms and the cross hall, the nave, the
+ * octagon and the T-hall, crosses and naves first. The Warrens: no square room at all (no guard room, pillared hall or great hall); caves first, round rooms,
+ * the crooked hall, the octagon, the cross and the T-hall, the pit, and twisting corners over straight halls.
+ */
+const FROM_HALL_BY_TYPE: Partial<Record<DungeonType, [PieceKind, number][]>> = {
+  hauntedCrypt: [...FROM_HALL, ['crossHall', 1.6], ['nave', 1.4], ['octagon', 0.9], ['tHall', 0.8]],
+  goblinWarrens: [
+    ['hall', 0.6],
+    ['hallLong', 0.4],
+    ['corner', 2.4],
+    ['tee', 1.6],
+    ['cross', 0.6],
+    ['stair', 1.6],
+    ['round', 2.4],
+    ['ell', 2],
+    ['octagon', 1.6],
+    ['crossHall', 1],
+    ['tHall', 0.8],
+    ['cave', 1.8],
+    ['caveLarge', 1],
+    ['cavern', 0.9],
+  ],
+};
+
+/** The rooms that cap a hall leading nowhere (`tidy`), in the order tried: the Warrens' are not boxes, and a stub none fits goes. */
+const DEFAULT_CAPS: readonly PieceKind[] = ['guard', 'small'];
+const CAPS_BY_TYPE: Partial<Record<DungeonType, readonly PieceKind[]>> = { goblinWarrens: ['cave', 'round', 'octagon', 'ell'] };
+
+/** The pick list from a hall for a spec's type. */
+export function fromHallFor(type: DungeonType | undefined): readonly [PieceKind, number][] {
+  return (type && FROM_HALL_BY_TYPE[type]) || FROM_HALL;
+}
+
 /** At most this many of the big rooms on one floor. */
 const CAP: Partial<Record<PieceKind, number>> = { cavern: 1, greatHall: 3 };
 /** Connectors to try when the first pick does not fit. */
@@ -133,7 +170,11 @@ class Builder {
   /** Doorways nothing fits against; they stay walled. */
   private readonly dead = new Set<string>();
 
-  constructor(private readonly rnd: () => number) {}
+  constructor(
+    private readonly rnd: () => number,
+    private readonly fromHall: readonly [PieceKind, number][] = FROM_HALL,
+    private readonly caps: readonly PieceKind[] = DEFAULT_CAPS,
+  ) {}
 
   private key(x: number, z: number): string {
     return `${x},${z}`;
@@ -151,7 +192,7 @@ class Builder {
     return items;
   }
 
-  pick(weights: [PieceKind, number][]): PieceKind {
+  pick(weights: readonly [PieceKind, number][]): PieceKind {
     const ok = weights.filter(([k]) => CAP[k] === undefined || this.count(k) < CAP[k]!);
     const total = ok.reduce((t, [, w]) => t + w, 0);
     let r = this.rnd() * total;
@@ -264,7 +305,7 @@ class Builder {
   }
 
   /**
-   * No hall leads nowhere: a connector with one way in and no way on gets a small room at its end
+   * No hall leads nowhere: a connector with one way in and no way on gets a small room (the type's cap) at its end
    * if one fits (and the floor has room for it), or goes. Repeats until every connector leads on.
    */
   tidy(maxPieces: number): void {
@@ -273,7 +314,7 @@ class Builder {
       if (!stub) return;
       const capped =
         this.pieces.length < maxPieces &&
-        stub.sockets.some((sk, s) => sk.link < 0 && (this.attach('guard', { p: stub.id, s }) ?? this.attach('small', { p: stub.id, s })) !== null);
+        stub.sockets.some((sk, s) => sk.link < 0 && this.caps.some((kind) => this.attach(kind, { p: stub.id, s }) !== null));
       if (!capped) this.remove(stub.id);
     }
   }
@@ -304,7 +345,7 @@ class Builder {
     const recent = open.filter((o) => o.p >= newest - 2);
     const o = this.rnd() < 0.55 ? recent[Math.floor(this.rnd() * recent.length)] : open[Math.floor(this.rnd() * open.length)];
     const fromRoom = KIT[this.pieces[o.p].kind].room || this.pieces[o.p].kind === 'entrance';
-    const first: PieceKind = forceStair ? 'stair' : this.pick(fromRoom ? FROM_ROOM : FROM_HALL);
+    const first: PieceKind = forceStair ? 'stair' : this.pick(fromRoom ? FROM_ROOM : this.fromHall);
     for (const kind of [first, ...FALLBACK.filter((k) => k !== first)]) {
       if (this.attach(kind, o)) return true;
     }
@@ -426,7 +467,7 @@ export function loopCount(def: FloorDef): number {
 function attempt(spec: FloorSpec, seed: number, strict = true): FloorDef | null {
   const target = Math.max(MIN_PIECES, Math.min(MAX_PIECES, Math.round(spec.pieces)));
   const rnd = seeded(seed);
-  const b = new Builder(rnd);
+  const b = new Builder(rnd, fromHallFor(spec.type), (spec.type && CAPS_BY_TYPE[spec.type]) || DEFAULT_CAPS);
   const entrance = b.place('entrance', 0, 0, 0, 0);
   const wantLoops = loopsWanted(target);
   // Leave room for the exit and the halls that close loops; fill the rest after.

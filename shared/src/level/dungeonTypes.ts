@@ -3,7 +3,7 @@
  * "the design doc's eight types are canonical"). A run carries one on its `RunPlan` and every floor's
  * `FloorSpec`; absent means the Haunted Crypt, so saves, hand-built dungeons and the arena from before
  * E1a read as the Crypt they always were. A type names the run and picks the roster that dresses the
- * roles (sim/roles.ts); it never changes the floor a seed builds.
+ * roles (sim/roles.ts); since dungeon scale 3 it also weights the generator's kit (`fromHallFor`); a spec with no type builds the floor it always did.
  */
 export type DungeonType =
   | 'goblinWarrens'

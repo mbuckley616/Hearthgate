@@ -68,7 +68,7 @@ export interface PieceInfo {
 }
 
 /** The great rooms, whose walls rise highest. */
-const GREAT: ReadonlySet<PieceKind> = new Set(['greatHall', 'cavern', 'boss', 'arena']);
+const GREAT: ReadonlySet<PieceKind> = new Set(['greatHall', 'cavern', 'boss', 'arena', 'nave', 'caveLarge']);
 
 /**
  * A piece's wall height (Michael, 4 Dec, A on the dungeon-scale note's "Rooms that rise"): halls,
@@ -165,7 +165,7 @@ export const DAIS_TITLE = 'The raised dais';
 const INWARD_YAW: Record<Side, number> = { n: 0, s: 180, w: 90, e: -90 };
 
 export function levelFromFloor(def: FloorDef): LevelDef {
-  const pieces = def.pieces.map(pieceInfo);
+  const pieces = def.pieces.map((p) => pieceInfo(p, def.spec.seed));
   const torches: FloorLayout['torches'] = [];
   for (const info of pieces) torches.push(...torchesFor(info, def.pieces[info.id]));
   const lava = lavaFor(def, pieces);
@@ -246,7 +246,7 @@ export function levelFromFloor(def: FloorDef): LevelDef {
   };
 }
 
-function pieceInfo(p: Piece): PieceInfo {
+function pieceInfo(p: Piece, seed: number): PieceInfo {
   const def = KIT[p.kind];
   const b = pieceBounds(p);
   const inner = { minX: b.minX + WALL_T, maxX: b.maxX - WALL_T, minZ: b.minZ + WALL_T, maxZ: b.maxZ - WALL_T };
@@ -279,10 +279,54 @@ function pieceInfo(p: Piece): PieceInfo {
     const c = at(r.maxX, r.maxZ);
     return { minX: Math.min(a.x, c.x), maxX: Math.max(a.x, c.x), minZ: Math.min(a.z, c.z), maxZ: Math.max(a.z, c.z) };
   });
+  if (CAVES.has(p.kind)) blocks.push(...outcropsFor(p.id, seed, inner, doors));
   const info: PieceInfo = { id: p.id, kind: p.kind, title: def.title, bounds: b, inner, y, top, fight: p.fight, doors, spots: [], pillars, braziers, ramp, rings, blocks, wallH: wallHeightFor(p.kind) };
   if (def.elbow) info.elbow = at(def.elbow.x, def.elbow.z);
   if (def.room || p.kind === 'rest' || p.kind === 'entrance') info.spots = spotsFor(info);
   return info;
+}
+
+const CAVES: ReadonlySet<PieceKind> = new Set(['cave', 'caveLarge']);
+/** Outcrops in a cave: kept this far off its walls, its middle and the lines from its doorways to the middle (m). */
+const OUTCROP_WALL = 3.5;
+const OUTCROP_MIDDLE = 4.5;
+const OUTCROP_LINE = 2;
+const OUTCROP_APART = 3;
+
+/** How far a point is from the segment a-b. */
+function segmentDistance(ax: number, az: number, bx: number, bz: number, x: number, z: number): number {
+  const dx = bx - ax;
+  const dz = bz - az;
+  const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+  return Math.hypot(ax + dx * t - x, az + dz * t - z);
+}
+
+/**
+ * A cave's rock outcrops (dungeon scale 3), from the floor's seed and the piece: up to four slabs (two
+ * at least in a small cave), up to six in a deep one, 1.6 to 3.4 m a side, off the walls, the middle and every doorway's line to it, so the way through
+ * and the bots' route stay open and only the sight lines across the cave are broken. They are masonry
+ * like the round chamber's (`blocks`), so colliders, spots, props and the minimap take them as such.
+ */
+function outcropsFor(id: number, seed: number, inner: PieceInfo['inner'], doors: readonly Door[]): PieceInfo['blocks'] {
+  const s = (seed ^ 0x27d4eb2f) >>> 0;
+  const cx = (inner.minX + inner.maxX) / 2;
+  const cz = (inner.minZ + inner.maxZ) / 2;
+  const span = Math.min(inner.maxX - inner.minX, inner.maxZ - inner.minZ);
+  const want = 3 + Math.floor(propHash(s, id, 0) * (span > 30 ? 4 : 2));
+  const out: PieceInfo['blocks'] = [];
+  for (let k = 1; k < 400 && out.length < want; k += 4) {
+    const hw = 0.8 + 0.9 * propHash(s, id, k);
+    const hd = 0.8 + 0.9 * propHash(s, id, k + 1);
+    const x = inner.minX + OUTCROP_WALL + hw + (inner.maxX - inner.minX - 2 * (OUTCROP_WALL + hw)) * propHash(s, id, k + 2);
+    const z = inner.minZ + OUTCROP_WALL + hd + (inner.maxZ - inner.minZ - 2 * (OUTCROP_WALL + hd)) * propHash(s, id, k + 3);
+    const r = { minX: x - hw, maxX: x + hw, minZ: z - hd, maxZ: z + hd };
+    const reach = Math.hypot(hw, hd);
+    if (rectDistance(r, cx, cz) < OUTCROP_MIDDLE) continue;
+    if (doors.some((d) => segmentDistance(d.x, d.z, cx, cz, x, z) < reach + OUTCROP_LINE)) continue;
+    if (out.some((o) => rectDistance(o, x, z) < reach + OUTCROP_APART)) continue;
+    out.push(r);
+  }
+  return out;
 }
 
 /** Open floor on a 2.5 m grid: 2 m clear of the walls, clear of pillars and braziers, and away from every doorway. */

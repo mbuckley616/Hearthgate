@@ -3,6 +3,7 @@ import { tuning } from '../config/tuning';
 import { HostSession } from '../game/HostSession';
 import { buildWorld } from '../level/arena';
 import { floorLevel, openMiddle } from '../level/floor';
+import type { DungeonType } from '../level/dungeonTypes';
 import type { FloorSpec } from '../level/generate';
 import { PROTOCOL_VERSION } from '../net/protocol';
 import { guardRoomOf } from './floorRun';
@@ -16,8 +17,13 @@ import { emptyTalents } from './talents';
 
 const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
 
-function fightIn(spec: FloorSpec) {
+/**
+ * A fight in the floor's guard room. `roster` dresses the same floor as another type: since dungeon
+ * scale 3 a type also weights the kit, so the Crypt's and the Warrens' floors from one seed differ.
+ */
+function fightIn(spec: FloorSpec, roster?: DungeonType) {
   const level = floorLevel(spec);
+  if (roster) level.dungeon!.def.spec = { ...spec, type: roster };
   const world = buildWorld(level);
   const host = new HostSession(world, () => {}, true, () => {});
   host.onMessage('a', { k: 'hello', version: PROTOCOL_VERSION, loadout });
@@ -45,7 +51,7 @@ describe('the Goblin Slinger (E1i)', () => {
     for (const seed of [3, 7, 11, 19]) {
       const spec: FloorSpec = { seed, pieces: 20, floor: 2, floors: 3 };
       const crypt = fightIn(spec).sim.enemies;
-      const warrens = fightIn({ ...spec, type: 'goblinWarrens' }).sim.enemies;
+      const warrens = fightIn(spec, 'goblinWarrens').sim.enemies;
       crypt.forEach((e, i) => {
         if (e.kind === 'archer') expect(warrens[i].kind).toBe('slinger');
       });
