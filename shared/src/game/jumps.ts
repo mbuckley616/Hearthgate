@@ -174,6 +174,18 @@ export const JUMPS: readonly JumpPoint[] = [
     demo: WALK_IN_AND_LOOK,
   },
   {
+    id: 'party-four',
+    name: 'The four heroes',
+    question: 'Standing side by side, do the knight, ranger, sorceress and rogue each read at a glance?',
+    run: {},
+    floor: 0,
+    // The rogue is the hero (daggers and no armour draw her); the Tavern's three are the other looks.
+    village: { tiers: { shrine: 4, store: 4, storehouse: 4, tavern: 4 }, lumber: 0, stone: 0, hired: ['sword', 'bow', 'staff'], henchLevel: 10 },
+    hero: { style: 'sword', level: 10, worn: { weapon: 'steel-daggers' }, potions: 0 },
+    henchmen: [],
+    demo: WALK_IN_AND_LOOK,
+  },
+  {
     id: 'crypt-first-room',
     name: 'The Crypt, first fight',
     question: 'Does the first fight of a run read clearly and feel fair at level 1?',
@@ -192,6 +204,18 @@ export const JUMPS: readonly JumpPoint[] = [
     start: 'big',
     hero: KNIGHT(8, 'iron'),
     henchmen: PARTY(8),
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
+    id: 'crypt-residents',
+    name: "The Crypt's new residents",
+    question: 'Can you tell the ghoul, the cultist and the rat swarm from the skeletons, and from each other, mid-fight?',
+    // Floor 3 of this run's biggest room draws all three (the unit test fights it to be sure).
+    run: { ...crypt(1115), level: 6 },
+    floor: 3,
+    start: 'big',
+    hero: KNIGHT(6, 'iron'),
+    henchmen: [],
     demo: WALK_IN_AND_FIGHT,
   },
   {

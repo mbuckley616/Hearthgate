@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { World } from '../level/arena';
 import { floorLevel, insidePiece } from '../level/floor';
+import { SIDE_DIR } from '../level/kit';
 import { PROTOCOL_VERSION, type ToPeer } from '../net/protocol';
 import { CATALOGUE } from '../sim/catalogue';
 import { emptyMods, xpForLevel } from '../sim/gear';
@@ -155,5 +156,24 @@ describe('jump points', () => {
     expect(own?.k === 'village' && own.yours).toBe(true);
     expect(jumpVillage(jumpById('village-new')!)!.tiers.tavern).toBe(0);
     expect(jumpVillage(jumpById('gravehand')!)).toBeNull();
+  });
+
+  it("crypt-residents: its room's fight holds a ghoul, a cultist and a rat swarm", () => {
+    const { rules, join } = floorRoom({ jump: 'crypt-residents' });
+    join('a');
+    const layout = worldOf(rules).level.dungeon!;
+    const area = (p: { inner: { minX: number; maxX: number; minZ: number; maxZ: number } }) => (p.inner.maxX - p.inner.minX) * (p.inner.maxZ - p.inner.minZ);
+    const big = layout.pieces.filter((p) => p.fight && p.id !== layout.def.exit).sort((a, b) => area(b) - area(a) || a.id - b.id)[0];
+    const door = big.doors.find((d) => d.open)!;
+    const seen = new Set<string>();
+    for (let t = 0; t < 900; t++) {
+      const me = rules.host.sim.players.find((p) => !p.henchman)!;
+      // Walked in at once and kept standing, so the whole fight comes out.
+      if (!insidePiece(big, me.x, me.z)) Object.assign(me, { x: door.x - SIDE_DIR[door.side].x * 2, z: door.z - SIDE_DIR[door.side].z * 2 });
+      me.hp = me.maxHp;
+      rules.host.tick();
+      for (const e of rules.host.sim.enemies) seen.add(e.kind);
+    }
+    expect([...seen]).toEqual(expect.arrayContaining(['ghoul', 'cultist', 'rats']));
   });
 });

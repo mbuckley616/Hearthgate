@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 383, the backfill's jump points
+
+**What changed**
+
+- The last two jump points the producer's backfill asked for (`docs/jump-ins.md`, "The one-time backfill"), so all four are in with Session 382's `mason` and `hollow-king`:
+  - `party-four`: the village with every building at IV and Garrick, Bryn and Tamsin hired at level 10, beside a level-10 hero in steel daggers and no armour, which draws the rogue: the four class looks side by side on the square.
+  - `crypt-residents`: floor 3 of a Crypt run (seed 1115, level 6), outside its biggest fight room, whose fight brings a ghoul, a cultist and a grave-rat swarm out together beside the skeletons. Found by fighting the room on 30 seeds and two floors in the sim; the draw held whether the hero walked in at once or 2, 7 or 13 seconds later.
+- Tests: `jumps.test.ts` fights `crypt-residents`' room for 15 s and finds all three; `tests/jumps.ts` (test:net) opens all sixteen ids, each in about 350 ms.
+
+check green (914); test:net green (seven suites).
+
+**Learned**
+
+- A room's draw is the floor's and the room's, not the moment the party walks in, so a jump can promise what a room holds.
+
+**Next**
+
+- Every backfill playtest that can be jumped to now has an id; the producer fills in the links once `Builder sessions` is on main.
+- For Michael's eyes, once on main: jump: party-four and jump: crypt-residents (and the list, `?jump`).
+
 ## 2026-12-05: Session 382, the first jump points
 
 **What changed**
