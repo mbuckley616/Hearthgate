@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 338, the look 3 (part): no mannequins
+
+**What changed**
+
+- The look note's item 3, "so no player is a mannequin again", and its gate's "a fresh save's hero is a knight, not a mannequin". A fresh save wears only a bronze sword, and any look at all used to build the plain-clothed body (`dress`). Now a hero wearing no armour (nothing in head, cape, body, legs, hands or feet: only a weapon, a shield or trinkets) is their weapon's class figure (sword the knight, bow the ranger, staff the sorceress) holding what they wear: the bronze sword in bronze, a worn shield, a family weapon. Behind `look.classFigures` (on; read when a look changes). A piece of armour dresses the figure as before.
+- `HeroView` keeps `clothed` (the hero wears something, so the worn weapon and shield are the ones shown) apart from `dressed` (the plain body was built). The slice's knight shows no shield he does not wear.
+- Henchmen and keepers are `HeroView`s on the same palette, so the Tavern's hires and the village's keepers took Session 337's finishes with the heroes; the look 2's builder part is done.
+- `tests/hero-draws.ts`: two figures more (a fresh save, a bow with a worn shield), merged and apart alike; a fresh save is the knight with the sword in its material and no shield, a bow alone the ranger with its shield slung, a staff and an amulet the sorceress, a platebody dressed, the switch off the plain body. A fresh save draws 45 (the knight's 53 less the shield). `tests/smoke.e2e.ts`'s bag test now expects the ranger's figure after wearing the shortbow, and passes.
+
+check green (890 and the checks); the bag e2e green.
+
+**Learned**
+
+- The view's weapon logic read "dressed" for "wears something"; splitting the two was the whole change.
+
+**Next**
+
+- The look 3, the rest: the Rogue's figure (crimson hood and mantle, dark leather, a scarf, two daggers) for daggers and knives; armour drawn over the class figure slot by slot instead of over the plain body; the knight's beard and helm off in the village; Wren as the seer.
+
 ## 2026-12-05: Session 337, the look 2 (part): plate, cloth and leather read apart
 
 **What changed**

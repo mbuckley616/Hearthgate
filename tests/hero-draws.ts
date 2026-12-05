@@ -32,6 +32,8 @@ const FIGURES: Figure[] = [
   { name: 'robed', steps: [{ style: 'staff', look: ROBED }] },
   { name: 'plate as archer', steps: [{ style: 'sword', look: FULL }, { style: 'bow' }] },
   { name: 'robed then undressed', steps: [{ style: 'staff', look: ROBED }, { look: FULL }, { look: undefined }] },
+  { name: 'fresh save', steps: [{ style: 'sword', look: ['bronze-sword'] }] },
+  { name: 'bow and shield', steps: [{ style: 'bow', look: ['ash-shortbow', 'steel-kiteshield'] }] },
   { name: 'skeleton', steps: [{ style: 'sword', henchman: true, summon: { owner: 'p1', until: 12 } }] },
 ];
 
@@ -339,4 +341,31 @@ ok('plate, cloth and leather read apart', () => {
     });
     if (f.name !== 'skeleton') assert.ok(parts > 0, `${f.name} wears a finish`);
   }
+});
+
+// Look 3, no mannequins: a hero wearing no armour (a fresh save wears only a bronze sword) is their
+// weapon's class figure holding what they wear; a piece of armour dresses them as before.
+ok('a hero in no armour is their class figure, holding what they wear', () => {
+  type Inside = { outfit: unknown; outfits: Record<Style, unknown>; dressed: unknown; sword: THREE.Object3D; shield: THREE.Object3D; bow: { group: THREE.Object3D } };
+  const inside = (v: HeroView) => v as unknown as Inside;
+  const fresh = inside(build({ name: 'fresh', steps: [{ style: 'sword', look: ['bronze-sword'] }] }));
+  assert.equal(fresh.outfit, fresh.outfits.sword, 'a fresh save is the knight');
+  assert.equal(fresh.dressed, null, 'no mannequin built');
+  assert.ok(fresh.sword.visible && !fresh.shield.visible, 'the bronze sword in hand, no shield it does not wear');
+  let bronze = false;
+  fresh.sword.traverse((o) => {
+    if (o instanceof THREE.Mesh && (o.material as THREE.MeshStandardMaterial).color.getHex() !== palette.blade.color.getHex()) bronze = true;
+  });
+  assert.ok(bronze, 'the sword in its material');
+  const archer = inside(build({ name: 'archer', steps: [{ style: 'bow', look: ['ash-shortbow', 'steel-kiteshield'] }] }));
+  assert.equal(archer.outfit, archer.outfits.bow, 'a bow alone is the ranger');
+  assert.ok(archer.bow.group.visible && archer.shield.visible, 'the bow in hand, the worn shield slung');
+  const mage = inside(build({ name: 'mage', steps: [{ style: 'staff', look: ['ash-staff', 'gold-amulet'] }] }));
+  assert.equal(mage.outfit, mage.outfits.staff, 'a staff and an amulet is the sorceress');
+  const plated = inside(build({ name: 'plated', steps: [{ style: 'sword', look: ['bronze-sword', 'steel-platebody'] }] }));
+  assert.ok(plated.dressed && plated.outfit === plated.dressed, 'armour dresses the figure');
+  tuning.look.classFigures = false;
+  const old = inside(build({ name: 'old', steps: [{ style: 'sword', look: ['bronze-sword'] }] }));
+  tuning.look.classFigures = true;
+  assert.ok(old.dressed && old.outfit === old.dressed, 'off: the plain-clothed body');
 });

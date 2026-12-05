@@ -501,12 +501,13 @@ test("the bag and the body: wear a bow from the bag by keys alone, and 1 is an a
   await page.keyboard.press("KeyJ");
   await expect.poll(style).toBe("bow");
   // The hero is drawn in what they wear (T5c): the server has the look, and the view holds the ash bow.
+  // With no armour worn the hero is the ranger's figure, not a dressed body (look 3, `look.classFigures`).
   const drawn = () =>
     page.evaluate(() => {
       const g = (window as unknown as { game: any }).game;
       return { look: (g.me()?.look ?? []).join(), dressed: !!g.hero.dressed, bow: g.hero.bow.group.visible, sword: g.hero.sword.visible };
     });
-  await expect.poll(drawn).toEqual({ look: "ash-shortbow", dressed: true, bow: true, sword: false });
+  await expect.poll(drawn).toEqual({ look: "ash-shortbow", dressed: false, bow: true, sword: false });
   await page.keyboard.press("Digit2");
   await expect(page.locator(".equip-heroes .equip-hero")).toHaveCount(3);
   await page.keyboard.press("Tab");

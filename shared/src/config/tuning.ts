@@ -3606,6 +3606,11 @@ export const tuning = {
      * leather a dark grain, as small pixel maps on the shared materials (heroes and worn gear). Read when a palette is built.
      */
     materialFinish: true,
+    /**
+     * No mannequins (look 3): a hero wearing no armour (only a weapon, a shield or trinkets, as a fresh
+     * save does) is their weapon's class figure holding what they wear, not the plain-clothed body. Read when a look changes.
+     */
+    classFigures: true,
   },
 
   /**
