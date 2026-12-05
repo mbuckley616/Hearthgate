@@ -102,6 +102,8 @@ function reflectArrow(state: SimState, pr: ProjectileState, p: PlayerState, shoo
   pr.pierce = 1;
   pr.age = 0;
   pr.life = 2;
+  // A Crypt Cultist's hex sent back flies home as a bolt, but it is no sorcerer's: it does not chain.
+  if (pr.kind === 'bolt') pr.chained = true;
 }
 
 /** Arrow along the hero's facing, turned by yawOffset (radians). */

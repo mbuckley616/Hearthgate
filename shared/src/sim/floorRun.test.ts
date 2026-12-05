@@ -291,8 +291,9 @@ describe('denser fights (D1)', () => {
     const deep = alive(soloFight('greatHall', 3).host);
     expect(shallow.length).toBeGreaterThanOrEqual(6);
     // Deeper spends more of the room's budget; since E1h it may spend it on fewer, harder bodies.
-    // A Crypt Ghoul stands in a Skeleton Warrior's place, at its cost.
-    const spent = (es: typeof deep) => es.reduce((s, e) => s + (ROOM_COST as Record<string, number>)[e.kind === 'ghoul' ? 'grunt' : e.kind], 0);
+    // The Crypt's residents stand in a skeleton's place, at its cost.
+    const stands: Record<string, string> = { ghoul: 'grunt', cultist: 'archer' };
+    const spent = (es: typeof deep) => es.reduce((s, e) => s + (ROOM_COST as Record<string, number>)[stands[e.kind] ?? e.kind], 0);
     expect(spent(deep)).toBeGreaterThan(spent(shallow));
   });
 

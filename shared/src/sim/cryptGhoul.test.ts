@@ -54,7 +54,7 @@ describe('the Crypt Ghoul', () => {
     tuning.ghoul.share = 0.4;
     // Of five warriors the third and fifth; of two, none; nothing else is touched.
     expect([0, 1, 2, 3, 4].map((n) => roomKindAt('grunt', n, 'hauntedCrypt'))).toEqual(['grunt', 'grunt', 'ghoul', 'grunt', 'ghoul']);
-    expect(roomKindAt('archer', 2, 'hauntedCrypt')).toBe('archer');
+    expect(roomKindAt('shieldbearer', 2, 'hauntedCrypt')).toBe('shieldbearer');
     expect(roomKindAt('grunt', 2, 'goblinWarrens')).toBe('cutter');
     tuning.ghoul.share = 1;
     expect([0, 1, 2].map((n) => roomKindAt('grunt', n, 'hauntedCrypt'))).toEqual(['ghoul', 'ghoul', 'ghoul']);

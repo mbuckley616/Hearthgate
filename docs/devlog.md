@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 377, the Crypt Cultist
+
+**What changed**
+
+- The Crypt's second resident that is not bones (Michael, 4 Dec, B on "More varied enemies"): the Crypt Cultist, a new kind `cultist` on the archer role and the Skeleton Archer's brain, its numbers in `tuning.cultist` (50 health, a 950 ms aim to the archer's 800, a shot at 15 m/s to the arrow's 24, 10 damage to 8, a 2.8 s cooldown; panel ranges on share, health, aim, shot speed and damage). It looses a hostile `bolt` where an archer looses an `arrow`, so the hit lands as magic (`projectiles.ts` already typed a bolt so) and the telegraph reads violet with damage types on. A hex parried back flies home as the parrier's but does not chain as a sorcerer's bolt would (`reflectArrow` sets `chained`). No Bone Priest raises it (`NOT_BONES`, the ghoul with it).
+- It takes `cultist.share` (0.4) of a Crypt room's Skeleton Archers through the ghoul's `CRYPT_RESIDENTS`, so no new draw and the same spots.
+- Its look (`EnemyView.dressCultist`): pale skin on the skeleton's frame, a blood-red robe and deep hood, a black sash, a violet glow in its hand where the archer holds a bow; on the colourful list. Its bolt is drawn violet with a pale core (`ProjectileView`, any hostile bolt), never the hero's frost. Wren's menu names it beside the archers in the Crypt story dungeons, its portrait the archer's head in its own flesh.
+- Also: the ghoul (Session 376) now flinches in the view as light enemies do and its wind-up glint times to its own telegraph.
+- Gate: `shared/src/sim/cryptCultist.test.ts` (role, magic type and violet tell, name, numbers against the archer's, no raise; the share; five seeds' guard rooms the same to the spot, every archer a cultist at share 1; a hex bolt from it and no arrow, the hit landing as magic within its damage; Wren's lists); `enemy-draws` builds it, `enemy-portraits` tells it from bone.
+
+check green (903); test:net green.
+
+**Learned**
+
+- An enemy's projectile kind already decides its damage type on the hero; a magic archer needed no new projectile, only a colour for a hostile bolt.
+
+**Next**
+
+- The grave-rat swarm (the Crypt's third, the last of Michael's B). Not seen on a GPU: the cultist and its bolt want a look in a real fight (local).
+
 ## 2026-12-05: Session 376, the Crypt Ghoul
 
 **What changed**

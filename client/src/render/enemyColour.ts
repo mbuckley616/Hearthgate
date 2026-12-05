@@ -9,7 +9,7 @@ import type { EnemyKind } from '@hearthgate/shared/config/tuning';
  */
 export const COLOURFUL: ReadonlySet<EnemyKind> = new Set<EnemyKind>([
   'cutter', 'slinger', 'nestSlinger', 'potlid', 'potlidCrew', 'shaman', 'packLeader', 'chieftain', 'grubnose',
-  'warPig', 'ogre', 'hound', 'wraith', 'ghoul',
+  'warPig', 'ogre', 'hound', 'wraith', 'ghoul', 'cultist',
 ]);
 
 const hsl = { h: 0, s: 0, l: 0 };

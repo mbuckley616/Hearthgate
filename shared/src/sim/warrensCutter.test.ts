@@ -58,7 +58,9 @@ describe('the Goblin Cutter (E1i)', () => {
     let cutters = 0;
     // The Crypt's side without its ghouls, so each of its warriors is the composer's.
     const share = tuning.ghoul.share;
+    const cultists = tuning.cultist.share;
     tuning.ghoul.share = 0;
+    tuning.cultist.share = 0;
     for (const seed of [3, 7, 11]) {
       const spec: FloorSpec = { seed, pieces: 20, floor: 2, floors: 3 };
       const crypt = fightIn(spec).sim.enemies;
@@ -77,6 +79,7 @@ describe('the Goblin Cutter (E1i)', () => {
       expect(warrens.some((e) => e.kind === 'grunt')).toBe(false);
     }
     tuning.ghoul.share = share;
+    tuning.cultist.share = cultists;
     expect(cutters).toBeGreaterThan(0);
   });
 

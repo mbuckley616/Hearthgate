@@ -1378,6 +1378,34 @@ export const tuning = {
   },
 
   /**
+   * A Crypt Cultist (Michael, 4 Dec, B on "More varied enemies"): the Crypt's second resident that is
+   * not bones, a dressing of the archer role on the Skeleton Archer's brain. A living acolyte in a
+   * blood-red robe who hurls a violet hex bolt (magic, so the telegraph says magic) in place of an
+   * arrow: slower in the air than an arrow and a little longer in the aim, so a side-step beats it, but
+   * it hurts more. `share` is how many of a Crypt room's Skeleton Archers it takes the place of.
+   */
+  cultist: {
+    share: 0.4,
+    maxHp: 50,
+    maxPoise: 4,
+    radius: 0.4,
+    height: 1.6,
+    moveSpeed: 2.6,
+    turnRateDeg: 360,
+    aimMs: 950,
+    aimTrackFrac: 0.65,
+    shootRecoverMs: 500,
+    cooldownMs: 2800,
+    arrowSpeed: 15,
+    damage: 10,
+    fleeDistance: 5,
+    floorRange: 14,
+    spawnMs: 700,
+    deathMs: 1600,
+    knockbackTaken: 1,
+  },
+
+  /**
    * A Goblin Cutter (E1i, the Goblin Warrens' fodder; Michael's A, 19 Nov): a Skeleton Warrior's
    * dressing for the Warrens, on the same brain with its own numbers. Lighter and quicker than a
    * skeleton: less health and poise, a shorter wind-up and a lighter cut, so it comes in packs.
@@ -4747,6 +4775,11 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'ghoul.moveSpeed': [0, 8, 0.1],
   'ghoul.telegraphMs': [100, 1500, 10],
   'ghoul.damage': [0, 60, 1],
+  'cultist.share': [0, 1, 0.05],
+  'cultist.maxHp': [10, 500, 2],
+  'cultist.aimMs': [100, 3000, 10],
+  'cultist.arrowSpeed': [4, 40, 0.5],
+  'cultist.damage': [0, 60, 1],
   'cantor.chantMs': [500, 10000, 100],
   'cantor.raiseEveryMs': [500, 15000, 100],
   'warden.adds': [0, 3, 1],
@@ -5355,7 +5388,7 @@ export function abilityTiming(kind: AbilityKind): { windup: number; active: numb
   return { windup: ms('WindupMs'), active, recovery: ms('RecoveryMs'), cooldown: ms('CooldownMs') };
 }
 
-export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul';
+export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist';
 
 /** Stats every enemy kind has, read from its tuning section. */
 export interface EnemyStats {

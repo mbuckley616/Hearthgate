@@ -33,7 +33,10 @@ const GOBLIN: Flesh = { A: '#7cae4a', B: '#4a6e2a', C: '#ffd27a', D: '#7a4a26' }
 const FLESH: Partial<Record<DungeonType, Flesh>> = { hauntedCrypt: CRYPT, goblinWarrens: GOBLIN };
 
 /** A resident that is not its type's flesh (the Crypt's ghoul, not bones) keeps its own, wherever it is. */
-const KIND_FLESH: Partial<Record<EnemyKind, Flesh>> = { ghoul: { A: '#9aae78', B: '#5e6e44', C: '#ffd84a', D: '#3e2a26' } };
+const KIND_FLESH: Partial<Record<EnemyKind, Flesh>> = {
+  ghoul: { A: '#9aae78', B: '#5e6e44', C: '#ffd84a', D: '#3e2a26' },
+  cultist: { A: '#d8b494', B: '#8a6a56', C: '#b070ff', D: '#8a1a1e' },
+};
 
 /** One head a role (the role's brain is what the player learns to read; the dressing changes the flesh). */
 export const PORTRAITS: Record<EnemyRole, readonly string[]> = {

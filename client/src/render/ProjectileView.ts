@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type { ProjectileState, SimState } from '@hearthgate/shared/sim/types';
 import { FORWARD, FROST, Palette, buildArrow, glowMaterial } from './props';
 
+const HEX = 0xb070ff;
+
 const TRAIL_POINTS = 10;
 const PUFF_LIFE = 0.3;
 /** The Rune of Echoes' ghost arrows. */
@@ -142,8 +144,10 @@ export class ProjectileView {
     }
     if (pr.kind === 'bolt') {
       const obj = new THREE.Group();
-      obj.add(new THREE.Mesh(this.boltCore, glowMaterial(0xe8fbff)), new THREE.Mesh(this.boltHalo, glowMaterial(FROST, 0.45)));
-      const trail = Array.from({ length: TRAIL_POINTS }, () => new THREE.Mesh(this.trailGeo, glowMaterial(FROST, 0.5)));
+      // An enemy's bolt (a Crypt Cultist's hex) is violet, magic's hue (B4), never the hero's frost.
+      const hue = pr.hostile ? HEX : FROST;
+      obj.add(new THREE.Mesh(this.boltCore, glowMaterial(pr.hostile ? 0xf0dcff : 0xe8fbff)), new THREE.Mesh(this.boltHalo, glowMaterial(hue, 0.45)));
+      const trail = Array.from({ length: TRAIL_POINTS }, () => new THREE.Mesh(this.trailGeo, glowMaterial(hue, 0.5)));
       obj.add(...trail);
       return { ...base, obj, trail };
     }

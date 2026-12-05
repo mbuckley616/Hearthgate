@@ -11,7 +11,7 @@ import { chillHero } from './chill';
 import { masonBinds, raiseRidge } from './mason';
 import { gravehandLift, handAloft, letGo, releaseGrip, restSeconds } from './gravehand';
 import type { DamageType, EnemyAi, EnemyState, PlayerState, SimState } from './types';
-import { GOBLINS, roleOf, type EnemyRole } from './roles';
+import { GOBLINS, NOT_BONES, roleOf, type EnemyRole } from './roles';
 import { isHidden, isRooted, stepVenom, tauntedBy } from './specs';
 import { bossAttackDone, bossTarget } from './attention';
 import { difficultyMult } from '../game/portalChoice';
@@ -480,6 +480,7 @@ function archerNumbers(e: EnemyState): typeof tuning.archer {
     const g = tuning.grubnose;
     return { ...tuning.archer, turnRateDeg: g.turnRateDeg, aimMs: g.aimMs, aimTrackFrac: g.aimTrackFrac, shootRecoverMs: g.shootRecoverMs, arrowSpeed: g.arrowSpeed, damage: g.damage };
   }
+  if (e.kind === 'cultist') return tuning.cultist;
   return e.kind === 'skirmisher' ? tuning.skirmisher : e.kind === 'slinger' ? tuning.slinger : e.kind === 'nestSlinger' ? tuning.nestSlinger : tuning.archer;
 }
 
@@ -586,7 +587,8 @@ function fireEnemyArrow(state: SimState, e: EnemyState, target: PlayerState): vo
   }
   state.projectiles.push({
     id: state.nextId++,
-    kind: 'arrow',
+    // A Crypt Cultist's hex is a bolt, so it lands as magic (`projectiles.ts`) and is drawn violet.
+    kind: e.kind === 'cultist' ? 'bolt' : 'arrow',
     owner: `e${e.id}`,
     x: from.x,
     y: from.y,
@@ -2461,6 +2463,8 @@ function attackCooldown(e: EnemyState): number {
       return tuning.cutter.attackCooldownMs / 1000;
     case 'ghoul':
       return tuning.ghoul.attackCooldownMs / 1000;
+    case 'cultist':
+      return tuning.cultist.cooldownMs / 1000;
     case 'slinger':
       return tuning.slinger.cooldownMs / 1000;
     case 'potlid':
@@ -2532,8 +2536,8 @@ export function raisable(state: SimState, e: EnemyState): boolean {
   if (e.ai !== 'dead' || willRise(state, e)) return false;
   const role = roleOf(e.kind);
   if (role !== 'fodder' && role !== 'archer' && role !== 'shield') return false;
-  // A Bone Priest raises bones: a goblin (E1i) or a ghoul stays down.
-  if (GOBLINS.has(e.kind) || e.kind === 'ghoul') return false;
+  // A Bone Priest raises bones: a goblin (E1i) or the Crypt's flesh stays down.
+  if (GOBLINS.has(e.kind) || NOT_BONES.has(e.kind)) return false;
   return state.enemies.some((o) => roleOf(o.kind) === 'leader' && o.ai !== 'dead');
 }
 
