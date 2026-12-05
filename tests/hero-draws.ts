@@ -250,3 +250,25 @@ ok('hair falls past the shoulders', () => {
     assert.ok(box.min.y < shoulder - 0.08, `${style}: hair to ${box.min.y.toFixed(2)}, shoulders at ${shoulder.toFixed(2)}`);
   }
 });
+
+// Look 2: the knight's great helm wears a visor plate standing proud of the helm, its slit either side
+// of a bar and breaths below, where the slice's was a T cut in the helm.
+ok("the knight's helm has a visor", () => {
+  tuning.look.mergeFigures = false;
+  const view = build({ name: 'knight', steps: [{ style: 'sword' }] });
+  tuning.look.mergeFigures = true;
+  const headJoint = (view as unknown as { head: THREE.Object3D }).head;
+  let slits = 0;
+  let front = -Infinity;
+  headJoint.traverse((o) => {
+    if (!(o instanceof THREE.Mesh) || !shown(o)) return;
+    if (o.material === palette.slit) slits++;
+    if (o.material === palette.helm) front = Math.max(front, new THREE.Box3().setFromObject(o).max.z);
+  });
+  const helm = new THREE.Box3();
+  headJoint.traverse((o) => {
+    if (o instanceof THREE.Mesh && o.material === palette.helm && (o.geometry as THREE.CylinderGeometry).parameters?.thetaLength === Math.PI * 2) helm.expandByObject(o);
+  });
+  assert.ok(slits >= 5, `${slits} slits and breaths`);
+  assert.ok(front > helm.max.z + 0.005, `the visor stands ${(front - helm.max.z).toFixed(3)} proud`);
+});

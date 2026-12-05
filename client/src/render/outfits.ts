@@ -79,6 +79,32 @@ export function shoulderCaps(group: THREE.Group, m: THREE.Material, radius = 0.1
   }
 }
 
+/**
+ * A great helm's front. Look 2: a visor plate standing proud of the helm, a slit across it either side
+ * of a centre bar, the dark of the face behind, and breaths below on the right; in the helm's own
+ * material and the slit's, so a merged figure draws no more. Off (`look.visorPlate`): the slice's T.
+ */
+export function visor(head: THREE.Group, helm: THREE.Material, p: Palette): void {
+  if (!tuning.look.visorPlate) {
+    head.add(
+      mesh(new THREE.BoxGeometry(0.19, 0.025, 0.03), p.slit, 0, 0.03, 0.112),
+      mesh(new THREE.BoxGeometry(0.025, 0.11, 0.03), p.slit, 0, -0.03, 0.115),
+    );
+    return;
+  }
+  // The plate: the front half of a ring a little wider than the helm, from the chin to the brow.
+  const plate = mesh(new THREE.CylinderGeometry(0.133, 0.128, 0.17, 14, 1, false, -Math.PI / 2, Math.PI), helm, 0, -0.005, 0.004);
+  // A ridge down its middle, the bar the slit breaks at.
+  const ridge = mesh(new THREE.BoxGeometry(0.022, 0.17, 0.02), helm, 0, -0.005, 0.135);
+  head.add(plate, ridge);
+  for (const side of [-1, 1]) {
+    const slit = mesh(new THREE.BoxGeometry(0.075, 0.022, 0.03), p.slit, side * 0.052, 0.035, 0.122);
+    slit.rotation.y = side * 0.38;
+    head.add(slit);
+  }
+  for (let i = 0; i < 3; i++) head.add(mesh(new THREE.BoxGeometry(0.03, 0.009, 0.03), p.slit, 0.052, -0.02 - i * 0.022, 0.124));
+}
+
 export function capeCard(m: THREE.Material, width: number, length: number, z: number): THREE.Mesh {
   const card = mesh(new THREE.PlaneGeometry(width, length, 1, 4).translate(0, -length / 2, 0), m, 0, 0.44, z);
   // Half the figure (the look note's item 2): grown from its top edge, so it still hangs from the
@@ -122,11 +148,10 @@ export function buildKnight(p: Palette): Outfit {
   head.add(
     mesh(new THREE.CylinderGeometry(0.12, 0.125, 0.25, 14), p.helm),
     mesh(new THREE.SphereGeometry(0.12, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), p.helm, 0, 0.125, 0),
-    mesh(new THREE.BoxGeometry(0.19, 0.025, 0.03), p.slit, 0, 0.03, 0.112),
-    mesh(new THREE.BoxGeometry(0.025, 0.11, 0.03), p.slit, 0, -0.03, 0.115),
     mesh(new THREE.CylinderGeometry(0.127, 0.127, 0.03, 14), p.gold, 0, -0.1, 0),
     mesh(new THREE.BoxGeometry(0.02, 0.2, 0.23), p.gold, 0, 0.13, 0.0),
   );
+  visor(head, p.helm, p);
 
   return {
     pelvis,

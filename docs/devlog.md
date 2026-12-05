@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 335, the look 2 (part): the knight's visor
+
+**What changed**
+
+- The look note's item 2, the knight's helm: a visor plate stands proud of the great helm (the front half of a ring from chin to brow, a ridge down its middle), the eye slit runs either side of that bar angled round the plate, and three breaths are cut low on the right, the slits' black the face's shadow behind. The slice's T is kept behind `look.visorPlate` (on; read when a figure is built). One `visor()` in `outfits.ts` serves the knight and a worn steel great helm (`wardrobe.ts`) alike.
+- In the helm's own material and the slit's, so merged the knight draws 53 and a plated hero 60, as before (apart, five more parts each).
+- `tests/hero-draws.ts`: the knight's head has at least five slits and breaths and a plate at least 5 mm proud of the helm.
+
+check green (890 and the checks). A headless close-up (software GL) shows the visored helm.
+
+**Learned**
+
+- An open `CylinderGeometry` with `thetaStart` -pi/2 and `thetaLength` pi is the front half facing +Z, the head's front: a cheap curved plate with no new geometry kind.
+
+**Next**
+
+- The look 2, the rest: the class emblems, materials that read apart. (local) `00-party` beside the cover.
+
 ## 2026-12-05: Session 334, the look 2 (part): hair past the shoulders
 
 **What changed**

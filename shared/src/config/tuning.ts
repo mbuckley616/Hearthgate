@@ -3597,6 +3597,8 @@ export const tuning = {
     faceTextures: true,
     /** Hair that falls past the shoulders in two or three masses (look 2): the ranger's fall and braid, the sorceress's curls. Read when a figure is built. */
     hairMasses: true,
+    /** A great helm's visor plate, its slit either side of a bar and breaths below (look 2), in place of the slice's T. Read when a figure is built. */
+    visorPlate: true,
   },
 
   /**

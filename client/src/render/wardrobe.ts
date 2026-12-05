@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { tuning } from '@hearthgate/shared/config/tuning';
 import type { BodySlot, CatalogueEntry, Material } from '@hearthgate/shared/sim/catalogue';
-import { BODY, arms, capeCard, legs, mesh, shoulderCaps, torso, type Outfit } from './outfits';
+import { BODY, arms, capeCard, legs, mesh, shoulderCaps, torso, visor, type Outfit } from './outfits';
 import { Palette, segmentGeo } from './props';
 import type { Arm, Leg } from './rig';
 
@@ -128,11 +128,10 @@ function dressHead(head: THREE.Group, e: CatalogueEntry | undefined, s: Swatches
       head.add(
         mesh(new THREE.CylinderGeometry(0.12, 0.125, 0.25, 14), base),
         mesh(new THREE.SphereGeometry(0.12, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), base, 0, 0.125, 0),
-        mesh(new THREE.BoxGeometry(0.19, 0.025, 0.03), p.slit, 0, 0.03, 0.112),
-        mesh(new THREE.BoxGeometry(0.025, 0.11, 0.03), p.slit, 0, -0.03, 0.115),
         mesh(new THREE.CylinderGeometry(0.127, 0.127, 0.03, 14), trim, 0, -0.1, 0),
         mesh(new THREE.BoxGeometry(0.02, 0.2, 0.23), trim, 0, 0.13, 0),
       );
+      visor(head, base, p);
       break;
     }
     case 'coif': {
