@@ -7,6 +7,12 @@ answer here. Answered entries override the backlog.
 
 ## Pending
 
+### 2026-12-05: Where does the Dungeon editor live now it is off the title? (builder)
+Menus 9 (Session 374) took the Dungeon editor off the title, as the menus note asks ("the pause menu or `?editor`"). Today it shows on the title only when the address has `?editor` (for example https://hearthgate-client.onrender.com/?editor); players never see it.
+- **A.** Leave it behind `?editor` alone (recommended: it is a maker's tool, and nothing else changes).
+- **B.** Also a button on the pause card, so it is a click away from any game.
+- **C.** Put it back on the title as a small corner icon beside Settings and Controls.
+
 ## Answered
 
 ### 2026-12-04: Dungeons that look different: now, or with the concept-art note? (builder)
