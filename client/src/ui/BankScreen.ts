@@ -6,6 +6,7 @@ import type { Profile, Space } from '../game/Profile';
 import { gearIconUrl } from './gearIcons';
 import { HeldGhost, POCKET_HEAD } from './heldItem';
 import { gearLine, nameOf } from './gearText';
+import { gearMarks } from './gearCompare';
 
 /** The stash's width, as a bank's: wide and short, the bag beside it four across as on the hero screen. */
 const STASH_COLS = 8;
@@ -228,7 +229,7 @@ export class BankScreen {
     const picture = icon
       ? `<img class="pixel-art gear-icon" src="${icon}" alt="">`
       : `<span class="gear-swatch" style="background:linear-gradient(135deg, ${hex(e.material.colors.base)} 55%, ${hex(e.material.colors.trim)})"></span>`;
-    return `<button class="gear-cell ${item.rarity}${lock}${chosen}${held}" data-area="${area}" data-i="${i}" title="${nameOf(item)}">${picture}<span class="gear-short">${e.shape.name}</span></button>`;
+    return `<button class="gear-cell ${item.rarity}${lock}${chosen}${held}" data-area="${area}" data-i="${i}" title="${nameOf(item)}">${picture}<span class="gear-short">${e.shape.name}</span>${gearMarks(item, this.profile.data.worn)}</button>`;
   }
 
   private render(): void {

@@ -5,6 +5,7 @@ import type { ActionFrame } from '../input/actions';
 import type { Profile } from '../game/Profile';
 import { gearIconUrl } from './gearIcons';
 import { gearLine, nameOf } from './gearText';
+import { gearMarks } from './gearCompare';
 
 type Column = 'shelf' | 'bag';
 
@@ -140,7 +141,7 @@ export class StoreScreen {
       ? `<img class="pixel-art gear-icon" src="${icon}" alt="">`
       : `<span class="gear-swatch" style="background:linear-gradient(135deg, ${hex(e.material.colors.base)} 55%, ${hex(e.material.colors.trim)})"></span>`;
     return `<button class="store-row${chosen}${cant}" data-col="${col}" data-row="${i}">
-        <span class="gear-cell store-cell ${item.rarity}${chosen}">${picture}<span class="gear-short">${e.shape.name}</span></span>
+        <span class="gear-cell store-cell ${item.rarity}${chosen}">${picture}<span class="gear-short">${e.shape.name}</span>${gearMarks(item, this.profile.data.worn)}</span>
         <span class="store-name"><b class="item-name ${item.rarity}">${nameOf(item)}</b><small>${gearLine(item)}</small></span>
         <span class="store-price">${verb}<b>${price}</b><small>coin</small></span>
       </button>`;

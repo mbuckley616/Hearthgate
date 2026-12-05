@@ -27,6 +27,7 @@ import type { Profile, Wearer } from '../game/Profile';
 import { HIRES, henchmanLoadout } from '@hearthgate/shared/sim/henchman';
 import { HeldGhost, POCKET_HEAD } from './heldItem';
 import { gearLine, nameOf } from './gearText';
+import { gearMarks, rarityGem } from './gearCompare';
 import { gearIconUrl } from './gearIcons';
 import { HeroPreview } from './HeroPreview';
 import { xpToNext } from './xpText';
@@ -614,7 +615,7 @@ export class EquipScreen {
       ? `<img class="pixel-art gear-icon" src="${icon}" alt="">`
       : `<span class="gear-swatch" style="background:linear-gradient(135deg, ${hex(e.material.colors.base)} 55%, ${hex(e.material.colors.trim)})"></span>`;
     return `<button class="gear-cell ${c.area} ${item.rarity}${pocket}${carried}${chosen}" style="${at}" data-action="cell" data-cell="${i}" title="${nameOf(item)}">
-        ${picture}<span class="gear-short">${e.shape.name}</span>${carried ? '<span class="gear-carried">carried</span>' : ''}
+        ${picture}<span class="gear-short">${e.shape.name}</span>${carried ? '<span class="gear-carried">carried</span>' : ''}${c.area === 'worn' ? rarityGem(item) : gearMarks(item, this.profile.wornOf(this.who))}
       </button>`;
   }
 

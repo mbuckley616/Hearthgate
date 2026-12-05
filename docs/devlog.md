@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 364, menus 4: better or worse as an arrow, rarity as a gem
+
+**What changed**
+
+- The menus note's builder item 4, finished. `client/src/ui/gearCompare.ts`: `compareToWorn` sets an item against what is worn in its slot, tier deciding (bronze under steel) and rarity breaking a tie; an empty slot is always bettered; a weapon of another style, or an off-hand of another kind, is another way to fight and gets no arrow; what is worn gets none.
+- An up arrow (green, pointing up) or a down arrow (ember, pointing down) in the top left of every item's cell in the bag on the hero screen (against whoever's gear the subtab shows), on the store's shelf and in its bag, and in the bag and the stash at Marta's; a rare's violet diamond gem in the top right, on worn cells too, beside the border's colour. The gem steps down under a carried find's mark.
+- Gates: `tests/gear-arrows.e2e.ts` wears a bronze sword and finds the steel sword's up arrow in the hero screen's bag, on the store's shelf and (against a worn steel one, the bronze's down arrow) at the stash, with the rare's gem; `tests/gear-compare.ts` in check.
+
+check green; `gear-arrows`, `bag-pocket`, `bag-mouse`, `hire-click` and `menus-costs` green.
+
+**Learned**
+
+- `entryOf` falls back to a bronze sword for an id it does not know, so a test that names a wrong id passes for the wrong reason: the new check asserts its ids are in the catalogue first.
+
+**Next**
+
+- Menus 5: keeper words to one line (each card one line in the keeper's voice, each choice an icon and two or three words). Desktop: the arrows and costs beside `docs/screenshots/menus/` with `tests/menus-shots.ts`.
+
 ## 2026-12-05: Session 363, menus 4 (part): costs as icons
 
 **What changed**

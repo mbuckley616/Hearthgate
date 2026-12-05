@@ -705,6 +705,23 @@ body.on-title .run-banner {
   box-shadow: inset 0 0 0 2px rgba(120, 170, 255, 0.6);
 }
 
+/* Menus 4: better or worse than what is worn, as an arrow in shape and colour (top left), and a rare's gem (top right). */
+.gear-cmp,
+.gear-gem {
+  position: absolute;
+  top: 1px;
+  line-height: 0;
+  pointer-events: none;
+}
+.gear-cmp {
+  left: 1px;
+}
+.gear-gem {
+  right: 1px;
+}
+.gear-cell.carried .gear-gem {
+  top: 18px;
+}
 .gear-cell.chosen {
   border-color: var(--gold);
   box-shadow: 0 0 10px rgba(255, 190, 90, 0.55);
