@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 369, menus 8 (part): the rest room's rings as pictures
+
+**What changed**
+
+- Item 8's second part, the run's one real choice told without words (Michael's A). The words over a ring now start with a picture where the ring has a choice in it: over the gold ring home a house with the bag ("home, keep it all"), over the violet ring deeper stairs down with the bag and a green plus ("more, all of it at stake"). The ring home where a run is won and the arena's exit carry the house too; the village's own ring keeps its dungeon's name alone.
+- `ringIcon` (from the ring's `to`) and the icon drawn on the label's canvas in `PortalView.ts`; the label redraws when the ring's destination changes as well as its words. `look.ringIcons` on the panel turns it off.
+- Gate: `tests/rest-rings.e2e.ts` draws the three labels as the game does: home and deeper each have their picture and are drawn wider than their words alone, the village's ring is not; the sheet is kept as `test-results/rest-rings.png`.
+
+check green; `rest-rings` green.
+
+**Learned**
+
+- A plus drawn as two filled bars with one stroked reads as a divide sign at 64 px; one closed outline, filled and stroked, reads as a plus.
+
+**Next**
+
+- Menus 8, the rest: the jump icon on low attacks, the Gravehand's rings' style icons, the loot pile's spill, the boss bar's phase notches and the Wardstones' count. (local) the rest room's rings in a real run, and the telegraph edges.
+
 ## 2026-12-05: Session 368, menus 8 (part): telegraph edges by kind
 
 **What changed**

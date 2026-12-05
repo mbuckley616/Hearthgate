@@ -3631,6 +3631,8 @@ export const tuning = {
     fountain: true,
     /** Each telegraph colour its own edge as well as its colour, so a player who cannot tell orange from red still reads the floor: a strike solid, a heavy double, a projectile dashed, magic runed (menus 8). Read as a telegraph is made. */
     telegraphEdges: true,
+    /** The rest room's choice as pictures over its rings: a house with the bag over the gold ring home, stairs down with the bag and a plus over the violet ring deeper (menus 8). Read as a ring's words are drawn. */
+    ringIcons: true,
     /** The village fills as it grows: what each building's tiers add out on the square, the store's stalls, awning and cart first (look 5). Read when the village is built. */
     villageFills: true,
     /** The village's people as cheap figures (one mesh, one material, a blob each): sellers, drinkers, a hired hand, an acolyte and a child, each from its building's tier, walking a short beat (look 5). Read when the village is built. */
