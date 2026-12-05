@@ -393,3 +393,28 @@ ok('daggers or knives in no armour are the rogue', () => {
   const swapped = inside(build({ name: 'rogue to knight', steps: [{ style: 'sword', look: ['steel-daggers'] }, { look: ['steel-sword'] }] }));
   assert.equal(swapped.outfit, swapped.outfits.sword, 'a sword again: the knight');
 });
+
+// Look 3: the knight's helm off in the village, on in a dungeon; his bare head no dearer than the helm.
+ok('the knight takes his helm off in the village', () => {
+  type Inside = { outfits: Record<Style, { helm?: { on: THREE.Group; off: THREE.Group } }>; head: THREE.Object3D };
+  const view = build({ name: 'knight', steps: [{ style: 'sword' }] });
+  const helmed = count(view);
+  const helm = (view as unknown as Inside).outfits.sword.helm!;
+  assert.ok(helm.on.visible && !helm.off.visible, 'helmed in a dungeon');
+  view.bareHeaded = true;
+  const p = { ...createPlayer('p1', 0, 0, 0), style: 'sword' as const };
+  view.update(p, p, 1, 1 / 60);
+  assert.ok(!helm.on.visible && helm.off.visible, 'bare-headed in the village');
+  const bare = count(view);
+  assert.ok(bare.draws + bare.shadows <= helmed.draws + helmed.shadows, `bare ${bare.draws + bare.shadows} against helmed ${helmed.draws + helmed.shadows}`);
+  const mats = new Set<THREE.Material>();
+  helm.off.traverse((o) => o instanceof THREE.Mesh && mats.add(o.material as THREE.Material));
+  assert.ok(mats.has(palette.faceKnight) && mats.has(palette.hairDark), 'his face and dark hair');
+  // The beard is in his face's pixels, round the mouth.
+  const tex = palette.faceKnight.map as THREE.DataTexture;
+  assert.equal(pixelAt(tex.image.data as Uint8Array, FACE_MID - 3, FACE_ROWS.mouth + 1), 0x2e1e14, 'a dark beard');
+  tuning.look.helmOffInVillage = false;
+  view.update(p, p, 1, 1 / 60);
+  tuning.look.helmOffInVillage = true;
+  assert.ok(helm.on.visible, 'off: the helm stays on');
+});

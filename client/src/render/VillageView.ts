@@ -118,6 +118,7 @@ export class VillageView {
         state.style = kit;
         state.name = HIRES[kit].name;
         const view = new HeroView(palette);
+        view.bareHeaded = true;
         const plate = new Nameplate();
         view.root.add(plate.sprite);
         plate.sprite.position.y = 2.25;
@@ -132,6 +133,7 @@ export class VillageView {
       state.style = def.look;
       state.name = def.name;
       const view = new HeroView(palette);
+      view.bareHeaded = true;
       const plate = new Nameplate();
       view.root.add(plate.sprite);
       plate.sprite.position.y = 2.25;

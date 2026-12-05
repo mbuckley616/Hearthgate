@@ -82,6 +82,9 @@ export class Palette {
   readonly leatherDark: THREE.MeshStandardMaterial;
   readonly capeRogue: THREE.MeshStandardMaterial;
   readonly faceRogue: THREE.MeshStandardMaterial;
+  /** The knight's bare head in the village (look 3): his face with its dark beard, and his hair. */
+  readonly faceKnight: THREE.MeshStandardMaterial;
+  readonly hairDark: THREE.MeshStandardMaterial;
   /** M6 concept colours: the knight's royal blue (cape, shield, helm), the elf's copper hair, the sorceress's skin and white hair. */
   readonly royal: THREE.MeshStandardMaterial;
   readonly helm: THREE.MeshStandardMaterial;
@@ -134,6 +137,8 @@ export class Palette {
     this.capeRogue = cloth(0x8e1b22, null);
     this.crimson = this.make({ color: 0x8e1b22, roughness: 0.95, side: THREE.DoubleSide });
     this.leatherDark = this.make({ color: 0x2e2119, roughness: 0.8 });
+    this.faceKnight = this.make({ map: faceTexture({ skin: 0xdcae88, eye: 0x2a4a7a, brow: 0x2e1e14, lip: 0x9a5848, beard: 0x2e1e14 }), roughness: 0.7 });
+    this.hairDark = this.make({ color: 0x2e1e14, roughness: 0.95 });
     this.faceRogue = this.make({ map: faceTexture({ skin: 0xd9a582, eye: 0x2f3a22, brow: 0x2a1a12, lip: 0x9a5848 }), roughness: 0.7 });
     this.facePlain = this.make({ map: faceTexture({ skin: 0xe0b48f, eye: 0x3a2a20, brow: 0x5a3a22, lip: 0xa8604f }), roughness: 0.7 });
     this.bone = this.make({ color: 0xd9d0b4, roughness: 0.85 });

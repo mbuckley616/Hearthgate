@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 340, the look 3 (part): the knight's helm off in the village
+
+**What changed**
+
+- The look note's item 3, the knight's row: "a dark beard; helm off in the village, on in a dungeon". His head is two groups (`Outfit.helm`): the great helm with its visor, and his bare head, dark hair cropped short over a drawn face (`faceKnight`, blue eyes, the beard in its pixels) with a beard's mass under the chin. `HeroView.bareHeaded` picks one; the game sets it each frame from the level (the player, the party and henchmen alike), and the village's keepers and the Tavern's hires are always bare-headed. Behind `look.helmOffInVillage` (on; read each frame).
+- Only the shown group draws, and the bare head is no dearer than the helm.
+- `tests/hero-draws.ts`: helmed in a dungeon, bare in the village, his face and dark hair, the beard dark round the mouth, no more draws bare; the switch off keeps the helm on.
+
+check green (890 and the checks). A headless shot (software GL), front and three-quarter: the bearded knight beside the helmed one.
+
+**Learned**
+
+- Two groups under one joint merge apart (`mergeRigidParts` joins leaves per parent), so a swap of heads is a visibility flag, not a rebuild.
+
+**Next**
+
+- The look 3, the rest: armour drawn over the class figure slot by slot; the sorceress's hoops and burning orb; Wren as the seer. Then the gate's four side by side (local).
+
 ## 2026-12-05: Session 339, the look 3 (part): the rogue
 
 **What changed**

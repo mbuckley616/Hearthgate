@@ -1057,6 +1057,7 @@ export class Game {
 
     // Present.
     this.palette.update();
+    this.hero.bareHeaded = !!this.world.level.village;
     if (heroBlend) this.hero.update(heroBlend.prev, heroBlend.curr, heroBlend.alpha, dt);
     this.hero.root.visible = !!heroBlend;
     this.updateRemoteHeroes(view.prev, world, view.alpha, dt, localId);
@@ -1162,6 +1163,7 @@ export class Game {
     this.session.advance(idle, realDt);
     const view = this.session.view();
     const hero = this.session.hero();
+    this.hero.bareHeaded = !!this.world.level.village;
     if (hero) this.hero.update(hero.prev, hero.curr, hero.alpha, realDt);
     this.palette.update();
     this.enemies.update(view.prev.enemies, view.curr.enemies, view.alpha, realDt, view.curr.time);
@@ -1224,6 +1226,7 @@ export class Game {
         this.gfx.scene.add(r.view.root, r.view.effects);
         this.remoteHeroes.set(p.id, r);
       }
+      r.view.bareHeaded = !!this.world.level.village;
       r.view.update(prev.players.find((o) => o.id === p.id) ?? p, p, alpha, dt);
       r.plate.update(p, tuning.coop.reviveMs);
     }

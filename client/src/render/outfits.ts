@@ -36,6 +36,8 @@ export interface Outfit {
   cape: THREE.Mesh | null;
   /** Long robe skirt (pivot at the waist); stretched to the floor and swayed by the hero view. */
   skirt: THREE.Mesh | null;
+  /** The knight's (look 3): his helm on in a dungeon, his bare head in the village; the view shows one. */
+  helm?: { on: THREE.Group; off: THREE.Group };
   /** Colour of the swap flash when this hero appears. */
   accent: number;
 }
@@ -145,13 +147,30 @@ export function buildKnight(p: Palette): Outfit {
   chest.add(cape);
 
   const head = new THREE.Group();
-  head.add(
+  const on = new THREE.Group();
+  on.add(
     mesh(new THREE.CylinderGeometry(0.12, 0.125, 0.25, 14), p.helm),
     mesh(new THREE.SphereGeometry(0.12, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), p.helm, 0, 0.125, 0),
     mesh(new THREE.CylinderGeometry(0.127, 0.127, 0.03, 14), p.gold, 0, -0.1, 0),
     mesh(new THREE.BoxGeometry(0.02, 0.2, 0.23), p.gold, 0, 0.13, 0.0),
   );
-  visor(head, p.helm, p);
+  visor(on, p.helm, p);
+  // Look 3: helm off in the village, the cover's knight, dark hair cropped short over a drawn face with
+  // a dark beard; a separate group, so only the one shown draws.
+  const off = new THREE.Group();
+  const drawn = tuning.look.faceTextures;
+  const face = mesh(new THREE.SphereGeometry(0.105, 14, 10), drawn ? p.faceKnight : p.skin, 0, -0.01, 0.012);
+  face.scale.set(0.95, 1.1, 0.95);
+  const hair = mesh(new THREE.SphereGeometry(0.115, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), p.hairDark, 0, 0.01, -0.012);
+  hair.scale.set(1, 1.05, 1.08);
+  hair.rotation.x = -0.35;
+  // The beard's mass under the chin, so it reads from the side as well as in the face's pixels.
+  const beard = mesh(new THREE.SphereGeometry(0.07, 10, 6, 0, Math.PI * 2, Math.PI * 0.4, Math.PI * 0.6), p.hairDark, 0, -0.06, 0.05);
+  beard.scale.set(1.15, 1, 0.9);
+  off.add(face, hair, beard);
+  if (!drawn) for (const side of [-1, 1]) off.add(mesh(new THREE.SphereGeometry(0.012, 6, 4), p.slit, side * 0.035, 0.015, 0.1));
+  off.visible = false;
+  head.add(on, off);
 
   return {
     pelvis,
@@ -160,6 +179,7 @@ export function buildKnight(p: Palette): Outfit {
     cape,
     skirt: null,
     accent: 0xffc35a,
+    helm: { on, off },
     arms: arms(() => ({
       upper: mesh(segmentGeo(0.05, 0.058, BODY.upperArm), p.darkSteel),
       fore: mesh(segmentGeo(0.045, 0.052, BODY.forearm), p.steel),

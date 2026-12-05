@@ -3611,6 +3611,8 @@ export const tuning = {
      * save does) is their weapon's class figure holding what they wear, not the plain-clothed body. Read when a look changes.
      */
     classFigures: true,
+    /** The knight's helm off in the village, his bearded face and dark hair; on in a dungeon (look 3). Read each frame. */
+    helmOffInVillage: true,
   },
 
   /**

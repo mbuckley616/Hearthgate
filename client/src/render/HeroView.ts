@@ -323,6 +323,8 @@ export class HeroView {
    * `dressed` is null while this is true.
    */
   private clothed = false;
+  /** In the village (look 3): the knight takes his helm off. Set by whoever places the view, each frame or once. */
+  bareHeaded = false;
   /** The rogue's figure (look 3), built the first time this hero holds daggers or knives in no armour. */
   private rogue: Outfit | null = null;
   /** A Necromancer's skeleton's figure (sim/summons.ts), built the first time this hero is one. */
@@ -631,6 +633,12 @@ export class HeroView {
   update(prev: PlayerState, curr: PlayerState, alpha: number, dt: number): void {
     const anim = tuning.heroAnim;
     this.time += dt;
+    const helm = this.outfits.sword.helm;
+    if (helm) {
+      const off = this.bareHeaded && tuning.look.helmOffInVillage;
+      helm.on.visible = !off;
+      helm.off.visible = off;
+    }
     const lookKey = curr.look ? curr.look.join(',') : null;
     const relook = lookKey !== this.lookKey;
     if (relook) this.setLook(curr.look, lookKey);
