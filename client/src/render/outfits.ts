@@ -13,7 +13,7 @@ export const BODY: Dims = {
   hipHeight: 1.03,
   chestOffset: 0.12,
   headHeight: 0.6,
-  shoulder: { x: 0.21, y: 0.4 },
+  shoulder: { x: 0.19, y: 0.4 },
   upperArm: 0.31,
   forearm: 0.29,
   hipJoint: { x: 0.11, y: -0.04 },
@@ -55,8 +55,11 @@ export function legs(make: () => Leg): Record<'R' | 'L', Leg> {
 }
 
 /** Breastplate-style torso: tapered, flattened front to back. */
+/** Shoulders narrower than the slice's boxes (look 2), in step with `BODY.shoulder.x`: every torso's top. */
+const SHOULDER_NARROW = 0.9;
+
 export function torso(m: THREE.Material, top = 0.21, bottom = 0.17): THREE.Mesh {
-  const t = mesh(new THREE.CylinderGeometry(top, bottom, 0.44, 14), m, 0, 0.2, 0);
+  const t = mesh(new THREE.CylinderGeometry(top * SHOULDER_NARROW, bottom, 0.44, 14), m, 0, 0.2, 0);
   t.scale.z = 0.75;
   return t;
 }

@@ -12,6 +12,7 @@ import { tuning, type Style } from '@hearthgate/shared/config/tuning';
 import { createPlayer } from '@hearthgate/shared/sim/player';
 import type { PlayerState } from '@hearthgate/shared/sim/types';
 import { HeroView } from '../client/src/render/HeroView';
+import { BODY, torso } from '../client/src/render/outfits';
 import { Palette } from '../client/src/render/props';
 
 const palette = new Palette(new THREE.Texture());
@@ -178,4 +179,11 @@ ok("the knight's cape is half his height", () => {
   const box = new THREE.Box3().setFromObject(cape);
   const share = (box.max.y - box.min.y) / (all.max.y - all.min.y);
   assert.ok(share >= 0.45, `the cape is ${(share * 100).toFixed(0)}% of the knight`);
+});
+
+// Look 2: shoulders narrower than the slice's boxes, the arms' roots and every torso's top together.
+ok('shoulders are narrower, arms and torso alike', () => {
+  const top = (torso(new THREE.MeshBasicMaterial()).geometry as THREE.CylinderGeometry).parameters.radiusTop;
+  assert.ok(top <= 0.19 + 1e-9, `torso top ${top}`);
+  assert.ok(BODY.shoulder.x <= 0.19 && BODY.shoulder.x >= top - 0.01, `shoulder ${BODY.shoulder.x} against the torso's ${top}`);
 });

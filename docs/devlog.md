@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 332, the look 2 (part): narrower shoulders
+
+**What changed**
+
+- The look note's item 2, shoulders narrower than the slice's boxes: the arms' roots (`BODY.shoulder.x`) come in from 0.21 to 0.19 m and every torso's top radius, the outfits' and the wardrobe's alike, by the same 0.9 inside `torso()`, so the shoulder caps, the arms and the chest stay together. The figure's waist and hips are unchanged; the IK reaches the same hand targets from the nearer shoulders.
+- `tests/hero-draws.ts`: torso top and shoulder within 0.19 m of each other's line; draws and merged-against-apart unchanged.
+
+check green.
+
+**Learned**
+
+- Every torso goes through `torso()`, so one factor there narrows all eleven bodies; the wardrobe's tabards and plates are inside its radius already.
+
+**Next**
+
+- The look 2, the rest: faces as a pixel texture on the head's front, hair as masses, the knight's visor, the class emblems, materials that read apart. (local) `00-party` beside the cover.
+
 ## 2026-12-05: Session 331, the look 2 (part): capes half the figure
 
 **What changed**
