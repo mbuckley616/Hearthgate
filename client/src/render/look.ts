@@ -156,3 +156,28 @@ export function activeLook(): Look {
   const { floorColor: _f, wallColor: _w, ...light } = d;
   return { ...tuning.look, ...light };
 }
+
+/** Lava's tint over its texture (look 1): orange, red falling off faster than green, as before. */
+const LAVA_TINT = [1, 0.78, 0.7] as const;
+/** The texture's brightest vein, `#ffd860`, in linear light: what the bloom would see first. */
+export const LAVA_VEIN_LINEAR = [1, 0.686, 0.117] as const;
+
+/** Lava's colour multiplier at a time (s): `look.lavaGlow`, breathing by `lavaPulse`. */
+export function lavaColour(time: number): [number, number, number] {
+  const g = tuning.look.lavaGlow + Math.sin(time * 1.7) * tuning.look.lavaPulse;
+  return [g * LAVA_TINT[0], g * LAVA_TINT[1], g * LAVA_TINT[2]];
+}
+
+/** The brightest any lava gets, as luminance (Rec. 709), to keep under the bloom's threshold. */
+export function lavaPeakLuminance(): number {
+  const g = tuning.look.lavaGlow + tuning.look.lavaPulse;
+  const [r, gr, b] = LAVA_VEIN_LINEAR.map((v, i) => v * g * LAVA_TINT[i]);
+  return 0.2126 * r + 0.7152 * gr + 0.0722 * b;
+}
+
+/** The dungeon's stone bases for the floor, walls and pillars: violet-grey (look 1), or the old warm brown. */
+export function stoneBases(): { floor: [number, number, number]; wall: [number, number, number]; pillar: [number, number, number]; grout: string } {
+  return tuning.look.violetStone
+    ? { floor: [92, 83, 94], wall: [86, 78, 90], pillar: [104, 95, 106], grout: '#1a1620' }
+    : { floor: [92, 84, 78], wall: [86, 80, 82], pillar: [104, 96, 90], grout: '#1c1816' };
+}

@@ -3574,6 +3574,18 @@ export const tuning = {
     /** Embers drifting up from torches and braziers, and dust hanging in the air. */
     embers: 140,
     dust: 220,
+    /**
+     * The look note's item 1 (`docs/look.md`): the dungeon's stone violet-grey under the torches, the
+     * base every dungeon's tint multiplies, in place of the old warm brown. Read when a floor's
+     * textures are made, so an edit shows on the next floor.
+     */
+    violetStone: true,
+    /**
+     * Lava's glow (look 1): its brightest vein stays under the bloom's threshold, so it reads orange by
+     * its own colour instead of blooming white over the telegraphs and the party; `lavaPulse` either side.
+     */
+    lavaGlow: 0.95,
+    lavaPulse: 0.08,
   },
 
   /**
@@ -4998,6 +5010,8 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'look.bloomStrength': [0, 3, 0.01],
   'look.bloomRadius': [0, 1, 0.01],
   'look.bloomThreshold': [0, 1.5, 0.01],
+  'look.lavaGlow': [0.2, 2, 0.01],
+  'look.lavaPulse': [0, 0.5, 0.01],
   'villageLook.exposure': [0.2, 3, 0.01],
   'villageLook.contrast': [0.5, 2, 0.01],
   'villageLook.saturation': [0, 2, 0.01],

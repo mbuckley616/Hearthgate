@@ -8,7 +8,7 @@ import { DOOR_H, DOOR_W, SIDE_DIR, WALL_H as WALL_H_KIT, WALL_T as WALL_T_KIT, t
 import { DAIS_LEDGE, DAIS_STEP, SARC_HEIGHT, SARC_LONG, SARC_WIDE } from '@hearthgate/shared/level/setPieces';
 import { buildBrazier } from './decor';
 import { buildDressing } from './dressing';
-import { dungeonLookKey, dungeonValue } from './look';
+import { dungeonLookKey, dungeonValue, lavaColour } from './look';
 import { freezeStatic } from './freeze';
 import { labelTexture } from './PortalView';
 import { floorTextures, pillarTextures, wallTextures } from './textures';
@@ -351,7 +351,7 @@ export class FloorView {
     // Lava (D6): a molten strip just above the floor, glowing past the tone map, and a light from each.
     if (layout.lava.length) {
       const tex = lavaTexture();
-      this.lava = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(1.6, 1.25, 1.1), toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+      this.lava = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(...lavaColour(0)), toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
       const spark = new THREE.Mesh();
       // One mesh for all of it: an ember lake is up to a hundred rects (`level/emberLake.ts`).
       const pos: number[] = [];
@@ -500,8 +500,8 @@ export class FloorView {
 
     if (this.lava) {
       this.lava.map!.offset.set(time * 0.03, time * 0.05);
-      const glow = 1.35 + Math.sin(time * 1.7) * 0.2;
-      this.lava.color.setRGB(glow, glow * 0.78, glow * 0.7);
+      const [r, g, b] = lavaColour(time);
+      this.lava.color.setRGB(r, g, b);
     }
 
     this.colliderDebug.visible = tuning.debug.showColliders;

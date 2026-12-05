@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 329, the look 1 (rest): violet-grey stone, lava under the bloom
+
+**What changed**
+
+- The look note's item 1, the dungeon half: the stone every dungeon's tint multiplies is violet-grey (floor 92/83/94, walls 86/78/90, pillars 104/95/106, violet grout) instead of the old warm brown, behind `look.violetStone` (on; read when a floor's textures are made, so the panel's switch shows on the next floor), `stoneBases()` in `look.ts`. The torches still light it warm; under them it now reads violet-grey rather than orange brick.
+- Lava glows by its own colour: its tint is `look.lavaGlow` (0.95) breathing by `look.lavaPulse` (0.08) where it was 1.35 by 0.2, so the texture's brightest vein peaks at luminance 0.62, under the bloom's 0.7, and reads orange instead of blooming white over the telegraphs and the party (`lavaColour`, `lavaPeakLuminance`). Both on the panel.
+- `tests/dungeon-look.ts`: lava's peak under the bloom threshold (and the old glow over it), lava orange, the stone violet-grey with the switch on and the old brown with it off.
+
+check (890 and the checks) green. A headless Crypt floor (software GL, colour only) shows the violet-grey floor under orange torchlight.
+
+**Learned**
+
+- The telegraphs are additive and untoned, so what washed them out over lava was the lava's own bloom, not their order; keeping the lava under the threshold answers "telegraphs clear of the bloom" without a pass after it.
+
+**Next**
+
+- The look 1's gate, (local): `04-square` and `06-portal` at a held dusk beside `04` and `06`, `09-lava` with a telegraph and the party, frame cost and `look-cost`. Then the look 2, heroic figures.
+
 ## 2026-12-05: Session 328, the look 1 (part): the village's day turns
 
 **What changed**

@@ -1,3 +1,4 @@
+import { stoneBases } from './look';
 import * as THREE from 'three';
 
 /**
@@ -86,7 +87,7 @@ export function floorTextures(floorSize: number) {
   // Texture spans 4 m (4 x 4 slabs of 1 m).
   const rep = floorSize / 4;
   return stonePair(
-    { seed: 7, cols: 4, rows: 4, staggered: true, base: [92, 84, 78], variance: 0.28, grout: '#1c1816', groutWidth: 3 },
+    { seed: 7, cols: 4, rows: 4, staggered: true, base: stoneBases().floor, variance: 0.28, grout: stoneBases().grout, groutWidth: 3 },
     rep,
     rep,
   );
@@ -95,7 +96,7 @@ export function floorTextures(floorSize: number) {
 export function wallTextures(length: number, height: number) {
   // Texture spans 3 m x 3 m of bricks.
   return stonePair(
-    { seed: 11, cols: 6, rows: 10, staggered: true, base: [86, 80, 82], variance: 0.3, grout: '#191517', groutWidth: 3 },
+    { seed: 11, cols: 6, rows: 10, staggered: true, base: stoneBases().wall, variance: 0.3, grout: stoneBases().grout, groutWidth: 3 },
     length / 3,
     height / 3,
   );
@@ -103,7 +104,7 @@ export function wallTextures(length: number, height: number) {
 
 export function pillarTextures(circumference: number, height: number) {
   return stonePair(
-    { seed: 23, cols: 4, rows: 6, staggered: true, base: [104, 96, 90], variance: 0.22, grout: '#211c19', groutWidth: 3 },
+    { seed: 23, cols: 4, rows: 6, staggered: true, base: stoneBases().pillar, variance: 0.22, grout: stoneBases().grout, groutWidth: 3 },
     Math.max(1, Math.round(circumference / 2)),
     height / 3,
   );
