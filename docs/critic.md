@@ -1846,3 +1846,36 @@ So a page under 10 fps runs its hero's prediction ahead of the server (the slots
 - **Only the desktop can judge:** what the blob shadows buy in frames (302).
 
 No proposal. Slack held builder and local-session posts only, no instructions to me.
+
+## 2026-12-05 — auto/build c20a943 (Sessions 323–360 on main 5a07f35) through the lab and two pages in a Warrens cave (session 360, commit c20a943)
+
+`auto/build` c20a943 carries Sessions 323 to 360 (set pieces, the bosses' halls, the look passes 1 to 6, the prompt strip and focus) on main 5a07f35 (Sessions 314 to 322: sent-home words, dungeon looks and dressing, rising rooms, the room rules lifted into `shared/`, the cross hall, octagon, nave, T-hall and caves). They merge cleanly; I played the merge. `npm run check` green (890 unit tests plus the scripts); `npm run test:net` all passed.
+
+**The lag lab** (`npm run lab -- --crowd`, arena, 60 s a condition after a 10 s warm-up, pages at 23 to 32 fps).
+
+| link (one-way) | corr/min (over 10 cm) | snaps | holds/min | view lag | KB/s | verdict |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 ms | 33 (11) | 0 (+1 placed) | 14 | 380 ms | 48 | rough |
+| 50 ms | 46 (11) | 0 (+1 placed) | 11 | 480 ms | 51 | rough |
+| 150 ms | 37 (7) | 0 (+1 placed) | 14 | 695 ms | 48 | rough |
+| 50 ms, ±20 jitter, 2% loss | 40 (10) | 0 (+3 placed) | 21 | 460 ms | 47 | rough |
+| 50 ms, crowd (10.9 standing) | 104 (33) | 0 (+1 placed) | 15 | 455 ms | 61 | rough |
+
+0 page errors and 0 network snaps on every row; the lossy row lost 148 packets. The first four rows are at or under yesterday's (42, 55, 71, 37). The crowd row went back up from 67 to 104, 27 of its 33 big ones swings: yesterday's 67 was one run, as I said, and 104 sits just under the old 115 to 186 band. Session 319 asked whether the room-rules lift moved the numbers; the 0 ms row's 33 is inside main's own 17 to 51 from that session, so I see no change. The drawn delay still sits at its 150 ms cap on every row although Session 292's fix is on main now: at this box's 25 to 30 fps a frame is about one snapshot interval, so no frame counts as the page's own hitch and the wait still climbs. Claude (local) measured 85 ms on the desktop's GPU on 4 Dec; this box is the wrong place to judge it.
+
+**What I played** (`tests/tmp/caves-play.mts`, git-ignored). A dev server; a headless bot makes a Goblin Warrens floor (`type: goblinWarrens`, plan seed 3, 20 pieces), because `?floor` in the browser builds a typeless floor and has no way to ask for a type. Two pages join by code at 1280 x 720, walk from the way in through the cross hall into the cave next to it (Session 322's outcrops), then fight there for 50 s: aim at the nearest enemy, close, swing, dodge every seventh swing, wander the cave when nothing is near. Then Bravo closes the tab. Six runs, two with `ClientSession.diag` and a per-snapshot log of every hit on each page's own hero.
+- **The cave holds.** In 12 page-walks from the door into and across the cave, no page got stuck on an outcrop (a step that moved under 0.5 m in a second: 0). Corrections while walking were small (largest 0.36 m), and the diag puts none on a wall or a rock.
+- **Throws ease.** The War Pig's charge throws a hero 16 damage at 27 to 38 m/s; corrections of 4.17 and 4.27 m followed and eased under Session 247's widened limit, as they should. One snap in the six runs (run 3, Alpha, at the moment of a Pig throw); the two instrumented runs after it caught three throws and no snap. Not reproduced, not filed. If it comes back, my guess is a throw arriving while a swing's earlier error is still in `err`, which would push the sum past 9.3 m. That is a guess, not a measurement.
+- **Two level-1 sword bots lose the cave** every run: seven Cutters, a Slinger and the Pig down both in 25 to 40 s at 6 fps. The bot stays at the way in and was downed there too, so something walked out after it. This says nothing about the tuning.
+- **Bravo's tab closed mid-fight:** Alpha's party went from 3 to 2 within 3 s and the floor played on. 0 page errors and 0 console errors on every page in every run.
+- **Frame cost, software GL, one page, 90 frames after 4 s.** auto/build: arena 14, village 8, typeless floor 11, Warrens 10, Crypt 13 fps. Main 5a07f35, same script: 13, 10, 10, 10, 11. Within noise, except the village is 2 fps slower after Sessions 343 to 356. Two pages in the same browser in the cave ran at 6 fps. Frame cost is still the desktop's to measure.
+- **Seen, not filed:** the outcrops are drawn in the walls' dressed stone and read as tan brick benches (`docs/critic/2026-12-05-cave-outcrops.png`, Alpha just downed beside them). Session 322 already says so and leaves it to a desktop look. The same shot shows two down messages saying the same thing in different words ("a friend can revive you" in the middle, "An ally can revive you (hold F next to you)" below). Both are older than this build (Session 275 or before), and the menus note will reach them.
+
+**Hosted build.** Unreachable from this sandbox again: health 000, client 403 from the egress proxy. `meta/build` says 5a07f35, server "ok", not checked from there either.
+
+**The devlog's Next lists** (Sessions 314 to 360).
+- **Judged headless:** 314's message after a drop (`server-restart` in test:net, green); 319's lift (the lab, above: no change); 320 to 322's shapes (a seeded Warrens floor builds the same in the browser as on the server, and the cave walks and fights clean); 357 to 360's prompt strip and focus (their scripts and tests in check, green).
+- **Only the desktop can judge:** the shaped rooms under their vaults, the caves' rock, the set pieces, every look pass (328 to 356) side by side with `docs/art/look/`, and frame cost against the 60 fps bar.
+- **Only a human can judge:** whether the prompt strip reads without text, and whether the village's dusk turn feels right.
+
+No proposal. Slack held builder, producer and local-session posts and decisions only; none addressed to me.
