@@ -384,6 +384,11 @@ test("solo with the network off (Solo first 2): the village, the ring onto a flo
   await context.setOffline(true);
   try {
     await tune(page, { "dungeon.pieces": 10, "dungeon.seed": 4242, "dungeon.clearsBeforeExit": 0 });
+    // Round the ring to the shrine's door first, as every other walk into it starts (straight from the
+    // spawn the hero hung on the ring's far side within 25 s in 2 runs of 8).
+    await walkTo(page, 3.2, 2, 1.2);
+    await walkTo(page, 3.4, -13.6, 0.6);
+    await walkTo(page, 0, -13.6, 0.5);
     await intoRing(page);
     await expect.poll(async () => (await seen(page)).kind, { timeout: 10_000 }).toBe("floor");
     expect((await seen(page)).code).not.toBe(home);
