@@ -292,7 +292,7 @@ describe('denser fights (D1)', () => {
     expect(shallow.length).toBeGreaterThanOrEqual(6);
     // Deeper spends more of the room's budget; since E1h it may spend it on fewer, harder bodies.
     // The Crypt's residents stand in a skeleton's place, at its cost.
-    const stands: Record<string, string> = { ghoul: 'grunt', cultist: 'archer' };
+    const stands: Record<string, string> = { ghoul: 'grunt', cultist: 'archer', rats: 'hound' };
     const spent = (es: typeof deep) => es.reduce((s, e) => s + (ROOM_COST as Record<string, number>)[stands[e.kind] ?? e.kind], 0);
     expect(spent(deep)).toBeGreaterThan(spent(shallow));
   });

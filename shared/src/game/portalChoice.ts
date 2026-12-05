@@ -122,7 +122,7 @@ export const STORY: readonly StoryDungeon[] = [
     name: 'The Hollow Crown',
     levels: [10, 16],
     blurb: 'A sunken keep where a warden still keeps watch over a throne no one sits on. Five floors down, and every one guarded.',
-    enemies: ['grunt', 'ghoul', 'archer', 'cultist', 'shieldbearer', 'hound', 'priest', 'knight', 'brute', 'king'],
+    enemies: ['grunt', 'ghoul', 'archer', 'cultist', 'shieldbearer', 'hound', 'rats', 'priest', 'knight', 'brute', 'king'],
     type: 'hauntedCrypt',
     rewards: ['weapon', 'neck', 'cape'],
     run: { seed: 5404, floors: 5, size: 'large', difficulty: 2 },

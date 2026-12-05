@@ -1406,6 +1406,36 @@ export const tuning = {
   },
 
   /**
+   * A grave-rat swarm (Michael, 4 Dec, B on "More varied enemies"): the Crypt's third resident that is
+   * not bones, a dressing of the charger role on the Crypt Hound's brain. A low tide of rats that rushes
+   * shorter and more often than a hound, bites lighter and shoves less, and goes down easier: a nuisance
+   * to side-step, not a blow to fear. `share` is how many of a Crypt room's Hounds it takes the place of.
+   */
+  rats: {
+    share: 0.5,
+    maxHp: 36,
+    maxPoise: 3,
+    radius: 0.55,
+    height: 0.5,
+    moveSpeed: 5,
+    turnRateDeg: 420,
+    chargeRange: 7,
+    chargeMinRange: 2,
+    telegraphMs: 650,
+    trackFrac: 0.6,
+    chargeSpeed: 12,
+    chargeLength: 8,
+    chargeDamage: 9,
+    chargePush: 1.5,
+    wallStunMs: 1800,
+    recoveryMs: 600,
+    cooldownMs: 1600,
+    spawnMs: 600,
+    deathMs: 1200,
+    knockbackTaken: 1.2,
+  },
+
+  /**
    * A Goblin Cutter (E1i, the Goblin Warrens' fodder; Michael's A, 19 Nov): a Skeleton Warrior's
    * dressing for the Warrens, on the same brain with its own numbers. Lighter and quicker than a
    * skeleton: less health and poise, a shorter wind-up and a lighter cut, so it comes in packs.
@@ -4780,6 +4810,11 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'cultist.aimMs': [100, 3000, 10],
   'cultist.arrowSpeed': [4, 40, 0.5],
   'cultist.damage': [0, 60, 1],
+  'rats.share': [0, 1, 0.05],
+  'rats.maxHp': [10, 500, 2],
+  'rats.telegraphMs': [100, 2000, 10],
+  'rats.chargeDamage': [0, 60, 1],
+  'rats.cooldownMs': [200, 8000, 100],
   'cantor.chantMs': [500, 10000, 100],
   'cantor.raiseEveryMs': [500, 15000, 100],
   'warden.adds': [0, 3, 1],
@@ -5388,7 +5423,7 @@ export function abilityTiming(kind: AbilityKind): { windup: number; active: numb
   return { windup: ms('WindupMs'), active, recovery: ms('RecoveryMs'), cooldown: ms('CooldownMs') };
 }
 
-export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist';
+export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats';
 
 /** Stats every enemy kind has, read from its tuning section. */
 export interface EnemyStats {

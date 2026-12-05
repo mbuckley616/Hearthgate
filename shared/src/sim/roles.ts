@@ -77,6 +77,8 @@ export const KIND_ROLE: Record<EnemyKind, EnemyRole> = {
   ghoul: 'fodder',
   // And the Crypt's second (Michael, 4 Dec, B): the Skeleton Archer's brain, a hex bolt for an arrow.
   cultist: 'archer',
+  // And its third: the Crypt Hound's brain, a swarm of rats for a dog.
+  rats: 'charger',
 };
 
 export const roleOf = (kind: EnemyKind): EnemyRole => KIND_ROLE[kind];
@@ -126,6 +128,7 @@ export function attackType(e: { kind: EnemyKind; attack: string }): DamageType {
   switch (e.kind) {
     case 'grunt':
     case 'hound':
+    case 'rats':
     case 'cutter':
     case 'ghoul':
       return 'edge';
@@ -258,6 +261,7 @@ const CRYPT_NAMES: Record<EnemyKind, Dressing> = {
   lootPile: { name: 'Loot Pile', plural: 'Loot Piles' },
   ghoul: { name: 'Crypt Ghoul', plural: 'Crypt Ghouls' },
   cultist: { name: 'Crypt Cultist', plural: 'Crypt Cultists' },
+  rats: { name: 'Grave-rat Swarm', plural: 'Grave-rat Swarms' },
 };
 
 /**
@@ -296,10 +300,11 @@ export function roomKindIn(kind: EnemyKind, type: DungeonType = DEFAULT_DUNGEON_
 export const CRYPT_RESIDENTS: Partial<Record<EnemyKind, { kind: EnemyKind; share: () => number }>> = {
   grunt: { kind: 'ghoul', share: () => tuning.ghoul.share },
   archer: { kind: 'cultist', share: () => tuning.cultist.share },
+  hound: { kind: 'rats', share: () => tuning.rats.share },
 };
 
 /** The Crypt's residents that are not bones: no Bone Priest raises one. */
-export const NOT_BONES: ReadonlySet<EnemyKind> = new Set<EnemyKind>(['ghoul', 'cultist']);
+export const NOT_BONES: ReadonlySet<EnemyKind> = new Set<EnemyKind>(['ghoul', 'cultist', 'rats']);
 
 /** The kind the `nth` (from 0) of a room's `kind` spawns as in a `type` room, residents counted in. */
 export function roomKindAt(kind: EnemyKind, nth: number, type: DungeonType = DEFAULT_DUNGEON_TYPE): EnemyKind {

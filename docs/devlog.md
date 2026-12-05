@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 378, the grave-rat swarm
+
+**What changed**
+
+- The Crypt's third resident that is not bones and the last of Michael's B on "More varied enemies": the grave-rat swarm, a new kind `rats` on the charger role and the Crypt Hound's brain, its numbers in `tuning.rats` (36 health to the hound's 45, a 650 ms wind-up to 800, an 8 m rush to 11, 9 damage to 14, a 1.5 m shove to 3.5, a 1.6 s cooldown to 2.2; panel ranges on share, health, wind-up, damage and cooldown): a nuisance to side-step, often, rather than a blow to fear. Its bite is edge; no Bone Priest raises it (`NOT_BONES`).
+- It takes `rats.share` (0.5) of a Crypt room's Hounds through `CRYPT_RESIDENTS` (of two hounds the second), no new draw, the same spots.
+- Its look (`EnemyView.buildRats`): seven rats in a low pack, the leader ahead, dark grey-brown with pointed heads, red eyes, pink ears and long bare tails; the rig built and hidden as the Hound's is, the stagger stars over the pack. On the colourful list; Wren's menu names it beside the Hounds in the Hollow Crown, its portrait the charger's head in its own fur.
+- Gate: `shared/src/sim/graveRats.test.ts` (role, type, name, the numbers against the hound's, no raise; the share; a swarm in a guard room winds up for its own telegraph, rushes and bites for no more than its damage; Wren's list); `enemy-draws` builds it, `enemy-portraits` tells it from bone.
+
+check green (907); test:net green.
+
+**Learned**
+
+- The Hound's brain reads all its numbers through `rushOf`, so a new charger is one line there and one in the cooldowns.
+
+**Next**
+
+- "New Crypt residents" is built (ghoul, cultist, rats); the local look at all three in a real fight is left. The builder's next open item is the hosted crowd-lag timing, which needs Render's logs (local or producer).
+
 ## 2026-12-05: Session 377, the Crypt Cultist
 
 **What changed**
