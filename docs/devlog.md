@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 367, menus 7: phone layouts
+
+**What changed**
+
+- The menus note's builder item 7. At 760 px wide or less the hero screen stacks its body, then the bag, then the chosen item, each the card's full width; the bag's cells share the width four to a row. Before, the bag ran 150 px off a 390 px phone's right edge.
+- The Stag on a phone shows one card at a time at the screen's foot with the room above, and a 48 px arrow either side that steps through them as left and right do (`hire-step`); its foot (the tavern line, the strip) is solid, so the HUD's corner no longer shows through under its words.
+- The dungeon's corner map on a phone is 140 px (36% of the width) and sits above the hero's block (`bottom: 196px`) instead of over the health bar; the whole floor's map is capped at the window's width less its margins.
+- Gate: `tests/menus-phone.e2e.ts` at 390x844: no sideways scroll on the hero screen and every cell inside the card; one Stag card shown, its arrows stepping, Hire on screen; on a floor the corner map, the hero's block, the toasts and the party frames overlap nothing and stay in the window, the whole floor's map too.
+
+check green; `menus-phone`, `hire-click`, `menus-touch`, `bag-pocket`, `bag-mouse` and `menus-text` green.
+
+**Learned**
+
+- The Stag's foot let the HUD show through because its gradient fades to 0.75 at the foot; a solid band behind the words on a phone was enough, the wide layout keeps its gradient.
+
+**Next**
+
+- Menus 8: the dungeon's lost tellings without words, as `decisions.md` answers (Michael's A: show every one). The Stag's camera framing the chosen card's companion is not done; small, for a later pass.
+
 ## 2026-12-05: Session 366, menus 6: Wren's menu to its concept art
 
 **What changed**

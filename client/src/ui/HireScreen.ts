@@ -65,6 +65,7 @@ export class HireScreen {
     strip.el.classList.add('hire-strip');
     // The board keeps to the foot (the root spaces its children apart), the strip under its cards.
     const low = document.createElement('div');
+    low.className = 'hire-low';
     low.append(this.body, strip.el);
     this.root.append(head, low);
     this.root.addEventListener('click', (e) => this.onClick(e));
@@ -126,6 +127,13 @@ export class HireScreen {
   }
 
   private onClick(e: MouseEvent): void {
+    // A phone shows one card at a time (menus 7); its arrows step through them as left and right do.
+    const step = (e.target as HTMLElement).closest<HTMLElement>('[data-step]');
+    if (step) {
+      this.at = (this.at + Number(step.dataset.step) + STYLES.length) % STYLES.length;
+      this.render();
+      return;
+    }
     const el = (e.target as HTMLElement).closest<HTMLElement>('[data-kit]');
     if (!el) return;
     const kit = el.dataset.kit as Style;
@@ -152,7 +160,7 @@ export class HireScreen {
         </div>`;
     }).join('');
     const html = `
-      <div class="hire-cards">${cards}</div>
+      <div class="hire-cards"><button class="hire-step" data-step="-1" aria-label="Previous">◀</button>${cards}<button class="hire-step" data-step="1" aria-label="Next">▶</button></div>
       <div class="hire-foot">
         <span>Tavern tier ${roman(this.tier)}: ${room} at a time · ${this.hired.size} with you · you have <b>${this.coin}</b> coin</span>
         <span class="store-note">${this.note}</span>

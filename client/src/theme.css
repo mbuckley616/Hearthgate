@@ -2207,3 +2207,84 @@ small {
     max-height: calc(30 * var(--vh));
   }
 }
+
+/* Phone layouts (menus 7): the hero screen's body, then its bag, then the item, each the card's full width
+   and nothing past its edge; the bag's cells share the width four to a row. */
+@media (max-width: 760px) {
+  .gear-layout,
+  .gear-grid {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .gear-side {
+    width: auto;
+    align-items: center;
+  }
+
+  .gear-side .wearer-tabs {
+    align-self: stretch;
+  }
+
+  .gear-bag-grid {
+    grid-template-columns: repeat(4, minmax(48px, 1fr));
+  }
+
+  .gear-detail {
+    min-width: 0;
+  }
+}
+
+/* The Stag on a phone (menus 7): one card at a time at the screen's foot, under its companion in the room,
+   with 48 px arrows either side to step through them as left and right do. */
+.hire-step {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .hire-cards {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .hire-card:not(.chosen) {
+    display: none;
+  }
+
+  .hire-card {
+    flex: 1;
+    max-width: 240px;
+  }
+
+  .hire-step {
+    display: block;
+    flex: none;
+    width: 48px;
+    min-height: 96px;
+    font: 700 18px/1 system-ui, sans-serif;
+    color: #f3d79a;
+    background: rgba(14, 10, 8, 0.92);
+    border: 2px solid #6a4a28;
+    cursor: pointer;
+  }
+
+  .hire-head h2 {
+    font-size: 26px;
+  }
+}
+
+@media (max-width: 760px) {
+  /* The board's foot is solid on a phone, so the HUD's corner never shows through under its words. */
+  .hire-low {
+    margin: 0 calc(-3 * var(--vw)) -20px;
+    padding: 8px calc(3 * var(--vw)) 20px;
+    background: rgba(6, 4, 2, 0.98);
+  }
+
+  /* The corner map above the hero's block, never over its bars (menus 7). */
+  .minimap {
+    bottom: 196px;
+  }
+}
