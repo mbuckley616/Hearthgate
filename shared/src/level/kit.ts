@@ -60,6 +60,8 @@ export type PieceKind =
   | 'octagon'
   | 'nave'
   | 'tHall'
+  | 'cave'
+  | 'caveLarge'
   | 'rest'
   | 'boss';
 
@@ -439,6 +441,34 @@ export const KIT: Record<PieceKind, PieceDef> = {
       { minX: 4 * CELL, maxX: 6 * CELL - WALL_T, minZ: T_HALL_MAIN * CELL, maxZ: 5 * CELL - WALL_T },
     ],
     elbow: { x: 3 * CELL, z: T_HALL_MAIN * CELL - 3 },
+  },
+  // The caves (dungeon scale 3, the Warrens'): open rock whose outcrops `floor.ts` places from the
+  // floor's seed (`outcropsFor`), so no two are alike and an archer's line is broken somewhere. The
+  // empty `blocks` says there is masonry to keep clear of, as the lava's choice of room reads it.
+  cave: {
+    kind: 'cave',
+    w: 4,
+    d: 4,
+    sockets: [s('n', 1), s('e', 2), s('s', 2), s('w', 1)],
+    room: true,
+    title: 'The cave',
+    pillars: [],
+    braziers: [{ x: 2.6, z: 21.4 }],
+    blocks: [],
+  },
+  caveLarge: {
+    kind: 'caveLarge',
+    w: 6,
+    d: 6,
+    sockets: [s('n', 2), s('e', 3), s('s', 3), s('w', 2)],
+    room: true,
+    title: 'The deep cave',
+    pillars: [],
+    braziers: [
+      { x: 2.6, z: 2.6 },
+      { x: 33.4, z: 33.4 },
+    ],
+    blocks: [],
   },
   // A dead end the party reaches at the far side of a floor: the rings to go deeper or go home.
   rest: { kind: 'rest', w: 3, d: 3, sockets: [s('s', 1)], room: false, title: 'A place to rest', pillars: [], braziers: [{ x: 9, z: 9 }] },

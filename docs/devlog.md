@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 322, the caves: rock from the seed
+
+**What changed**
+
+- Dungeon scale 3's last shape: **the cave** (`cave`, 4 x 4) and **the deep cave** (`caveLarge`, 6 x 6, a great room's walls), the Warrens' (1.8 and 1.0 in its list, and a cave first among its dead-end caps). Their rock is not in the kit: `outcropsFor` in `floor.ts` places two to four slabs in a cave and three to six in a deep one, 1.6 to 3.4 m a side, from the floor's seed and the piece (`propHash`, as the props are), kept 3.5 m off the walls, 4.5 m off the middle and clear of every doorway's line to the middle, so the way through stays open and only the lines across the cave are broken. They are `blocks` like the round chamber's masonry, so colliders, spots, props, torches, traps and the minimap take them with no new code; the kit's empty `blocks` keeps the lava out of a cave. In the editor's palette.
+- `shapedRooms.test.ts`: every cave's outcrops counted, off the walls and the middle, the same when built again from the spec, no lava, and no two caves alike over 30 seeds; caves are in the walk, route and spots checks with the other shapes.
+
+check (867) and test:net green; parity unchanged.
+
+**Learned**
+
+- A 4 x 4 cave with four doorways has little floor that is off every line to its middle; asking for three slabs found only two in about a fifth of caves after a hundred tries, so the small cave takes two to four.
+
+**Next**
+
+- Dungeon scale 3 is built: the cross hall, the octagon, the nave, the T-hall and the caves, the kit by type. Its gate's "a seeded Warrens floor has no square fight room" holds in the tests; (local) a look on the desktop, the caves' rock in particular, which is drawn as the walls' dressed stone today.
+- Dungeon scale 4, set pieces: the nave with its portcullis first.
+
 ## 2026-12-05: Session 321, the nave and the T-hall
 
 **What changed**

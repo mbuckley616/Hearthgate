@@ -122,7 +122,7 @@ const FROM_HALL: [PieceKind, number][] = [
  * type favours). A spec with no type keeps FROM_HALL as it always was, so every floor a seed built
  * before (the tests' pinned floors, `?floor&seed=N`) is the same floor; every run Wren makes carries
  * its type and takes its own list. The Crypt: today's rooms and the cross hall, the nave, the
- * octagon and the T-hall, crosses and naves first. The Warrens: no square room at all (no guard room, pillared hall or great hall); round rooms,
+ * octagon and the T-hall, crosses and naves first. The Warrens: no square room at all (no guard room, pillared hall or great hall); caves first, round rooms,
  * the crooked hall, the octagon, the cross and the T-hall, the pit, and twisting corners over straight halls.
  */
 const FROM_HALL_BY_TYPE: Partial<Record<DungeonType, [PieceKind, number][]>> = {
@@ -139,13 +139,15 @@ const FROM_HALL_BY_TYPE: Partial<Record<DungeonType, [PieceKind, number][]>> = {
     ['octagon', 1.6],
     ['crossHall', 1],
     ['tHall', 0.8],
+    ['cave', 1.8],
+    ['caveLarge', 1],
     ['cavern', 0.9],
   ],
 };
 
 /** The rooms that cap a hall leading nowhere (`tidy`), in the order tried: the Warrens' are not boxes, and a stub none fits goes. */
 const DEFAULT_CAPS: readonly PieceKind[] = ['guard', 'small'];
-const CAPS_BY_TYPE: Partial<Record<DungeonType, readonly PieceKind[]>> = { goblinWarrens: ['round', 'octagon', 'ell'] };
+const CAPS_BY_TYPE: Partial<Record<DungeonType, readonly PieceKind[]>> = { goblinWarrens: ['cave', 'round', 'octagon', 'ell'] };
 
 /** The pick list from a hall for a spec's type. */
 export function fromHallFor(type: DungeonType | undefined): readonly [PieceKind, number][] {

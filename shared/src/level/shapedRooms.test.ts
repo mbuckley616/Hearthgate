@@ -20,7 +20,7 @@ import { rectDistance } from './setPieces';
 // chamber and the L-room are; a floor with no type keeps the kit it always had.
 
 const DT = 1 / 60;
-const SHAPED: PieceKind[] = ['crossHall', 'octagon', 'nave', 'tHall'];
+const SHAPED: PieceKind[] = ['crossHall', 'octagon', 'nave', 'tHall', 'cave', 'caveLarge'];
 /** Rooms that are boxes: the Warrens has none of them. */
 const SQUARE: PieceKind[] = ['small', 'medium', 'large', 'arena', 'guard', 'pillared', 'greatHall'];
 const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
@@ -116,6 +116,31 @@ describe('rooms that are not boxes (dungeon scale 3)', () => {
       expect(pieces.filter((p) => SQUARE.includes(p.kind)).map((p) => p.kind), `seed ${seed}`).toEqual([]);
       expect(pieces.filter((p) => p.fight).length, `seed ${seed}`).toBeGreaterThan(1);
     }
+  });
+
+  it('gives each cave its own outcrops from the seed, off the walls, the middle and the ways in', () => {
+    const caves = shaped(30).filter((f) => f.p.kind === 'cave' || f.p.kind === 'caveLarge');
+    expect(caves.filter((f) => f.p.kind === 'cave').length).toBeGreaterThan(8);
+    expect(caves.filter((f) => f.p.kind === 'caveLarge').length).toBeGreaterThan(4);
+    const shapes = new Set<string>();
+    for (const { seed, level, p } of caves) {
+      expect(p.blocks.length, `seed ${seed} piece ${p.id}`).toBeGreaterThanOrEqual(p.kind === 'cave' ? 2 : 3);
+      expect(p.blocks.length).toBeLessThanOrEqual(6);
+      const mid = openMiddle(p);
+      expect(mid).toEqual({ x: (p.inner.minX + p.inner.maxX) / 2, z: (p.inner.minZ + p.inner.maxZ) / 2 });
+      for (const b of p.blocks) {
+        expect(b.minX - p.inner.minX).toBeGreaterThanOrEqual(3.5 - 1e-6);
+        expect(p.inner.maxZ - b.maxZ).toBeGreaterThanOrEqual(3.5 - 1e-6);
+        expect(rectDistance(b, mid.x, mid.z)).toBeGreaterThanOrEqual(4.5);
+      }
+      // Built again from the same spec, the same rock: the server and every browser agree.
+      const again = floorLevel(level.dungeon!.def.spec).dungeon!.pieces[p.id];
+      expect(again.blocks).toEqual(p.blocks);
+      expect(level.dungeon!.lava.some((l) => l.piece === p.id)).toBe(false);
+      shapes.add(JSON.stringify(p.blocks.map((b) => [b.minX - p.inner.minX, b.minZ - p.inner.minZ, b.maxX - b.minX, b.maxZ - b.minZ].map((v) => v.toFixed(2)))));
+    }
+    // No two alike.
+    expect(shapes.size).toBe(caves.length);
   });
 
   it('builds every size of typed floor, each piece joined to the way in', () => {
