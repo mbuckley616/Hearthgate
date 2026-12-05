@@ -11,7 +11,7 @@ import { HeroView } from './HeroView';
 import { Nameplate } from './Nameplate';
 import { glowMaterial, type Palette } from './props';
 import type { Trade } from './outfits';
-import { FOUNTAIN, SQUARE_FILL, daisBraziers, lampPosts, signTextureFor, type SignIcon } from './signs';
+import { FOUNTAIN, GATEHOUSE, SQUARE_FILL, daisBraziers, lampPosts, signTextureFor, stoneWallUp, type SignIcon } from './signs';
 import { capeTexture } from './faces';
 import { mergeRigidParts } from './merge';
 import { buildBrazier } from './decor';
@@ -111,6 +111,9 @@ export class VillageView {
    * inside its room: seen from the square, the shells were great black walls past the palisade.
    */
   private shells: { mesh: THREE.Mesh; box: THREE.Box3 }[] = [];
+  /** The palisade's parts and the stone wall that replaces them when every building is at IV (look 5). */
+  private palisade: THREE.Object3D[] = [];
+  private stoneWall: THREE.Group | null = null;
 
   constructor(world: World, palette: Palette) {
     const level = world.level;
@@ -119,6 +122,7 @@ export class VillageView {
 
     this.buildGround(h, v.buildings, v.well);
     this.buildPalisade(h, level.wallHeight);
+    if (tuning.look.villageFills) this.buildStoneWall(h);
     this.buildings = v.buildings;
     for (const b of v.buildings) this.buildBuilding(b);
     if (tuning.look.villageFills) this.buildFill();
@@ -340,6 +344,7 @@ export class VillageView {
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       this.group.add(mesh);
+      this.palisade.push(mesh);
     }
     const rail = standard(plankTextures(8, 1), 1);
     for (const [x, z, w, d] of [
@@ -352,7 +357,86 @@ export class VillageView {
       mesh.position.set(x, height * 0.55, z);
       mesh.castShadow = true;
       this.group.add(mesh);
+      this.palisade.push(mesh);
     }
+  }
+
+  /**
+   * The palisade rebuilt in stone (the look note's item 5: "the palisade rebuilt as a stone wall with a
+   * gatehouse and banners"), built once on the palisade's line and hidden until every building is at IV
+   * (`stoneWallUp`). A wall of fieldstone with merlons along its top, and on the south path two square towers
+   * with the order's banners on their faces and shut doors between. Dressing only: the sim's wall is the same.
+   */
+  private buildStoneWall(h: number): void {
+    const { towerX, towerSize, towerHeight, wallHeight, wallDepth } = GATEHOUSE;
+    const r = h + 0.2;
+    const len = h * 2 + wallDepth;
+    const wall = new THREE.Group();
+    const stone = standard(fieldstoneTextures(len, wallHeight), 2);
+    const blocks = standard(fieldstoneTextures(towerSize * 2, towerHeight), 2);
+    const add = (m: THREE.Mesh, x: number, y: number, z: number, yaw = 0) => {
+      m.position.set(x, y, z);
+      m.rotation.y = yaw;
+      m.castShadow = m.receiveShadow = true;
+      wall.add(m);
+      return m;
+    };
+    // The four runs, the south one in two halves either side of the gatehouse.
+    add(new THREE.Mesh(new THREE.BoxGeometry(len, wallHeight, wallDepth), stone), 0, wallHeight / 2, -r);
+    add(new THREE.Mesh(new THREE.BoxGeometry(wallDepth, wallHeight, len), stone), -r, wallHeight / 2, 0);
+    add(new THREE.Mesh(new THREE.BoxGeometry(wallDepth, wallHeight, len), stone), r, wallHeight / 2, 0);
+    const half = r + wallDepth / 2 - towerX;
+    for (const s of [-1, 1]) add(new THREE.Mesh(new THREE.BoxGeometry(half, wallHeight, wallDepth), stone), s * (towerX + half / 2), wallHeight / 2, r);
+    // Merlons along every run's top, one a stride, gaps left where the towers stand.
+    const stride = 1.1;
+    const spots: [number, number][] = [];
+    for (let u = -h; u <= h; u += stride) {
+      spots.push([u, -r], [-r, u], [r, u]);
+      if (Math.abs(u) > towerX + towerSize / 2) spots.push([u, r]);
+    }
+    const merlons = new THREE.InstancedMesh(new THREE.BoxGeometry(0.55, 0.4, wallDepth), stone, spots.length);
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const up = new THREE.Vector3(0, 1, 0);
+    spots.forEach(([x, z], i) => {
+      q.setFromAxisAngle(up, Math.abs(z) === r ? 0 : Math.PI / 2);
+      m.compose(new THREE.Vector3(x, wallHeight + 0.2, z), q, new THREE.Vector3(1, 1, 1));
+      merlons.setMatrixAt(i, m);
+    });
+    merlons.castShadow = true;
+    // The gatehouse: a tower either side, a lintel of stone over the doors, the doors shut.
+    for (const s of [-1, 1]) {
+      add(new THREE.Mesh(new THREE.BoxGeometry(towerSize, towerHeight, towerSize), blocks), s * towerX, towerHeight / 2, r);
+      for (const [cx, cz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        add(new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.45), blocks), s * towerX + cx * (towerSize / 2 - 0.22), towerHeight + 0.22, r + cz * (towerSize / 2 - 0.22));
+      }
+    }
+    const gap = towerX * 2 - towerSize;
+    add(new THREE.Mesh(new THREE.BoxGeometry(gap, 0.9, wallDepth + 0.2), blocks), 0, towerHeight - 0.9, r);
+    const plank = standard(plankTextures(2, 2), 1);
+    const doorH = towerHeight - 1.35;
+    for (const s of [-1, 1]) add(new THREE.Mesh(new THREE.BoxGeometry(gap / 2 - 0.02, doorH, 0.18), plank), (s * gap) / 4, doorH / 2, r + 0.05);
+    for (const y of [0.7, doorH - 0.6]) add(new THREE.Mesh(new THREE.BoxGeometry(gap, 0.1, 0.06), IRON()), 0, y, r - 0.07);
+    // The order's banners on the towers' faces to the square.
+    const cloth = new THREE.MeshStandardMaterial({ map: capeTexture(0x4a2d78, 'star', 0xe8c868), alphaTest: 0.5, roughness: 0.92, side: THREE.DoubleSide });
+    for (const s of [-1, 1]) {
+      const z = r - towerSize / 2 - 0.03;
+      add(new THREE.Mesh(new THREE.PlaneGeometry(0.9, 2.2).translate(0, -1.1, 0), cloth), s * towerX, towerHeight - 0.4, z, Math.PI).castShadow = false;
+      add(new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.06, 0.06), IRON()), s * towerX, towerHeight - 0.38, z);
+    }
+    mergeRigidParts(wall, new Set());
+    wall.add(merlons);
+    wall.visible = false;
+    this.group.add(wall);
+    this.stoneWall = wall;
+  }
+
+  /** Every building at IV: the stone wall stands and the palisade's posts go. */
+  private showWall(): void {
+    if (!this.stoneWall) return;
+    const up = stoneWallUp([...this.tierMarks.values()].map((m) => m.tier));
+    this.stoneWall.visible = up;
+    for (const o of this.palisade) o.visible = !up;
   }
 
   private buildBuilding(b: Building): void {
@@ -1042,6 +1126,7 @@ export class VillageView {
       m.hanging.mat.map = signTextureFor(m.hanging.icon, tier);
       m.hanging.mat.needsUpdate = true;
     }
+    this.showWall();
   }
 
   /**

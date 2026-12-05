@@ -2,7 +2,7 @@
 // studs, not a numeral; lamp posts that stand off the paths. Run by `npm run check`.
 import assert from 'node:assert/strict';
 import { village } from '@hearthgate/shared/level/village';
-import { FOUNTAIN, ICON_COLOUR, SQUARE_FILL, LAMP_RIM, daisBraziers, lampPosts, SIGN_EDGE, SIGN_SIZE, SIGN_STUD, STUD_ROW, signAt, signPixels, type SignIcon } from '../client/src/render/signs';
+import { FOUNTAIN, GATEHOUSE, ICON_COLOUR, SQUARE_FILL, WALL_TIER, stoneWallUp, LAMP_RIM, daisBraziers, lampPosts, SIGN_EDGE, SIGN_SIZE, SIGN_STUD, STUD_ROW, signAt, signPixels, type SignIcon } from '../client/src/render/signs';
 
 const ICONS: SignIcon[] = ['sack', 'mug', 'chest', 'ring'];
 const count = (data: Uint8Array, colour: number, rows: [number, number] = [0, SIGN_SIZE - 1]) => {
@@ -139,4 +139,23 @@ console.log('ok    the tier is a gold stud a tier along the sign\'s foot');
   const pillars = [-3.2, 3.2].map((x) => ({ x, z: -13.8 }));
   for (const f of SQUARE_FILL) for (const p of pillars) assert.ok(Math.hypot(f.x - p.x, f.z - p.z) > Math.hypot(f.w, f.d) / 2 + 0.7, `${f.building} ${f.kind}: on the shrine's pillar`);
   console.log(`ok    ${SQUARE_FILL.length} pieces of a growing village, each clear of the paths, the buildings and the square's furniture`);
+}
+
+// The stone wall (look 5): up only when every building stands at IV, its gatehouse astride the south path, the
+// towers clear of the path's earth and of the banner poles where the path meets the wall.
+{
+  assert.equal(WALL_TIER, 4);
+  assert.ok(stoneWallUp([4, 4, 4, 4]), 'every building at IV raises the wall');
+  assert.ok(!stoneWallUp([4, 4, 3, 4]), 'one at III keeps the palisade');
+  assert.ok(!stoneWallUp([]), 'no buildings, no wall');
+  const h = village.floorSize / 2;
+  const { towerX, towerSize, towerHeight, wallHeight } = GATEHOUSE;
+  assert.ok(towerX - towerSize / 2 > 3.2 / 2 + 0.3, 'the towers stand clear of the south path');
+  for (const s of [-1, 1]) {
+    const pole = { x: s * 2.8, z: h - 1.6 };
+    const nearZ = h + 0.2 - towerSize / 2;
+    assert.ok(pole.z < nearZ - 0.5, 'the banner poles stand before the towers, not in them');
+  }
+  assert.ok(towerHeight > wallHeight + 1, 'the towers rise over the wall');
+  console.log('ok    the stone wall waits for every building at IV, its gatehouse astride the south path');
 }

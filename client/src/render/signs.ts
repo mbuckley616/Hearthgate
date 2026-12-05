@@ -148,6 +148,17 @@ export function daisBraziers(portal: { x: number; z: number; radius: number }): 
  */
 export const FOUNTAIN = { basinFoot: 1.08, basinTop: 1.02, rimTube: 0.09 };
 
+/**
+ * The palisade rebuilt as a stone wall with a gatehouse (look 5, "Every building at IV"): shown only once every
+ * building stands at this tier, the palisade's posts hidden then. The gatehouse's towers stand either side of
+ * the south path where it meets the wall, its doors shut between them until a road leads somewhere.
+ */
+export const WALL_TIER = 4;
+export const GATEHOUSE = { towerX: 2.9, towerSize: 1.8, towerHeight: 4.4, wallHeight: 2.6, wallDepth: 0.7 };
+export function stoneWallUp(tiers: readonly number[]): boolean {
+  return tiers.length > 0 && tiers.every((t) => t >= WALL_TIER);
+}
+
 /** What a tier adds to the square (look 5): a kind of furniture, where it stands and its footprint, w across and d deep. */
 export type FillKind = 'stall' | 'awningStall' | 'cart' | 'crates' | 'table' | 'kegs' | 'barrels' | 'brazier' | 'violetLantern';
 export interface FillPiece {

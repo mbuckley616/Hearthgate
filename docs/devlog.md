@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 353, the look 5 (part): the stone wall and its gatehouse at IV
+
+**What changed**
+
+- The look note's item 5, "every building at IV": the palisade rebuilt as a stone wall. Built once on the palisade's line and hidden; when every building stands at IV (`stoneWallUp`, `WALL_TIER`) it shows and the palisade's posts, tips and rails go. Fieldstone runs with merlons along the top (one instanced mesh), and astride the south path a gatehouse: two square towers with corner merlons, a stone lintel, shut plank doors with iron bands, the order's violet banners on the towers' faces to the square (`GATEHOUSE`). Under `look.villageFills`; dressing only, the sim's wall is unchanged.
+- `tests/village-signs.ts`: the wall waits for every building at IV (one at III keeps the palisade); the towers stand clear of the south path and behind the banner poles where it meets the wall.
+
+check green (890 and the checks). A headless shot (software GL) at dusk from the square looking south: the wall, its merlons and the gatehouse, no page errors.
+
+**Learned**
+
+- The south path's banner poles at 2.8 m either side fix how close the gatehouse can stand: towers at 2.9 m leave the path 4 m of doorway.
+
+**Next**
+
+- The look 5, the rest: the cheap villager figure (one mesh, one material, a blob, a beat to walk) and the people it brings (the store's sellers, the Tavern's drinkers, the Storehouse's hand), then the village's static props merged. `04-square-built` beside `04` and `look-cost` (local) at the end.
+
 ## 2026-12-05: Session 352, the look 5 (part): the shrine's braziers and violet lanterns
 
 **What changed**
