@@ -203,6 +203,16 @@ body {
     width: 100%;
   }
 
+  /* Settings and Controls over the cover, the window's width less its gutters (menus 10's picture needs it). */
+  .title-screen .title-side {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    top: 76px;
+    max-height: calc(100 * var(--vh) - 92px);
+    z-index: 32;
+  }
+
 }
 
 .title-logo canvas {
@@ -306,19 +316,112 @@ body.on-title .run-banner {
   border: 1px solid rgba(185, 120, 46, 0.4);
 }
 
-.controls-panel table {
-  border-collapse: collapse;
-  font-size: 14px;
+.controls-panel {
+  max-width: min(760px, calc(100 * var(--vw) - 32px));
 }
 
-.controls-panel td {
-  padding: 3px 14px 3px 0;
+/* Menus 10: the keyboard and the pad as pictures, an icon on each key the game uses. */
+.ctl-picture {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+.ctl-keyboard,
+.ctl-pad {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ctl-row {
+  display: flex;
+  gap: 4px;
+}
+
+.ctl-mouse {
+  margin-top: 6px;
+}
+
+.ctl-cap {
+  flex: 1 1 0;
+  min-width: 40px;
+  min-height: 48px;
+  padding: 3px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  background: #1c1228;
+  border: 1px solid rgba(185, 120, 46, 0.55);
+  border-bottom-width: 3px;
+  border-radius: 5px;
   color: var(--ink);
 }
 
-.controls-panel td:first-child {
+.ctl-cap.idle {
+  opacity: 0.35;
+}
+
+.ctl-glyph {
+  font: 700 14px/1 ui-monospace, Consolas, monospace;
   color: var(--gold);
   white-space: nowrap;
+}
+
+.ctl-icons {
+  display: flex;
+  gap: 2px;
+  color: #efe4ff;
+}
+
+.ctl-pad {
+  min-width: 220px;
+}
+
+.ctl-pad-group {
+  display: flex;
+  gap: 4px;
+}
+
+.ctl-pad-group.dpad,
+.ctl-pad-group.face {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: 168px;
+}
+
+@media (max-width: 760px) {
+  .ctl-cap {
+    min-width: 0;
+    padding: 3px 1px;
+  }
+
+  .ctl-pad {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
+/* The d-pad and the face buttons as crosses: up, left, right, down. */
+.ctl-pad-group.dpad > :nth-child(1),
+.ctl-pad-group.face > :nth-child(1) {
+  grid-column: 2;
+}
+
+.ctl-pad-group.dpad > :nth-child(2),
+.ctl-pad-group.face > :nth-child(2) {
+  grid-column: 1;
+}
+
+.ctl-pad-group.dpad > :nth-child(3),
+.ctl-pad-group.face > :nth-child(3) {
+  grid-column: 3;
+}
+
+.ctl-pad-group.dpad > :nth-child(4),
+.ctl-pad-group.face > :nth-child(4) {
+  grid-column: 2;
 }
 
 /* ---- Settings ---- */

@@ -49,6 +49,8 @@ import { freeAimFrom, type FreeAim } from './aim';
 import { Minimap } from '../ui/Minimap';
 import { PartyUi } from '../ui/PartyUi';
 import { RunUi } from '../ui/RunUi';
+import { promptDevice } from '../ui/prompts';
+import { controlsPictureHtml } from '../ui/controlsPicture';
 import { emptyFall, type FallCost } from '../ui/fallCost';
 import { LoadingCard } from '../ui/LoadingCard';
 import { RunSummary, newTally, type RunTally } from '../ui/RunSummary';
@@ -1656,35 +1658,11 @@ export class Game {
     return el;
   }
 
-  /** Every control, keyboard and gamepad. */
+  /** Every control, keyboard and pad, as a picture from the bindings (menus 10). */
   private static buildControls(): HTMLElement {
     const el = document.createElement('div');
     el.className = 'controls-panel';
-    el.innerHTML = `
-        <table>
-          <tr><td>Move</td><td>WASD · left stick</td></tr>
-          <tr><td>Sprint</td><td>Hold Shift, or double-tap W (ends when you stop) · left stick click</td></tr>
-          <tr><td>Walk</td><td>light stick tilt</td></tr>
-          <tr><td>Camera</td><td>mouse · arrow keys · right stick</td></tr>
-          <tr><td>Attack</td><td>left click · J · RT / R2 (chains up to 5 hits); hold for a heavy, longer to charge it</td></tr>
-          <tr><td>Abilities</td><td>1, 2 (or Q, E) · LB, RB; the off-hand's: 3 (or R) · X / Square</td></tr>
-          <tr><td>Health potion</td><td>G (or 4) · d-pad left</td></tr>
-          <tr><td>Zoom</td><td>mouse wheel · - and = · d-pad up and down</td></tr>
-          <tr><td>Lock on</td><td>T · middle click · right stick click (flick to switch)</td></tr>
-          <tr><td>Weapon</td><td>one for the outing: X takes the next kind from the bag, or choose it under Tab, outside a fight</td></tr>
-          <tr><td>Dodge</td><td>Ctrl · B / Circle (no direction = backstep; interrupts attacks)</td></tr>
-          <tr><td>Guard</td><td>hold right click · hold L · LT / L2 (raise it just before a hit to parry)</td></tr>
-          <tr><td>Jump</td><td>Space · Y / Triangle</td></tr>
-          <tr><td>Talk, doors, take a ring home</td><td>F, or Space while the prompt shows · A / Cross</td></tr>
-          <tr><td>Revive an ally</td><td>hold F or Space · hold A / Cross</td></tr>
-          <tr><td>Debug panel</td><td>\` (backtick)</td></tr>
-          <tr><td>Slow motion</td><td>\\ (backslash)</td></tr>
-          <tr><td>Gear &amp; talents</td><td>Tab, or B for the bag · View (between runs); on a pad LB and RB change tab, the d-pad moves, X drops, Y twice resets</td></tr>
-          <tr><td>Map: the village, or the floor's corner or whole</td><td>M · d-pad right</td></tr>
-          <tr><td>Hitboxes</td><td>H</td></tr>
-          <tr><td>Release mouse / pause</td><td>Esc · Menu / Start</td></tr>
-          <tr><td>Close a menu</td><td>Esc · Tab · B</td></tr>
-        </table>`;
+    el.innerHTML = controlsPictureHtml(promptDevice() === 'playstation' ? 'playstation' : 'xbox');
     el.addEventListener('click', (e) => e.stopPropagation());
     return el;
   }

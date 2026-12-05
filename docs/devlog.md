@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 375, menus 10: controls as a picture
+
+**What changed**
+
+- The menus note's last builder item. The Controls screen (the title's pad icon, the pause card's Controls) is a picture in place of the 22-row table: the part of a keyboard the game uses (Esc and the digits to Ctrl, Space and the arrows) and the mouse's buttons, then the pad in its own shape (triggers and bumpers, the d-pad and the face buttons as crosses, View and Menu, the sticks), each key or button with the icons of what it does (move, camera, attack, guard, dodge, sprint, jump, ability, the off-hand's, potion, lock on, use, hero screen, bag, next weapon, map, zoom, pause). Unbound keys are drawn dim; the debug keys show nothing. Each icon is named for a reader. The pad's buttons are named as the last pad pressed names them (RT or R2).
+- `client/src/ui/controlsPicture.ts` builds it from `bindings.ts` (`keyboardPicture`, `padPicture`, `controlsPictureHtml`), so a binding changed there changes the picture; `prompts.ts` gains `padGlyph`. No rebinding yet, as the note says.
+- On a tall screen the title's Settings and Controls panel now spans the window less its 16 px gutters over the cover, where it was squeezed to about 150 px beside a full-width menu.
+- Gate: `tests/controls-picture.ts` in check (no table; W moves, the arrows look, J and the left button attack, every shown action on a key and on the pad; the potion moved from G to H in the bindings moves on the picture, and the pad's jump from Y to A); `tests/controls-picture.e2e.ts` at 1920x1080 and 390x844 (no table, over 20 caps with icons, every cap 48 px tall, no sideways scroll), kept as `test-results/controls-*.png`.
+
+check green; `controls-picture`, `menus-text`, `menus-touch`, `title-death` and `title-cover` green (13 browser tests).
+
+**Learned**
+
+- The phone's `.title-side` rule sat in a media block above the base rule, so the base won; it needs the title screen in its selector.
+
+**Next**
+
+- The menus note's builder items are built (1 to 10). Left (local): the menus shots beside the concept art, and menus 8 in real fights. The next builder item in the backlog is the hosted crowd-lag timing.
+
 ## 2026-12-05: Session 374, menus 9: the title and the death card
 
 **What changed**

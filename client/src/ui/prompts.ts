@@ -29,6 +29,11 @@ const KEY_NAMES: Record<string, string> = {
 const XBOX = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'LS', 'RS', '↑', '↓', '←', '→'];
 const PLAYSTATION = ['✕', '○', '□', '△', 'L1', 'R1', 'L2', 'R2', 'Create', 'Options', 'L3', 'R3', '↑', '↓', '←', '→'];
 
+/** A pad button's name on that pad (the standard mapping's index). */
+export function padGlyph(button: number, device: 'xbox' | 'playstation'): string {
+  return (device === 'xbox' ? XBOX : PLAYSTATION)[button] ?? `${button}`;
+}
+
 /** A keyboard code as its keycap: KeyF is F, Digit1 is 1, the named keys by their names. Mouse codes have none. */
 export function keyGlyph(code: string): string | null {
   if (code.startsWith('Mouse') || code.startsWith('Wheel')) return null;
