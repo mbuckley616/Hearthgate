@@ -77,6 +77,9 @@ async function main() {
     await room.handOff("village", "village", null, {});
     await until("the hand-off", () => s.playing && s.code !== first, 3000, () => s.advance(idleCommand(), 0.016));
     check(s.kind === "village", `handed on to a fresh village ${s.code}`);
+    // The old room's snapshots still in the channel are dropped: the next room's clock starts near 0.
+    await frames(s, 300);
+    check(simTime(s) < 1, `the drawn world is the new room's (${simTime(s).toFixed(2)} s in)`);
     await sleep(50);
     check(!port.host.codes.includes(first), "the room left empty is closed");
     check(port.host.codes.length === 1, `one room open (${port.host.codes.join(",")})`);

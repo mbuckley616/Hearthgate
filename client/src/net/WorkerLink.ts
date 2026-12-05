@@ -86,6 +86,10 @@ export class WorkerLink implements HostLink {
   }
 
   private onHost(m: HostToPage): void {
+    // The old room's messages still in the channel after a hand-off are not the next room's: the host
+    // posts in order, so everything between leaving and `joined` is the room we left (ServerLink drops
+    // them by room the same way).
+    if (m.t === 'msg' && !this.joined) return;
     if (m.t === 'joined') this.joined = true;
     else if (m.t === 'closed') this.joined = false;
     this.emit(m);
