@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 346, the look 4 (part): lanterns and banners
+
+**What changed**
+
+- The look note's item 4, its second line: "lanterns by each door and on posts along the path, banners on the shrine and the wall". A lantern either side of each shop's door on an iron bracket; lanterns on posts round the square's rim wherever no path leaves it and down the south path to the wall (`lampPosts` in `render/signs.ts`, pure, three posts on today's village); the order's violet banners with the gold star, ragged at the hem, either side of the shrine's door and on two poles where the south path meets the wall. The lanterns' glass is one material lit with the windows as the day turns to dusk and night; nothing casts a light of its own (the note's rule). All of it built apart and joined a material at a time (`mergeRigidParts`), so it draws in about five calls. Behind `look.squareLamps` (on; read when the village is built).
+- `tests/village-signs.ts`: the posts stand round the rim and down the south path, none on a path's earth, in a building, the well or a tree, all inside the palisade.
+
+check green (890 and the checks). Headless shots (software GL) of the square and the south path.
+
+**Learned**
+
+- The figures' `mergeRigidParts` joins any group of still meshes a material at a time, so the village's new furniture can be built as plainly as a prop and still cost a handful of draws.
+
+**Next**
+
+- The look 4, the rest: the ring on steps between braziers, and the well as a fountain with a statue. Then `06-portal` beside `06` (local).
+
 ## 2026-12-05: Session 345, the look 4 (part): hanging signs
 
 **What changed**

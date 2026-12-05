@@ -11,7 +11,9 @@ import { HeroView } from './HeroView';
 import { Nameplate } from './Nameplate';
 import { glowMaterial, type Palette } from './props';
 import type { Trade } from './outfits';
-import { signTextureFor, type SignIcon } from './signs';
+import { lampPosts, signTextureFor, type SignIcon } from './signs';
+import { capeTexture } from './faces';
+import { mergeRigidParts } from './merge';
 import { earthTextures, fieldstoneTextures, grassTextures, plankTextures, roofTextures, timberTextures, type TexturePair } from './villageTextures';
 
 const DEG = Math.PI / 180;
@@ -113,6 +115,7 @@ export class VillageView {
     this.buildings = v.buildings;
     for (const b of v.buildings) this.buildBuilding(b);
     this.buildWell(v.well.x, v.well.z, v.well.radius);
+    if (tuning.look.squareLamps) this.buildLamps(h, v.buildings, v.well);
     this.buildWood(h);
     v.trees.forEach((t, i) => this.buildTree(t.x, t.z, 1, i, `tree-${i}`));
     this.buildProps();
@@ -1211,6 +1214,87 @@ export class VillageView {
       crystal.scale.y = 1.6;
       this.group.add(crystal);
     }
+  }
+
+  /**
+   * Lanterns and banners (the look note's item 4: "lanterns by each door and on posts along the path, banners
+   * on the shrine and the wall"). A lantern a side of each shop door on a bracket, lanterns on posts round the
+   * square's rim between its paths and down the south path, the order's violet banners either side of the
+   * shrine's door and on poles where the south path meets the wall. The lanterns' glass is one material, lit
+   * with the windows as the day darkens; nothing here casts a light of its own (the note's rule).
+   */
+  private buildLamps(h: number, buildings: Building[], well: { x: number; z: number }): void {
+    const glass = new THREE.MeshStandardMaterial({ color: 0x3a3020, emissive: 0xffb860, emissiveIntensity: tuning.villageLook.windowGlow, roughness: 0.4 });
+    this.windows.push(glass);
+    const wood = new THREE.MeshStandardMaterial({ color: 0x4a3020, roughness: 0.9 });
+    // Built apart, then joined a material at a time: none of it moves, so it all draws in a handful of calls.
+    const lamps = new THREE.Group();
+    const add = (m: THREE.Mesh, x: number, y: number, z: number, yaw = 0) => {
+      m.position.set(x, y, z);
+      m.rotation.y = yaw;
+      m.castShadow = true;
+      lamps.add(m);
+      return m;
+    };
+    // A lantern: an iron cap and foot round a glowing pane, hung with its top at y.
+    const lantern = (x: number, y: number, z: number) => {
+      add(new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.12, 4), IRON()), x, y - 0.06, z, Math.PI / 4);
+      add(new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.24, 0.17), glass), x, y - 0.24, z).castShadow = false;
+      add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.04, 0.2), IRON()), x, y - 0.38, z);
+    };
+
+    // By each shop's door, on brackets from the wall either side.
+    for (const b of buildings) {
+      if (b.id === 'shrine') continue;
+      const face = b.door.facingYawDeg * DEG;
+      const out = new THREE.Vector3(Math.sin(face), 0, Math.cos(face));
+      const side = new THREE.Vector3(Math.cos(face), 0, -Math.sin(face));
+      for (const s of [-1, 1]) {
+        const p = new THREE.Vector3(b.door.x, 0, b.door.z).addScaledVector(side, s * 1.0);
+        const arm = add(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.4), IRON()), 0, 2.35, 0, face);
+        arm.position.copy(p).addScaledVector(out, 0.2).setY(2.35);
+        const at = p.clone().addScaledVector(out, 0.38);
+        lantern(at.x, 2.33, at.z);
+      }
+    }
+
+    // On posts: round the square's rim wherever no path leaves it, and down the south path, each side in turn.
+    const post = (x: number, z: number, yaw: number) => {
+      add(new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.6, 0.12), wood), x, 1.3, z);
+      const ax = x + Math.sin(yaw) * 0.25;
+      const az = z + Math.cos(yaw) * 0.25;
+      add(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.5), IRON()), ax, 2.55, az, yaw);
+      lantern(x + Math.sin(yaw) * 0.45, 2.52, z + Math.cos(yaw) * 0.45);
+    };
+    for (const p of lampPosts(h, buildings, well)) post(p.x, p.z, p.yaw);
+
+    // The order's banners: violet with the gold star, ragged at the hem (a cape's cloth).
+    const cloth = new THREE.MeshStandardMaterial({ map: capeTexture(0x4a2d78, 'star', 0xe8c868), alphaTest: 0.5, roughness: 0.92, side: THREE.DoubleSide });
+    const banner = (x: number, top: number, z: number, yaw: number, w: number, len: number) => {
+      const card = add(new THREE.Mesh(new THREE.PlaneGeometry(w, len).translate(0, -len / 2, 0), cloth), x, top, z, yaw);
+      card.castShadow = false;
+      add(new THREE.Mesh(new THREE.BoxGeometry(w + 0.15, 0.06, 0.06), IRON()), x, top + 0.02, z, yaw);
+    };
+    const shrine = buildings.find((b) => b.id === 'shrine');
+    if (shrine) {
+      const face = shrine.door.facingYawDeg * DEG;
+      const out = new THREE.Vector3(Math.sin(face), 0, Math.cos(face));
+      const side = new THREE.Vector3(Math.cos(face), 0, -Math.sin(face));
+      for (const s of [-1, 1]) {
+        const p = new THREE.Vector3(shrine.door.x, 0, shrine.door.z).addScaledVector(side, s * 1.55).addScaledVector(out, 0.07);
+        banner(p.x, shrine.height - 0.25, p.z, face, 0.62, 2.1);
+      }
+    }
+    // Where the south path meets the wall: a pole each side, a banner on each.
+    for (const s of [-1, 1]) {
+      const x = s * 2.8;
+      const z = h - 1.6;
+      add(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 4.6, 6), wood), x, 2.3, z);
+      add(new THREE.Mesh(new THREE.SphereGeometry(0.1, 6, 4), GOLD()), x, 4.65, z);
+      banner(x, 4.4, z - 0.08, Math.PI, 0.8, 2.6);
+    }
+    mergeRigidParts(lamps, new Set());
+    this.group.add(lamps);
   }
 
   private buildWell(x: number, z: number, radius: number): void {

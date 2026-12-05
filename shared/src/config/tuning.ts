@@ -3623,6 +3623,8 @@ export const tuning = {
     armourOverClass: true,
     /** A hanging sign by each door, a sack, a mug, a chest or the ring, with a gold stud a tier; the board over the door names the building alone (look 4). Read when the village is built. */
     hangingSigns: true,
+    /** Lanterns by the shop doors and on posts round the square and down the south path, lit with the windows; the order's banners on the shrine and by the wall (look 4). Read when the village is built. */
+    squareLamps: true,
   },
 
   /**

@@ -105,3 +105,34 @@ export function signTextureFor(icon: SignIcon, tier: number): THREE.DataTexture 
   tex.needsUpdate = true;
   return tex;
 }
+
+/** What the lamp posts need of a building: its door. */
+type Door = { door: { x: number; z: number; facingYawDeg: number } };
+
+/** The square's rim, where its lamp posts stand (the square's earth is 8.5 m round the well). */
+export const LAMP_RIM = 9.1;
+
+/**
+ * Where the square's lamp posts stand (look 4), each with the way its lantern hangs: round the square's rim
+ * at every other twelfth where no path leaves it, and down the south path to the wall, a side in turn, off
+ * its 3.2 m of earth. Pure, so the checks can see none stands on a path.
+ */
+export function lampPosts(h: number, buildings: readonly Door[], well: { x: number; z: number }): { x: number; z: number; yaw: number }[] {
+  const DEG = Math.PI / 180;
+  const paths = buildings.map((b) => {
+    const o = { x: Math.sin(b.door.facingYawDeg * DEG), z: Math.cos(b.door.facingYawDeg * DEG) };
+    return Math.atan2(b.door.x + o.x * 1.5 - well.x, b.door.z + o.z * 1.5 - well.z);
+  });
+  paths.push(Math.atan2(0 - well.x, h - 1 - well.z));
+  const out: { x: number; z: number; yaw: number }[] = [];
+  for (let i = 0; i < 12; i += 2) {
+    const a = (i / 12) * Math.PI * 2;
+    if (!paths.every((p) => Math.abs(Math.atan2(Math.sin(a - p), Math.cos(a - p))) > 0.42)) continue;
+    out.push({ x: well.x + Math.sin(a) * LAMP_RIM, z: well.z + Math.cos(a) * LAMP_RIM, yaw: a + Math.PI });
+  }
+  for (let z = well.z + LAMP_RIM + 6, k = 0; z < h - 4; z += 7, k++) {
+    const s = k % 2 ? 1 : -1;
+    out.push({ x: s * 2.4, z, yaw: s > 0 ? -Math.PI / 2 : Math.PI / 2 });
+  }
+  return out;
+}
