@@ -4,6 +4,7 @@ import type { Collider } from './geometry';
 import { generateFloor, pieceBounds, type FloorDef, type FloorSpec, type Piece } from './generate';
 import { checkDungeon } from './handmade';
 import { lavaFor, type LavaStrip } from './lava';
+import { processionalFor, type Processional } from './processional';
 import { bladesFor, crumbleCollider, crumbleFor, CRUMBLE_SIZE, spikesFor, SPIKE_SIZE, type BladeTrap, type CrumbleTile, type SpikeTile } from './traps';
 import type { BoxCollider } from './geometry';
 import { daisesFor, daisRect, daisSurfaces, rectDistance, sarcCollider, sarcophagiFor, sarcRect, type Dais, type Sarcophagus } from './setPieces';
@@ -116,6 +117,8 @@ export interface FloorLayout {
   treasure: TreasureRoom[];
   /** Everything a blow can break: the props, then each secret's crack and chest, then the treasure rooms' chests. */
   smashable: PropInfo[];
+  /** The Crypt's nave as a set piece (dungeon scale 4): its far end's glowing portcullis, where its fight comes from. */
+  processional?: Processional | null;
 }
 
 /** The floor's own props, and a secret room's crack and chest (G5's C, `secrets.ts`). */
@@ -212,6 +215,8 @@ export function levelFromFloor(def: FloorDef): LevelDef {
   // After everything else is placed, so a seed builds the same floor with a crack in it as without.
   const secrets = secretsFor(def, pieces, lava, spikes, crumble, sarcophagi, daises);
   const treasure = treasureFor(def, pieces, secrets);
+  // Reads only the pieces, so it moves nothing placed before it.
+  const processional = processionalFor(def, pieces);
   const smashable = [...props, ...secrets.flatMap((sr) => [sr.crack, sr.chest]), ...treasure.map((t) => t.chest)];
   const bounds = {
     minX: Math.min(...pieces.map((p) => p.bounds.minX)),
@@ -242,7 +247,7 @@ export function levelFromFloor(def: FloorDef): LevelDef {
     braziers: [],
     banners: [],
     spawn: { x: mid.x - ahead.x * 3, z: mid.z - ahead.z * 3, yawDeg: (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI },
-    dungeon: { def, pieces, torches, bounds, props, lava, spikes, blades, crumble, crumbleWalls, sarcophagi, daises, secrets, treasure, smashable },
+    dungeon: { def, pieces, torches, bounds, props, lava, spikes, blades, crumble, crumbleWalls, sarcophagi, daises, secrets, treasure, smashable, processional },
   };
 }
 

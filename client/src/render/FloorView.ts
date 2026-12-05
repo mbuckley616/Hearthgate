@@ -4,7 +4,7 @@ import { tuning } from '@hearthgate/shared/config/tuning';
 import type { World } from '@hearthgate/shared/level/arena';
 import type { PieceInfo } from '@hearthgate/shared/level/floor';
 import type { BoxCollider, Collider } from '@hearthgate/shared/level/geometry';
-import { DOOR_H, WALL_H as WALL_H_KIT, type Side } from '@hearthgate/shared/level/kit';
+import { DOOR_H, DOOR_W, SIDE_DIR, WALL_H as WALL_H_KIT, WALL_T as WALL_T_KIT, type Side } from '@hearthgate/shared/level/kit';
 import { DAIS_LEDGE, DAIS_STEP, SARC_HEIGHT, SARC_LONG, SARC_WIDE } from '@hearthgate/shared/level/setPieces';
 import { buildBrazier } from './decor';
 import { buildDressing } from './dressing';
@@ -128,10 +128,45 @@ export class FloorView {
 
     // Portcullises in the fight rooms' doorways.
     const iron = new THREE.MeshStandardMaterial({ color: 0x2c2a28, metalness: 0.7, roughness: 0.5 });
+    // The Crypt's processional nave (dungeon scale 4): its far end's portcullis glows violet, `03`'s.
+    const pro = layout.processional ?? null;
+    const glowColor = tuning.dungeonLook.processionalGlowColor;
+    const violetIron = new THREE.MeshStandardMaterial({ color: 0x2c2a28, metalness: 0.7, roughness: 0.5, emissive: glowColor, emissiveIntensity: 0.45 });
     world.roomColliders?.forEach((cs, room) => {
       const gates = cs.filter((c) => c.id.startsWith('gate-'));
-      if (gates.length) this.gates.set(room, gates.map((g) => this.buildGate(g, layout.pieces[room].y, iron)));
+      if (!gates.length) return;
+      this.gates.set(
+        room,
+        gates.map((g) => {
+          const far = !!pro && pro.open && room === pro.piece && g.id.startsWith(`gate-${pro.piece}-${pro.side}-`);
+          const gate = this.buildGate(g, layout.pieces[room].y, far ? violetIron : iron);
+          if (far) gate.group.add(processionalGlow(pro.side, glowColor, SIDE_DIR[pro.side], 0.15));
+          return gate;
+        }),
+      );
     });
+    // A walled far end: the portcullis is set against the wall, always down, the glow behind its bars.
+    if (pro && !pro.open) {
+      const out = SIDE_DIR[pro.side];
+      const inset = WALL_T_KIT / 2 + 0.14;
+      const cx = pro.x - out.x * inset;
+      const cz = pro.z - out.z * inset;
+      const half = DOOR_W / 2;
+      const alongX = out.x === 0;
+      const box: BoxCollider = {
+        kind: 'box',
+        id: 'processional',
+        min: { x: alongX ? cx - half : cx - 0.05, y: 0, z: alongX ? cz - 0.05 : cz - half },
+        max: { x: alongX ? cx + half : cx + 0.05, y: DOOR_H, z: alongX ? cz + 0.05 : cz + half },
+        blocksMovement: false,
+        blocksCamera: false,
+        fadeable: false,
+      };
+      const gate = this.buildGate(box, pro.y, violetIron);
+      gate.group.visible = true;
+      gate.group.position.y = 0;
+      gate.group.add(processionalGlow(pro.side, glowColor, out, 0.1));
+    }
     // A treasure room's portcullis (G5's C), down until its key room is cleared.
     for (const t of layout.treasure) this.treasureGates.push({ key: t.key, gate: this.buildGate(t.gate, t.y, iron) });
 
@@ -489,6 +524,25 @@ export class FloorView {
     this.group.add(holder);
     return { group, drop: 0 };
   }
+}
+
+/**
+ * The violet light behind a processional portcullis's bars: a doorway-sized pane, additive, a little
+ * outward of the bars (`out`, the wall's outward direction), so it reads as a glow from beyond the gate.
+ */
+function processionalGlow(side: Side, color: number, out: { x: number; z: number }, behind: number): THREE.Mesh {
+  const mat = new THREE.MeshBasicMaterial({
+    color,
+    transparent: true,
+    opacity: tuning.dungeonLook.processionalGlowOpacity,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const pane = new THREE.Mesh(new THREE.PlaneGeometry(DOOR_W, DOOR_H), mat);
+  pane.position.set(out.x * behind, DOOR_H / 2, out.z * behind);
+  if (side === 'e' || side === 'w') pane.rotation.y = Math.PI / 2;
+  return pane;
 }
 
 /** A box whose UVs are in metres over `tile`, so one repeating texture covers any size without stretching. */

@@ -477,7 +477,13 @@ function spawnRoomGroup(state: SimState, world: World, room: PieceInfo, part: 'f
   const big = room.kind !== 'small' && room.kind !== 'guard';
   const avgX = state.players.reduce((s, p) => s + p.x, 0) / Math.max(1, state.players.length);
   const avgZ = state.players.reduce((s, p) => s + p.z, 0) / Math.max(1, state.players.length);
-  const spots = [...room.spots].sort((a, b) => Math.hypot(b.x - avgX, b.z - avgZ) - Math.hypot(a.x - avgX, a.z - avgZ));
+  // The Crypt's processional nave (dungeon scale 4): its fight issues from the glowing portcullis at its
+  // far end, nearest first, so it comes down the hall at the party wherever they stand.
+  const gate = world.level.dungeon!.processional;
+  const from = gate && gate.piece === room.id ? gate : null;
+  const spots = [...room.spots].sort((a, b) =>
+    from ? Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z) : Math.hypot(b.x - avgX, b.z - avgZ) - Math.hypot(a.x - avgX, a.z - avgZ),
+  );
   const far = spots.slice(0, Math.max(3, Math.ceil(spots.length / 2)));
   const group = composeRoom(budget, { big, floor: spec.floor, difficulty: spec.difficulty ?? 1 }, () => nextRandom(state));
   // Farthest first for the far end and the back line; the front line from the nearest of the far spots.

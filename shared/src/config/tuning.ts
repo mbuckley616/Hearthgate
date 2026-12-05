@@ -2974,6 +2974,11 @@ export const tuning = {
     wallRoomH: 7,
     wallGreatH: 10,
     /**
+     * Set pieces (dungeon scale 4): one nave on a Crypt floor gets a portcullis glowing violet at its far
+     * end, and its fight comes from there down the hall (`level/processional.ts`). Built with the floor.
+     */
+    processional: true,
+    /**
      * A portal's difficulty (portalChoice.ts DIFFICULTIES) also multiplies every enemy's health and
      * the damage it deals by the difficulty's own mult, set where the enemy is made (Michael, 2 Nov:
      * the story dungeons were "very very easy"). Floors only; off in the parity test.
@@ -3616,6 +3621,9 @@ export const tuning = {
     hauntedCryptTorchColor: 0xff8a3a,
     hauntedCryptBackgroundColor: 0x0b0712,
     hauntedCryptFogDensity: 0.018,
+    /** The processional nave's portcullis (dungeon scale 4): the violet light behind its bars, `03`'s glow. */
+    processionalGlowColor: 0x9b5cff,
+    processionalGlowOpacity: 0.6,
     /** A random Goblin Warrens: mud and smoke. */
     goblinWarrensFloorColor: 0xb09470,
     goblinWarrensWallColor: 0xa08460,
@@ -4901,6 +4909,7 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'dungeon.wallRoomH': [4.5, 12, 0.5],
   'dungeon.wallGreatH': [4.5, 14, 0.5],
   'dungeonLook.dressingPerRoom': [0, 4, 1],
+  'dungeonLook.processionalGlowOpacity': [0, 1, 0.05],
   'dungeonLook.hauntedCryptFogDensity': [0, 0.1, 0.001],
   'dungeonLook.goblinWarrensFogDensity': [0, 0.1, 0.001],
   'dungeonLook.oldCellarFogDensity': [0, 0.1, 0.001],

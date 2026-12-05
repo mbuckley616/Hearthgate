@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 323, set pieces: the processional nave
+
+**What changed**
+
+- Dungeon scale 4's first set piece, the Crypt's nave as `03`: `level/processional.ts` picks at most one nave that fights on a Crypt floor (its own hash stream, so nothing else on the floor moves) and finds its far end, the end doorway away from the one the party comes in by (by doorways from the entrance; a nave entered by a side door lets the seed pick). `FloorLayout.processional` carries it.
+- The fight issues from the portcullis: `spawnRoomGroup` orders that room's spots nearest the portcullis first instead of farthest from the heroes, so the group comes down the hall wherever the party stands.
+- `FloorView`: if the far end leads on, the room's own gate there is violet-lit iron with a violet pane behind its bars, dropping and rising with the fight; if it is walled, a portcullis stands against the wall, always down, glowing. `tuning.dungeon.processional` (switch), `dungeonLook.processionalGlowColor` and `processionalGlowOpacity` (on the panel).
+- `processional.test.ts`: one portcullis on every Crypt floor with a nave, at an end doorway, open and walled ends both seen over 60 seeds; the same from the same spec; none on the Warrens, a typeless floor or with the switch off; props, spots and tombs unmoved; every enemy spawns nearer the portcullis than the other end; and the gate's bot party (a hero in god mode and three henchmen, sword, bow and staff) clears the nave.
+
+check (872) and test:net green; parity unchanged (the arena has no floor).
+
+**Learned**
+
+- The room's spawn already took the spots farthest from the heroes, which in a nave entered at one end is almost the same end; ordering by the portcullis makes it hold when the party comes in by a side door too.
+
+**Next**
+
+- Dungeon scale 4: the chasm hall (a drop that blocks, crossed by one or two 4 m bridges, archers on the far side), then the ember lake, then the bosses' halls by type.
+- (local) a screenshot of the processional nave beside `03` on the desktop.
+
 ## 2026-12-05: Session 322, the caves: rock from the seed
 
 **What changed**
