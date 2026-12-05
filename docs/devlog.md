@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 363, menus 4 (part): costs as icons
+
+**What changed**
+
+- The menus note's builder item 4, its costs half. `client/src/ui/costIcons.ts`: lumber, stone and coin as small drawn icons, and `costRow` writing a price as icons with have over need, each short one in ember and each met one in green, a resource the price does not ask for left out.
+- The keeper card: the tier path's Confirm shows its price as that row in place of "20 lumber, 10 stone, 50 coin", and when the village is short it is locked with a lock icon and no "You need ..." sentence; F, A or a click on it plays the new `Sfx.refuse` (a low falling double knock) and does nothing. Each tier on the path shows its price as icons, the next one have over need, in place of the "Short:" line. A choice blocked for another reason (only the host builds) keeps its lock and its words.
+- The village map: the next tier's price as the same row behind a lock when short, and the stock line as three icons with their counts in place of its sentence.
+- Gates: `tests/smoke.e2e.ts`'s keeper test now finds, in a new village, the lock, the short lumber icon and no reason sentence on Confirm, and a press that only plays the refusal (no ceremony, still tier I); `tests/menus-costs.e2e.ts` finds the map's lock and short icon; `tests/cost-icons.ts` in check.
+
+check green; `menus-costs`, the two smoke keeper tests, `menus-text` and `menus-touch` green.
+
+**Learned**
+
+- The smoke test's ceremony waited for the reason sentence to clear as its sign that free building had reached the page; with no sentence the sign is the `blocked` class, which a locked choice still carries.
+
+**Next**
+
+- Menus 4, the rest: the up and down arrow (shape and colour) on items against what is worn, in the bag, the store and the stash, and rarity as a gem shape as well as the border. Gate: a steel sword shows an up arrow beside a worn bronze one, everywhere it appears.
+
 ## 2026-12-05: Session 362, menus 3: the Text size setting
 
 **What changed**

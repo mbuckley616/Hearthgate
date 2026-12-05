@@ -1,4 +1,5 @@
 import type { ActionFrame } from '../input/actions';
+import { costRow, LOCK_ICON, type Amounts } from './costIcons';
 import { PromptStrip } from './prompts';
 
 /**
@@ -20,16 +21,21 @@ export interface KeeperChoice {
   detail?: string;
   /** Shown greyed with this reason instead of acting. */
   blocked?: string;
+  /** A price as icons (menus 4): have over need, each short one in ember. */
+  cost?: { need: Amounts; have: Amounts };
+  /** Locked with no words: the cost row says why (menus 4). A press plays the "no" sound and does nothing. */
+  locked?: boolean;
 }
 
 /** One tier on a building's path (the upgrade ceremony; Michael, 30 Oct, A): what it gives and costs, and where the village is on it. */
 export interface TierStep {
   tier: string;
   gives: string;
-  cost?: string;
+  /** Its price as icons (menus 4). */
+  cost?: Amounts;
   state: 'built' | 'current' | 'next' | 'later';
-  /** The next tier only: what the village is short of. */
-  short?: string;
+  /** The next tier only: what the village and its owner hold, so the price reads have over need. */
+  have?: Amounts;
 }
 
 /**
@@ -56,7 +62,11 @@ export class KeeperCard {
   keeper: string | null = null;
   visible = false;
 
-  constructor(private onChoose: (id: string) => void) {
+  constructor(
+    private onChoose: (id: string) => void,
+    /** A locked choice pressed: the "no" sound (menus 4). */
+    private onRefused: () => void = () => {},
+  ) {
     this.root.className = 'keeper-card';
     this.name.className = 'keeper-name';
     this.line.className = 'keeper-line';
@@ -111,14 +121,14 @@ export class KeeperCard {
     this.path.innerHTML = (path ?? [])
       .map(
         (t) => `<div class="keeper-tier ${t.state}">
-          <b>Tier ${t.tier}</b><span>${t.gives}</span>${t.cost ? `<small>${t.cost}</small>` : ''}${t.short ? `<small class="why">Short: ${t.short}</small>` : ''}
+          <b>Tier ${t.tier}</b><span>${t.gives}</span>${t.cost ? costRow(t.cost, t.have) : ''}
         </div>`,
       )
       .join('');
     this.list.innerHTML = choices
       .map(
-        (c, i) => `<button class="keeper-choice${i === this.at ? ' chosen' : ''}${c.blocked ? ' blocked' : ''}" data-at="${i}">
-          <b>${c.label}</b>${c.detail ? `<small>${c.detail}</small>` : ''}${c.blocked ? `<small class="why">${c.blocked}</small>` : ''}
+        (c, i) => `<button class="keeper-choice${i === this.at ? ' chosen' : ''}${c.blocked || c.locked ? ' blocked' : ''}" data-at="${i}"${c.locked ? ' aria-disabled="true"' : ''}>
+          <b>${c.blocked || c.locked ? LOCK_ICON : ''}${c.label}</b>${c.cost ? costRow(c.cost.need, c.cost.have) : ''}${c.detail ? `<small>${c.detail}</small>` : ''}${c.blocked ? `<small class="why">${c.blocked}</small>` : ''}
         </button>`,
       )
       .join('');
@@ -155,6 +165,8 @@ export class KeeperCard {
 
   private choose(): void {
     const c = this.choices[this.at];
-    if (c && !c.blocked) this.onChoose(c.id);
+    if (!c) return;
+    if (c.blocked || c.locked) this.onRefused();
+    else this.onChoose(c.id);
   }
 }

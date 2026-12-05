@@ -1070,6 +1070,43 @@ body.on-title .run-banner {
 .keeper-choice.blocked b {
   color: var(--muted);
 }
+/* Costs as icons (menus 4): have over need, each short one in ember; a locked choice shows the lock. */
+.cost-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font: 600 14px/1.2 system-ui, sans-serif;
+  color: var(--ink);
+}
+.cost-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.vm-stock .cost-part {
+  margin-right: 14px;
+}
+.res-icon {
+  flex: none;
+}
+.cost-part.ok {
+  color: #9fe08a;
+}
+.cost-part.short {
+  color: var(--ember);
+}
+.cost-part.short .res-icon {
+  opacity: 0.75;
+}
+.lock-icon {
+  vertical-align: -2px;
+  margin-right: 6px;
+  color: var(--muted);
+}
+.keeper-choice .cost-row {
+  margin-top: 2px;
+}
 /* A building's tier path (the upgrade ceremony): I to IV in a row, where the village stands marked. */
 .keeper-path {
   grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
@@ -1263,18 +1300,13 @@ body.on-title .run-banner {
   fill: var(--gold);
 }
 .vm-cost {
-  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0 0 8px;
-  padding: 0;
 }
-.vm-cost li::before {
-  content: '● ';
-}
-.vm-cost li.ok {
-  color: #9fe08a;
-}
-.vm-cost li.short {
-  color: var(--ember);
+.vm-cost.locked .lock-icon {
+  color: var(--muted);
 }
 .vm-who.ready {
   color: #9fe08a;

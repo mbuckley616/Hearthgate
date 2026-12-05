@@ -324,6 +324,23 @@ test("the village: talk to the keeper, take the ring onto a generated floor, wal
   await expect(page.locator(".keeper-tier")).toHaveCount(4);
   await expect(page.locator(".keeper-tier.current")).toContainText("Tier I");
   await expect(page.locator(".keeper-choice.chosen")).toContainText("Confirm: build tier II");
+  // Menus 4's gate: with no lumber the price is icons, the short ones in ember, a lock and no sentence; F does nothing but say no.
+  const confirm = page.locator(".keeper-choice.chosen");
+  await expect(confirm.locator(".lock-icon")).toHaveCount(1);
+  await expect(confirm.locator('.cost-part.short[data-res="lumber"] .res-icon')).toHaveCount(1);
+  await expect(confirm.locator(".why")).toHaveCount(0);
+  await expect(page.locator('.keeper-tier.next .cost-part.short[data-res="lumber"]')).toHaveCount(1);
+  await page.evaluate(() => {
+    const g = (window as unknown as { game: any }).game;
+    g.refusals = 0;
+    const was = g.sfx.refuse.bind(g.sfx);
+    g.sfx.refuse = () => { g.refusals++; was(); };
+  });
+  await page.keyboard.press("KeyF");
+  await expect.poll(() => page.evaluate(() => (window as unknown as { game: any }).game.refusals)).toBe(1);
+  expect(await page.evaluate(() => (window as unknown as { game: any }).game.rite)).toBeFalsy();
+  await expect(page.locator(".keeper-path")).toBeVisible();
+  await expect(page.locator(".keeper-tier.current")).toContainText("Tier I");
   await page.keyboard.press("Escape");
   await expect(page.locator(".keeper-path")).toBeHidden();
   await expect(page.locator(".keeper-card")).toBeVisible();
@@ -386,7 +403,7 @@ test("a building raised: Confirm plays the ceremony at the shrine, and a key cut
     await page.keyboard.press("KeyS");
     await page.keyboard.press("KeyF");
     await expect(page.locator(".keeper-choice.chosen")).toContainText("Confirm: build tier II");
-    await expect(page.locator(".keeper-choice.chosen .why")).toHaveCount(0, { timeout: 5_000 });
+    await expect(page.locator(".keeper-choice.chosen.blocked")).toHaveCount(0, { timeout: 5_000 });
     await page.keyboard.press("KeyF");
     // The ceremony: the card stands aside and the camera leaves the shrine's inside for its front.
     await expect.poll(rite, { timeout: 5_000 }).toBe("shrine");

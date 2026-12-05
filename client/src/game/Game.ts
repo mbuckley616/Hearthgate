@@ -142,7 +142,10 @@ export class Game {
   private readonly villagePanel = new VillagePanel();
   private shownVillage = -1;
   /** A keeper's card (P11): their menu, building the next tier, leaving. */
-  private readonly keeperCard = new KeeperCard((id) => this.keeperChose(id));
+  private readonly keeperCard = new KeeperCard(
+    (id) => this.keeperChose(id),
+    () => this.sfx.refuse(),
+  );
   /** What the keeper last said on their card (a tier built, a word on it), under their usual line. */
   private keeperNote = '';
   /** The keeper card shows its building's tier path (the upgrade ceremony; Michael, 30 Oct, A). */
@@ -673,13 +676,14 @@ export class Game {
     const tier = v.view.tiers[building];
     const back: KeeperChoice = { id: 'back', label: 'Back', detail: 'Esc or B' };
     if (tier >= tuning.village.maxTier) return [{ id: 'confirm', label: `Tier ${roman(tier)}`, blocked: 'As high as it goes for now' }, back];
-    const c = upgradeCost(tier + 1);
-    const problem = upgradeProblem(v.view, building, this.profile.data.coin);
+    const need = upgradeCost(tier + 1);
+    const have = this.villageHave();
+    // Short of the price, the cost row's ember icons say so (menus 4): the choice is locked, with no sentence.
     const confirm: KeeperChoice = {
       id: 'confirm',
       label: tier < 1 ? `Confirm: build the ${BUILDING_NAMES[building]}` : `Confirm: build tier ${roman(tier + 1)}`,
-      detail: `${c.lumber} lumber, ${c.stone} stone, ${c.coin} coin`,
-      ...(!v.yours ? { blocked: `Only ${v.host || 'the host'} can build here` } : problem ? { blocked: `You need ${problem}` } : {}),
+      cost: { need, have },
+      ...(!v.yours ? { blocked: `Only ${v.host || 'the host'} can build here` } : upgradeProblem(v.view, building, have.coin) ? { locked: true } : {}),
     };
     return [confirm, back];
   }
@@ -694,16 +698,21 @@ export class Game {
     for (let t = 1; t <= tuning.village.maxTier; t++) {
       const c = t > 1 || tier < 1 ? upgradeCost(t) : null;
       const state = t < tier ? 'built' : t === tier ? 'current' : t === tier + 1 ? 'next' : 'later';
-      const short = state === 'next' ? upgradeProblem(v.view, building, this.profile.data.coin) : null;
       steps.push({
         tier: roman(t),
         gives: capital(tierGives(building, t)),
-        ...(c && t > tier ? { cost: `${c.lumber} lumber, ${c.stone} stone, ${c.coin} coin` } : {}),
+        ...(c && t > tier ? { cost: c } : {}),
         state,
-        ...(short ? { short } : {}),
+        ...(state === 'next' ? { have: this.villageHave() } : {}),
       });
     }
     return steps;
+  }
+
+  /** What the village holds and its owner carries, as a building's price reads it. */
+  private villageHave(): { lumber: number; stone: number; coin: number } {
+    const v = this.session.village!;
+    return { lumber: v.view.lumber, stone: v.view.stone, coin: this.profile.data.coin };
   }
 
   /** Turn the card to its tier path or back to the keeper's page. */
