@@ -3629,6 +3629,8 @@ export const tuning = {
     ringDais: true,
     /** The square's well as a fountain: a stone basin on its footprint, a column, a warden's statue with a sword held up, water falling into the basin (look 4). Read when the village is built. */
     fountain: true,
+    /** Each telegraph colour its own edge as well as its colour, so a player who cannot tell orange from red still reads the floor: a strike solid, a heavy double, a projectile dashed, magic runed (menus 8). Read as a telegraph is made. */
+    telegraphEdges: true,
     /** The village fills as it grows: what each building's tiers add out on the square, the store's stalls, awning and cart first (look 5). Read when the village is built. */
     villageFills: true,
     /** The village's people as cheap figures (one mesh, one material, a blob each): sellers, drinkers, a hired hand, an acolyte and a child, each from its building's tier, walking a short beat (look 5). Read when the village is built. */

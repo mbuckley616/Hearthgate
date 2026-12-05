@@ -3,7 +3,9 @@ import { groundHeight, type World } from '@hearthgate/shared/level/arena';
 import type { EnemyState } from '@hearthgate/shared/sim/types';
 import { tuning } from '@hearthgate/shared/config/tuning';
 import { telegraphTell, type TelegraphColour } from '@hearthgate/shared/sim/roles';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { windupProgress } from './EnemyView';
+import { edgePieces } from './telegraphEdges';
 
 /** A ground lane's width, in unit beams: about a body wide. */
 const LANE_WIDTH = 16;
@@ -57,6 +59,8 @@ export class TelegraphView {
   /** Thin beam one unit long along +Z. */
   private unitBeam = new THREE.BoxGeometry(0.05, 0.05, 1).translate(0, 0, 0.5);
   private cones = new Map<number, { fill: THREE.BufferGeometry; outline: THREE.BufferGeometry }>();
+  /** Each kind's edge (menus 8) by kind and arc, built once. */
+  private edges = new Map<string, THREE.BufferGeometry>();
 
   constructor(private world: World) {}
 
@@ -66,15 +70,17 @@ export class TelegraphView {
       const t = e.tele;
       if (t.shape === 'none' || e.ai === 'dead' || e.ai === 'stagger' || e.frozen > 0) continue;
       live.add(e.id);
+      const tell = telegraphTell(e, tuning.bosses.damageTypes);
+      const edge = tuning.look.telegraphEdges && t.shape !== 'line' ? tell.colour : null;
       let m = this.markers.get(e.id);
-      if (!m || m.shape !== `${t.shape}:${t.arcDeg}`) {
+      // A tell that turns heavy mid wind-up (armoured after a stagger) takes the heavy's edge with its colour.
+      if (!m || m.shape !== `${t.shape}:${t.arcDeg}:${edge}`) {
         if (m) this.group.remove(m.group);
-        m = this.create(t.shape, t.arcDeg);
+        m = this.create(t.shape, t.arcDeg, edge);
         this.markers.set(e.id, m);
         this.group.add(m.group);
       }
       const progress = windupProgress(e);
-      const tell = telegraphTell(e, tuning.bosses.damageTypes);
       const colour = COLOURS[tell.colour];
       const rimColour = tell.rim ? RIM : colour;
       (m.fill.material as THREE.MeshBasicMaterial).color.setHex(colour);
@@ -117,7 +123,7 @@ export class TelegraphView {
         live.add(key);
         let c = this.markers.get(key);
         if (!c) {
-          c = this.create('circle', 360);
+          c = this.create('circle', 360, edge);
           this.markers.set(key, c);
           this.group.add(c.group);
         }
@@ -137,7 +143,7 @@ export class TelegraphView {
     }
   }
 
-  private create(shape: string, arcDeg: number): Marker {
+  private create(shape: string, arcDeg: number, edge: TelegraphColour | null): Marker {
     const group = new THREE.Group();
     let fill: THREE.Mesh;
     let outline: THREE.Mesh;
@@ -147,14 +153,28 @@ export class TelegraphView {
     } else if (shape === 'cone') {
       const geo = this.coneGeometry(arcDeg);
       fill = new THREE.Mesh(geo.fill, material(0.25));
-      outline = new THREE.Mesh(geo.outline, material(0.75));
+      outline = new THREE.Mesh(edge ? this.edgeGeometry(edge, arcDeg) : geo.outline, material(0.75));
     } else {
       fill = new THREE.Mesh(this.unitDisc, material(0.25));
-      outline = new THREE.Mesh(this.unitRing, material(0.75));
+      outline = new THREE.Mesh(edge ? this.edgeGeometry(edge, 360) : this.unitRing, material(0.75));
     }
     fill.renderOrder = outline.renderOrder = 5;
     group.add(fill, outline);
-    return { shape: `${shape}:${arcDeg}`, group, fill, outline };
+    return { shape: `${shape}:${arcDeg}:${edge}`, group, fill, outline };
+  }
+
+  /** A kind's edge (solid, double, dashed, runed) round a unit circle or a cone's arc, flat on the ground. */
+  private edgeGeometry(kind: TelegraphColour, arcDeg: number): THREE.BufferGeometry {
+    const key = `${kind}:${arcDeg}`;
+    let g = this.edges.get(key);
+    if (!g) {
+      const parts = edgePieces(kind, (arcDeg * Math.PI) / 180).map((p) =>
+        new THREE.RingGeometry(p.inner, p.outer, Math.max(2, Math.ceil((p.length / (Math.PI * 2)) * 48)), 1, p.start, p.length).toNonIndexed(),
+      );
+      g = mergeGeometries(parts, false).rotateX(-Math.PI / 2);
+      this.edges.set(key, g);
+    }
+    return g;
   }
 
   /** Unit-radius sector (and its rim) centred on +X, flat on the ground. */

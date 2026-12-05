@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 368, menus 8 (part): telegraph edges by kind
+
+**What changed**
+
+- The menus note's builder item 8, its first part (Michael's A on the lost tellings: show each without words). A telegraph's outline now has an edge by its colour as well as the colour itself, so a player who cannot tell orange from red still reads the floor: a strike's edge solid (as before), a heavy's double (two whole rings, one inside the other), a projectile's or charge's dashed (twenty dashes a turn, as long as their gaps), magic's runed (a thin edge with marks and dots inside it). Circles and cones alike, the Hollow King's extra circles too; a ground lane keeps no outline, as before.
+- `client/src/render/telegraphEdges.ts` gives each kind's pieces of ring as plain numbers; `TelegraphView` merges them into one geometry per kind and arc, built once, so a telegraph still draws as one fill and one outline. A tell that turns heavy mid wind-up takes the heavy's edge with its colour. `look.telegraphEdges` on the panel turns it back to the plain ring.
+- Gate: `tests/telegraph-shapes.ts` in check: each colour its own edge on a circle and a 90 degree cone, the strike one ring, the heavy two, the projectile dashes with gaps, magic a thin edge with runes inside.
+
+check green.
+
+**Learned**
+
+- Synthetic enemies fed to `TelegraphView` in the arena draw, but the chase camera's low angle makes a headless shot of ground marks hard to judge; the edges want a look on the desktop, from above.
+
+**Next**
+
+- Menus 8, the rest: the rest room's two rings marked by icons, the jump icon on low attacks, the Gravehand's rings' style icons, the loot pile's spill, the boss bar's phase notches and the Wardstones' count. (local) the telegraph edges in a real fight.
+
 ## 2026-12-05: Session 367, menus 7: phone layouts
 
 **What changed**
