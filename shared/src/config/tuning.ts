@@ -3635,6 +3635,8 @@ export const tuning = {
     jumpIcons: true,
     /** Over each add with a weakness, the style that hurts it: a staff over the armoured (the Gravehand's Iron Ring), a bow over the warded (its Silver Ring), so the rings' lesson is seen, not said (menus 8). Read when an enemy's figure is built. */
     weaknessIcons: true,
+    /** Grubnose's loot pile flares gold and spills a stream of coins to each Nest Slinger it pays for, so the pile and the goblins are seen to be linked (menus 8). Read as the events are drawn. */
+    pileSpill: true,
     /** The rest room's choice as pictures over its rings: a house with the bag over the gold ring home, stairs down with the bag and a plus over the violet ring deeper (menus 8). Read as a ring's words are drawn. */
     ringIcons: true,
     /** The village fills as it grows: what each building's tiers add out on the square, the store's stalls, awning and cart first (look 5). Read when the village is built. */

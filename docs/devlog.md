@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 372, menus 8 (part): the loot pile's spill
+
+**What changed**
+
+- Item 8's fifth part, Grubnose's "his loot pile pays them: smash it" told without words. When the pile raises a Nest Slinger, the pile flares gold (a ring and a burst of sparks) and fourteen coins arc from it, a little apart, to where the Slinger rises, 0.8 s a coin, 2.2 m high. The horn's own adds, raised in the same tick as the pile, get none: the pile did not pay for them.
+- `client/src/render/pileSpill.ts`: `pileSpills` reads it from the events alone (an `enemyRose` Slinger while a pile stands that did not rise with it), so nothing new rides the wire and the sim is untouched. `FxView` flies the coins as sparks on an arc, through the existing spark buffer. `look.pileSpill` on the panel turns it off.
+- Gate: `tests/pile-spill.ts` in check drives Grubnose's horn and the pile's refill in the sim: no spill for the horn's Nest, one from the pile to the Nest it raises, none with the switch off.
+
+check green.
+
+**Learned**
+
+- The pile's refill uses `raiseFromEdges` and its `enemyRose` event, the same as the horn's, so the only way to tell who paid is the pile's own rise in the same batch of events.
+
+**Next**
+
+- Menus 8, the rest: the boss bar's phase notches and the Wardstones' count. (local) the spill in a real Grubnose fight; not shot headless.
+
 ## 2026-12-05: Session 371, menus 8 (part): the style that hurts an add, over its head
 
 **What changed**

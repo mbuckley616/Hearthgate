@@ -4,6 +4,7 @@ import type { SimEvent, SimState } from '@hearthgate/shared/sim/types';
 import { ELEMENT_COLOUR } from '@hearthgate/shared/sim/specs';
 import { FROST } from './props';
 import { XpCallouts } from './xpCallout';
+import { SPILL_ARC_M, SPILL_COINS, SPILL_FLIGHT_S, pileSpills } from './pileSpill';
 
 const MAX_SPARKS = 500;
 const NUMBER_LIFE = 0.85;
@@ -16,7 +17,11 @@ interface Spark {
   age: number;
   life: number;
   color: THREE.Color;
+  /** A coin thrown on an arc (the loot pile's spill, menus 8): flown from `from` to `to`, after `delay` s. */
+  arc?: { from: THREE.Vector3; to: THREE.Vector3; delay: number };
 }
+
+const COIN = new THREE.Color(0xffc35a);
 
 interface Decal {
   mesh: THREE.Mesh;
@@ -84,6 +89,7 @@ export class FxView {
 
   /** React to this frame's sim events. */
   handle(events: SimEvent[], sim: SimState, localId?: string): void {
+    for (const spill of pileSpills(events, sim.enemies)) this.spill(spill.from, spill.x, spill.y, spill.z);
     for (const ev of events) {
       switch (ev.kind) {
         case 'hit': {
@@ -350,6 +356,12 @@ export class FxView {
     // Sparks: fly, fall, fade.
     for (const s of this.sparks) {
       s.age += dt;
+      if (s.arc) {
+        const u = Math.min(1, Math.max(0, s.age - s.arc.delay) / SPILL_FLIGHT_S);
+        s.pos.lerpVectors(s.arc.from, s.arc.to, u);
+        s.pos.y += SPILL_ARC_M * 4 * u * (1 - u);
+        continue;
+      }
       s.vel.y -= 9 * dt;
       s.vel.multiplyScalar(Math.exp(-3 * dt));
       s.pos.addScaledVector(s.vel, dt);
@@ -365,7 +377,8 @@ export class FxView {
         this.sparkColors.fill(0, i * 3, i * 3 + 3);
         continue;
       }
-      const fade = 1 - s.age / s.life;
+      // A coin keeps its shine until it lands; anything else fades over its life.
+      const fade = s.arc ? 1 - Math.pow(Math.max(0, s.age - s.arc.delay) / SPILL_FLIGHT_S, 6) : 1 - s.age / s.life;
       this.sparkPositions.set([s.pos.x, s.pos.y, s.pos.z], i * 3);
       this.sparkColors.set([s.color.r * fade * 2, s.color.g * fade * 2, s.color.b * fade * 2], i * 3);
     }
@@ -417,6 +430,21 @@ export class FxView {
         life: 0.25 + Math.random() * 0.3,
         color,
       });
+    }
+  }
+
+  /**
+   * The loot pile pays a Slinger (menus 8): the pile flares gold and a stream of coins arcs from it to where
+   * the Slinger rises, a little apart, so the link between the two is seen.
+   */
+  private spill(pile: { x: number; y: number; z: number }, x: number, y: number, z: number): void {
+    this.ring(pile.x, pile.z, 1.8, 0xffc35a, 0.8, 0.6, pile.y);
+    this.spawnSparks(new THREE.Vector3(pile.x, pile.y + 0.8, pile.z), new THREE.Vector3(0, 1.4, 0), 12, COIN);
+    for (let i = 0; i < SPILL_COINS && this.sparks.length < MAX_SPARKS; i++) {
+      const delay = (i / SPILL_COINS) * 0.45;
+      const from = new THREE.Vector3(pile.x + (Math.random() - 0.5) * 0.6, pile.y + 0.6, pile.z + (Math.random() - 0.5) * 0.6);
+      const to = new THREE.Vector3(x + (Math.random() - 0.5) * 0.8, y + 0.1, z + (Math.random() - 0.5) * 0.8);
+      this.sparks.push({ pos: from.clone(), vel: new THREE.Vector3(), age: 0, life: delay + SPILL_FLIGHT_S, color: COIN, arc: { from, to, delay } });
     }
   }
 
