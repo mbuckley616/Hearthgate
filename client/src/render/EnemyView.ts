@@ -1431,17 +1431,17 @@ export class EnemyView {
 }
 
 /** Over the floor and under the combo mark (0.05). */
-const BLOB_LIFT = 0.02;
+export const BLOB_LIFT = 0.02;
 let sharedBlobGeometry: THREE.BufferGeometry | null = null;
 let sharedBlobMaterial: THREE.MeshBasicMaterial | null = null;
 
 /** A unit disc on the floor; scaled to each kind's radius. */
-function blobGeometry(): THREE.BufferGeometry {
+export function blobGeometry(): THREE.BufferGeometry {
   return (sharedBlobGeometry ??= new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2));
 }
 
 /** One material for every blob, so the crowd's blobs share a program; a radial fall-off made in code (no canvas, so Node can build it). */
-function blobMaterial(): THREE.MeshBasicMaterial {
+export function blobMaterial(): THREE.MeshBasicMaterial {
   if (sharedBlobMaterial) return sharedBlobMaterial;
   const n = 32;
   const data = new Uint8Array(n * n * 4);

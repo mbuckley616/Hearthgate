@@ -15,6 +15,8 @@ import { FOUNTAIN, GATEHOUSE, SQUARE_FILL, daisBraziers, lampPosts, signTextureF
 import { capeTexture } from './faces';
 import { mergeRigidParts } from './merge';
 import { buildBrazier } from './decor';
+import { CROWD, beatAt, crowdGeometry, crowdMaterial, type CrowdBeat } from './crowd';
+import { BLOB_LIFT, blobGeometry, blobMaterial } from './EnemyView';
 import { earthTextures, fieldstoneTextures, grassTextures, plankTextures, roofTextures, timberTextures, type TexturePair } from './villageTextures';
 
 const DEG = Math.PI / 180;
@@ -88,6 +90,8 @@ export class VillageView {
   private jets: THREE.Mesh[] = [];
   /** The ring's braziers' flames (look 4), swayed in update. */
   private daisFlames: THREE.Mesh[] = [];
+  /** The square's people (look 5), each on its beat; moved in update while shown. */
+  private walkers: { beat: CrowdBeat; root: THREE.Group; body: THREE.Mesh; offset: number }[] = [];
   private clock = 0;
   /** Every building's window glass, lit as the day turns. */
   private readonly windows: THREE.MeshStandardMaterial[] = [];
@@ -126,6 +130,7 @@ export class VillageView {
     this.buildings = v.buildings;
     for (const b of v.buildings) this.buildBuilding(b);
     if (tuning.look.villageFills) this.buildFill();
+    if (tuning.look.villageCrowd) this.buildCrowd();
     if (tuning.look.fountain) this.buildFountain(v.well.x, v.well.z, v.well.radius);
     else this.buildWell(v.well.x, v.well.z, v.well.radius);
     if (tuning.look.squareLamps) this.buildLamps(h, v.buildings, v.well);
@@ -260,6 +265,18 @@ export class VillageView {
       j.scale.set(1 + Math.sin(t * 1.9) * 0.06, 1 + Math.sin(t) * 0.05, 1 + Math.cos(t * 1.4) * 0.06);
       (j.material as THREE.MeshStandardMaterial).opacity = 0.35 + Math.sin(t * 2.3) * 0.06;
     });
+    for (const w of this.walkers) {
+      if (!w.root.visible) continue;
+      const t = this.clock + w.offset;
+      const at = beatAt(w.beat, t);
+      w.root.position.set(at.x, 0, at.z);
+      w.root.rotation.y = at.yaw;
+      // A stride is a bob and a roll; standing is a slow breath and a glance about.
+      w.body.position.y = at.walking ? Math.abs(Math.sin(t * 7)) * 0.05 : 0;
+      w.body.rotation.z = at.walking ? Math.sin(t * 7) * 0.05 : 0;
+      w.body.rotation.y = at.walking ? 0 : Math.sin(t * 0.6 + w.offset) * 0.35;
+      w.body.scale.y = at.walking ? 1 : 1 + Math.sin(t * 1.8) * 0.01;
+    }
     this.daisFlames.forEach((f, i) => {
       const t = this.clock * 7 + i * 2.1;
       f.scale.set(1 + Math.sin(t * 1.3) * 0.08, 1 + Math.sin(t) * 0.14 + Math.sin(t * 2.7) * 0.06, 1 + Math.cos(t * 1.1) * 0.08);
@@ -1630,6 +1647,29 @@ export class VillageView {
       this.group.add(g);
       m.fill.push({ tier: f.tier, obj: g });
     }
+  }
+
+  /**
+   * The square's people (the look note's item 5): a cheap figure for each of `CROWD`'s beats, one mesh in the
+   * shared vertex-coloured material and a blob under it, shown from its building's tier up as the furniture is.
+   */
+  private buildCrowd(): void {
+    CROWD.forEach((beat, i) => {
+      const m = this.tierMarks.get(beat.building);
+      if (!m) return;
+      const root = new THREE.Group();
+      const body = new THREE.Mesh(crowdGeometry(beat.dress), crowdMaterial());
+      const blob = new THREE.Mesh(blobGeometry(), blobMaterial());
+      blob.scale.setScalar(beat.dress === 'child' ? 0.35 : 0.5);
+      blob.position.y = BLOB_LIFT;
+      root.add(body, blob);
+      root.position.set(beat.from.x, 0, beat.from.z);
+      root.rotation.y = beat.yaw;
+      root.visible = false;
+      this.group.add(root);
+      m.fill.push({ tier: beat.tier, obj: root });
+      this.walkers.push({ beat, root, body, offset: i * 3.7 });
+    });
   }
 
   /** A wood beyond the fence, so the square sits in a clearing rather than on a plate. */

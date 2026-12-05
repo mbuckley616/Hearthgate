@@ -3631,6 +3631,8 @@ export const tuning = {
     fountain: true,
     /** The village fills as it grows: what each building's tiers add out on the square, the store's stalls, awning and cart first (look 5). Read when the village is built. */
     villageFills: true,
+    /** The village's people as cheap figures (one mesh, one material, a blob each): sellers, drinkers, a hired hand, an acolyte and a child, each from its building's tier, walking a short beat (look 5). Read when the village is built. */
+    villageCrowd: true,
   },
 
   /**

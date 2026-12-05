@@ -2,6 +2,7 @@
 // studs, not a numeral; lamp posts that stand off the paths. Run by `npm run check`.
 import assert from 'node:assert/strict';
 import { village } from '@hearthgate/shared/level/village';
+import { CROWD, beatAt, crowdGeometry, crowdMaterial } from '../client/src/render/crowd';
 import { FOUNTAIN, GATEHOUSE, ICON_COLOUR, SQUARE_FILL, WALL_TIER, stoneWallUp, LAMP_RIM, daisBraziers, lampPosts, SIGN_EDGE, SIGN_SIZE, SIGN_STUD, STUD_ROW, signAt, signPixels, type SignIcon } from '../client/src/render/signs';
 
 const ICONS: SignIcon[] = ['sack', 'mug', 'chest', 'ring'];
@@ -158,4 +159,54 @@ console.log('ok    the tier is a gold stud a tier along the sign\'s foot');
   }
   assert.ok(towerHeight > wallHeight + 1, 'the towers rise over the wall');
   console.log('ok    the stone wall waits for every building at IV, its gatehouse astride the south path');
+}
+
+// The square's people (look 5): each a single mesh in one shared material, every beat's path clear of the
+// buildings, the fountain, the ring's steps, the trees, the lamps, the braziers and the furniture, someone at
+// every building, and a walker that comes and goes and stands at each end.
+{
+  const v = village.village!;
+  const h = village.floorSize / 2;
+  const posts = lampPosts(h, v.buildings, v.well);
+  const fires = daisBraziers(v.portal);
+  for (const b of CROWD) {
+    const geo = crowdGeometry(b.dress);
+    geo.computeBoundingBox();
+    assert.ok(geo.getAttribute('color'), `${b.dress}: colours in its vertices`);
+    assert.ok(geo.boundingBox!.max.y < 1.95 && geo.boundingBox!.min.y > -0.01, `${b.dress}: stands on the ground, under 2 m`);
+    assert.equal(crowdMaterial(), crowdMaterial(), 'one material for every villager');
+    const at = `${b.building} ${b.dress} at ${b.from.x}, ${b.from.z}`;
+    for (let k = 0; k <= 10; k++) {
+      const x = b.from.x + ((b.to.x - b.from.x) * k) / 10;
+      const z = b.from.z + ((b.to.z - b.from.z) * k) / 10;
+      const r = 0.3;
+      for (const bd of v.buildings) assert.ok(x + r < bd.minX || x - r > bd.maxX || z + r < bd.minZ || z - r > bd.maxZ, `${at}: in the ${bd.id}`);
+      assert.ok(Math.hypot(x - v.well.x, z - v.well.z) > v.well.radius * FOUNTAIN.basinFoot + r, `${at}: in the fountain`);
+      assert.ok(Math.hypot(x - v.portal.x, z - v.portal.z) > v.portal.radius + 1 + r, `${at}: on the ring's steps`);
+      for (const p of [...posts, ...fires]) assert.ok(Math.hypot(x - p.x, z - p.z) > r + 0.3, `${at}: in a lamp or a brazier`);
+      for (const t of v.trees) assert.ok(Math.hypot(x - t.x, z - t.z) > r + t.radius, `${at}: in a tree`);
+      for (const f of SQUARE_FILL) {
+        // In the piece's own frame (its front +z turned by yaw), outside its w by d footprint.
+        const dx = x - f.x;
+        const dz = z - f.z;
+        const lx = dx * Math.cos(f.yaw) - dz * Math.sin(f.yaw);
+        const lz = dx * Math.sin(f.yaw) + dz * Math.cos(f.yaw);
+        assert.ok(Math.abs(lx) > f.w / 2 + r * 0.5 || Math.abs(lz) > f.d / 2 + r * 0.5, `${at}: in the ${f.building}'s ${f.kind}`);
+      }
+      assert.ok(Math.abs(x) + r < h - 1 && Math.abs(z) + r < h - 1, `${at}: through the palisade`);
+    }
+  }
+  for (const id of ['store', 'tavern', 'storehouse', 'shrine'] as const) assert.ok(CROWD.some((b) => b.building === id), `someone at the ${id}`);
+  const walker = CROWD.find((b) => b.from.x !== b.to.x || b.from.z !== b.to.z)!;
+  const seen = new Set<string>();
+  for (let t = 0; t < 30; t += 0.25) {
+    const p = beatAt(walker, t);
+    seen.add(p.walking ? 'walking' : 'standing');
+    const along = Math.hypot(p.x - walker.from.x, p.z - walker.from.z) + Math.hypot(p.x - walker.to.x, p.z - walker.to.z);
+    assert.ok(along <= Math.hypot(walker.to.x - walker.from.x, walker.to.z - walker.from.z) + 1e-6, 'a walker keeps to its beat');
+  }
+  assert.deepEqual([...seen].sort(), ['standing', 'walking'], 'a walker walks and stands');
+  const still = CROWD.find((b) => b.from.x === b.to.x && b.from.z === b.to.z)!;
+  assert.equal(beatAt(still, 12.3).yaw, still.yaw, 'one standing still keeps its facing');
+  console.log(`ok    ${CROWD.length} villagers, one mesh and one material each, on beats clear of the square's furniture`);
 }

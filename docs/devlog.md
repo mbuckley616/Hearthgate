@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 354, the look 5 (part): the cheap villager figure and the square's people
+
+**What changed**
+
+- The look note's item 5, the people: `client/src/render/crowd.ts`, a cheap figure, one mesh in one shared vertex-coloured material (legs, tunic, arms, hands, an apron for a seller or a hand, head and hair merged once per dress and cached) with the enemies' soft blob under it and no shadow of its own, so two draws a villager. Each walks a short beat (`beatAt`: 1.1 m/s, a 2.5 s pause at each end, turning back) or stands at one point with a slow breath and a glance about; a stride is a bob and a roll.
+- `CROWD`, by building and tier, shown from its tier up with the furniture: a seller behind each of the store's stalls (II, III) and a carter at its cart (IV); a drinker at each of the Tavern's tables (II, III) and two either side of its door (IV); the Storehouse's hired hand walking its barrels (III) and a carter (IV); an acolyte sweeping the shrine's path (III) and a child running past the fountain (IV). Eleven in all at a full village. Under a new switch, `look.villageCrowd`. The blob's geometry and material are exported from `EnemyView` so the crowd shares them.
+- `tests/village-signs.ts`: each dress one geometry with vertex colours under 2 m, one material for all; every beat's path clear of the buildings, the fountain, the ring's steps, the trees, the lamps and braziers and every piece of furniture (by its own footprint, turned); someone at every building; a walker walks, stands and keeps to its beat.
+
+check green (890 and the checks). A headless shot (software GL) of a tier IV square: the drinker by the Tavern's table and the child by the fountain, no page errors.
+
+**Learned**
+
+- A seller stands inside a stall's round footprint, so furniture is checked by its turned rectangle, not a circle.
+
+**Next**
+
+- The look 5, the rest: the village's static props and trees merged as the floor's are (`freezeStatic`, `merge.ts`), which the note counts on to pay for the crowd. Then `04-square-new` and `04-square-built` beside `04` and `look-cost` on the desktop's GPU (local): the built village with its crowd no slower than the bare one (94 to 96 fps).
+
 ## 2026-12-05: Session 353, the look 5 (part): the stone wall and its gatehouse at IV
 
 **What changed**
