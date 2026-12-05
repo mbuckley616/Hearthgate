@@ -11,6 +11,7 @@ import { HeroView } from './HeroView';
 import { Nameplate } from './Nameplate';
 import { glowMaterial, type Palette } from './props';
 import type { Trade } from './outfits';
+import { signTextureFor, type SignIcon } from './signs';
 import { earthTextures, fieldstoneTextures, grassTextures, plankTextures, roofTextures, timberTextures, type TexturePair } from './villageTextures';
 
 const DEG = Math.PI / 180;
@@ -48,6 +49,8 @@ interface VillagerFigure {
 interface TierMarks {
   flags: THREE.Object3D[];
   sign: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>;
+  /** The hanging sign's board (look 4): its icon and a stud a tier, or none with the switch off. */
+  hanging: { mat: THREE.MeshStandardMaterial; icon: SignIcon } | null;
   name: string;
   /** The tier on show; `wanted` is the village's, which a ceremony holds back until its reveal. */
   tier: number;
@@ -59,6 +62,9 @@ interface TierMarks {
   low: THREE.Object3D[];
   high: THREE.Object3D[];
 }
+
+/** Each building's hanging sign (look 4). */
+const SIGN_ICONS: Record<Building['id'], SignIcon> = { store: 'sack', tavern: 'mug', storehouse: 'chest', shrine: 'ring' };
 
 /** The keepers dressed for their trades (look 3), by villager id; Wren is the seer. */
 const KEEPER_TRADES: Partial<Record<string, Trade>> = { storekeeper: 'merchant', innkeeper: 'innkeeper', warden: 'warden' };
@@ -418,7 +424,8 @@ export class VillageView {
     sign.rotation.y = face;
     body.add(sign);
     if (!shrine) this.buildTrade(b, body, look, { cx, cz, alongX, span, length, rise, out, side, face, doorW, doorH });
-    this.tierMarks.set(b.id, { flags: this.buildPennants(b, cx, cz, alongX, length, rise, colour[b.id]), sign, name: b.name, tier: 1, wanted: 1, body, plot: shrine ? null : this.buildPlot(b), ...look });
+    const hanging = tuning.look.hangingSigns ? this.hangSign(b, body, out, side, face, doorW, doorH) : null;
+    this.tierMarks.set(b.id, { flags: this.buildPennants(b, cx, cz, alongX, length, rise, colour[b.id]), sign, hanging, name: b.name, tier: 1, wanted: 1, body, plot: shrine ? null : this.buildPlot(b), ...look });
     for (const o of look.high) o.visible = false;
     this.buildScaffold(b);
 
@@ -793,6 +800,45 @@ export class VillageView {
   }
 
   /**
+   * A hanging sign beside the door (the look note's item 4): an icon a player reads without a word, a sack,
+   * a mug, a chest or the ring, on a board swung out on an iron arm, with a gold stud for each tier, half-turned
+   * so it reads from the square and along the street, clear of the windows and the awning.
+   */
+  private hangSign(
+    b: Building,
+    body: THREE.Group,
+    out: THREE.Vector3,
+    side: THREE.Vector3,
+    face: number,
+    doorW: number,
+    doorH: number,
+  ): { mat: THREE.MeshStandardMaterial; icon: SignIcon } {
+    const icon = SIGN_ICONS[b.id];
+    // Along the face from the door: where each front has room (the Tavern's old stag board, the
+    // Storehouse's coin, past the end of the store's awning, beside the shrine's arch).
+    const along = { store: 3.5, storehouse: 1.3, tavern: -doorW / 2 - 1.2, shrine: doorW / 2 + 1.1 }[b.id];
+    const y = doorH + (b.id === 'shrine' ? 0.6 : 0.55);
+    const at = (o: number, dy: number) => new THREE.Vector3(b.door.x, y + dy, b.door.z).addScaledVector(side, along).addScaledVector(out, o);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.3), IRON());
+    arm.position.copy(at(0.65, 0.55));
+    arm.rotation.y = face;
+    const mat = new THREE.MeshStandardMaterial({ map: signTextureFor(icon, 1), roughness: 0.8, side: THREE.DoubleSide });
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), mat);
+    board.position.copy(at(0.85, 0));
+    // Half-turned to the square: edge-on it is lost to anyone walking up to the door, and the camera mostly
+    // looks at a front from the square.
+    board.rotation.y = face + Math.PI / 4;
+    for (const c of [-1, 1]) {
+      const chain = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.1, 0.025), IRON());
+      chain.position.copy(at(0.85, 0.58)).addScaledVector(side, c * 0.39).addScaledVector(out, -c * 0.39);
+      body.add(chain);
+    }
+    arm.castShadow = board.castShadow = true;
+    body.add(arm, board);
+    return { mat, icon };
+  }
+
+  /**
    * Each building dressed for its trade (Michael, 1 Nov, A): the Storehouse an iron-banded door, barred
    * windows and a coin sign; the General Store an awning over a shopfront with its goods out front; the
    * Tavern a hanging sign and a chimney. Tier III's step adds rooms upstairs (dormers) and chimneys, as
@@ -829,10 +875,12 @@ export class VillageView {
       for (const y of [0.45, 1.15, 1.85]) put(new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.04, 0.1, 0.06), IRON()), at(0, y, 0.12));
       pane(-2.2, 2.4, true);
       pane(2.2, 2.4, true);
-      // A coin on a bracket beside the door, gold enough to read across the square.
-      put(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.0), IRON()), at(1.3, 3.3, 0.5));
-      const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.08, 20).rotateX(Math.PI / 2), GOLD());
-      put(coin, at(1.3, 2.75, 0.85)).rotation.y = face + Math.PI / 2;
+      // A coin on a bracket beside the door, gold enough to read across the square (the chest's hanging sign, look 4, in its place).
+      if (!tuning.look.hangingSigns) {
+        put(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.0), IRON()), at(1.3, 3.3, 0.5));
+        const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.08, 20).rotateX(Math.PI / 2), GOLD());
+        put(coin, at(1.3, 2.75, 0.85)).rotation.y = face + Math.PI / 2;
+      }
     } else if (b.id === 'store') {
       // A striped awning over the shopfront, its windows either side of the door, goods out front.
       const awning = new THREE.Mesh(new THREE.BoxGeometry(f.length - 1.6, 0.08, 1.6), new THREE.MeshStandardMaterial({ map: stripeTexture(), roughness: 0.8 }));
@@ -848,10 +896,12 @@ export class VillageView {
       put(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), plank), at(-1.9, 1.05, 0.75)).rotation.y = face + 0.3;
       put(new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.9, 10), plank), at(2.2, 0.45, 0.75));
     } else if (b.id === 'tavern') {
-      // An inn's hanging sign on an iron arm, swung out over the street.
-      put(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.4), IRON()), at(-doorW / 2 - 1.2, 3.4, 0.7));
-      const board = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.8), new THREE.MeshStandardMaterial({ map: innSignTexture(), roughness: 0.8, side: THREE.DoubleSide }));
-      put(board, at(-doorW / 2 - 1.2, 2.85, 1.2)).rotation.y = face + Math.PI / 2;
+      // An inn's hanging sign on an iron arm, swung out over the street (the mug's, look 4, in its place).
+      if (!tuning.look.hangingSigns) {
+        put(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.4), IRON()), at(-doorW / 2 - 1.2, 3.4, 0.7));
+        const board = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.8), new THREE.MeshStandardMaterial({ map: innSignTexture(), roughness: 0.8, side: THREE.DoubleSide }));
+        put(board, at(-doorW / 2 - 1.2, 2.85, 1.2)).rotation.y = face + Math.PI / 2;
+      }
       pane(-3.1, 1.7, false);
       pane(2.2, 1.7, false);
     }
@@ -961,8 +1011,14 @@ export class VillageView {
     for (const o of m.low) o.visible = !up;
     for (const o of m.high) o.visible = up;
     m.sign.material.map?.dispose();
-    m.sign.material.map = signTexture(tier > 1 ? `${m.name} ${ROMAN[tier] ?? tier}` : m.name);
+    // With the hanging signs (look 4) the tier is their studs, and the board over the door is the name alone.
+    m.sign.material.map = signTexture(tier > 1 && !m.hanging ? `${m.name} ${ROMAN[tier] ?? tier}` : m.name);
     m.sign.material.needsUpdate = true;
+    if (m.hanging) {
+      m.hanging.mat.map?.dispose();
+      m.hanging.mat.map = signTextureFor(m.hanging.icon, tier);
+      m.hanging.mat.needsUpdate = true;
+    }
   }
 
   /**

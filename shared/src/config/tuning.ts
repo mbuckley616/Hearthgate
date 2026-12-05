@@ -3621,6 +3621,8 @@ export const tuning = {
     keeperTrades: true,
     /** Armour drawn over the class figure slot by slot: a slot with nothing in it shows the class figure's part (the knight's helm, cape, greaves), not plain clothes (look 3). Read when a hero's look changes. */
     armourOverClass: true,
+    /** A hanging sign by each door, a sack, a mug, a chest or the ring, with a gold stud a tier; the board over the door names the building alone (look 4). Read when the village is built. */
+    hangingSigns: true,
   },
 
   /**

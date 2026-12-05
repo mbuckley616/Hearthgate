@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 345, the look 4 (part): hanging signs
+
+**What changed**
+
+- The look note's item 4, its first line: "hanging signs with an icon over each door (a sack for the store, a mug for the Tavern, a chest for the Storehouse, the ring for the shrine) ... the tier as studs on the sign rather than a numeral". Each building has a board on an iron arm beside its door, hung on two chains and half-turned to the square, so it reads from the square and along the street: a grain sack, a tankard with its foam, an iron-banded strongbox with a gold lock, the violet ring, each on dark wood with a gold stud for each tier along its foot (`render/signs.ts`, a 32-pixel DataTexture). The board over the door names the building alone; the Tavern's stag board and the Storehouse's gold coin give their places to the mug and the chest. Placed where each front has room: past the end of the store's awning, beside the Storehouse's door, where the stag hung, beside the shrine's arch. Behind `look.hangingSigns` (on; read when the village is built); off, the numerals, the stag and the coin as before.
+- A few boxes and a plane a building: within noise.
+- `tests/village-signs.ts` (in check): four icons, four different shapes, each big enough to read; one to four studs, apart, on the foot.
+
+check green (890 and the checks). Headless shots (software GL) of the square: the sack and the mug read across it.
+
+**Learned**
+
+- A sign set square across a face is invisible to the camera, which looks at fronts from the square: half-turned, it reads from both ways.
+
+**Next**
+
+- The look 4, the rest: lanterns by the doors and along the path, banners on the shrine and the wall; the ring on steps between braziers; the well as a fountain with a statue. Then `06-portal` beside `06` (local).
+
 ## 2026-12-05: Session 344, the look 3 (part): armour over the class figure, slot by slot
 
 **What changed**
