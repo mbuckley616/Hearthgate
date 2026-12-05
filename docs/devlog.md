@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 351, the look 5 (part): the Storehouse's barrels, sacks and cart
+
+**What changed**
+
+- The look note's item 5, the Storehouse's row: barrels stood together, one on another, with grain sacks slumped against them, by its door at tier II, a second stack across its path at III, a hand cart at IV (`SQUARE_FILL`, kind `barrels`, the store's cart again), shown from their tier up. Under `look.villageFills`. The row's hired hand waits for the cheap villager figure.
+- `tests/village-signs.ts`: the Storehouse gains something at II, III and IV; ten pieces clear of everything on the square and each other.
+
+check green (890 and the checks). A headless shot (software GL) of a tier IV Storehouse at night.
+
+**Learned**
+
+- At the day's night key the square's furniture is silhouette against lit windows, which is the boards' look; the afternoon shows its colour.
+
+**Next**
+
+- The look 5, the rest: the shrine's braziers and violet lanterns along the path, the stone wall at every IV; then the cheap villager figure and the people (the store's sellers, the Tavern's drinkers, the Storehouse's hand). `04-square-built` beside `04` and `look-cost` (local) at the end.
+
 ## 2026-12-05: Session 350, the look 5 (part): the Tavern's tables and kegs
 
 **What changed**

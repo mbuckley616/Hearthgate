@@ -149,7 +149,7 @@ export function daisBraziers(portal: { x: number; z: number; radius: number }): 
 export const FOUNTAIN = { basinFoot: 1.08, basinTop: 1.02, rimTube: 0.09 };
 
 /** What a tier adds to the square (look 5): a kind of furniture, where it stands and its footprint, w across and d deep. */
-export type FillKind = 'stall' | 'awningStall' | 'cart' | 'crates' | 'table' | 'kegs';
+export type FillKind = 'stall' | 'awningStall' | 'cart' | 'crates' | 'table' | 'kegs' | 'barrels';
 export interface FillPiece {
   building: 'store' | 'tavern' | 'storehouse' | 'shrine';
   tier: number;
@@ -166,7 +166,7 @@ export interface FillPiece {
  * The village that fills as it grows (the look note's item 5), building by building. The General Store: a
  * stall at II, a second under a striped awning at III, a cart and crates at IV, out on the square before its
  * door on either side of its path, facing the passer-by. The Tavern: tables and benches outside its door, and
- * its kegs.
+ * its kegs. The Storehouse: barrels and sacks either side of its path, and a cart.
  */
 export const SQUARE_FILL: readonly FillPiece[] = [
   { building: 'store', tier: 2, kind: 'stall', x: 8.2, z: -9.2, yaw: -Math.PI / 2, w: 2.2, d: 1.2 },
@@ -177,4 +177,8 @@ export const SQUARE_FILL: readonly FillPiece[] = [
   { building: 'tavern', tier: 2, kind: 'table', x: -5.2, z: 16.2, yaw: 0.2, w: 2.0, d: 2.0 },
   { building: 'tavern', tier: 3, kind: 'table', x: -3.0, z: 13.0, yaw: -0.35, w: 2.0, d: 2.0 },
   { building: 'tavern', tier: 4, kind: 'kegs', x: -7.0, z: 17.9, yaw: Math.PI / 2, w: 1.2, d: 0.9 },
+  // The Storehouse: barrels and sacks stacked by its door at II, more at III, a cart at IV.
+  { building: 'storehouse', tier: 2, kind: 'barrels', x: -8.3, z: -9.0, yaw: Math.PI / 2, w: 1.6, d: 1.2 },
+  { building: 'storehouse', tier: 3, kind: 'barrels', x: -8.6, z: -0.4, yaw: Math.PI / 2 + 0.4, w: 1.6, d: 1.2 },
+  { building: 'storehouse', tier: 4, kind: 'cart', x: -6.9, z: -12.6, yaw: Math.PI * 0.6, w: 1.4, d: 2.6 },
 ];

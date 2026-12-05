@@ -1504,6 +1504,14 @@ export class VillageView {
         for (const kx of [-0.3, 0.3]) add(new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.7, 10).rotateX(Math.PI / 2), plank), kx, 0.42, 0);
         add(new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.12, 0.5), dark), 0, 0.08, 0);
         add(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.75, 10), plank), 0.75, 0.375, 0.2);
+      } else if (f.kind === 'barrels') {
+        // Barrels stood together, one on another, and grain sacks slumped against them.
+        for (const [bx, bz] of [[-0.45, -0.2], [0.15, -0.25], [-0.15, 0.3]]) add(new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.25, 0.75, 10), plank), bx, 0.375, bz);
+        add(new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.23, 0.7, 10), plank), -0.15, 1.1, -0.2);
+        for (const [sx, sz] of [[0.6, 0.15], [0.45, 0.45]]) {
+          const bag = add(new THREE.Mesh(new THREE.SphereGeometry(0.27, 8, 6), sack), sx, 0.24, sz);
+          bag.scale.set(1, 0.9, 0.8);
+        }
       } else {
         // Crates stacked by the cart.
         add(new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), plank), -0.35, 0.3, 0);
