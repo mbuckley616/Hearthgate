@@ -79,6 +79,7 @@ import { WorkerLink } from '../net/WorkerLink';
 import { stepFrameClock } from './frameClock';
 import { findDungeon, playableDungeons } from '../editor/store';
 import { LockOn } from './LockOn';
+import { JumpDemo } from './jumpDemo';
 import { Profile } from './Profile';
 import { jumpById } from '@hearthgate/shared/game/jumps';
 import { restartJump, showJumpBanner } from '../ui/jumps';
@@ -199,6 +200,8 @@ export class Game {
   private trapView: TrapView | null = null;
   /** A jump-in (docs/jump-ins.md): the room, hero and company from `JUMPS` by the id in `?jump=`. */
   private readonly jump = jumpById(new URLSearchParams(location.search).get('jump'));
+  /** The jump's scripted keys, when its link asks for them (`&demo`). */
+  private readonly demo = this.jump && new URLSearchParams(location.search).has('demo') ? new JumpDemo(this.jump.demo) : null;
   /** A jump plays on a throwaway profile; the real save is never written. */
   private readonly profile = new Profile(this.jump);
   private readonly equip: EquipScreen;
@@ -250,7 +253,7 @@ export class Game {
     // ?dungeon (with ?play) makes the slice's arena straight away: the lab and the browser tests start in a fight.
     // ?floor makes a generated floor (T4), ?seed=N&pieces=N picking which: the gate's five floors.
     // ?jump=<id> makes the jump's floor on the server from its id alone (docs/jump-ins.md).
-    const create = this.jump || params.has('floor') ? 'floor' : params.has('dungeon') ? 'dungeon' : 'village';
+    const create = this.jump ? (this.jump.village ? 'village' : 'floor') : params.has('floor') ? 'floor' : params.has('dungeon') ? 'dungeon' : 'village';
     const num = (k: string) => (params.has(k) ? Number(params.get(k)) : undefined);
     // ?hand=NAME plays a hand-built dungeon from this browser or the game's own (the editor's Play, T4b).
     const hand = params.has('hand') ? findDungeon(params.get('hand')!) : null;
@@ -260,7 +263,7 @@ export class Game {
     // a join, Host and Invite, and the tests' ?dungeon and ?floor, play on the server.
     // ?host=worker puts the tests' floors and arena in the worker too (the frame-cost comparison).
     const host = params.get('host');
-    this.solo = !join && typeof Worker !== 'undefined' && (host === 'worker' || (create === 'village' && host !== 'server' && !params.has('server')));
+    this.solo = !join && typeof Worker !== 'undefined' && (host === 'worker' || (create === 'village' && !this.jump && host !== 'server' && !params.has('server')));
     const createOptions = this.jump ? { jump: this.jump.id } : create === 'floor' ? floorOptions : {};
     this.session = new ClientSession(join ? join.toUpperCase() : null, this.profile.loadout(), this.solo ? new WorkerLink() : undefined, create, createOptions);
     this.session.setVillageSave(this.profile.village);
@@ -995,6 +998,8 @@ export class Game {
       if (skip || !(this.room instanceof VillageView) || !this.room.ceremonyRunning) this.endRite();
       actions = emptyFrame();
     }
+    // A jump's demo (`&demo` on its link, for the clip) plays a player's keys from the first frame of play.
+    if (this.demo && this.session.playing && !this.paused) actions = this.demo.frame(realDt, actions);
     // Space (Michael, 15 Nov, A): F while a prompt is showing (a keeper, a door, a revive, the run's end, a menu), else a jump.
     if (actions.pressed.has('jumpOrUse') || actions.held.has('jumpOrUse')) {
       const use = this.promptShowing();

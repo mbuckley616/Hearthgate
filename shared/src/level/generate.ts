@@ -33,11 +33,14 @@ export interface FloorSpec {
   type?: DungeonType;
   /**
    * Where the party starts (jump-ins, `game/jumps.ts`): just outside the floor's exit (the boss's
-   * hall or the rest room), or outside its biggest fight room. The entrance when absent. Placement
-   * only: the floor itself is built from the other fields alone.
+   * hall or the rest room), its biggest fight room, its first cave, or its set piece (the nave's
+   * portcullis, the chasm hall, the ember lake). The entrance when absent, or when the floor has no
+   * such room. Placement only: the floor itself is built from the other fields alone.
    */
-  start?: 'exit' | 'big';
+  start?: FloorStart;
 }
+
+export type FloorStart = 'exit' | 'big' | 'cave' | 'nave' | 'chasm' | 'lake';
 
 export interface PlacedSocket {
   /** The cell the doorway opens from, and the side it faces. */

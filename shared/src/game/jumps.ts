@@ -6,6 +6,7 @@ import { xpForLevel } from '../sim/gear';
 import type { HenchmanCard } from '../sim/henchman';
 import { emptyTalents } from '../sim/talents';
 import type { RunPlan } from './runPlan';
+import type { VillageSave } from './villageSave';
 
 /*
  * Jump-ins (docs/jump-ins.md; Michael, 5 Dec): a named setup that puts a player in one moment of the
@@ -28,15 +29,44 @@ export interface JumpPoint {
   name: string;
   /** The one question the look is for (the banner). */
   question: string;
-  /** The run, as a floor room's create options read it (`readRunPlan`), and which floor of it. */
+  /** The run, as a floor room's create options read it (`readRunPlan`), and which floor of it; a village jump has neither. */
   run: Partial<RunPlan>;
   floor: number;
+  /** A village jump: the village it stands in (its tiers, stock and who is hired), at its gate. */
+  village?: { tiers: VillageSave['tiers']; lumber: number; stone: number; hired: Style[]; henchLevel: number };
   /** Where the party stands on that floor (`FloorSpec.start`); the entrance when absent. */
   start?: FloorSpec['start'];
   hero: JumpHero;
   /** The company: henchmen by kit and level, at the hero's side from the start. */
   henchmen: { style: Style; level: number }[];
+  /**
+   * A few seconds of scripted play for the clip (docs/jump-ins.md, the desktop runner), played by the
+   * page with `&demo` on the link: buttons a player could press, never anything the room would not take
+   * from a player, so it is a player's input and decides nothing.
+   */
+  demo: DemoStep[];
 }
+
+/** One step of a demo: for `s` seconds, the stick (x right, y forward, from where the camera faces) and the buttons held. */
+export interface DemoStep {
+  s: number;
+  move?: [number, number];
+  attack?: boolean;
+  block?: boolean;
+  /** Pressed once as the step starts. */
+  dodge?: boolean;
+}
+
+/** Walk in, fight a little, step out of the way: the most a clip needs from most jumps. */
+const WALK_IN_AND_FIGHT: DemoStep[] = [
+  { s: 1 },
+  { s: 2.5, move: [0, 1] },
+  { s: 1.5, attack: true },
+  { s: 0.4, move: [1, 0], dodge: true },
+  { s: 1.5, attack: true },
+  { s: 1, block: true },
+  { s: 1.5, move: [-1, 0.4], attack: true },
+];
 
 const KNIGHT = (level: number, metal: string): JumpHero => ({
   style: 'sword',
@@ -46,8 +76,25 @@ const KNIGHT = (level: number, metal: string): JumpHero => ({
 });
 
 const MOSSGATE = { seed: 5101, floors: 2, size: 'small', difficulty: 1, story: 'mossgate', type: 'hauntedCrypt' } as const;
+const SALTMARSH = { seed: 5202, floors: 3, size: 'medium', difficulty: 1, story: 'saltmarsh', type: 'goblinWarrens' } as const;
+const EMBERHALL = { seed: 5303, floors: 3, size: 'medium', difficulty: 2, modifier: 'haunted', story: 'emberhall', type: 'hauntedCrypt' } as const;
+const HOLLOW_CROWN = { seed: 5404, floors: 5, size: 'large', difficulty: 2, story: 'hollow-crown', type: 'hauntedCrypt' } as const;
+const crypt = (seed: number, floors = 3) => ({ seed, floors, size: 'medium', difficulty: 1, type: 'hauntedCrypt' }) as const;
+const warrens = (seed: number) => ({ seed, floors: 3, size: 'medium', difficulty: 1, type: 'goblinWarrens' }) as const;
+const PARTY = (level: number): JumpPoint['henchmen'] => [
+  { style: 'sword', level },
+  { style: 'bow', level },
+  { style: 'staff', level },
+];
 
-/** Every jump point, by id. One entry a moment; the next session adds the rest of the first twelve. */
+/** Walk in and look round: for a room with no fight in it. */
+const WALK_IN_AND_LOOK: DemoStep[] = [{ s: 1 }, { s: 3, move: [0, 1] }, { s: 2, move: [0.6, 0.4] }, { s: 2, move: [-0.6, 0.4] }, { s: 1 }];
+
+/**
+ * Every jump point, by id: the first twelve of docs/jump-ins.md (less the village's two, which wait
+ * on the village room taking a jump) and the backfill's bosses. Each party is at the level its
+ * dungeon expects (Wren's `levels`), in metal of that tier.
+ */
 export const JUMPS: readonly JumpPoint[] = [
   {
     id: 'gravehand',
@@ -58,6 +105,73 @@ export const JUMPS: readonly JumpPoint[] = [
     start: 'exit',
     hero: KNIGHT(5, 'iron'),
     henchmen: [{ style: 'bow', level: 5 }],
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
+    id: 'grubnose',
+    name: "Grubnose's hall",
+    question: 'Is Grubnose a fight you want to have again: readable, fair, and worth the loot pile?',
+    run: { ...SALTMARSH, level: 8 },
+    floor: 3,
+    start: 'exit',
+    hero: KNIGHT(8, 'iron'),
+    henchmen: [{ style: 'bow', level: 8 }, { style: 'staff', level: 8 }],
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
+    id: 'warden',
+    name: "The Warden's hall",
+    question: "Does the Warden's fight still read well beside the newer bosses?",
+    run: { ...crypt(1007, 1), level: 6 },
+    floor: 1,
+    start: 'exit',
+    hero: KNIGHT(6, 'iron'),
+    henchmen: [{ style: 'bow', level: 6 }],
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
+    id: 'mason',
+    name: "The Ossuary Mason's hall",
+    question: "Can you read the Mason's shockwave and its Wardstones without being told?",
+    run: { ...EMBERHALL, level: 12 },
+    floor: 3,
+    start: 'exit',
+    hero: KNIGHT(12, 'steel'),
+    henchmen: [{ style: 'bow', level: 12 }, { style: 'staff', level: 12 }],
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
+    id: 'hollow-king',
+    name: "The Hollow King's throne",
+    question: 'Does the Hollow King feel like the end of a five-floor dungeon?',
+    run: { ...HOLLOW_CROWN, level: 16 },
+    floor: 5,
+    start: 'exit',
+    hero: KNIGHT(16, 'black'),
+    henchmen: PARTY(16),
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
+    id: 'village-new',
+    name: 'A new village',
+    question: 'Arriving fresh, is it clear where to go and what to do first?',
+    run: {},
+    floor: 0,
+    village: { tiers: { shrine: 1, store: 0, storehouse: 0, tavern: 0 }, lumber: 0, stone: 0, hired: [], henchLevel: 1 },
+    hero: { style: 'sword', level: 1, worn: { weapon: 'bronze-sword' }, potions: 0 },
+    henchmen: [],
+    demo: WALK_IN_AND_LOOK,
+  },
+  {
+    id: 'village-built',
+    name: 'A built village',
+    question: 'With every building raised and three hires beside you, does the village feel like home?',
+    run: {},
+    floor: 0,
+    village: { tiers: { shrine: 4, store: 4, storehouse: 4, tavern: 4 }, lumber: 400, stone: 400, hired: ['sword', 'bow', 'staff'], henchLevel: 10 },
+    hero: KNIGHT(10, 'steel'),
+    henchmen: [],
+    demo: WALK_IN_AND_LOOK,
   },
   {
     id: 'crypt-first-room',
@@ -67,6 +181,74 @@ export const JUMPS: readonly JumpPoint[] = [
     floor: 1,
     hero: { style: 'sword', level: 1, worn: { weapon: 'bronze-sword' }, potions: 1 },
     henchmen: [],
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
+    id: 'crypt-crowd',
+    name: 'A crowded Crypt room',
+    question: 'With three henchmen and a full room, can you still tell what is happening, and does it stay smooth?',
+    run: { ...crypt(1011), level: 8 },
+    floor: 1,
+    start: 'big',
+    hero: KNIGHT(8, 'iron'),
+    henchmen: PARTY(8),
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
+    id: 'rest-room',
+    name: 'The rest room',
+    question: 'Is it clear which ring goes deeper and which goes home, and what each costs?',
+    run: { ...crypt(1013), level: 3 },
+    floor: 1,
+    start: 'exit',
+    hero: KNIGHT(3, 'bronze'),
+    henchmen: [{ style: 'bow', level: 3 }],
+    demo: WALK_IN_AND_LOOK,
+  },
+  {
+    id: 'nave',
+    name: 'The Crypt nave',
+    question: 'Does the fight coming out of the glowing portcullis feel like a set piece?',
+    run: { ...crypt(1003), level: 6 },
+    floor: 1,
+    start: 'nave',
+    hero: KNIGHT(6, 'iron'),
+    henchmen: [{ style: 'bow', level: 6 }],
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
+    id: 'warrens-cave',
+    name: 'A Warrens cave',
+    question: 'Does the cave read as a cave, and do you ever catch on its rock?',
+    run: { ...warrens(1001), level: 5 },
+    floor: 1,
+    start: 'cave',
+    hero: KNIGHT(5, 'iron'),
+    henchmen: [{ style: 'bow', level: 5 }],
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
+    id: 'chasm-hall',
+    name: 'The chasm hall',
+    question: 'Is it clear where the bridges are, and does fighting across the drop work?',
+    run: { ...warrens(1002), level: 5 },
+    floor: 1,
+    start: 'chasm',
+    hero: KNIGHT(5, 'iron'),
+    henchmen: [{ style: 'bow', level: 5 }],
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
+    id: 'ember-lake',
+    name: 'The ember lake',
+    question: 'Are the island hops readable, and does the lava read as lava?',
+    // The Forge-Depths has no runs of its own yet; a jump may make one (FloorRules).
+    run: { seed: 1001, floors: 3, size: 'medium', difficulty: 1, type: 'forgeDepths', level: 8 },
+    floor: 1,
+    start: 'lake',
+    hero: KNIGHT(8, 'iron'),
+    henchmen: [{ style: 'bow', level: 8 }],
+    demo: WALK_IN_AND_FIGHT,
   },
 ];
 
@@ -110,6 +292,18 @@ export function jumpLoadout(j: JumpPoint, name: string): Loadout {
 export function jumpHenchmen(j: JumpPoint): HenchmanCard[] {
   const names: Record<Style, string> = { sword: 'Garrick', bow: 'Bryn', staff: 'Tamsin' };
   return j.henchmen.map((h) => ({ name: names[h.style], style: h.style, xp: xpForLevel(h.level) }));
+}
+
+/** A village jump's save, the same in the room and in the page's throwaway profile; null for a floor jump. */
+export function jumpVillage(j: JumpPoint): VillageSave | null {
+  const v = j.village;
+  if (!v) return null;
+  const xp = xpForLevel(v.henchLevel);
+  const hench: Partial<Record<Style, number>> = {};
+  for (const k of v.hired) hench[k] = xp;
+  const tiers = { ...v.tiers };
+  for (const b of Object.keys(tiers) as (keyof typeof tiers)[]) tiers[b] = Math.min(tuning.village.maxTier, tiers[b]);
+  return { id: `jump-${j.id}`, lumber: v.lumber, stone: v.stone, tiers, ...(v.hired.length ? { hired: [...v.hired], hench } : {}) };
 }
 
 /** A floor room's create options for the jump (the run, which floor, where to stand), from its id alone. */

@@ -33,11 +33,26 @@ test("?jump alone lists every jump point, and keys pick one", async ({ page }) =
   await page.goto("/?jump");
   const links = page.locator(".jump-list a");
   await expect(links.first()).toBeVisible();
-  expect(await links.count()).toBeGreaterThanOrEqual(2);
+  expect(await links.count()).toBeGreaterThanOrEqual(12);
   const ids = await links.locator("span").allTextContents();
   expect(ids).toContain("gravehand");
   for (const box of await links.evaluateAll((as) => as.map((a) => a.getBoundingClientRect().height))) expect(box).toBeGreaterThanOrEqual(48);
   await page.keyboard.press("ArrowDown");
   const focused = await page.evaluate(() => document.activeElement?.getAttribute("href"));
   expect(focused).toMatch(/^\?jump=/);
+});
+
+test("&demo plays the jump's keys: the hero walks in on its own", async ({ page }) => {
+  await page.goto("/?jump=crypt-crowd&demo");
+  await page.waitForFunction(() => (window as any).game?.session?.playing && (window as any).game.session.hero(), null, { timeout: 20_000 });
+  const at = () => page.evaluate(() => {
+    const h = (window as any).game.session.hero().curr;
+    return { x: h.x, z: h.z };
+  });
+  const a = await at();
+  await page.waitForTimeout(3500);
+  const b = await at();
+  const moved = Math.hypot(b.x - a.x, b.z - a.z);
+  console.log(`demo moved the hero ${moved.toFixed(1)} m`);
+  expect(moved).toBeGreaterThan(2);
 });

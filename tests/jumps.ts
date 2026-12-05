@@ -33,7 +33,7 @@ async function main() {
     for (const j of JUMPS) {
       const t0 = performance.now();
       // What a browser sends is the id; anything else in the options is ignored.
-      const player = new ClientSession(null, loadout("Jumper"), URL, "floor", { jump: j.id, seed: 12345, floor: 1 });
+      const player = new ClientSession(null, loadout("Jumper"), URL, j.village ? "village" : "floor", { jump: j.id, seed: 12345, floor: 1 });
       try {
         await until(`${j.id} to play`, () => player.playing && !!player.hero(), 10000);
         // A few frames of standing still, so the snapshot has the company in it.
@@ -43,14 +43,16 @@ async function main() {
         }
         const ms = Math.round(performance.now() - t0);
         const spec = player.world.level.dungeon?.def.spec;
-        check(player.kind === "floor" && spec?.floor === j.floor && spec?.story === j.run.story, `${j.id}: floor ${spec?.floor} of ${spec?.floors}${spec?.story ? ` (${spec.story})` : ""} in ${ms} ms`);
+        if (j.village) check(player.kind === "village", `${j.id}: a village in ${ms} ms`);
+        else check(player.kind === "floor" && spec?.floor === j.floor && spec?.story === j.run.story, `${j.id}: floor ${spec?.floor} of ${spec?.floors}${spec?.story ? ` (${spec.story})` : ""} in ${ms} ms`);
         const me = player.hero()!.curr;
         const spawn = player.world.level.spawn;
         check(Math.hypot(me.x - spawn.x, me.z - spawn.z) < 2.5, `${j.id}: the hero at the jump's start (${me.x.toFixed(1)}, ${me.z.toFixed(1)})`);
         const want = jumpLoadout(j, "Jumper");
         check(me.xp[j.hero.style] === xpForLevel(j.hero.level) && JSON.stringify(me.look ?? []) === JSON.stringify(want.look), `${j.id}: the table's hero (${j.hero.style} ${j.hero.level}, ${(me.look ?? []).join(" ")})`);
         const hench = player.view().curr.players.filter((p) => p.henchman && !p.summon).map((p) => p.style);
-        check(JSON.stringify(hench) === JSON.stringify(j.henchmen.map((h) => h.style)), `${j.id}: the company (${hench.join(", ") || "none"})`);
+        const company = [...j.henchmen.map((h) => h.style), ...(j.village?.hired ?? [])].sort();
+        check(JSON.stringify([...hench].sort()) === JSON.stringify(company), `${j.id}: the company (${hench.join(", ") || "none"})`);
       } finally {
         player.close();
       }

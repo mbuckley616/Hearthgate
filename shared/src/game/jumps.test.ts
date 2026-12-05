@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { World } from '../level/arena';
-import { insidePiece } from '../level/floor';
+import { floorLevel, insidePiece } from '../level/floor';
 import { PROTOCOL_VERSION, type ToPeer } from '../net/protocol';
 import { CATALOGUE } from '../sim/catalogue';
 import { emptyMods, xpForLevel } from '../sim/gear';
@@ -8,7 +8,8 @@ import { bossOf, clearsLeft } from '../sim/floorRun';
 
 const MOSSGATE_FLOOR2 = { seed: 5101, floors: 2, size: 'small', difficulty: 1, story: 'mossgate', type: 'hauntedCrypt', floor: 2 };
 import { emptyTalents } from '../sim/talents';
-import { JUMPS, jumpById, jumpLoadout } from './jumps';
+import { JUMPS, jumpById, jumpLoadout, jumpVillage } from './jumps';
+import { VillageRules } from './room/VillageRules';
 import { FloorRules } from './room/FloorRules';
 import type { Lobby, RoomLink } from './room/RoomRules';
 
@@ -50,6 +51,13 @@ describe('jump points', () => {
   it('have unique ids and only gear the catalogue knows', () => {
     expect(new Set(JUMPS.map((j) => j.id)).size).toBe(JUMPS.length);
     for (const j of JUMPS) for (const id of Object.values(j.hero.worn)) expect(CATALOGUE.has(id), `${j.id}: ${id}`).toBe(true);
+    // Each has a few seconds of demo for its clip, and nothing past what a player's keys could do.
+    for (const j of JUMPS) {
+      const secs = j.demo.reduce((a, d) => a + d.s, 0);
+      expect(secs, j.id).toBeGreaterThanOrEqual(5);
+      expect(secs, j.id).toBeLessThanOrEqual(15);
+      for (const d of j.demo) if (d.move) expect(Math.hypot(d.move[0], d.move[1]), j.id).toBeLessThanOrEqual(1.1);
+    }
     expect(jumpById('nope')).toBeUndefined();
     expect(jumpById(7)).toBeUndefined();
   });
@@ -100,5 +108,52 @@ describe('jump points', () => {
     expect(first.spawn).toEqual(plain.spawn);
     const entrance = plain.dungeon!.pieces[plain.dungeon!.def.entrance];
     expect(insidePiece(entrance, plain.spawn.x, plain.spawn.z)).toBe(true);
+  });
+
+  it('every jump builds, and each start finds its room (not the entrance it falls back to)', () => {
+    const bosses: Record<string, string> = { gravehand: 'gravehand', grubnose: 'grubnose', warden: 'warden', mason: 'mason', 'hollow-king': 'king' };
+    for (const j of JUMPS.filter((jp) => !jp.village)) {
+      const w = worldOf(floorRoom({ jump: j.id }).rules);
+      const layout = w.level.dungeon!;
+      const spec = layout.def.spec;
+      expect(spec.floor, j.id).toBe(j.floor);
+      if (j.run.type) expect(spec.type, j.id).toBe(j.run.type);
+      if (!j.start) continue;
+      const { start: _s, ...rest } = spec;
+      const plain = floorLevel(rest).spawn;
+      expect(w.level.spawn, `${j.id} starts at its ${j.start}`).not.toEqual(plain);
+      const set = { nave: layout.processional?.piece, chasm: layout.chasm?.piece, lake: layout.emberLake?.piece };
+      const target =
+        j.start === 'exit' ? layout.def.exit : j.start === 'nave' || j.start === 'chasm' || j.start === 'lake' ? set[j.start] : undefined;
+      if (target !== undefined) {
+        const room = layout.pieces[target];
+        const d = Math.min(...room.doors.filter((dr) => dr.open).map((dr) => Math.hypot(dr.x - w.level.spawn.x, dr.z - w.level.spawn.z)));
+        expect(d, j.id).toBeCloseTo(3, 5);
+      }
+      if (j.id in bosses) {
+        expect(layout.pieces[layout.def.exit].kind, j.id).toBe('boss');
+        expect(bossOf(spec.story, spec.type), j.id).toBe(bosses[j.id]);
+      }
+    }
+  });
+
+  it('a village jump: the table village, its hires back at their level, and a floor room ignores it', () => {
+    const sent: ToPeer[] = [];
+    const peers: string[] = [];
+    const link = { code: 'V', lobby: {} as Lobby<string>, cheats: false, send: (m: ToPeer) => void sent.push(m), peers: () => peers, log: () => {}, error: () => {}, now: () => 0, random: () => 0.5, after: () => {}, keepOpen: () => {}, close: () => {} } as RoomLink<string>;
+    const v = new VillageRules(link);
+    v.open({ jump: 'village-built' });
+    peers.push('a');
+    const starter = { name: 'a', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+    v.onMessage('a', { k: 'hello', version: PROTOCOL_VERSION, loadout: starter, village: { id: 'mine', lumber: 1, stone: 1, tiers: { shrine: 1, store: 1, storehouse: 1, tavern: 1 } } });
+    expect(v.village).toMatchObject({ id: 'jump-village-built', tiers: { shrine: 4, store: 4, storehouse: 4, tavern: 4 } });
+    const hench = v.host.sim.players.filter((p) => p.henchman && !p.summon);
+    expect(hench.map((h) => h.style).sort()).toEqual(['bow', 'staff', 'sword']);
+    expect(hench.every((h) => h.xp[h.style] === xpForLevel(10))).toBe(true);
+    expect(v.host.sim.players.find((p) => !p.henchman)!.xp.sword).toBe(xpForLevel(10));
+    const own = sent.filter((m) => m.k === 'village').pop();
+    expect(own?.k === 'village' && own.yours).toBe(true);
+    expect(jumpVillage(jumpById('village-new')!)!.tiers.tavern).toBe(0);
+    expect(jumpVillage(jumpById('gravehand')!)).toBeNull();
   });
 });

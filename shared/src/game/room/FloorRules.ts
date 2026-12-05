@@ -24,14 +24,17 @@ export class FloorRules<Seat = unknown> extends RoomRules<Seat> {
 
   constructor(link: RoomLink<Seat>, options: Record<string, unknown>) {
     // A jump (docs/jump-ins.md) is built from its id alone: whatever else the options say is ignored.
-    const jump = jumpById(options.jump);
+    const found = jumpById(options.jump);
+    const jump = found && !found.village ? found : undefined;
     if (jump) options = { jump: jump.id, ...jumpFloorOptions(jump) };
     const home = typeof options.home === 'string' ? options.home : '';
     const plan = readRunPlan(options);
+    // A jump may stand in a dungeon type with no runs open yet (the ember lake's Forge-Depths): only from the table.
+    if (jump?.run.type) plan.type = jump.run.type;
     const floor = typeof options.floor === 'number' ? Math.max(1, Math.min(plan.floors, Math.round(options.floor))) : 1;
     const spec = { ...floorSpecFor(plan, floor), ...(jump?.start ? { start: jump.start } : {}) };
     link.log(`floor ${spec.floor} of ${spec.floors}, seed ${spec.seed}, ${spec.pieces} pieces${jump ? `, jump ${jump.id}` : ''}`);
-    super(link, floorLevel(spec), jump);
+    super(link, floorLevel(spec), jump ?? null);
     this.home = home;
     this.plan = plan;
     this.floor = floor;

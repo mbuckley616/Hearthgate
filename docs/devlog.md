@@ -2,6 +2,27 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 382, the first jump points
+
+**What changed**
+
+- `JUMPS` holds the first twelve of `docs/jump-ins.md` and two of the backfill's four: `village-new`, `village-built`, `crypt-first-room`, `crypt-crowd`, `rest-room`, `warden`, `grubnose`, `gravehand`, `warrens-cave`, `chasm-hall`, `ember-lake`, `nave`, plus `mason` and `hollow-king`. Each boss's party is at the level Wren gives its dungeon, in metal of that tier: the Warden at 6 in iron (a one-floor Crypt run, so floor 1 ends in the Warden's hall), Grubnose at 8 (Saltmarsh floor 3), the Mason at 12 in steel (Emberhall floor 3, Haunted), the Hollow King at 16 in black with three henchmen (the Hollow Crown floor 5). `crypt-crowd` is a level-8 knight with Garrick, Bryn and Tamsin outside the floor's biggest fight room.
+- `FloorSpec.start` gains 'cave' (the floor's first cave fight room), 'nave', 'chasm' and 'lake' (the set piece's own room, from the layout's `processional`, `chasm` and `emberLake`). Each jump's seed was picked so its room is on its floor; the unit test fails if a start falls back to the entrance. A jump may name a dungeon type with no runs open yet (the ember lake is the Forge-Depths'), from the table only; a create option still cannot.
+- Village jumps: the village room takes `jump` from its create options, and the hello's village save becomes the table's (`jumpVillage`: id `jump-<id>`, tiers, lumber, stone, who is hired and at what level), so the room welcomes the hires back as it does any owner's. `village-new` is the shrine and three plots with a level-1 hero; `village-built` is every building at IV, 400 lumber and stone, and the three hires at level 10 beside a level-10 steel knight. The page's throwaway profile carries the same village. A jump always plays on the server, the village ones included (solo Play's worker is unchanged).
+- `demo`: every jump has a few seconds of scripted keys for its clip (`DemoStep`: seconds, the stick, attack, block, a dodge on the step's first frame). The page plays them only with `&demo` on the link (`client/src/game/jumpDemo.ts`), as a player's frame of keys, so the room decides everything as usual; any real key or stick ends it. Fights walk in, swing, sidestep, swing, guard and circle (9.4 s); the rest room and the villages walk in and look round (9 s).
+- Tests: `jumps.test.ts` (each demo 5 to 15 s; every floor jump builds and starts 3 m from its room's doorway, each boss's hall holding its boss; the village jump's save, three hires at level 10 and a level-10 hero, the browser's own save refused). `tests/jumps.ts` (test:net) opens all fourteen on a real server: each in 349 to 435 ms, the hero at its start with the table's level and gear, the company right. `jumps.e2e.ts`: the list shows at least twelve, and `?jump=crypt-crowd&demo` walks the hero 14.4 m in 3.5 s on its own.
+
+check green (913); test:net green (seven suites); `jumps.e2e.ts` and `smoke.e2e.ts` green (15 of 15).
+
+**Learned**
+
+- Set pieces are common on these sizes: a nave, a chasm, a cave and an ember lake each turned up on the first seeds tried, but not on every seed, so the table pins the seed and the test checks the room is there.
+
+**Next**
+
+- Jump points for the backfill: `party-four` and `crypt-residents` are left (the residents need a room whose draw holds a ghoul, a cultist and a swarm at once).
+- For Michael's eyes, once on main: jump: gravehand, and the list at `https://hearthgate-client.onrender.com/?jump`. The desktop runner's clips: each link with `&demo`.
+
 ## 2026-12-05: Session 381, jump-in links
 
 **What changed**

@@ -283,7 +283,7 @@ export function levelFromFloor(def: FloorDef): LevelDef {
     torches: [],
     braziers: [],
     banners: [],
-    spawn: startSpot(def, pieces) ?? { x: mid.x - ahead.x * 3, z: mid.z - ahead.z * 3, yawDeg: (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI },
+    spawn: startSpot(def, pieces, { nave: processional?.piece, chasm: chasm?.piece, lake: emberLake?.piece }) ?? { x: mid.x - ahead.x * 3, z: mid.z - ahead.z * 3, yawDeg: (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI },
     dungeon: { def, pieces, torches, bounds, props, lava, spikes, blades, crumble, crumbleWalls, sarcophagi, daises, secrets, treasure, smashable, processional, chasm, emberLake, lootHeap },
   };
 }
@@ -293,14 +293,22 @@ export function levelFromFloor(def: FloorDef): LevelDef {
  * so the party walks into that room's fight. The doorway preferred is one whose far side is not a fight
  * room of its own (standing there would start that fight first), the one nearest the entrance on a tie.
  */
-function startSpot(def: FloorDef, pieces: readonly PieceInfo[]): { x: number; z: number; yawDeg: number } | null {
+function startSpot(def: FloorDef, pieces: readonly PieceInfo[], sets: Partial<Record<'nave' | 'chasm' | 'lake', number>>): { x: number; z: number; yawDeg: number } | null {
   const start = def.spec.start;
   if (!start) return null;
   const area = (p: PieceInfo) => (p.inner.maxX - p.inner.minX) * (p.inner.maxZ - p.inner.minZ);
+  const fights = pieces.filter((p) => p.fight && p.id !== def.exit);
+  const set = start === 'nave' || start === 'chasm' || start === 'lake' ? sets[start] : undefined;
   const target =
     start === 'exit'
       ? pieces[def.exit]
-      : pieces.filter((p) => p.fight && p.id !== def.exit).reduce<PieceInfo | null>((best, p) => (!best || area(p) > area(best) ? p : best), null);
+      : start === 'big'
+        ? fights.reduce<PieceInfo | null>((best, p) => (!best || area(p) > area(best) ? p : best), null)
+        : start === 'cave'
+          ? (fights.find((p) => p.kind === 'cave' || p.kind === 'caveLarge') ?? null)
+          : set !== undefined
+            ? pieces[set]
+            : null;
   if (!target) return null;
   const from = pieces[def.entrance].inner;
   const ex = (from.minX + from.maxX) / 2;

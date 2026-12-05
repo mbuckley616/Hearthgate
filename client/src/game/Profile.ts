@@ -27,7 +27,7 @@ import { bagRoomOf, materialSpaces, roomFor, type Materials } from '@hearthgate/
 import { elementProblem, specInfo, specProblem, treeProblem, type Element, type SpecElements, type SpecId, type Specs, type SpecTree } from '@hearthgate/shared/sim/specs';
 import { TALENT_IDS, emptyTalents, maxRanks, pointsEarned, pointsSpent, talentLevel, type TalentId, type TalentRanks } from '@hearthgate/shared/sim/talents';
 import type { PlayerState } from '@hearthgate/shared/sim/types';
-import { jumpWorn, jumpXp, type JumpPoint } from '@hearthgate/shared/game/jumps';
+import { jumpVillage, jumpWorn, jumpXp, type JumpPoint } from '@hearthgate/shared/game/jumps';
 import { emptyVillage, pocketSpaces, readVillageSave, stashSpaces, type VillageSave } from '@hearthgate/shared/game/villageSave';
 import { readHenchGear } from '@hearthgate/shared/net/validate';
 import {
@@ -193,7 +193,7 @@ export class Profile {
     this.keys = { data: `hearthgate.jump.profile`, champion: `hearthgate.jump.champion`, village: `hearthgate.jump.village` };
     this.data = { ...fresh(), name: Profile.load().name, xp: jumpXp(jump), worn: jumpWorn(jump), bag: emptyBag(), potions: jump.hero.potions };
     this.champion = emptyChampion();
-    this.village = emptyVillage(`jump-${jump.id}`);
+    this.village = jumpVillage(jump) ?? emptyVillage(`jump-${jump.id}`);
   }
 
   private static loadVillage(): OwnVillage {
