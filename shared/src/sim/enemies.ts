@@ -110,8 +110,8 @@ export function createEnemy(state: SimState, world: World, kind: EnemyKind, x: n
   }
   resolveCircle(pos, s.radius, (onLedge ? world.level.ledge.height : 0) + 0.3, s.height, world.colliders);
   const hard = difficultyScale(world);
-  // W1: the Warden under the rules is tuned to 1.2's bar apart from the slice's own.
-  const rules = kind === 'warden' && tuning.warden.underRules ? tuning.warden.rulesHpMult : 1;
+  // W1: the Warden is tuned to 1.2's bar apart from the slice's own.
+  const rules = kind === 'warden' ? tuning.warden.rulesHpMult : 1;
   const maxHp = s.maxHp * healthScale(state, kind) * hard * rules;
   const e: EnemyState = {
     id: state.nextId++,
@@ -338,7 +338,7 @@ function heroesInCone(state: SimState, x: number, z: number, yaw: number, r: num
 /** The Warden's sweep and slams and the Brute's slam: heavy, and low (M1), along the ground at the enemy's feet. */
 function shove(state: SimState, e: EnemyState, victims: PlayerState[], fromX: number, fromZ: number, damage: number, push: number, type: DamageType): void {
   // Tagged only while the switch is on, so the slice's pending hits (and the parity hashes) keep their shape.
-  const low = tuning.jump.clearsLow ? { low: e.y } : {};
+  const low = { low: e.y };
   for (const p of victims) hurtHero(state, p, { damage: hitDamage(e, damage), heavy: true, push, fromX, fromZ, enemyId: e.id, ...low, ...typed(type) });
 }
 
@@ -1093,14 +1093,10 @@ function slamLands(state: SimState, e: EnemyState, damage: number, push: number,
   shove(state, e, heroesInCircle(state, t.x, t.z, t.radius, e.y), t.x, t.z, damage, push, 'blunt');
 }
 
-/** The Warden's pace in its phase: the slice's two, or E1g's three (phase 2 adds the dead, phase 3 the speed). */
+/** The Warden's pace in its phase (E1g's three: phase 2 adds the dead, phase 3 the speed). */
 export function wardenPace(e: EnemyState): { teleScale: number; speed: number; cooldownMs: number } {
   const w = tuning.warden;
-  if (w.threePhases) {
-    if (e.phase >= 3) return { teleScale: w.phase3TelegraphScale, speed: w.phase3SpeedScale, cooldownMs: w.phase3CooldownMs };
-    return { teleScale: 1, speed: 1, cooldownMs: w.cooldownMs };
-  }
-  if (e.phase >= 2) return { teleScale: w.phase2TelegraphScale, speed: w.phase2SpeedScale, cooldownMs: w.phase2CooldownMs };
+  if (e.phase >= 3) return { teleScale: w.phase3TelegraphScale, speed: w.phase3SpeedScale, cooldownMs: w.phase3CooldownMs };
   return { teleScale: 1, speed: 1, cooldownMs: w.cooldownMs };
 }
 
@@ -1150,24 +1146,9 @@ function wardenBrain(state: SimState, world: World, e: EnemyState, target: Playe
   const { teleScale, speed } = wardenPace(e);
   if (e.ai === 'roar') {
     if (e.aiTime >= w.roarMs / 1000) {
-      const n = Math.round(w.summonCount) + Math.max(0, state.players.length - 1);
-      if (w.threePhases) {
-        // E1g: the first roar raises the dead round the hall; the second only quickens it.
-        if (e.phase === 1) {
-          if (w.underRules) raiseWardenAdds(state, world, e);
-          else raiseFromEdges(state, world, e, n);
-        }
-        e.phase = Math.min(3, e.phase + 1);
-      } else {
-        // Summon at the end of the roar, then the fight gets faster.
-        // Summons fan out on the arena side of the Warden.
-        const toCentre = Math.atan2(-e.x, -e.z);
-        for (let i = 0; i < n; i++) {
-          const a = toCentre + ((i - (n - 1) / 2) / Math.max(1, n)) * 2.4;
-          createEnemy(state, world, 'grunt', e.x + Math.sin(a) * 3.2, e.z + Math.cos(a) * 3.2, a);
-        }
-        e.phase = 2;
-      }
+      // E1g: the first roar raises adds weak to a style round the hall (W1); the second only quickens it.
+      if (e.phase === 1) raiseWardenAdds(state, world, e);
+      e.phase = Math.min(3, e.phase + 1);
       e.summoned = true;
       setAi(e, 'recover');
       e.recoverTime = 0.4;
@@ -1181,19 +1162,12 @@ function wardenBrain(state: SimState, world: World, e: EnemyState, target: Playe
   const toTarget = Math.atan2(dx, dz);
   switch (e.ai) {
     case 'chase': {
-      if (w.threePhases) {
-        const at = e.phase === 1 ? w.phase2At : e.phase === 2 ? w.phase3At : -1;
-        if (e.hp <= e.maxHp * at) {
-          setAi(e, 'roar');
-          e.tele.shape = 'none';
-          delete e.chain;
-          state.events.push({ kind: 'roar', enemyId: e.id, phase: e.phase + 1 });
-          break;
-        }
-      } else if (!e.summoned && e.hp <= e.maxHp * 0.5) {
+      const at = e.phase === 1 ? w.phase2At : e.phase === 2 ? w.phase3At : -1;
+      if (e.hp <= e.maxHp * at) {
         setAi(e, 'roar');
         e.tele.shape = 'none';
-        state.events.push({ kind: 'roar', enemyId: e.id });
+        delete e.chain;
+        state.events.push({ kind: 'roar', enemyId: e.id, phase: e.phase + 1 });
         break;
       }
       const goal = navGoal(world, e, target);
@@ -1211,7 +1185,7 @@ function wardenBrain(state: SimState, world: World, e: EnemyState, target: Playe
         e.attack = nextRandom(state) < 0.55 ? 'sweep' : 'slam';
         // Phase 3 (E1g): some slams roll on toward the hero, a circle at a time.
         delete e.chain;
-        if (e.attack === 'slam' && w.threePhases && e.phase >= 3 && nextRandom(state) < w.chainChance) {
+        if (e.attack === 'slam' && e.phase >= 3 && nextRandom(state) < w.chainChance) {
           e.attack = 'chainSlam';
           e.chain = 0;
         }
@@ -1264,7 +1238,7 @@ function wardenBrain(state: SimState, world: World, e: EnemyState, target: Playe
       // A rolling slam's later circles are locked to the first's line and come quicker.
       if (e.aiTime >= (e.chain ? w.chainTelegraphMs : w.slamTelegraphMs * teleScale) / 1000) {
         setAi(e, 'slam');
-        slamLands(state, e, w.underRules ? w.rulesSlamDamage : w.slamDamage, w.knockbackDealt, true);
+        slamLands(state, e, w.rulesSlamDamage, w.knockbackDealt, true);
       }
       break;
     case 'slam':
@@ -1333,7 +1307,7 @@ function kingBrain(state: SimState, world: World, e: EnemyState, target: PlayerS
       // Phase 2's roar raises his knights round the hall; phase 3's dims it and quickens him.
       if (e.phase === 1) raiseFromEdges(state, world, e, Math.round(k.knights), 'knight', k.raiseRadius);
       // K1: and a Crownbearer, between the Knights, for the archer.
-      if (e.phase === 1 && k.underRules && k.crownbearers > 0) raiseFromEdges(state, world, e, Math.round(k.crownbearers), 'crownbearer', k.raiseRadius, Math.PI / 2);
+      if (e.phase === 1 && k.crownbearers > 0) raiseFromEdges(state, world, e, Math.round(k.crownbearers), 'crownbearer', k.raiseRadius, Math.PI / 2);
       e.phase = Math.min(3, e.phase + 1);
       e.summoned = true;
       setAi(e, 'recover');
@@ -2227,7 +2201,7 @@ export function masonAdds(state: SimState, n: number, least = 1): number {
 
 /** A Crownbearer channelling (K1), so the King's crown comes back ready to throw. */
 export function crownbearerChanting(state: Pick<SimState, 'enemies'>): boolean {
-  return tuning.king.underRules && state.enemies.some((o) => o.kind === 'crownbearer' && o.ai === 'chant');
+  return state.enemies.some((o) => o.kind === 'crownbearer' && o.ai === 'chant');
 }
 
 /**
@@ -2586,16 +2560,14 @@ export function stepEnemies(state: SimState, dt: number, world: World): void {
     if (e.venom) stepVenom(state, e, stats.height);
     let kx = e.kbx * dt;
     let kz = e.kbz * dt;
-    if (c.sweepFastMoves) {
-      // A launch slides up to a metre a tick: stop it at the wall rather than through it.
-      const len = Math.hypot(kx, kz);
-      const free = sweptDistance(e.x, e.y, e.z, kx, kz, stats.radius, world.colliders);
-      if (free < len) {
-        kx *= free / len;
-        kz *= free / len;
-        e.kbx = 0;
-        e.kbz = 0;
-      }
+    // A launch slides up to a metre a tick: stop it at the wall rather than through it.
+    const slide = Math.hypot(kx, kz);
+    const free = sweptDistance(e.x, e.y, e.z, kx, kz, stats.radius, world.colliders);
+    if (free < slide) {
+      kx *= free / slide;
+      kz *= free / slide;
+      e.kbx = 0;
+      e.kbz = 0;
     }
     e.x += kx;
     e.z += kz;
@@ -2655,7 +2627,7 @@ export function stepEnemies(state: SimState, dt: number, world: World): void {
       case 'stagger':
         if (e.aiTime >= c.staggerMs / 1000) {
           e.poise = stats.maxPoise;
-          if (c.postStaggerArmour && (roleOf(e.kind) === 'heavy' || roleOf(e.kind) === 'boss')) e.armour = c.postStaggerArmourMs / 1000;
+          if ((roleOf(e.kind) === 'heavy' || roleOf(e.kind) === 'boss')) e.armour = c.postStaggerArmourMs / 1000;
           setAi(e, 'chase');
         }
         break;

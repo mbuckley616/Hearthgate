@@ -23,12 +23,11 @@ import { createSimState, stepSim } from './world';
 const world = buildWorld(arena);
 const DT = 1 / 60;
 const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
-const kept = { ...tuning.gravehand, passive: tuning.debug.passiveEnemies, clearsLow: tuning.jump.clearsLow };
+const kept = { ...tuning.gravehand, passive: tuning.debug.passiveEnemies };
 afterEach(() => {
-  const { passive, clearsLow, ...g } = kept;
+  const { passive, ...g } = kept;
   Object.assign(tuning.gravehand, g);
   tuning.debug.passiveEnemies = passive;
-  tuning.jump.clearsLow = clearsLow;
 });
 
 function scene(heroZ: number): { s: SimState; p: PlayerState; h: EnemyState } {
@@ -116,7 +115,6 @@ describe('the Gravehand (H1)', () => {
 
 describe('the jump against the Gravehand (M1)', () => {
   function sceneJump(): { s: SimState; p: PlayerState; h: EnemyState } {
-    tuning.jump.clearsLow = true;
     const s = createSimState(arena, [], world);
     const p = addPlayer(s, world, 'p1', loadout, false);
     Object.assign(p, { x: 0, z: 10, yaw: 0, invulnTime: 0 });

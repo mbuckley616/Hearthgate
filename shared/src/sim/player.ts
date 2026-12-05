@@ -141,10 +141,8 @@ function startAttack(state: SimState, p: PlayerState, hitIndex: number, cmd: Pla
     p.flow.onBeat = p.flow.nextOnBeat;
     p.flow.nextOnBeat = false;
   }
-  if (tuning.combo.heavies) {
-    setStringMove(p, prior + 'L', false);
-    delete p.attackHoldNext;
-  }
+  setStringMove(p, prior + 'L', false);
+  delete p.attackHoldNext;
   if (p.style === 'sword') {
     p.vx = 0;
     p.vz = 0;
@@ -281,7 +279,7 @@ function chainLength(p: PlayerState): number {
 /** The swing is the light chain's last step, tapped: its finisher (a heavy or a charged step is not). */
 export function isLightFinisher(p: PlayerState): boolean {
   if (p.mode !== 'attack' || p.attackCharge !== undefined) return false;
-  const step = tuning.combo.heavies && p.attackString ? p.attackString.length - 1 : (p.attackStep ?? p.attackHit);
+  const step = p.attackString ? p.attackString.length - 1 : (p.attackStep ?? p.attackHit);
   return step === chainLength(p) - 1;
 }
 
@@ -467,11 +465,9 @@ export function stepPlayer(
     stepFlow(p, dt);
   }
   // How long attack has been held (C1): a hold long enough turns the step into a heavy.
-  if (tuning.combo.heavies) {
-    p.attackHold = cmd.attackHeld ? Math.max(0, (p.attackHold ?? 0) + dt * (cmd.holdTicks ?? 1)) : 0;
-    // A press made mid-swing is for the next swing in the chain: its hold must not turn this one heavy.
-    if (cmd.attack && p.mode === 'attack') p.attackHoldNext = true;
-  }
+  p.attackHold = cmd.attackHeld ? Math.max(0, (p.attackHold ?? 0) + dt * (cmd.holdTicks ?? 1)) : 0;
+  // A press made mid-swing is for the next swing in the chain: its hold must not turn this one heavy.
+  if (cmd.attack && p.mode === 'attack') p.attackHoldNext = true;
 
   // Interrupted by a heavy hit: shoved back, no control until it passes.
   if (p.mode === 'hurt') {
@@ -480,17 +476,15 @@ export function stepPlayer(
     const startZ = p.z;
     let kx = p.kbx * dt;
     let kz = p.kbz * dt;
-    if (tuning.combat.sweepFastMoves) {
-      // A heavy hit's shove runs over half a metre a tick at first (the War Pig's 4.2 m throw): one
-      // taken at a wall stops there, or it resolved out of the wall's far side and off the floor.
-      const len = Math.hypot(kx, kz);
-      const free = sweptDistance(p.x, p.y, p.z, kx, kz, mv.radius, colliders);
-      if (free < len) {
-        kx *= free / len;
-        kz *= free / len;
-        p.kbx = 0;
-        p.kbz = 0;
-      }
+    // A heavy hit's shove runs over half a metre a tick at first (the War Pig's 4.2 m throw): one
+    // taken at a wall stops there, or it resolved out of the wall's far side and off the floor.
+    const len = Math.hypot(kx, kz);
+    const free = sweptDistance(p.x, p.y, p.z, kx, kz, mv.radius, colliders);
+    if (free < len) {
+      kx *= free / len;
+      kz *= free / len;
+      p.kbx = 0;
+      p.kbz = 0;
     }
     p.x += kx;
     p.z += kz;
@@ -679,11 +673,11 @@ export function stepPlayer(
     shadowPass(state, p);
     if (p.dodgeTime >= T) endDodge(p);
   } else if (p.mode === 'attack') {
-    if (tuning.combo.heavies && !p.attackFired) holdForHeavy(state, p, cmd);
+    if (!p.attackFired) holdForHeavy(state, p, cmd);
     const hit = heroHit(p, p.attackHit);
     const t0 = p.attackTime;
     // A held attack waits at the end of its windup: for the heavy, or for charge level 2.
-    if (!(tuning.combo.heavies && !p.attackFired && t0 + dt >= hit.windup && waitingOnHold(p, cmd))) p.attackTime += dt;
+    if (!(!p.attackFired && t0 + dt >= hit.windup && waitingOnHold(p, cmd))) p.attackTime += dt;
 
     const windup = hit.windup;
     if (!p.attackFired && p.attackTime >= windup) {
@@ -709,7 +703,7 @@ export function stepPlayer(
         const stop = tuning.targeting.lungeStopShort + enemyStats(target.kind).radius + tuning.movement.radius;
         step = Math.min(step, Math.max(0, Math.hypot(target.x - p.x, target.z - p.z) - stop));
       }
-      if (tuning.combat.sweepFastMoves && step > 0) step = sweptDistance(p.x, p.y, p.z, Math.sin(p.yaw) * step, Math.cos(p.yaw) * step, mv.radius, colliders);
+      if (step > 0) step = sweptDistance(p.x, p.y, p.z, Math.sin(p.yaw) * step, Math.cos(p.yaw) * step, mv.radius, colliders);
       p.x += Math.sin(p.yaw) * step;
       p.z += Math.cos(p.yaw) * step;
       p.vx = 0;
@@ -737,12 +731,10 @@ export function stepPlayer(
     } else if (p.attackQueued && p.attackTime >= chainOpen) {
       // Chains are 3 hits until levels unlock steps 4 and 5.
       const length = chainLength(p);
-      if (tuning.combo.heavies) {
-        // The next light is the step after the string so far; a string as long as the chain starts again.
-        const s = p.attackString ?? '';
-        const prior = s.length >= length ? '' : s;
-        startAttack(state, p, prior.length, cmd, moveMag, colliders, prior);
-      } else startAttack(state, p, ((p.attackStep ?? p.attackHit) + 1) % length, cmd, moveMag, colliders);
+      // The next light is the step after the string so far; a string as long as the chain starts again.
+      const s = p.attackString ?? '';
+      const prior = s.length >= length ? '' : s;
+      startAttack(state, p, prior.length, cmd, moveMag, colliders, prior);
     } else if (p.attackTime >= chainOpen + hit.recovery) {
       p.mode = 'move';
       p.attackQueued = false;

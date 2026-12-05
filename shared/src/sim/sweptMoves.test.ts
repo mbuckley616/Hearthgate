@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { tuning } from '../config/tuning';
 import { arena, buildWorld, type World } from '../level/arena';
 import { sweptDistance, type Collider } from '../level/geometry';
@@ -17,11 +17,6 @@ const base = buildWorld(arena);
 /** A thin wall (0.2 m, full height) across the arena's open west at x = -6. */
 const wall: Collider = { kind: 'box', id: 'thin', fadeable: false, min: { x: -6.1, y: 0, z: -14 }, max: { x: -5.9, y: 7, z: 14 }, blocksMovement: true, blocksCamera: true };
 const world: World = { ...base, colliders: [...base.colliders, wall] };
-const kept = tuning.combat.sweepFastMoves;
-afterEach(() => {
-  tuning.combat.sweepFastMoves = kept;
-});
-
 /** A grunt against the wall's west face, killed by a warhammer heavy along +x (a 7.5 m launch). */
 function launchAtWall(): number {
   const s = createSimState(arena, [], world);
@@ -46,11 +41,6 @@ describe('fast moves stop at walls (bodies outside the walls, 2 Nov)', () => {
     expect(launchAtWall()).toBeLessThan(-6.1);
   });
 
-  it('switched off (the slice), the same launch tunnels through: the bug this fixes', () => {
-    tuning.combat.sweepFastMoves = false;
-    expect(launchAtWall()).toBeGreaterThan(-5.9);
-  });
-
   it('soft targeting skips an enemy behind a wall, and a lunge never carries the hero through one', () => {
     const run = (lock = false) => {
       const s = createSimState(arena, [], world);
@@ -71,11 +61,7 @@ describe('fast moves stop at walls (bodies outside the walls, 2 Nov)', () => {
     const on = run();
     expect(on.target).toBe(-1);
     expect(on.maxX).toBeLessThan(-6.1);
-    tuning.combat.sweepFastMoves = false;
-    const off = run();
-    expect(off.target).toBe(off.enemy);
     // A lock-on still takes it, and the lunge stretched toward it stops at the stone.
-    tuning.combat.sweepFastMoves = true;
     const locked = run(true);
     expect(locked.target).toBe(locked.enemy);
     expect(locked.maxX).toBeLessThan(-6.1);
@@ -91,7 +77,5 @@ describe('fast moves stop at walls (bodies outside the walls, 2 Nov)', () => {
       return p.x;
     };
     expect(throwAtWall()).toBeLessThan(-6.1);
-    tuning.combat.sweepFastMoves = false;
-    expect(throwAtWall()).toBeGreaterThan(-5.9);
   });
 });

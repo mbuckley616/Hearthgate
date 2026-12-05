@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { enemyStats, tuning, type EnemyKind } from '../config/tuning';
+import { describe, expect, it } from 'vitest';
+import { tuning, type EnemyKind } from '../config/tuning';
 import { arena, buildWorld } from '../level/arena';
 import { addPlayer, type Loadout } from './coop';
 import { damageEnemy, type HitSpec } from './combat';
@@ -12,11 +12,6 @@ import { createSimState } from './world';
 const world = buildWorld(arena);
 const DT = 1 / 60;
 const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
-const kept = tuning.combat.postStaggerArmour;
-afterEach(() => {
-  tuning.combat.postStaggerArmour = kept;
-});
-
 function scene(kind: EnemyKind): { s: SimState; p: PlayerState; e: EnemyState } {
   const s = createSimState(arena, [], world);
   const p = addPlayer(s, world, 'p1', loadout, false);
@@ -55,15 +50,10 @@ describe('armour after a stagger (G1; Michael, 2 Nov)', () => {
     expect(e.ai).toBe('stagger');
   });
 
-  it('a grunt gets up as before, and a switched-off Brute too (the slice)', () => {
+  it('a grunt gets up as before', () => {
     const g = scene('grunt');
     g.e.poise = 0.1;
     breakAndRise(g.s, g.p, g.e);
     expect(g.e.armour).toBeUndefined();
-    tuning.combat.postStaggerArmour = false;
-    const b = scene('brute');
-    breakAndRise(b.s, b.p, b.e);
-    expect(b.e.armour).toBeUndefined();
-    expect(enemyStats('brute').maxPoise).toBeGreaterThan(0);
   });
 });

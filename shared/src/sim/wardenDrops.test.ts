@@ -17,10 +17,9 @@ const world = buildWorld(arena);
 const list = SIGNATURES.warden!;
 const piece = (name: string) => list.find((p) => p.name === name)!;
 const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
-const kept = { on: tuning.bosses.signatureDrops, clears: tuning.jump.clearsLow };
+const kept = { on: tuning.bosses.signatureDrops };
 afterEach(() => {
   tuning.bosses.signatureDrops = kept.on;
-  tuning.jump.clearsLow = kept.clears;
 });
 
 /** A hero in the air `height` over the ground, in `mods`. */
@@ -60,7 +59,6 @@ describe("the Warden's signature drops (W1)", () => {
   });
 
   it('clears a low attack greavesClearLessM lower in the greaves, and only with signature drops on', () => {
-    tuning.jump.clearsLow = true;
     tuning.bosses.signatureDrops = true;
     const h = tuning.jump.clearHeight - tuning.warden.greavesClearLessM / 2;
     expect(clearsLow(jumper(h), 0)).toBe(false);

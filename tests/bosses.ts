@@ -559,7 +559,7 @@ for (const row of rows) {
   }
 }
 // H3's gate: a boss with three phases shows all three in at least one fight of the bench.
-const threePhased = boss === 'gravehand' || boss === 'king' || (boss === 'warden' && tuning.warden.threePhases);
+const threePhased = boss === 'gravehand' || boss === 'king' || boss === 'warden';
 if (threePhased && !rows.some((row) => row.results.some((r) => r.phase >= 3))) {
   console.error(`FAIL: no fight reached the ${boss}'s third phase`);
   ok = false;

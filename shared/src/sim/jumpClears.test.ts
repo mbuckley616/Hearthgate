@@ -12,9 +12,8 @@ import { createSimState, stepSim } from './world';
 const world = buildWorld(arena);
 const DT = 1 / 60;
 const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
-const kept = { clearsLow: tuning.jump.clearsLow, clearHeight: tuning.jump.clearHeight };
+const kept = { clearHeight: tuning.jump.clearHeight };
 afterEach(() => {
-  tuning.jump.clearsLow = kept.clearsLow;
   tuning.jump.clearHeight = kept.clearHeight;
 });
 
@@ -138,18 +137,6 @@ describe('the jump clears low attacks (M1; Michael, 30 Oct, A)', () => {
     for (let i = 0; i < 30 && b.s.pendingHits.length > 0; i++) step(b.s);
     expect(b.p.grounded).toBe(true);
     expect(b.p.hp).toBeLessThan(100);
-  });
-
-  it('is off for the slice: the jump clears nothing and hits carry no tag', () => {
-    tuning.jump.clearsLow = false;
-    const { s, p, w } = scene(true);
-    jumpTo(s, p, 0.8);
-    swing(s, w, p, 'slam');
-    step(s);
-    expect(s.pendingHits).toHaveLength(1);
-    expect('low' in s.pendingHits[0].hit).toBe(false);
-    for (let i = 0; i < 30 && s.pendingHits.length > 0; i++) step(s);
-    expect(p.hp).toBeLessThan(100);
   });
 
   it('is deterministic: the same jump and slam twice make the same state', () => {

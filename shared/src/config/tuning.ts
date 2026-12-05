@@ -126,7 +126,6 @@ export const tuning = {
      * No i-frames: an arrow or a slash still hits a jumper, so the roll stays the dodge. A 1 m jump is
      * above 0.5 m for about 0.4 s of its 0.58 s in the air.
      */
-    clearsLow: true,
     clearHeight: 0.5,
   },
 
@@ -147,14 +146,13 @@ export const tuning = {
     /**
      * Light and heavy strings (C1; Michael, 28 Oct). A tap is the chain's light hit as ever; holding
      * attack this long turns the step into the heavy for the string so far, and holding chargeMs more
-     * reaches charge level 2. Off in the parity test: the slice's chain has no heavies.
+     * reaches charge level 2.
      */
     /**
      * One weapon set per outing (C3; Michael, 28 Oct): the weapon changes on the hero screen, and only
      * outside a fight. The slice swapped mid-fight with 1, 2 and 3; the parity test turns this back on.
      */
     swapInFight: false,
-    heavies: true,
     heavyHoldMs: 250,
     chargeMs: 450,
     charge2Damage: 1.5,
@@ -940,15 +938,13 @@ export const tuning = {
     /**
      * Fast moves (a knockback or launch slide, a hero's lunge) stop at the first wall in their path
      * instead of tunnelling through a thin one, and soft targeting picks only enemies the hero can
-     * see (Michael's bodies outside the walls, 2 Nov). Off in the parity test: the slice had neither.
+     * see (Michael's bodies outside the walls, 2 Nov): `sweptDistance` and `canSee` in the sim.
      */
-    sweepFastMoves: true,
     /**
      * A Brute or a boss getting up from a broken stagger has this long of hyper-armour: hits do
      * damage but build no poise and interrupt nothing, so a wound-up attack always comes out
-     * (Michael, 2 Nov: the party gets its window, then the boss gets its turn). Off in the parity test.
+     * (Michael, 2 Nov: the party gets its window, then the boss gets its turn).
      */
-    postStaggerArmour: true,
     postStaggerArmourMs: 4000,
     /** Sword slam (hit 5) lands in the last part of its active phase. */
     slamHitFrom: 0.75,
@@ -1716,23 +1712,19 @@ export const tuning = {
     slamTelegraphMs: 1200,
     slamActiveMs: 160,
     slamRecoveryMs: 1100,
-    slamDamage: 32,
     /** Beyond this distance it slams where you stand instead of walking over. */
     farSlamDistance: 8,
     farSlamMaxRange: 11,
     cooldownMs: 1100,
-    phase2CooldownMs: 550,
+    /** The slice's second phase quickened its telegraphs this much; only the Warden's figure still reads it. */
     phase2TelegraphScale: 0.85,
-    phase2SpeedScale: 1.25,
     roarMs: 1600,
-    summonCount: 3,
     /**
      * W1 (`docs/bosses.md` 2.3; Michael, 17 Nov, A on its adds): phase 2's roar raises adds weak to a
      * style instead of the raised dead, one fewer than the heroes and at least one, in the order a Mortar
      * Guard (magic's), a Grave Cantor (the archer's), then a Barrow Skirmisher (the blade's). `adds` is
-     * the most it raises. Off in the parity test.
+     * the most it raises.
      */
-    underRules: true,
     adds: 3,
     /**
      * W1's tuning to 1.2's bar (Session 245, Saltmarsh's bench): under the rules its health is
@@ -1744,9 +1736,7 @@ export const tuning = {
     /**
      * E1g, three phases: at `phase2At` of its health it roars and raises the dead from the hall's edges;
      * at `phase3At` it roars again and fights faster, with a rolling slam of `chainSlams` circles.
-     * The slice's Warden has one roar at half health and two phases, so the parity test turns it off.
      */
-    threePhases: true,
     phase2At: 0.6,
     phase3At: 0.3,
     /** How far from the Warden the dead rise, at most; nearer where a wall is closer. */
@@ -1776,10 +1766,8 @@ export const tuning = {
     hollowCrown: true,
     /**
      * K1 (`docs/bosses.md` 2.4): phase 2's roar also raises `crownbearers` Crownbearers, and while one
-     * channels his thrown crown comes back to his hand ready to be thrown again at once. Off in the
-     * parity test.
+     * channels his thrown crown comes back to his hand ready to be thrown again at once.
      */
-    underRules: true,
     crownbearers: 1,
     /**
      * The Crown-catcher Buckler (K1, a signature drop): a parry of the thrown crown sends it back at
@@ -4882,15 +4870,11 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'warden.slamTelegraphMs': [0, 3600, 10],
   'warden.slamActiveMs': [0, 3000, 10],
   'warden.slamRecoveryMs': [0, 3300, 10],
-  'warden.slamDamage': [0, 96, 0.1],
   'warden.farSlamDistance': [0, 24, 0.1],
   'warden.farSlamMaxRange': [0, 33, 0.1],
   'warden.cooldownMs': [0, 3300, 10],
-  'warden.phase2CooldownMs': [0, 3000, 10],
   'warden.phase2TelegraphScale': [0, 2, 0.01],
-  'warden.phase2SpeedScale': [0.5, 3, 0.05],
   'warden.roarMs': [0, 4800, 10],
-  'warden.summonCount': [0, 12, 1],
   'warden.phase2At': [0.05, 1, 0.05],
   'warden.phase3At': [0, 0.95, 0.05],
   'warden.raiseRadius': [3, 20, 0.5],

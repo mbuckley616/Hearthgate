@@ -75,15 +75,6 @@ const kept = { ...tuning.combo };
 afterEach(() => Object.assign(tuning.combo, kept));
 
 describe('light and heavy strings (C1)', () => {
-  it('leaves the five-hit light chain exactly as the slice plays it', () => {
-    const on = play('LLLLL');
-    tuning.combo.heavies = false;
-    const off = play('LLLLL');
-    expect(on.trace).toEqual(off.trace);
-    expect(on.fired.map((f) => f.hit)).toEqual([0, 1, 2, 3, 4]);
-    expect(on.fired.every((f) => f.move === undefined)).toBe(true);
-    expect(on.fired[4].string).toBe('LLLLL');
-  });
 
   it('turns a held press into the heavy for the string so far', () => {
     expect(play('H').fired.map((f) => [f.string, f.move, f.charge])).toEqual([['H', 'H', 1]]);
