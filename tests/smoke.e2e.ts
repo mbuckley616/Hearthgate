@@ -631,9 +631,9 @@ test("the controls (Michael, 15 Nov, A): X takes the next weapon, B opens the ba
       return top;
     }, { timeout: 10_000 })
     .toBeGreaterThan(0.2);
-  // At Wren's table the hint says F, and Space opens her card instead of jumping.
+  // At Wren's table the hint shows F's glyph (menus 1), and Space opens her card instead of jumping.
   await intoShrine(page);
-  await expect(page.locator(".talk-hint")).toContainText("Space");
+  await expect(page.locator(".talk-hint .glyph")).toHaveText("F");
   await page.keyboard.press("Space");
   await expect(page.locator(".keeper-card")).toBeVisible();
   expect(errors).toEqual([]);

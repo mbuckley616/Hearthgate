@@ -1,3 +1,4 @@
+import { PromptStrip } from './prompts';
 import { tuning } from '@hearthgate/shared/config/tuning';
 import { BUILDINGS, tierGives, upgradeCost, type BuildingId, type VillageView } from '@hearthgate/shared/game/villageSave';
 import type { VillageDef } from '@hearthgate/shared/level/village';
@@ -39,13 +40,18 @@ export class VillageMap {
     card.className = 'village-map-card';
     const head = document.createElement('div');
     head.className = 'village-map-head';
-    head.innerHTML = '<h2>The village</h2><span>Arrows or stick: choose a building  ·  M, d-pad right, Esc or B to close</span>';
+    head.innerHTML = '<h2>The village</h2>';
     const body = document.createElement('div');
     body.className = 'village-map-body';
     this.plan.className = 'village-map-plan';
     this.side.className = 'village-map-side';
     body.append(this.plan, this.side);
-    card.append(head, body);
+    // The prompt strip (menus 1) in place of the head's sentence of keys.
+    const strip = new PromptStrip([
+      { actions: ['menuLeft', 'menuRight'], word: 'Choose' },
+      { actions: ['menuBack'], word: 'Back', run: () => this.onClose() },
+    ]);
+    card.append(head, body, strip.el);
     this.root.appendChild(card);
     this.plan.addEventListener('click', (e) => {
       const el = (e.target as Element).closest<SVGElement>('[data-b]');

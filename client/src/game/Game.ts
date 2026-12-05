@@ -56,6 +56,7 @@ import { VillagePanel } from '../ui/VillagePanel';
 import { StoreScreen } from '../ui/StoreScreen';
 import { BankScreen } from '../ui/BankScreen';
 import { PortalScreen } from '../ui/PortalScreen';
+import { PromptStrip } from '../ui/prompts';
 import { HireScreen } from '../ui/HireScreen';
 import { HIRES } from '@hearthgate/shared/sim/henchman';
 import type { Style } from '@hearthgate/shared/config/tuning';
@@ -366,6 +367,12 @@ export class Game {
     this.portalMenu.onBack = () => this.closeMenu();
     this.hire.onBack = () => this.closeHire();
     this.bank.onBack = () => this.backBank();
+    this.equip.onBack = () => {
+      if (!this.equip.back()) return;
+      this.equip.setVisible(false);
+      this.kbm.requestPointerLock();
+      this.updateOverlay();
+    };
     // Every player may invite: the room is the server's, not one player's.
     this.party = new PartyUi(this.profile.data.name, {
       invite: () => (this.session.code ? Promise.resolve(this.session.code) : Promise.reject(new Error('not connected yet'))),
@@ -1588,7 +1595,7 @@ export class Game {
     const card = document.createElement('div');
     card.className = 'overlay-card';
     card.addEventListener('click', (e) => e.stopPropagation());
-    card.innerHTML = '<h1>Paused</h1><p class="cta">Click outside this box, press Resume, Esc, Start, A or B to play</p>';
+    card.innerHTML = '<h1>Paused</h1>';
     const buttons = document.createElement('div');
     buttons.className = 'pause-buttons';
     const drawer = document.createElement('div');
@@ -1616,7 +1623,9 @@ export class Game {
     button('Quit to title', () => {
       location.href = `${location.origin}${location.pathname}`;
     });
-    card.append(buttons, drawer, this.party.panel);
+    // The prompt strip (menus 1) in place of the card's sentence of keys: Esc on keys, Start on a pad.
+    const strip = new PromptStrip([{ actions: ['pause'], word: 'Resume', run: () => this.resume() }]);
+    card.append(strip.el, buttons, drawer, this.party.panel);
     el.appendChild(card);
     el.addEventListener('click', () => this.resume());
     container.appendChild(el);

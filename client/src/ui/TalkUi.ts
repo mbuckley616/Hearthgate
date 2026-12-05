@@ -1,3 +1,4 @@
+import { promptDevice, promptGlyph } from './prompts';
 import type { Villager } from '@hearthgate/shared/level/village';
 
 /** How long a villager's line stays up, seconds. */
@@ -39,10 +40,12 @@ export class TalkUi {
     }
     this.shownFor = Math.max(0, this.shownFor - dt);
     this.box.style.display = this.shownFor > 0 ? 'block' : 'none';
-    const hint = near && this.shownFor === 0 ? `F or Space (or A): talk to ${near.name}` : door ? `F or Space (or A): ${door}` : '';
+    // The talk prompt in the strip's glyph (menus 1): the interact key or button of the device last used.
+    const what = near && this.shownFor === 0 ? `Talk to ${near.name}` : door ? `${door[0].toUpperCase()}${door.slice(1)}` : '';
+    const hint = what ? `<kbd class="glyph glyph-${promptDevice()}">${promptGlyph('interact', promptDevice())}</kbd><span>${what}</span>` : '';
     if (hint !== this.hinted) {
       this.hinted = hint;
-      this.hint.textContent = hint;
+      this.hint.innerHTML = hint;
       this.hint.style.display = hint ? 'flex' : 'none';
     }
   }

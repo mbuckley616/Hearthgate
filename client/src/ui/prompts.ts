@@ -47,7 +47,7 @@ export function promptGlyph(action: ButtonAction, device: PromptDevice): string 
       const g = keyGlyph(code);
       if (g) return g;
     }
-    const arrows: Partial<Record<ButtonAction, string>> = { menuUp: '↑', menuDown: '↓', menuLeft: '←', menuRight: '→', menuTake: 'F', menuBack: 'Esc' };
+    const arrows: Partial<Record<ButtonAction, string>> = { menuUp: '↑', menuDown: '↓', menuLeft: '←', menuRight: '→', menuTake: 'F', menuBack: 'Esc', pause: 'Esc' };
     return arrows[action] ?? '?';
   }
   const button = gamepadBindings[action]?.[0];
@@ -90,6 +90,7 @@ export interface Prompt {
 export class PromptStrip {
   readonly el = document.createElement('div');
   private prompts: Prompt[] = [];
+  private shown = '';
 
   constructor(prompts: Prompt[]) {
     this.el.className = 'prompt-strip';
@@ -109,7 +110,9 @@ export class PromptStrip {
   }
 
   redraw(): void {
-    this.el.innerHTML = this.prompts
+    // Unchanged, the buttons stay: a screen that sets its prompts on every redraw must not swap a button out
+    // between a press and its release, or the click never lands (as the Stag's board once did).
+    const html = this.prompts
       .map(
         (p, i) =>
           `<button class="prompt" data-prompt="${i}"${p.run ? '' : ' disabled'}>${p.actions
@@ -117,6 +120,9 @@ export class PromptStrip {
             .join('')}<span>${p.word}</span></button>`,
       )
       .join('');
+    if (html === this.shown) return;
+    this.shown = html;
+    this.el.innerHTML = html;
   }
 
   dispose(): void {

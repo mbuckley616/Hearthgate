@@ -1,3 +1,4 @@
+import { PromptStrip } from './prompts';
 /** What one run, village to village, came to (P1): the browser adds up the server's banked and lost events. */
 export interface RunTally {
   deepest: number;
@@ -31,11 +32,10 @@ export class RunSummary {
     const title = document.createElement('div');
     title.className = 'run-summary-title';
     title.textContent = 'Home again';
-    const close = document.createElement('button');
-    close.className = 'run-summary-close';
-    close.textContent = 'Carry on  ·  F';
-    close.addEventListener('click', () => this.hide());
-    card.append(title, this.body, close);
+    // The prompt strip (menus 1): Carry on, its glyph the device's own.
+    const strip = new PromptStrip([{ actions: ['interact'], word: 'Carry on', run: () => this.hide() }]);
+    strip.el.classList.add('run-summary-strip');
+    card.append(title, this.body, strip.el);
     this.root.appendChild(card);
     document.body.appendChild(this.root);
     this.hide();

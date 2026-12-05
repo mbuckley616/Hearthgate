@@ -1,3 +1,4 @@
+import { PromptStrip, type Prompt } from './prompts';
 import { COMBOS, COMBO_NAMES, MASTERY_ROMAN, masteryBonus, masteryRank, masteryThresholds } from '@hearthgate/shared/sim/mastery';
 import { STYLES, tuning, type Style } from '@hearthgate/shared/config/tuning';
 import { BODY_SLOTS, BODY_SLOT_NAMES, STYLE_KIND, entryOf, socketsOf, type BodySlot, type GearItem } from '@hearthgate/shared/sim/catalogue';
@@ -140,13 +141,38 @@ export class EquipScreen {
     card.className = 'equip-card';
     const head = document.createElement('div');
     head.className = 'equip-head';
-    head.innerHTML = '<h2>Your hero</h2><span>Tab, Esc or View to close</span>';
-    card.append(head, this.body);
+    head.innerHTML = '<h2>Your hero</h2>';
+    card.append(head, this.body, this.strip.el);
     this.root.appendChild(card);
     this.root.addEventListener('click', (e) => this.onClick(e));
     this.ghost = new HeldGhost(this.root);
     document.body.appendChild(this.root);
     this.setVisible(false);
+  }
+
+  /** Back on the prompt strip (a click or a tap): Game steps back as Esc would. */
+  onBack: () => void = () => {};
+  /** The prompt strip (menus 1): what the keys do where the cursor is, in place of the hints' sentences. */
+  private readonly strip = new PromptStrip([]);
+
+  /** The strip's prompts for the tab and the space chosen: the bag's moves only where they do something. */
+  private prompts(): Prompt[] {
+    const back: Prompt = { actions: ['menuBack'], word: this.holding === null ? 'Back' : 'Put back', run: () => this.onBack() };
+    const choose: Prompt = { actions: ['menuUp', 'menuDown', 'menuLeft', 'menuRight'], word: 'Choose' };
+    if (this.tab !== 'gear') return [choose, back];
+    const c = this.grid[this.cursor];
+    const item = c ? this.itemAt(c) : null;
+    const list: Prompt[] = [choose];
+    if (this.holding !== null) list.push({ actions: ['interact'], word: 'Put down', run: () => this.pickOrPut() });
+    else if (c && item) {
+      list.push({ actions: ['interact'], word: 'Lift', run: () => this.pickOrPut() });
+      const wear = c.area === 'bag' ? (this.who === 'me' ? 'Wear' : `Put on ${this.whoName()}`) : 'Take off';
+      if (!(c.area !== 'bag' && c.slot === 'weapon' && this.who === 'me')) list.push({ actions: ['attack'], word: wear, run: () => this.use(c) });
+      if (c.area === 'bag') list.push({ actions: ['ability1'], word: 'Drop', run: () => this.drop(c) });
+      if (socketsOf(item) > 0) list.push({ actions: ['ability2'], word: 'Runes', run: () => this.rune(c) });
+    } else if (c?.area === 'bag' && this.profile.materialStacks().has(c.space)) list.push({ actions: ['ability1'], word: 'Drop', run: () => this.drop(c) });
+    list.push(back);
+    return list;
   }
 
   setVisible(v: boolean): void {
@@ -564,6 +590,7 @@ export class EquipScreen {
       if (this.who === 'me') this.preview.show(this.profile.loadout(), this.profile.style);
       else this.preview.show(henchmanLoadout(HIRES[this.who].name, { sword: 0, bow: 0, staff: 0 }, this.wornNow()), this.who);
     }
+    this.strip.set(this.prompts());
     this.ghost.update();
   }
 
@@ -622,14 +649,14 @@ export class EquipScreen {
       ? `<div class="item-name ${item.rarity}">${nameOf(item)}</div>
          <div class="item-stat">${gearLine(item)}</div>
          ${this.profile.isCarried(item) ? '<div class="gear-warn">Carried: found on this run and lost if the party wipes, even worn, until the gold ring home banks it.</div>' : ''}
-         <div class="gear-hint">${c.area === 'bag' ? `F or A: pick up · J or RT: ${this.who === 'me' ? 'wear' : `put on ${this.whoName()}`} · Q or X: drop it at your feet` : c.slot === 'weapon' && this.who === 'me' ? 'Your weapon for this outing: pick another from the bag, outside a fight' : 'F or A: pick up · J or RT: take off'}${socketsOf(item) > 0 ? ' · E or Y: set a rune, or take them out when none fits' : ''}</div>`
+         ${c.area !== 'bag' && c.slot === 'weapon' && this.who === 'me' ? '<div class="gear-hint">Your weapon for this outing: pick another from the bag, outside a fight</div>' : ''}`
       : c.area === 'bag' && this.profile.materialStacks().has(c.space)
-        ? `<div class="item-name">${matLine(this.profile.materialStacks().get(c.space)!)}</div><div class="gear-warn">Carried for the village: it goes to the village when the gold ring home banks the run, and is lost if the party wipes.</div><div class="gear-hint">Q or X: drop it at your feet, to make room</div>`
+        ? `<div class="item-name">${matLine(this.profile.materialStacks().get(c.space)!)}</div><div class="gear-warn">Carried for the village: it goes to the village when the gold ring home banks the run, and is lost if the party wipes.</div>`
         : `<div class="muted">${c.area === 'bag' ? 'An empty space' : this.who === 'me' ? `Nothing on your ${BODY_SLOT_NAMES[c.slot].toLowerCase()}` : c.slot === 'weapon' ? `${this.whoName()} fights with the Tavern's plain ${STYLE_NAMES[this.who].toLowerCase()}: give them one of yours` : `Nothing on ${this.whoName()}'s ${BODY_SLOT_NAMES[c.slot].toLowerCase()}`}</div>`;
     const free = this.profile.data.bag.filter((i) => !i).length - this.profile.materialStacks().size;
     const heldItem = this.holding === null ? null : this.itemAt(this.grid[this.holding]);
     const holding = heldItem
-      ? `<div class="gear-held">Holding <b class="${heldItem.rarity}">${nameOf(heldItem)}</b>: F or A puts it down here · Esc or B puts it back</div>`
+      ? `<div class="gear-held">Holding <b class="${heldItem.rarity}">${nameOf(heldItem)}</b></div>`
       : '';
     const note = this.note ? `<div class="gear-warn">${this.note}</div>` : '';
     // The rune pouch (the builds pass): runes taken out of weapons, waiting for a socket.
@@ -643,7 +670,7 @@ export class EquipScreen {
           ${holding}${note}
           ${detail}
           ${penalty}
-          <div class="muted gear-free">${free} of 28 spaces free · move to choose (WASD, arrows, stick)</div>
+          <div class="muted gear-free">${free} of 28 spaces free</div>
           ${pouch}
           ${c.area === 'bag' && (item || this.profile.materialStacks().has(c.space)) ? '<button data-action="drop">Drop</button>' : ''}
           ${item && socketsOf(item) > 0 ? '<button data-action="rune">Runes</button>' : ''}

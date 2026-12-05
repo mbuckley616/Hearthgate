@@ -1,3 +1,4 @@
+import { promptDevice, promptGlyph } from './prompts';
 import { masonBound } from '@hearthgate/shared/sim/mason';
 import { MODIFIERS } from '@hearthgate/shared/game/portalChoice';
 import { tuning } from '@hearthgate/shared/config/tuning';
@@ -197,6 +198,9 @@ export class RunUi {
       this.endTitle.className = `run-end-title ${r.phase}`;
       this.endBody.textContent = r.phase === 'won' ? `The Warden falls. Run time ${formatTime(r.elapsed)}.` : `Fell on ${where} after ${formatTime(r.elapsed)}.`;
       this.again.textContent = r.phase === 'won' ? 'Step into the gold ring to go home together, or' : '';
+      // Its glyph is the prompt strip's (menus 1): F on keys, A or ✕ on a pad, whichever was pressed last.
+      const home = `Return to the village <kbd>${promptGlyph('interact', promptDevice())}</kbd>`;
+      if (this.home.innerHTML !== home) this.home.innerHTML = home;
     }
   }
 

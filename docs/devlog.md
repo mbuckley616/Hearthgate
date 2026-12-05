@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 359, menus 1: the strip on the map, the hero screen, the pause card and the end cards
+
+**What changed**
+
+- The menus note's builder item 1, finished. The prompt strip in place of the key sentences on the village map (Choose, Back), the hero screen (on the bag and body: Choose, Lift or Put down, Wear or Take off or Put on a henchman, Drop, Runes, Back or Put back, only where each does something at the space chosen), the pause card (Resume: Esc on keys, Start on a pad) and the run's summary (Carry on). The end card's Return to the village and the talk prompt show the device's glyph for interact (F, A or ✕) in place of "F or Space (or A)".
+- `PromptStrip` keeps its buttons when a redraw changes nothing, so a screen that sets its prompts on every render (the hero screen) never swaps a button out between a press and its release.
+- `tests/menus-touch.e2e.ts` (renamed from Session 358's `prompt-strips`) is the note's gate at 390x844: Wren, the store, the Stag, the stash, the village map, the hero screen, the pause card and the run's summary each show a strip, no sentence of keys, and close on a tap of their Back (Resume, Carry on) where it is drawn; a PlayStation pad's press makes Hire ✕, a key makes it F again; the talk prompt shows F's glyph. `smoke.e2e.ts`'s controls test reads the talk prompt's glyph where it read "Space".
+
+check green (890 and the checks); `menus-touch`, `smoke`, `sounds`, `padmenus`, `bag-mouse`, `bag-pocket` and `hire-click` green.
+
+**Learned**
+
+- A tap on a phone never meets the pointer lock, but a test's click does: the run's summary opens with the pointer still locked from play, so its test lets the pointer go first (a desktop player closes it with F, as before).
+
+**Next**
+
+- Left with sentences of keys, on purpose: the Talents and Champion tabs (the progression note's removal takes them whole), and the HUD's in-play lines ("I for gear", "M for the map", the potion toast, the revive prompt), which are prompts, not menus. Menus 2 next: one focus style and focus on open.
+
 ## 2026-12-05: Session 358, menus 1 (part): the strip follows the pad, on Wren, the store, the Stag and the stash
 
 **What changed**

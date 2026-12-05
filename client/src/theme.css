@@ -585,6 +585,7 @@ body.on-title .run-banner {
 }
 .talk-hint {
   bottom: 150px;
+  gap: 8px;
   padding: 8px 14px;
   font-size: 15px;
   min-height: 48px;
@@ -1134,7 +1135,8 @@ body.on-title .run-banner {
 .prompt-strip .prompt:not(:disabled):active {
   border-color: var(--gold);
 }
-.prompt-strip .glyph {
+.prompt-strip .glyph,
+.talk-hint .glyph {
   min-width: 22px;
   padding: 2px 6px;
   border: 1px solid var(--gold);
