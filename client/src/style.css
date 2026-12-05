@@ -15,6 +15,20 @@ canvas {
   height: 100%;
 }
 
+/* Text size (menus 3): the body is zoomed so every menu and the HUD grow; the world's canvas takes it back.
+   A viewport unit is not zoomed, so under the body it is a window and a half at 150%: the menus size by
+   --vw and --vh, the window's hundredth in the zoomed body's own pixels. */
+:root {
+  --vw: calc(1vw / var(--text-scale, 1));
+  --vh: calc(1vh / var(--text-scale, 1));
+}
+body {
+  zoom: var(--text-scale, 1);
+}
+#app > canvas {
+  zoom: calc(1 / var(--text-scale, 1));
+}
+
 .overlay {
   position: fixed;
   inset: 0;
@@ -384,7 +398,7 @@ canvas {
   position: fixed;
   left: 50%;
   top: 46px;
-  width: min(560px, 70vw);
+  width: min(560px, calc(70 * var(--vw)));
   transform: translateX(-50%);
   pointer-events: none;
   display: none;
@@ -522,7 +536,7 @@ canvas {
 }
 
 .run-summary-card {
-  min-width: min(360px, 90vw);
+  min-width: min(360px, calc(90 * var(--vw)));
   padding: 22px 28px;
   background: rgba(16, 14, 20, 0.94);
   border: 1px solid rgba(255, 190, 120, 0.3);
@@ -651,8 +665,8 @@ canvas {
 }
 
 .equip-card {
-  width: min(880px, 94vw);
-  max-height: 88vh;
+  width: min(880px, calc(94 * var(--vw)));
+  max-height: calc(88 * var(--vh));
   overflow: auto;
   padding: 20px 24px;
   background: rgba(18, 16, 22, 0.97);
@@ -772,7 +786,7 @@ canvas {
 }
 
 .inv-list {
-  max-height: 42vh;
+  max-height: calc(42 * var(--vh));
   overflow: auto;
 }
 
@@ -1482,7 +1496,7 @@ canvas {
 }
 
 .loading-card-box {
-  width: min(380px, calc(100vw - 32px));
+  width: min(380px, calc(100 * var(--vw) - 32px));
   box-sizing: border-box;
   padding: 22px 28px;
   background: rgba(16, 14, 20, 0.94);

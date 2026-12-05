@@ -1,10 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { smallText } from "./smallText";
+import { clippedText, smallText } from "./smallText";
 
 /**
  * The 14 px floor (menus 3's gate, first half): the title, the village's HUD, the hero screen, each keeper's
  * card and menu, the village map, the pause card with Settings and Controls, and a floor's HUD in a fight
- * show no text under 14 px (12 for a key glyph's letter), at 1920x1080 and at a phone's 390x844.
+ * show no text under 14 px (12 for a key glyph's letter), at 1920x1080 and at a phone's 390x844, with the Text
+ * size setting at 100% and at 150%; and at 150% on 1920x1080 no text is out of the window beyond scrolling.
  */
 const SIZES = [
   { name: "wide", viewport: { width: 1920, height: 1080 } },
@@ -52,19 +53,27 @@ async function keeper(page: Page, building: string, menu: boolean) {
   await page.waitForTimeout(300);
 }
 
-for (const size of SIZES) {
-  test(`no text under 14 px on any menu, ${size.name}`, async ({ browser }) => {
+for (const size of SIZES) for (const scale of [1, 1.5]) {
+  test(`no text under 14 px on any menu, ${size.name} at ${scale * 100}%`, async ({ browser }) => {
     test.setTimeout(150_000);
     const ctx = await browser.newContext({ viewport: size.viewport });
     const page = await ctx.newPage();
+    await page.addInitScript((scale) => {
+      const key = "combat-slice.settings.v1";
+      const was = JSON.parse(localStorage.getItem(key) ?? "{}");
+      localStorage.setItem(key, JSON.stringify({ ...was, textSize: scale }));
+    }, scale);
     const found: string[] = [];
+    const clipCheck = scale > 1 && size.name === "wide";
     const look = async (screen: string) => {
       for (const line of await smallText(page)) found.push(`${screen}: ${line}`);
+      if (clipCheck) for (const line of await clippedText(page)) found.push(`${screen}: clipped ${line}`);
     };
 
     await page.goto("/");
     await page.waitForFunction(() => (window as any).game);
     await page.waitForTimeout(800);
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--text-scale").trim())).toBe(String(scale));
     await look("title");
 
     await play(page, "?play");

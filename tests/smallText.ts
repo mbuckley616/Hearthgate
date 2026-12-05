@@ -55,3 +55,36 @@ export async function smallText(page: Page): Promise<string[]> {
     [SMALL_TEXT_SKIP.join(", "), GLYPH] as const,
   );
 }
+
+/**
+ * Text a player cannot reach: a piece of visible page text partly outside the window that no scrolling
+ * ancestor can bring into view (the menus note's "no menu is clipped" at 150%).
+ */
+export async function clippedText(page: Page): Promise<string[]> {
+  return page.evaluate((skip) => {
+    const out: string[] = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const text = (n.textContent ?? "").trim();
+      const el = n.parentElement;
+      if (!text || !el || el.closest(skip) || el.closest("script, style, noscript")) continue;
+      const cs = getComputedStyle(el);
+      if (cs.visibility === "hidden" || el.closest("[hidden]")) continue;
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      const r = range.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) continue;
+      let o = 1;
+      for (let e: Element | null = el; e; e = e.parentElement) o *= Number(getComputedStyle(e).opacity);
+      if (o < 0.05) continue;
+      if (r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1) continue;
+      let scrolls = false;
+      for (let e: Element | null = el.parentElement; e && !scrolls; e = e.parentElement) {
+        const s = getComputedStyle(e);
+        scrolls = (/(auto|scroll)/.test(s.overflowY) && e.scrollHeight > e.clientHeight) || (/(auto|scroll)/.test(s.overflowX) && e.scrollWidth > e.clientWidth);
+      }
+      if (!scrolls) out.push(`${el.tagName.toLowerCase()} "${text.slice(0, 30)}" at ${Math.round(r.left)},${Math.round(r.top)}-${Math.round(r.right)},${Math.round(r.bottom)}`);
+    }
+    return out;
+  }, SMALL_TEXT_SKIP.join(", "));
+}

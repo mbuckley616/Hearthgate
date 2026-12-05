@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 362, menus 3: the Text size setting
+
+**What changed**
+
+- The menus note's builder item 3, finished. Settings has a **Text size** row (100, 125, 150%), kept with the other settings in the browser. `applyTextSize` sets `--text-scale` on the page; the body is drawn at that `zoom` and the world's canvas (`#app > canvas`) takes it back, so every menu and the HUD grow and the scene stays as it was.
+- A viewport unit is not zoomed, so under a body at 150% `88vh` was 1.3 windows tall and the store and pause cards ran off the top and bottom. Every `vw` and `vh` in `style.css` and `theme.css` (outside media queries) is now `--vw` and `--vh`, the window's hundredth in the zoomed body's own pixels.
+- The village map's building names and tiers at 2.5 of the map's units, 14 px or more on a phone at 150%.
+- `tests/menus-text.e2e.ts` runs each size at 100% and 150%; at 150% on 1920x1080 `clippedText` (in `tests/smallText.ts`) lists any visible text outside the window that no scrolling box can bring in, and finds none on any screen.
+
+check green; `menus-text` (four), `menus-touch`, `bag-pocket`, `hire-click`, `title-cover` and `smoke` green.
+
+**Learned**
+
+- CSS `zoom` on the body is the cheapest whole-page text size: layout, hit tests and clicks follow it, and the one canvas that must not grow is taken back by its own zoom. Its catch is the viewport units, which stay the window's.
+
+**Next**
+
+- Menus 4: costs and better-or-worse as icons. `tests/menus-shots.ts` on the desktop could take the small-text check as well. `menus-focus` walks only two of Settings' controls on the title here (with or without Sessions 361 and 362): for a look.
+
 ## 2026-12-05: Session 361, menus 3 (part): the 14 px floor
 
 **What changed**
