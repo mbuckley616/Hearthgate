@@ -3613,6 +3613,8 @@ export const tuning = {
     classFigures: true,
     /** The knight's helm off in the village, his bearded face and dark hair; on in a dungeon (look 3). Read each frame. */
     helmOffInVillage: true,
+    /** The staff topped with a burning orb that flickers, as the cover's sorceress holds it (look 3); off, the slice's frost crystal. Read when a figure is built. */
+    burningOrb: true,
   },
 
   /**

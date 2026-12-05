@@ -15,7 +15,7 @@ import { HeroView } from '../client/src/render/HeroView';
 import { BODY, torso } from '../client/src/render/outfits';
 import { CAPE_H, CAPE_W, FACE_MID, FACE_ROWS, FACE_W, capeAt, capePixels, facePixels, pixelAt } from '../client/src/render/faces';
 import { FINISH_SIZE, finishMean, finishPixels, finishTexture } from '../client/src/render/finish';
-import { Palette } from '../client/src/render/props';
+import { ORB_FIRE, Palette } from '../client/src/render/props';
 
 const palette = new Palette(new THREE.Texture());
 const FULL = ['steel-fullHelm', 'steel-platebody', 'steel-platelegs', 'steel-gauntlets', 'steel-boots', 'steel-kiteshield', 'green-cape', 'gold-amulet', 'gold-ring', 'steel-sword'];
@@ -417,4 +417,21 @@ ok('the knight takes his helm off in the village', () => {
   view.update(p, p, 1, 1 / 60);
   tuning.look.helmOffInVillage = true;
   assert.ok(helm.on.visible, 'off: the helm stays on');
+});
+
+// Look 3: the sorceress's staff topped with a burning orb, in place of the slice's frost crystal.
+ok('the staff is topped with a burning orb', () => {
+  type Inside = { staff: { burning: boolean; crystal: THREE.MeshStandardMaterial; group: THREE.Group } };
+  const view = build({ name: 'mage', steps: [{ style: 'staff' }] }) as unknown as Inside;
+  assert.ok(view.staff.burning, 'burning');
+  assert.equal(view.staff.crystal.emissive.getHex(), ORB_FIRE, 'in fire');
+  let orb = false;
+  view.staff.group.traverse((o) => {
+    if (o instanceof THREE.Mesh && o.material === view.staff.crystal) orb = o.geometry instanceof THREE.SphereGeometry || (o.geometry.attributes.position.count > 100);
+  });
+  assert.ok(orb, 'an orb, not the crystal');
+  tuning.look.burningOrb = false;
+  const old = build({ name: 'mage', steps: [{ style: 'staff' }] }) as unknown as Inside;
+  tuning.look.burningOrb = true;
+  assert.ok(!old.staff.burning && old.staff.crystal.emissive.getHex() !== ORB_FIRE, 'off: the frost crystal');
 });

@@ -307,18 +307,23 @@ export class Bow {
 }
 
 /** Mage staff: grip at the origin, shaft along ±Y, frost crystal at the top. */
+/** The burning orb's fire (look 3). */
+export const ORB_FIRE = 0xff6a1a;
+
 export class Staff {
   readonly group = new THREE.Group();
   readonly crystal: THREE.MeshStandardMaterial;
   readonly topY = 0.98;
+  /** The cover's sorceress holds a staff topped with a burning orb (look 3); off, the slice's frost crystal. */
+  readonly burning = tuning.look.burningOrb;
   /** The shaft, and the gold fittings round the crystal: a catalogue staff's wood and trim (T5c). */
   readonly shaft: THREE.Mesh;
   readonly fittings: THREE.Mesh[] = [];
 
   constructor(p: Palette) {
     this.crystal = new THREE.MeshStandardMaterial({
-      color: 0x1a3a50,
-      emissive: FROST,
+      color: this.burning ? 0x5a1a08 : 0x1a3a50,
+      emissive: this.burning ? ORB_FIRE : FROST,
       emissiveIntensity: 2.2,
       roughness: 0.2,
       metalness: 0.1,
@@ -329,9 +334,11 @@ export class Staff {
     ferrule.rotation.x = Math.PI;
     const wrap = mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.16, 8), p.leather);
     const collar = mesh(new THREE.CylinderGeometry(0.04, 0.03, 0.06, 8), p.gold, 0, 0.9, 0);
-    const gem = mesh(new THREE.OctahedronGeometry(0.075, 0), this.crystal, 0, this.topY, 0);
-    gem.scale.y = 1.5;
-    const halo = mesh(new THREE.SphereGeometry(0.13, 12, 8), glowMaterial(FROST, 0.18), 0, this.topY, 0);
+    const gem = this.burning
+      ? mesh(new THREE.SphereGeometry(0.075, 12, 8), this.crystal, 0, this.topY, 0)
+      : mesh(new THREE.OctahedronGeometry(0.075, 0), this.crystal, 0, this.topY, 0);
+    if (!this.burning) gem.scale.y = 1.5;
+    const halo = mesh(new THREE.SphereGeometry(0.13, 12, 8), glowMaterial(this.burning ? ORB_FIRE : FROST, this.burning ? 0.24 : 0.18), 0, this.topY, 0);
     this.group.add(shaft, ferrule, wrap, collar, gem, halo);
     this.fittings.push(collar);
     // Gold claw prongs around the crystal.

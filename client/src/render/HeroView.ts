@@ -965,7 +965,9 @@ export class HeroView {
       this.staff.group.position.copy(hand);
       this.staff.group.quaternion.setFromUnitVectors(UP, weaponDir);
       const charging = (state.mode === 'attack' && !state.attackFired) || (state.mode === 'ability' && !state.abilityFired);
-      const target = 2.2 + (charging ? 2.5 : 0) + this.castFlash * 6;
+      // A burning orb flickers (look 3): two sines out of step, so it never settles into a beat.
+      const flicker = this.staff.burning ? 0.35 * Math.sin(this.time * 13) + 0.2 * Math.sin(this.time * 7.3) : 0;
+      const target = 2.2 + flicker + (charging ? 2.5 : 0) + this.castFlash * 6;
       this.staff.crystal.emissiveIntensity += (target - this.staff.crystal.emissiveIntensity) * 0.3;
     }
 

@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 341, the look 3 (part): the burning orb
+
+**What changed**
+
+- The look note's item 3, the sorceress's row: "a staff topped with a burning orb". The slice's staff's frost crystal becomes an orb of fire (`ORB_FIRE`, its halo the same), which flickers on two sines out of step and still flares as she charges and casts. Her gold hoops were already there. Behind `look.burningOrb` (on; read when a figure is built); off, the frost crystal.
+- Same parts, so the mage draws 49 as before; a catalogue staff tints its shaft and fittings over it as it did.
+- `tests/hero-draws.ts`: the staff burns, its orb in fire and round; off, the crystal.
+
+check green (890 and the checks). A headless shot (software GL) of the sorceress holding it.
+
+**Learned**
+
+- The staff's head is one shared material per view whose emissive the view already eases each frame, so a flicker is one term in that target.
+
+**Next**
+
+- The look 3, the rest: armour drawn over the class figure slot by slot; Wren as the seer (white hair, violet robe, gold) and the keepers dressed for their trades. Then the gate's four side by side (local).
+
 ## 2026-12-05: Session 340, the look 3 (part): the knight's helm off in the village
 
 **What changed**
