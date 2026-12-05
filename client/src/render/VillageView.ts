@@ -11,7 +11,7 @@ import { HeroView } from './HeroView';
 import { Nameplate } from './Nameplate';
 import { glowMaterial, type Palette } from './props';
 import type { Trade } from './outfits';
-import { daisBraziers, lampPosts, signTextureFor, type SignIcon } from './signs';
+import { FOUNTAIN, daisBraziers, lampPosts, signTextureFor, type SignIcon } from './signs';
 import { capeTexture } from './faces';
 import { mergeRigidParts } from './merge';
 import { buildBrazier } from './decor';
@@ -82,6 +82,8 @@ export class VillageView {
   private hires: { kit: Style; view: HeroView; state: PlayerState }[] = [];
   /** Candle and hearth light in the interiors, wobbling a little each frame. */
   private flickers: { light: THREE.PointLight; base: number; amount: number; seed: number }[] = [];
+  /** The fountain's falling water (look 4), shimmered in update. */
+  private jets: THREE.Mesh[] = [];
   /** The ring's braziers' flames (look 4), swayed in update. */
   private daisFlames: THREE.Mesh[] = [];
   private clock = 0;
@@ -117,7 +119,8 @@ export class VillageView {
     this.buildPalisade(h, level.wallHeight);
     this.buildings = v.buildings;
     for (const b of v.buildings) this.buildBuilding(b);
-    this.buildWell(v.well.x, v.well.z, v.well.radius);
+    if (tuning.look.fountain) this.buildFountain(v.well.x, v.well.z, v.well.radius);
+    else this.buildWell(v.well.x, v.well.z, v.well.radius);
     if (tuning.look.squareLamps) this.buildLamps(h, v.buildings, v.well);
     if (tuning.look.ringDais) this.buildDais(v.portal);
     this.buildWood(h);
@@ -245,6 +248,11 @@ export class VillageView {
     // Windows light up as the day turns (the look note's item 1): one number for every pane.
     const glow = villageLight(villageDayTime()).windowGlow;
     for (const m of this.windows) m.emissiveIntensity = glow;
+    this.jets.forEach((j, i) => {
+      const t = this.clock * 5 + i * 1.7;
+      j.scale.set(1 + Math.sin(t * 1.9) * 0.06, 1 + Math.sin(t) * 0.05, 1 + Math.cos(t * 1.4) * 0.06);
+      (j.material as THREE.MeshStandardMaterial).opacity = 0.35 + Math.sin(t * 2.3) * 0.06;
+    });
     this.daisFlames.forEach((f, i) => {
       const t = this.clock * 7 + i * 2.1;
       f.scale.set(1 + Math.sin(t * 1.3) * 0.08, 1 + Math.sin(t) * 0.14 + Math.sin(t * 2.7) * 0.06, 1 + Math.cos(t * 1.1) * 0.08);
@@ -1371,6 +1379,60 @@ export class VillageView {
     roof.position.set(x, 2.2, z);
     roof.castShadow = true;
     this.group.add(roof);
+  }
+
+  /**
+   * The well becomes a fountain with a statue (the look note's item 4, as `04`): a round stone basin of water
+   * on the well's own footprint (its collider is unchanged), a fluted column rising from it, and on the column
+   * the Hearthgate's first warden in stone, cloaked, a sword held up; water falls from a bowl under her into
+   * the basin. The statue and its column fade, as the well's roof did, when they stand between the camera and
+   * the hero (collider "well").
+   */
+  private buildFountain(x: number, z: number, radius: number): void {
+    const stone = standard(fieldstoneTextures(radius * 6, 0.7), 2);
+    stone.side = THREE.DoubleSide;
+    const carved = new THREE.MeshStandardMaterial({ color: 0xb8b0a2, roughness: 0.8 });
+    const water = new THREE.MeshStandardMaterial({ color: 0x2e5a6a, roughness: 0.1, metalness: 0.1 });
+    const falling = new THREE.MeshStandardMaterial({ color: 0x9cc8d8, emissive: 0x1a3440, roughness: 0.1, transparent: true, opacity: 0.35, depthWrite: false });
+    const still = new THREE.Group();
+    const add = (m: THREE.Mesh, px: number, py: number, pz: number, parent: THREE.Object3D = still) => {
+      m.position.set(px, py, pz);
+      m.castShadow = true;
+      parent.add(m);
+      return m;
+    };
+    // The basin: a low wall round the well's footprint, a rim on it, the water inside.
+    add(new THREE.Mesh(new THREE.CylinderGeometry(radius * FOUNTAIN.basinTop, radius * FOUNTAIN.basinFoot, 0.6, 24, 1, true), stone), x, 0.3, z);
+    add(new THREE.Mesh(new THREE.TorusGeometry(radius * FOUNTAIN.basinTop, FOUNTAIN.rimTube, 6, 28).rotateX(Math.PI / 2), carved), x, 0.6, z);
+    const pool = add(new THREE.Mesh(new THREE.CircleGeometry(radius * 0.98, 24).rotateX(-Math.PI / 2), water), x, 0.45, z);
+    pool.castShadow = false;
+    // The column and the bowl at its head.
+    add(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 1.5, 10), carved), x, 0.75 + 0.45, z);
+    add(new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.18, 0.18, 14), carved), x, 1.95, z);
+    // The warden on the bowl: a cloaked figure, head bowed a little, a sword held up in her right hand.
+    const statue = new THREE.Group();
+    statue.position.set(x, 2.04, z);
+    statue.scale.setScalar(1.35);
+    add(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.3, 0.95, 10), carved), 0, 0.48, 0, statue);
+    add(new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, 0.35, 10), carved), 0, 1.1, 0, statue);
+    add(new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), carved), 0, 1.38, 0.01, statue);
+    const arm = add(new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.5, 6), carved), 0.2, 1.42, 0, statue);
+    arm.rotation.z = -0.25;
+    add(new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.75, 0.012), carved), 0.27, 2.0, 0, statue);
+    add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.03, 0.04), carved), 0.27, 1.64, 0, statue);
+    const shield = add(new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.04, 12).rotateX(Math.PI / 2), carved), -0.2, 0.95, 0.12, statue);
+    shield.rotation.y = -0.5;
+    still.add(statue);
+    mergeRigidParts(still, new Set());
+    this.group.add(still);
+    // Water over the bowl's lip into the basin: an open cone of falling water, shimmered each frame.
+    const sheet = new THREE.Mesh(new THREE.CylinderGeometry(0.48, radius * 0.6, 1.45, 18, 1, true), falling);
+    sheet.position.set(x, 1.86 - 1.45 / 2, z);
+    sheet.renderOrder = 1;
+    this.group.add(sheet);
+    this.jets.push(sheet);
+    // The statue and the column fade between the camera and the hero, as the well's roof did.
+    this.trees.set('well', { mats: [carved], opacity: 1 });
   }
 
   /** A wood beyond the fence, so the square sits in a clearing rather than on a plate. */

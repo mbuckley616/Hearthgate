@@ -3627,6 +3627,8 @@ export const tuning = {
     squareLamps: true,
     /** The village's ring on a fieldstone dais with a step and a kerb, a brazier burning violet either side (look 4). Read when the village is built. */
     ringDais: true,
+    /** The square's well as a fountain: a stone basin on its footprint, a column, a warden's statue with a sword held up, water falling into the basin (look 4). Read when the village is built. */
+    fountain: true,
   },
 
   /**

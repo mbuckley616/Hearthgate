@@ -2,7 +2,7 @@
 // studs, not a numeral; lamp posts that stand off the paths. Run by `npm run check`.
 import assert from 'node:assert/strict';
 import { village } from '@hearthgate/shared/level/village';
-import { ICON_COLOUR, LAMP_RIM, daisBraziers, lampPosts, SIGN_EDGE, SIGN_SIZE, SIGN_STUD, STUD_ROW, signAt, signPixels, type SignIcon } from '../client/src/render/signs';
+import { FOUNTAIN, ICON_COLOUR, LAMP_RIM, daisBraziers, lampPosts, SIGN_EDGE, SIGN_SIZE, SIGN_STUD, STUD_ROW, signAt, signPixels, type SignIcon } from '../client/src/render/signs';
 
 const ICONS: SignIcon[] = ['sack', 'mug', 'chest', 'ring'];
 const count = (data: Uint8Array, colour: number, rows: [number, number] = [0, SIGN_SIZE - 1]) => {
@@ -83,4 +83,16 @@ console.log('ok    the tier is a gold stud a tier along the sign\'s foot');
     for (const t of v.trees) assert.ok(Math.hypot(b.x - t.x, b.z - t.z) > t.radius + 0.6, 'clear of a tree');
   }
   console.log('ok    the ring\'s braziers stand either side of it, clear of its dais, the shrine\'s path and stones');
+}
+
+// The fountain (look 4) stands on the well's own footprint: the sim keeps the well's collider, and a hero
+// pressed against it is no more than a hand's breadth inside the basin's stone.
+{
+  const v = village.village!;
+  const r = v.well.radius;
+  const body = 0.3; // about a hero's half-width
+  const outer = Math.max(r * FOUNTAIN.basinFoot, r * FOUNTAIN.basinTop + FOUNTAIN.rimTube);
+  assert.ok(outer - (r + body) < 0.1, `the basin reaches ${outer.toFixed(2)} m, the collider stops a hero at ${(r + body).toFixed(2)}`);
+  assert.ok(outer >= r, 'and covers the collider');
+  console.log('ok    the fountain stands on the well\'s footprint');
 }

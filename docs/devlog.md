@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 348, the look 4 (part): the fountain and its statue
+
+**What changed**
+
+- The look note's item 4, its last line: "the well becomes a fountain with a statue at the square's middle (04)". On the well's own footprint (its collider unchanged), a round fieldstone basin of water with a carved rim; a column rising from it to a bowl; on the bowl a warden in stone, cloaked, a shield at her side and a sword held up; water falling from the bowl's lip into the basin, a pale sheet that shimmers each frame. The statue, column and rim fade between the camera and the hero, as the well's roof did (collider "well"). The stone is joined a material at a time. Behind `look.fountain` (on; read when the village is built); off, the well.
+- `tests/village-signs.ts`: the basin covers the well's collider and reaches no more than a hand's breadth past where the collider stops a hero.
+
+check green (890 and the checks). Headless shots (software GL) of the square at dusk: the warden over the water with the shrine and its violet braziers behind.
+
+**Learned**
+
+- A cone of falling water drawn at half opacity reads as a stone bell at dusk; a third, narrowing to the basin, reads as water.
+
+**Next**
+
+- The look 4's builder part is done; left **(local)**: `06-portal` beside `06` on the desktop, and the playtest's question (a new player finds the store, the Tavern and the ring without reading). Then the look 5, a village that fills as it grows.
+
 ## 2026-12-05: Session 347, the look 4 (part): the ring on steps between braziers
 
 **What changed**

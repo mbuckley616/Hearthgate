@@ -141,3 +141,9 @@ export function lampPosts(h: number, buildings: readonly Door[], well: { x: numb
 export function daisBraziers(portal: { x: number; z: number; radius: number }): { x: number; z: number }[] {
   return [-1, 1].map((s) => ({ x: portal.x + s * (portal.radius + 1.35), z: portal.z }));
 }
+
+/**
+ * The fountain in the well's place (look 4), as multiples of the well's collider radius where it meets the
+ * ground: the basin's foot and its rim, which a hero walking round it must never stand inside.
+ */
+export const FOUNTAIN = { basinFoot: 1.08, basinTop: 1.02, rimTube: 0.09 };
