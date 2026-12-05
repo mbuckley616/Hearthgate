@@ -6,6 +6,7 @@ import { toWire } from "@hearthgate/shared/net/pack";
 import { readToHost } from "@hearthgate/shared/net/validate";
 import type { Purse } from "@hearthgate/shared/sim/floorRun";
 import type { Lobby, RoomLink, RoomRules } from "@hearthgate/shared/game/room/RoomRules";
+import { createPump, owedTicks, pumpWaitMs, type Pump } from "@hearthgate/shared/game/room/pump";
 import { createCommandBucket, takeCommands, type CommandBucket } from "./bucket.js";
 import { RoomTiming, TIMING } from "./timing.js";
 
@@ -13,12 +14,6 @@ import { RoomTiming, TIMING } from "./timing.js";
 export const MSG = "m";
 /** Close code sent to a client dropped for flooding inputs (4000-4999 is the app range). */
 export const CLOSE_INPUT_FLOOD = 4001;
-/**
- * Ticks the loop may run back to back to catch up with wall time, half a second of them. Past this
- * the process stalled (a long GC pause, a sleeping laptop) and the lost time is dropped, not
- * replayed.
- */
-const MAX_CATCHUP_TICKS = 30;
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 /** Bumped on every tuning edit this process applies; each room resends the set when it moves. */
@@ -66,9 +61,8 @@ export abstract class HostRoom extends Room {
 
   rules!: RoomRules<Seat>;
   private buckets = new Map<string, CommandBucket>();
-  /** Fight time owed by wall time and not yet stepped (s). */
-  private owed = 0;
-  private lastPump = 0;
+  /** Wall time's ticks owed (shared/src/game/room/pump.ts, the worker's too). */
+  private clockPump: Pump = createPump(0);
   private timer: ReturnType<typeof setTimeout> | null = null;
   private sentTuning = 0;
   /** The room's own timing, kept only under HEARTHGATE_TIMING=1 (the crowd item). */
@@ -106,7 +100,7 @@ export abstract class HostRoom extends Room {
 
     this.rules.open(options);
 
-    this.lastPump = performance.now();
+    this.clockPump = createPump(performance.now());
     this.pump();
     this.log(`created${CHEATS && this.kind !== "village" ? " (dev: cheats on)" : ""}`);
   }
@@ -176,17 +170,13 @@ export abstract class HostRoom extends Room {
   private pump() {
     this.timer = null;
     const host = this.rules.host;
-    const now = performance.now();
     const step = 1 / tuning.sim.tickRate;
     const scale = host.timeScale();
-    this.owed += ((now - this.lastPump) / 1000) * scale;
-    this.lastPump = now;
-    if (this.owed > MAX_CATCHUP_TICKS * step) this.owed = step;
+    const due = owedTicks(this.clockPump, performance.now(), scale, step);
     try {
       const t = this.timing;
       let burst = 0;
-      while (this.owed >= step) {
-        this.owed -= step;
+      while (burst < due) {
         const t0 = t ? performance.now() : 0;
         const events = host.tick();
         if (t) t.tick.push(performance.now() - t0);
@@ -209,8 +199,7 @@ export abstract class HostRoom extends Room {
     } catch (err) {
       console.error(`[${this.kind} ${this.roomId}] step failed`, err);
     }
-    const waitMs = ((step - this.owed) / Math.max(0.01, scale)) * 1000;
-    this.timer = setTimeout(() => this.pump(), Math.max(1, waitMs));
+    this.timer = setTimeout(() => this.pump(), pumpWaitMs(this.clockPump, scale, step));
   }
 }
 

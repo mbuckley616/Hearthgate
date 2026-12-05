@@ -2,6 +2,35 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 380, Solo first 2: the worker host
+
+**What changed**
+
+- A solo game's host runs in the player's own browser (`docs/solo-first.md` 2; Michael, 4 Dec, A on the note and on rules 1 and 3). `client/src/host/LocalHost.ts` runs the room rules Solo first 1 lifted into `shared/src/game/room/` behind its own `RoomLink` and `Lobby`: rooms in a map, four-letter codes, a seat a code and a session name, a hand-off between village and floors inside it (the purse, health and henchmen go as on the server, because the rules carry them), a room closed once nobody is in it or on their way unless its rules keep it open, and a room closed under the page sending it `closed`, so it goes home at once. `client/src/host/worker.ts` is the Web Worker it runs in. It touches no DOM and no storage: the page saves the `village`, `banked` and other messages as it does from the server.
+- `WorkerLink` (`client/src/net/WorkerLink.ts`) is the second `HostLink` beside `ServerLink`, over `postMessage`, carrying the same packed snapshots. `ClientSession` takes either one; it is otherwise unchanged, so prediction, the clock and the views are the same on both. A code through the worker is refused (codes are the server's). Messages the old room had already posted when a hand-off came are dropped until the next room's `joined`, as ServerLink drops them by room.
+- The pump's arithmetic (owed ticks, the thirty-tick catch-up, the wait) is `shared/src/game/room/pump.ts`, and the server's `HostRoom` now uses it too, with the same numbers.
+- Solo Play (no code, a village) runs in the worker. `?host=server` (or a `?server=`) keeps it on the server; a join, `?dungeon` and `?floor` stay on the server; `?host=worker` puts any of them in the worker (for the frame-cost comparison). Host on the title, or Invite from a solo village, reloads onto the server with `?host=server&play&invite` and opens the invite once the server answers, until card 3 moves the game in place. Mid-run in the worker, Invite waits for the village, because the reload would cost the run.
+- A real pause: in a solo game the pause card (Esc, or Start) stops the worker's pump and the page's fight clock together (`ClientSession.setPaused`), so neither prediction nor the drawn world runs on past the last snapshot, and resuming is no correction. In a party, Esc stays a menu over a running game. Cheats work in the worker only in a dev build (`import.meta.env.DEV`).
+- CLAUDE.md: rule 1 is now "the host is the only source of truth: the server's room for a party, a Web Worker in the player's own browser alone"; rule 3 is now "an item lives in one player's save and never moves to another's"; the netcode section gains "Two hosts". I did not edit the design doc's Architecture and Persistence paragraphs (this lane never edits the design doc); they are filed for the producer.
+- Tests: `tests/worker-host.ts` (check) runs the browser's own ClientSession in Node over WorkerLink to a LocalHost behind a cloned, asynchronous channel (`tests/localHost.ts`). It covers a village, about 30 snapshots a second, a pause of 600 ms with 0 snapshots and the drawn time held, the world running again on resume with 0 snaps, a hand-off into a fresh room whose drawn world starts at 0.27 s (the old room's snapshots dropped), the empty room closed, a closed room's page home in 17 ms and told so, and a code refused. `tests/two-hosts.ts` (test:net) makes one seeded floor (seed 777, 14 pieces) on the server and in the worker, with one hero joined to each, standing still. The world hashed the same on all 210 ticks both sent. The whole state, the hero included, hashed the same on all 135 ticks once the hero's 2 s spawn grace was over (the two heroes arrive a tick or two apart, which wall time decides). `smoke.e2e.ts` adds the offline run: Play, then the network off, the ring onto a floor, a pause with no snapshots and no fight time for a second, the floor walked to the rest room, its ring home to the same village, 0 snaps, and the village save still written. The two-player smoke test opens with `?host=server`.
+
+check green (907 shared tests plus the scripts); test:net green (six suites). The whole browser suite: 54 of 55. The one failure was the new offline run: walking straight from the spawn point, the hero hung short of the ring for 25 s (2 of 8 runs, always in the village before any hand-off). It now walks the route every other ring walk takes, round to the shrine's door first, and passed 5 of 5. Before the hand-off fix, the village round trip failed 2 of 3: the old village's snapshots were being read as the floor's.
+
+The lag lab on the server path, here, 30 s a row (the pump's arithmetic moved into `pump.ts`; nothing else on the server changed): corrections a minute 30, 28, 94 and 72 at 0 ms, 50 ms, 150 ms and lossy; 0 snaps and 0 errors in every row. Session 319's runs on this kind of machine were 17 to 61, 57 to 71, 62 to 70 and 43 to 72; the 150 ms row has ranged from 61 to 182 across sessions, so I read 94 as noise at this box's 33 to 41 fps.
+
+**Learned**
+
+- A worker's channel needs the room check that Colyseus gives ServerLink for free: the host posts in order, so dropping messages between leaving and the next `joined` is enough.
+- Arriving a tick apart shows up only in the hero's own timers (the spawn spin and grace). Everything else, the floor and its rng included, is the same through both adapters.
+- The two-host test is only as strong as an idle hero: inputs land in slots by wall time, so no scripted fight can hash the same through two hosts with different clocks. What it guards is the floor built from the plan, the pump, the packing and the hello.
+
+**Next**
+
+- (local) The frame-cost gate: `tests/frame-cost.ts` on the GTX 1660 Super, a floor with `&host=worker` against the same floor on the server. Headless here draws in software GL and says nothing about it.
+- (producer) The design doc's Architecture and Persistence paragraphs, from rules 1 and 3.
+- Solo first 3: Invite moves the game to the server in place (in the village at once, at the next ring in a run).
+- jump: none yet (the jump-in mechanism is not on main). For Michael's eyes: `https://hearthgate-client.onrender.com/?play` with the server asleep. Esc should stop the world, and the ring should still lead to a floor.
+
 ## 2026-12-05: Session 379, tick timing on Render for a day
 
 **What changed**
