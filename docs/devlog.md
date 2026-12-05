@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 357, menus 1 (part): the prompt strip, on the keeper card
+
+**What changed**
+
+- The menus note's builder item 1, its component: `client/src/ui/prompts.ts`. `promptGlyph` names an action by its binding in `bindings.ts` for the device (the first key past the mouse on a keyboard; the pad's button as an Xbox or a PlayStation pad names it), and `PromptStrip` draws a row of prompts, each a glyph and a word in a 48 px button that runs its action on a click or a tap (a prompt with no action is a label). `setPromptDevice` redraws every strip when the device changes. Styles in `theme.css` (`.prompt-strip`).
+- The keeper card's foot is the strip in place of "Up and down to choose · F or A · Esc or B to leave": Choose (↑↓), Take (F), Back (Esc), each tappable but Choose.
+- `tests/prompt-strip.ts` in `npm run check`: the glyphs for keys, Xbox and PlayStation, Back as Esc on keys and B on a pad.
+
+check green (890 and the checks).
+
+**Learned**
+
+- A card's Back is `menuBack` (Esc, and B on a pad), not `dodge`, though the card takes a pad's B through `dodge`: the strip names the action a player reads, not the one the code listens for.
+
+**Next**
+
+- Menus 1, the rest: input calls `setPromptDevice` on a key or a pad press (so the glyphs follow the last device), the strip on Wren's menu, the store, the Stag, the stash, the village map, the hero screen, the pause card and the death card in place of their key sentences, the talk prompt's glyph, and `tests/menus-touch.e2e.ts` (a tap on Back closes every menu at 390x844).
+
 ## 2026-12-05: Session 356, the look 6: the skyline
 
 **What changed**

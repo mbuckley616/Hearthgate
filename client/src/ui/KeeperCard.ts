@@ -1,4 +1,5 @@
 import type { ActionFrame } from '../input/actions';
+import { PromptStrip } from './prompts';
 
 /**
  * Up, down or neither for a menu this frame: a held stick or key first, then a tap that came and went
@@ -62,7 +63,14 @@ export class KeeperCard {
     this.path.className = 'keeper-path';
     this.list.className = 'keeper-choices';
     this.foot.className = 'keeper-foot';
-    this.foot.textContent = 'Up and down to choose  ·  F or A  ·  Esc or B to leave';
+    // The prompt strip (menus 1) in place of a sentence of keys: Take and Back are buttons a click or tap presses.
+    this.foot.append(
+      new PromptStrip([
+        { actions: ['menuUp', 'menuDown'], word: 'Choose' },
+        { actions: ['interact'], word: 'Take', run: () => this.choose() },
+        { actions: ['menuBack'], word: 'Back', run: () => this.onChoose('leave') },
+      ]).el,
+    );
     this.root.append(this.name, this.line, this.path, this.list, this.foot);
     this.list.addEventListener('click', (e) => {
       const el = (e.target as HTMLElement).closest<HTMLElement>('[data-at]');
