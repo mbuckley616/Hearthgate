@@ -189,7 +189,7 @@ export function stepAbility(
   // The Paladin's spin leaves its ring where it ends (Consecrate).
   if (kind === 'whirlwind' && t0 < timing.windup + timing.active && t >= timing.windup + timing.active) consecrate(state, p);
   // Charge's dash slips hits as a roll does (C6), until it lands on someone or runs its length.
-  if (kind === 'charge' && tuning.abilities.meleeGuard) p.invulnerable = p.abilityTime >= timing.windup && p.abilityTime < timing.windup + timing.active;
+  if (kind === 'charge') p.invulnerable = p.abilityTime >= timing.windup && p.abilityTime < timing.windup + timing.active;
 
   return t >= timing.windup + timing.active + timing.recovery;
 }

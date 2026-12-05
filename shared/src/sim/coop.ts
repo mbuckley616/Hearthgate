@@ -96,7 +96,7 @@ export function addPlayer(state: SimState, world: World, id: string, loadout: Lo
   applyLoadout(p, loadout, true);
   p.invulnTime = tuning.coop.joinInvulnMs / 1000;
   p.lagGrace = remote ? tuning.coop.lagGraceMs / 1000 : 0;
-  if (tuning.coop.bleedOut) p.draughts = Math.round(tuning.coop.draughtsPerFloor);
+  p.draughts = Math.round(tuning.coop.draughtsPerFloor);
   // The belt comes with the hero into each room; later loadouts (gear changes) leave it as the fight has it.
   if (loadout.potions) p.potions = Math.min(tuning.loop.potionMax, loadout.potions);
   state.players.push(p);

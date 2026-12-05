@@ -575,7 +575,8 @@ export function stepPlayer(
     const wantsOut = p.attackQueued || p.queuedAbility >= 0 || wantDodge || cmd.jump || cmd.block || moveMag > 0.01;
     if (p.dodgeTime * 1000 >= dodgeCancelMs(p) && wantsOut) {
       // A roll cut short keeps its i-frames (D9): a quicker way out must not make the dodge leakier.
-      if (dg.keepIframesOnCancel) p.invulnTime = Math.max(p.invulnTime, dg.iframesMs / 1000 - p.dodgeTime);
+      // A roll cut short keeps the rest of its i-frames (D9); the slice ended them with the roll.
+      p.invulnTime = Math.max(p.invulnTime, dg.iframesMs / 1000 - p.dodgeTime);
       endDodge(p);
     }
   }

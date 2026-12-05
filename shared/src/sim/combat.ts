@@ -71,7 +71,7 @@ export interface HitSpec {
 export function styleDamageBonus(p: PlayerState, style: Style): number {
   // A henchman has no talents to spend: its level is its build (P12).
   const hench = p.henchman ? tuning.hirelings.damagePerLevel * (levelFor(p.xp[style]) - 1) : 0;
-  return (levelFor(p.xp[style]) >= 4 ? tuning.progression.level4DamageBonus : 0) + p.mods.damage[style] + talentDamage(p, style) + championDamage(p) + hench + focusBonus(p, style);
+  return p.mods.damage[style] + talentDamage(p, style) + championDamage(p) + hench + focusBonus(p, style);
 }
 
 /** Add XP to a hero's style, announcing any level crossed. */
@@ -325,7 +325,7 @@ export function damageEnemy(state: SimState, e: EnemyState, hit: HitSpec): boole
   if (killed) {
     killEnemy(state, e, stats.knockbackTaken);
     push = Math.max(push, 1.2 * stats.knockbackTaken);
-    if (tuning.launch.enabled && hit.heavy && !hit.projectile && isLight(e) && hero) {
+    if (hit.heavy && !hit.projectile && isLight(e) && hero) {
       const l = tuning.launch;
       e.launched = { by: hero.id, damage: damage * l.damageShare, struck: [] };
       push = Math.max(push, l.distanceM * launchMult(familyOf(hero)) * stats.knockbackTaken);
@@ -552,7 +552,7 @@ export function killEnemy(state: SimState, e: EnemyState, _knockbackTaken: numbe
   }
   if (boss) r.bossDown = true;
   // A regular enemy may leave gear on a generated floor (Michael, 4 Dec); the floor's step rolls it, with the world to hand.
-  if (state.floor && tuning.gear.catalogue && tuning.gear.enemyDrops && !e.risen) (state.floor.felled ??= []).push({ kind: e.kind, x: e.x, z: e.z });
+  if (state.floor && tuning.gear.enemyDrops && !e.risen) (state.floor.felled ??= []).push({ kind: e.kind, x: e.x, z: e.z });
 }
 
 /**
@@ -597,7 +597,7 @@ export function stepLaunched(state: SimState): void {
 
 /** In a Whirlwind's spin, with melee abilities that protect (C6). */
 function spinning(p: PlayerState): boolean {
-  if (!tuning.abilities.meleeGuard || p.mode !== 'ability' || p.ability !== 'whirlwind') return false;
+  if (p.mode !== 'ability' || p.ability !== 'whirlwind') return false;
   const t = abilityTiming('whirlwind');
   return p.abilityTime >= t.windup && p.abilityTime < t.windup + t.active;
 }
@@ -692,7 +692,7 @@ function catchCrown(state: SimState, p: PlayerState, king: EnemyState, hit: Hero
 export function knockDown(state: SimState, p: PlayerState): void {
   p.mode = 'down';
   p.downTime = tuning.combat.downMs / 1000;
-  if (tuning.coop.bleedOut) p.bleed = tuning.coop.bleedOutMs / 1000;
+  p.bleed = tuning.coop.bleedOutMs / 1000;
   p.vx = 0;
   p.vz = 0;
   p.attackQueued = false;

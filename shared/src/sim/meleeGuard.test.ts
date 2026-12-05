@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { abilityTiming, tuning } from '../config/tuning';
 import { arena, buildWorld } from '../level/arena';
 import { addPlayer, type Loadout } from './coop';
@@ -12,10 +12,6 @@ import { createSimState } from './world';
 const world = buildWorld(arena);
 const DT = 1 / 60;
 const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
-const kept = tuning.abilities.meleeGuard;
-afterEach(() => {
-  tuning.abilities.meleeGuard = kept;
-});
 
 function hero(): { s: SimState; p: PlayerState } {
   const s = createSimState(arena, [], world);
@@ -64,18 +60,5 @@ describe('melee abilities that protect (C6; Michael, 29 Oct)', () => {
     expect(p.hp).toBeCloseTo(94);
     expect(p.mode).toBe('ability');
     expect(p.ability).toBe('whirlwind');
-  });
-
-  it('is off for the slice: the dash takes hits and a heavy hit ends the spin', () => {
-    tuning.abilities.meleeGuard = false;
-    const a = hero();
-    const t = abilityTiming('charge');
-    stepUntil(a.s, a.p, () => a.p.abilityTime >= t.windup + 0.05, { ...idleCommand(), ability1: true, aimX: 0, aimZ: -1 });
-    expect(a.p.invulnerable).toBe(false);
-    const b = hero();
-    spin(b.p);
-    expect(hurtHero(b.s, b.p, heavy(b.p))).toBe('hit');
-    expect(b.p.hp).toBe(80);
-    expect(b.p.mode).toBe('hurt');
   });
 });

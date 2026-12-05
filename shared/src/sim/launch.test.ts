@@ -100,14 +100,4 @@ describe('launched corpses (K1; Michael, 30 Oct, A)', () => {
     fly(mace.s, 120);
     expect((mace.victim.x + 8.5) / (plain.victim.x + 8.5)).toBeCloseTo(tuning.launch.maceMult, 1);
   });
-
-  it('switched off (the slice), a heavy kill falls as before', () => {
-    tuning.launch.enabled = false;
-    const { s, p, victim, next } = scene();
-    damageEnemy(s, victim, blow(p, victim, true));
-    expect(victim.launched).toBeUndefined();
-    const hp = next.hp;
-    fly(s);
-    expect(next.hp).toBe(hp);
-  });
 });

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { tuning } from '../config/tuning';
 import { arena, buildWorld } from '../level/arena';
 import { floorLevel, openMiddle } from '../level/floor';
@@ -50,10 +50,6 @@ function downHero(s: SimState, id: string): void {
 const hold = (over: Partial<PlayerCommand>): PlayerCommand => ({ ...idleCommand(), ...over });
 
 describe('Hearthgate’s downs (T5, decision 5A)', () => {
-  afterEach(() => {
-    tuning.coop.bleedOut = true;
-  });
-
   it('gives each hero a Revive Draught for the floor', () => {
     const { s } = fight();
     for (const p of s.players) expect(p.draughts).toBe(tuning.coop.draughtsPerFloor);
@@ -163,14 +159,5 @@ describe('Hearthgate’s downs (T5, decision 5A)', () => {
     s.players[0].bleed = 0;
     step(1);
     expect(s.run.phase).toBe('lost');
-  });
-
-  it('with the slice’s downs (the switch off) no hero carries a bleed-out or draughts', () => {
-    tuning.coop.bleedOut = false;
-    const { s, step } = fight();
-    downHero(s, 'p1');
-    step(10);
-    expect('bleed' in s.players[0]).toBe(false);
-    expect('draughts' in s.players[0]).toBe(false);
   });
 });

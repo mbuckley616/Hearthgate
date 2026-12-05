@@ -180,7 +180,7 @@ export function levelUnlock(level: number): string | undefined {
   const p = tuning.progression;
   if (level === 2) return 'Second ability (2)';
   if (level === 3) return 'Combo step 4';
-  if (level === 4) return p.level4DamageBonus > 0 ? `Combo step 5 and +${Math.round(p.level4DamageBonus * 100)}% damage` : 'Combo step 5';
+  if (level === 4) return 'Combo step 5';
   const parts: string[] = [];
   const row = ROW_NAMES[level];
   if (row) parts.push(`Talent row: ${row}`);

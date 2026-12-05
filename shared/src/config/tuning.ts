@@ -67,8 +67,6 @@ export const tuning = {
      * 240 in the slice; 170 since D9 (Michael 28 Oct: recovery too long).
      */
     cancelAfterMs: 170,
-    /** A roll cut short keeps the rest of its i-frames (D9); the slice ended them with the roll. */
-    keepIframesOnCancel: true,
     /** Second wind and Light step bring cancelAfterMs down (D9), never below this. */
     cancelFloorMs: 110,
   },
@@ -961,11 +959,9 @@ export const tuning = {
   /**
    * Launched corpses (K1; Michael, 30 Oct, A): a grunt or archer killed by a melee heavy (a heavy,
    * the chain's last hit, a slam) flies along the blow, and the first time it meets each enemy that
-   * one takes a share of the killing blow and is staggered. The slice's dead just fall; the parity
-   * test turns it off.
+   * one takes a share of the killing blow and is staggered.
    */
   launch: {
-    enabled: true,
     /** Metres a launched corpse slides along the blow. */
     distanceM: 5,
     /** The warhammer launches this much farther. */
@@ -2382,8 +2378,6 @@ export const tuning = {
     level3Xp: 2000,
     level4Xp: 4500,
     level5Xp: 8000,
-    /** The slice's +10% at level 4 (0 here: it is Might's top two ranks; the parity test sets 0.1). */
-    level4DamageBonus: 0,
     /** Levels carry on past 5 (each one is a talent point). Each level after 5 costs this much more than the one before. */
     levelGapGrowthXp: 500,
     maxLevel: 50,
@@ -2494,11 +2488,6 @@ export const tuning = {
   /** Gear drops (brief: three per run, one guaranteed from the Warden). */
   gear: {
     rareChance: 0.3,
-    /**
-     * Drops come from the item catalogue (T5b: a bag and a body). Off is the slice's loot, which the
-     * parity test plays (loot is rolled in the fight, so it must be the slice's there).
-     */
-    catalogue: true,
     /**
      * Regular enemies on a generated floor drop gear of their kind now and then (Michael, 4 Dec):
      * archers ranged, casters and leaders magic, the rest melee. The chance a fallen enemy: fodder,
@@ -2613,10 +2602,8 @@ export const tuning = {
     /**
      * Hearthgate's downs (decision 5A, T5): a downed hero crawls and bleeds out over bleedOutMs, then is
      * out of the fight; a friend holding interact brings back the downed for free and the out with a
-     * Revive Draught; clearing the room brings everyone back. Off is the slice's downs (down until
-     * revived), which the parity test plays so it still compares every other rule with the slice.
+     * Revive Draught; clearing the room brings everyone back.
      */
-    bleedOut: true,
     bleedOutMs: 30000,
     /** A downed hero drags themselves along this fast (m/s). 0 since D10 (Michael 28 Oct: down is still); T5 had 1.1. */
     crawlSpeed: 0,
@@ -3346,10 +3333,8 @@ export const tuning = {
     /**
      * Melee abilities that protect (C6; Michael, 29 Oct: they "make you really vulnerable, especially
      * the Whirlwind"): Charge's dash is invulnerable like a roll, and Whirlwind's spin takes
-     * whirlwindDamageTaken of each hit and is never staggered. The slice's are bare; the parity test
-     * turns it off.
+     * whirlwindDamageTaken of each hit and is never staggered.
      */
-    meleeGuard: true,
     whirlwindDamageTaken: 0.3,
     // Knight Q: dash, staggering the first enemy hit.
     chargeWindupMs: 120,
@@ -5023,7 +5008,6 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'progression.level3Xp': [10, 20000, 10],
   'progression.level4Xp': [10, 30000, 10],
   'progression.level5Xp': [10, 40000, 10],
-  'progression.level4DamageBonus': [0, 1, 0.01],
   'progression.levelGapGrowthXp': [0, 5000, 50],
   'progression.maxLevel': [5, 50, 1],
   'progression.glowLevel': [2, 50, 1],

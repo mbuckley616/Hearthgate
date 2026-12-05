@@ -197,7 +197,7 @@ export function restartRun(state: SimState, world: World): void {
     if (p.potions !== undefined) fresh.potions = p.potions;
     if (p.henchman) fresh.henchman = p.henchman;
     if (p.brain) fresh.brain = p.brain;
-    if (tuning.coop.bleedOut) fresh.draughts = Math.round(tuning.coop.draughtsPerFloor);
+    fresh.draughts = Math.round(tuning.coop.draughtsPerFloor);
     fresh.y = groundHeight(world, fresh.x, fresh.z);
     return fresh;
   });

@@ -4,7 +4,6 @@ import { spaceTaken } from './bagRoom';
 import { nextRandom } from './combat';
 import { slotted } from './champion';
 import { rollGear } from './catalogue';
-import { rollItem } from './gear';
 import type { CatalogueEntry, GearItem, GearKind } from './catalogue';
 import { roleOf, type EnemyRole } from './roles';
 import type { EnemyKind } from '../config/tuning';
@@ -21,7 +20,7 @@ export function spawnDrop(state: SimState, world: World, x: number, z: number, f
   const n = players.length;
   players.forEach((p, i) => {
     const rand = () => nextRandom(state);
-    const item = tuning.gear.catalogue ? rollGear(rand, forceRare, rareMult, minTier, pick) : rollItem(rand, forceRare);
+    const item = rollGear(rand, forceRare, rareMult, minTier, pick);
     // Spread a party's drops in a small circle so the beams don't overlap.
     const a = (i / Math.max(1, n)) * Math.PI * 2;
     const dx = n > 1 ? x + Math.cos(a) * 0.9 : x;
