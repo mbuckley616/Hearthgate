@@ -68,7 +68,7 @@ export interface PieceInfo {
 }
 
 /** The great rooms, whose walls rise highest. */
-const GREAT: ReadonlySet<PieceKind> = new Set(['greatHall', 'cavern', 'boss', 'arena']);
+const GREAT: ReadonlySet<PieceKind> = new Set(['greatHall', 'cavern', 'boss', 'arena', 'nave']);
 
 /**
  * A piece's wall height (Michael, 4 Dec, A on the dungeon-scale note's "Rooms that rise"): halls,

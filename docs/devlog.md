@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 321, the nave and the T-hall
+
+**What changed**
+
+- Dungeon scale 3, its second part: **the nave** (`nave`, 3 x 7, two rows of six columns 8 m apart down its length, a doorway at each end and one each side of its middle; a great room's 10 m walls, `GREAT`, for `03`'s tall hall) and **the T-hall** (`tHall`, a 6 x 5 square whose southern two rows are solid but for a 2 x 2 bay off the main hall's middle; the bay's mouth is its `elbow`, where an enemy heads when the masonry is in its way). Both in the editor's palette.
+- The kit by type: the Crypt takes the nave (1.4) and the T-hall (0.8) as well; the Warrens the T-hall (0.8). Typeless specs still build the floors they always did.
+- `shapedRooms.test.ts` covers all four shapes now: the nave's columns and aisle and wall height, the T-hall's bay and elbow, doorways clear of columns and masonry, Crypt floors holding naves and T-halls, props clear of the columns, the hero's walk into every shaped room, and a grunt going round by the bay's mouth as by the cross's middle.
+- `grubnose.test.ts`'s cornered-charge test placed the hero, the Pig and the brazier at fixed coordinates in Saltmarsh's boss hall; it now places them from the hall's own north-west corner and checks the brazier is where the scene needs it.
+
+check (866) and test:net green; parity unchanged.
+
+**Learned**
+
+- After Session 320 the Saltmarsh boss hall had moved from x 138 to x 0, so the cornered-charge test was setting its hero and boss down outside the hall and passing by luck; a test that pins a story floor's coordinates should take them from the piece.
+
+**Next**
+
+- Dungeon scale 3's last shape, the cave: 4 x 4 to 6 x 6, rock outcrops placed from the seed (the first piece whose masonry is not fixed in the kit, so `floor.ts` places it, as it does the props).
+- (local) the four shapes on the desktop under their vaults.
+
 ## 2026-12-05: Session 320, rooms that are not boxes: the cross hall, the octagon, the kit by type
 
 **What changed**

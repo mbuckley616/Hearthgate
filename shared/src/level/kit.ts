@@ -58,6 +58,8 @@ export type PieceKind =
   | 'ell'
   | 'crossHall'
   | 'octagon'
+  | 'nave'
+  | 'tHall'
   | 'rest'
   | 'boss';
 
@@ -176,6 +178,8 @@ function octagonBlocks(size: number, cut: number): NonNullable<PieceDef['blocks'
 
 /** The octagon's corner leg: equal sides on a 5 x 5 piece's 29 m inside, (29 - 29 / (1 + sqrt 2)) / 2. */
 export const OCTAGON_CUT = 8.5;
+/** The T-hall's main hall, in cells from its north wall; its bay runs south from it through the middle two cells. */
+export const T_HALL_MAIN = 3;
 /** The cross hall's solid corners, square, from the wall (m): arms 12 m wide round 4 m doorways. */
 export const CROSS_CORNER = 9;
 
@@ -394,6 +398,47 @@ export const KIT: Record<PieceKind, PieceDef> = {
       { x: 21.5, z: 21.5 },
     ],
     blocks: octagonBlocks(5 * CELL, OCTAGON_CUT),
+  },
+  // The nave (dungeon scale 3, the Crypt's): a long hall, 3 x 7, between two rows of tall columns, so
+  // the fight comes down it at you. Doorways at each end and one each side of its middle.
+  nave: {
+    kind: 'nave',
+    w: 3,
+    d: 7,
+    sockets: [s('n', 1), s('s', 1), s('e', 3), s('w', 3)],
+    room: true,
+    title: 'The nave',
+    pillars: [6, 12, 18, 24, 30, 36].flatMap((z) => [
+      { x: 5, z, radius: 0.8 },
+      { x: 13, z, radius: 0.8 },
+    ]),
+    braziers: [
+      { x: 2.4, z: 9 },
+      { x: 15.6, z: 9 },
+      { x: 2.4, z: 33 },
+      { x: 15.6, z: 33 },
+    ],
+  },
+  // The T-hall: a main hall 6 x 3 and a 2 x 2 bay off its middle to fall back into, the rest of the
+  // 6 x 5 square solid. The bay's mouth is where an enemy heads when the masonry stands in its way.
+  tHall: {
+    kind: 'tHall',
+    w: 6,
+    d: 5,
+    sockets: [s('n', 1), s('n', 4), s('e', 1), s('w', 1), s('s', 2)],
+    room: true,
+    title: 'The T-hall',
+    pillars: [],
+    braziers: [
+      { x: 2.6, z: 2.6 },
+      { x: 33.4, z: 2.6 },
+      { x: 21.4, z: 27.4 },
+    ],
+    blocks: [
+      { minX: WALL_T, maxX: 2 * CELL, minZ: T_HALL_MAIN * CELL, maxZ: 5 * CELL - WALL_T },
+      { minX: 4 * CELL, maxX: 6 * CELL - WALL_T, minZ: T_HALL_MAIN * CELL, maxZ: 5 * CELL - WALL_T },
+    ],
+    elbow: { x: 3 * CELL, z: T_HALL_MAIN * CELL - 3 },
   },
   // A dead end the party reaches at the far side of a floor: the rings to go deeper or go home.
   rest: { kind: 'rest', w: 3, d: 3, sockets: [s('s', 1)], room: false, title: 'A place to rest', pillars: [], braziers: [{ x: 9, z: 9 }] },

@@ -121,12 +121,12 @@ const FROM_HALL: [PieceKind, number][] = [
  * The kit weighted by dungeon type (dungeon scale 3, `docs/dungeon-scale.md`'s table of shapes each
  * type favours). A spec with no type keeps FROM_HALL as it always was, so every floor a seed built
  * before (the tests' pinned floors, `?floor&seed=N`) is the same floor; every run Wren makes carries
- * its type and takes its own list. The Crypt: today's rooms and the cross hall and octagon, crosses
- * first. The Warrens: no square room at all (no guard room, pillared hall or great hall); round rooms,
- * the crooked hall, the octagon and the cross, the pit, and twisting corners over straight halls.
+ * its type and takes its own list. The Crypt: today's rooms and the cross hall, the nave, the
+ * octagon and the T-hall, crosses and naves first. The Warrens: no square room at all (no guard room, pillared hall or great hall); round rooms,
+ * the crooked hall, the octagon, the cross and the T-hall, the pit, and twisting corners over straight halls.
  */
 const FROM_HALL_BY_TYPE: Partial<Record<DungeonType, [PieceKind, number][]>> = {
-  hauntedCrypt: [...FROM_HALL, ['crossHall', 1.6], ['octagon', 0.9]],
+  hauntedCrypt: [...FROM_HALL, ['crossHall', 1.6], ['nave', 1.4], ['octagon', 0.9], ['tHall', 0.8]],
   goblinWarrens: [
     ['hall', 0.6],
     ['hallLong', 0.4],
@@ -138,6 +138,7 @@ const FROM_HALL_BY_TYPE: Partial<Record<DungeonType, [PieceKind, number][]>> = {
     ['ell', 2],
     ['octagon', 1.6],
     ['crossHall', 1],
+    ['tHall', 0.8],
     ['cavern', 0.9],
   ],
 };
