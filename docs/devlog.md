@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 356, the look 6: the skyline
+
+**What changed**
+
+- The look note's item 6: `client/src/render/Skyline.ts`, over the wall from the square: hills in two violet bands round the village (96 m and 128 m out, skylines of summed waves), the castle on its crag north-west past the shrine (rock, a keep, five towers with roofs, eight lit windows, one geometry in vertex colours), the blood moon low and large to the north-east, and a flight of six birds wheeling over the square's north. Five meshes, five draws: unshadowed, out of the fog, writing no depth, ordered after the sky's dome and before everything else, so the square always draws over them. Each frame they take the day's horizon colour as haze (the far band most), the castle goes from a hazed silhouette to lit windows and the moon rises out of the afternoon as the village's day turns. Under `look.skyline`. Built by `VillageView`, so the dungeon never has it.
+- `tests/village-signs.ts`: five draws or fewer, none shadowed or fogged or writing depth, all past the wood beyond the palisade, the moon behind the far hills, none in the afternoon and full by night, the castle brighter by night.
+
+check green (890 and the checks). Headless shots (software GL) from the square looking north at the wall clock's dusk: the castle with its windows over the Storehouse's roofs, the moon behind the store, the hills between, no page errors.
+
+**Learned**
+
+- A scratch Playwright script that imports `tuning.ts` by `/@fs/` path gets a second copy of the module, so its `dayHold` never reaches the game; `tests/look-shots.ts` only edits tuning through the session's `tune` message for the server's values. The day's colours were checked in Node instead.
+
+**Next**
+
+- The look note's item 7 is **(Michael)**: the shots retaken beside the art and an evening in the village. Left (local) across items 5 and 6: `04-square-new`, `04-square-built` and `07-beyond` beside `04`, `07` and `08`, and `look-cost` on the desktop's GPU. With that the look 1 to 6 item's builder part is done; next on the list is Menus 1 to 10, the prompt strip first.
+
 ## 2026-12-05: Session 355, the look 5 (part): the village's loose still meshes joined
 
 **What changed**

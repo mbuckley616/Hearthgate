@@ -3635,6 +3635,8 @@ export const tuning = {
     villageCrowd: true,
     /** The village's loose static meshes joined a material at a time, the square's and the interiors' apart (look 5, to pay for the crowd). Read when the village is built. */
     villageMerge: true,
+    /** The village's skyline over the wall: hills in two violet layers, the castle on its crag with lit windows, the blood moon low and large, a few birds; five draws (look 6). Read when the village is built. */
+    skyline: true,
   },
 
   /**

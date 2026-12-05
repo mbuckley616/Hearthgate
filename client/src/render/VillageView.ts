@@ -15,6 +15,7 @@ import { FOUNTAIN, GATEHOUSE, SQUARE_FILL, daisBraziers, lampPosts, signTextureF
 import { capeTexture } from './faces';
 import { joinLoose, mergeRigidParts } from './merge';
 import { buildBrazier } from './decor';
+import { Skyline } from './Skyline';
 import { CROWD, beatAt, crowdGeometry, crowdMaterial, type CrowdBeat } from './crowd';
 import { BLOB_LIFT, blobGeometry, blobMaterial } from './EnemyView';
 import { earthTextures, fieldstoneTextures, grassTextures, plankTextures, roofTextures, timberTextures, type TexturePair } from './villageTextures';
@@ -91,6 +92,8 @@ export class VillageView {
   /** The ring's braziers' flames (look 4), swayed in update. */
   private daisFlames: THREE.Mesh[] = [];
   /** The square's people (look 5), each on its beat; moved in update while shown. */
+  /** Hills, the castle on its crag and the moon over the wall (look 6); null with the switch off. */
+  private skyline: Skyline | null = null;
   private walkers: { beat: CrowdBeat; root: THREE.Group; body: THREE.Mesh; offset: number }[] = [];
   private clock = 0;
   /** Every building's window glass, lit as the day turns. */
@@ -136,6 +139,10 @@ export class VillageView {
     if (tuning.look.squareLamps) this.buildLamps(h, v.buildings, v.well);
     if (tuning.look.ringDais) this.buildDais(v.portal);
     this.buildWood(h);
+    if (tuning.look.skyline) {
+      this.skyline = new Skyline();
+      this.group.add(this.skyline.group);
+    }
     v.trees.forEach((t, i) => this.buildTree(t.x, t.z, 1, i, `tree-${i}`));
     this.buildProps();
     for (const r of v.interiors) this.buildInterior(r);
@@ -259,8 +266,11 @@ export class VillageView {
     this.clock += dt;
     this.stepCeremony(dt);
     // Windows light up as the day turns (the look note's item 1): one number for every pane.
-    const glow = villageLight(villageDayTime()).windowGlow;
+    const day = villageDayTime();
+    const light = villageLight(day);
+    const glow = light.windowGlow;
     for (const m of this.windows) m.emissiveIntensity = glow;
+    this.skyline?.update(dt, light.skyHorizonColor, day);
     this.jets.forEach((j, i) => {
       const t = this.clock * 5 + i * 1.7;
       j.scale.set(1 + Math.sin(t * 1.9) * 0.06, 1 + Math.sin(t) * 0.05, 1 + Math.cos(t * 1.4) * 0.06);

@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { village } from '@hearthgate/shared/level/village';
 import * as THREE from 'three';
+import { SKYLINE, Skyline } from '../client/src/render/Skyline';
 import { joinLoose } from '../client/src/render/merge';
 import { CROWD, beatAt, crowdGeometry, crowdMaterial } from '../client/src/render/crowd';
 import { FOUNTAIN, GATEHOUSE, ICON_COLOUR, SQUARE_FILL, WALL_TIER, stoneWallUp, LAMP_RIM, daisBraziers, lampPosts, SIGN_EDGE, SIGN_SIZE, SIGN_STUD, STUD_ROW, signAt, signPixels, type SignIcon } from '../client/src/render/signs';
@@ -240,4 +241,35 @@ console.log('ok    the tier is a gold stud a tier along the sign\'s foot');
   assert.equal(group.children.length, 2, "a group's parts are its own");
   assert.notEqual(farA.parent, square, 'nothing far joins the square');
   console.log("ok    the village's loose still meshes joined a material at a time, the square's and the interiors' apart");
+}
+
+// The skyline (look 6): five draws or fewer, none shadowed or fogged, drawn after the sky and before the square
+// without writing depth, all of it past the wood beyond the palisade; the moon gone in the afternoon and up by
+// night, the castle's windows lit only as the dark comes.
+{
+  const sky = new Skyline();
+  const meshes: THREE.Mesh[] = [];
+  sky.group.traverse((o) => {
+    if (o instanceof THREE.Mesh) meshes.push(o);
+  });
+  assert.ok(meshes.length <= 5, `the skyline is five draws or fewer (${meshes.length})`);
+  const h = village.floorSize / 2;
+  for (const m of meshes) {
+    const mat = m.material as THREE.MeshBasicMaterial;
+    assert.ok(!m.castShadow && !m.receiveShadow, 'never shadowed');
+    assert.equal(mat.fog, false, 'out of the fog');
+    assert.equal(mat.depthWrite, false, 'writes no depth, so the square draws over it');
+    assert.ok(m.renderOrder > -1 && m.renderOrder < 0, 'after the sky, before the square');
+  }
+  for (const r of [SKYLINE.nearRadius, SKYLINE.farRadius, Math.hypot(SKYLINE.castle.x, SKYLINE.castle.z)]) assert.ok(r > h + 30, 'beyond the wood past the palisade');
+  const moon = meshes.find((m) => m.geometry instanceof THREE.CircleGeometry)!;
+  const castle = meshes.find((m) => (m.material as THREE.MeshBasicMaterial).vertexColors)!;
+  sky.update(0.016, 0xe8b070, 0);
+  assert.equal((moon.material as THREE.MeshBasicMaterial).opacity, 0, 'no moon in the afternoon');
+  const dayLit = (castle.material as THREE.MeshBasicMaterial).color.r;
+  sky.update(0.016, 0x3a2a5a, 1);
+  assert.equal((moon.material as THREE.MeshBasicMaterial).opacity, 1, 'the blood moon by night');
+  assert.ok((castle.material as THREE.MeshBasicMaterial).color.r > dayLit, "the castle's windows light as the dark comes");
+  assert.ok(moon.position.y > 0 && Math.hypot(moon.position.x, moon.position.z) > SKYLINE.farRadius, 'the moon behind the far hills, over the horizon');
+  console.log(`ok    the skyline in ${meshes.length} draws, unshadowed, unfogged, past the wood; the moon by night`);
 }
