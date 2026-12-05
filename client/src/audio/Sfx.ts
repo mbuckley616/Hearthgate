@@ -491,6 +491,13 @@ export class Sfx {
     );
   }
 
+  /** A locked choice pressed (menus 4): a short low double knock, falling, that says "not yet" without words. */
+  refuse(): void {
+    if (!this.ready()) return;
+    this.tone('square', 220, 180, 0.09, 0.05, 0.004);
+    this.later(0.11, () => this.tone('square', 185, 150, 0.12, 0.05, 0.004));
+  }
+
   /** A building raised a tier (the upgrade ceremony; Michael, 30 Oct): a short rising horn call and a held chord. */
   fanfare(): void {
     if (!this.ready()) return;

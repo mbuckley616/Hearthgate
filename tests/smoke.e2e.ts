@@ -323,7 +323,24 @@ test("the village: talk to the keeper, take the ring onto a generated floor, wal
   await page.keyboard.press("KeyF");
   await expect(page.locator(".keeper-tier")).toHaveCount(4);
   await expect(page.locator(".keeper-tier.current")).toContainText("Tier I");
-  await expect(page.locator(".keeper-choice.chosen")).toContainText("Confirm: build tier II");
+  await expect(page.locator(".keeper-choice.chosen")).toContainText("Build tier II");
+  // Menus 4's gate: with no lumber the price is icons, the short ones in ember, a lock and no sentence; F does nothing but say no.
+  const confirm = page.locator(".keeper-choice.chosen");
+  await expect(confirm.locator(".lock-icon")).toHaveCount(1);
+  await expect(confirm.locator('.cost-part.short[data-res="lumber"] .res-icon')).toHaveCount(1);
+  await expect(confirm.locator(".why")).toHaveCount(0);
+  await expect(page.locator('.keeper-tier.next .cost-part.short[data-res="lumber"]')).toHaveCount(1);
+  await page.evaluate(() => {
+    const g = (window as unknown as { game: any }).game;
+    g.refusals = 0;
+    const was = g.sfx.refuse.bind(g.sfx);
+    g.sfx.refuse = () => { g.refusals++; was(); };
+  });
+  await page.keyboard.press("KeyF");
+  await expect.poll(() => page.evaluate(() => (window as unknown as { game: any }).game.refusals)).toBe(1);
+  expect(await page.evaluate(() => (window as unknown as { game: any }).game.rite)).toBeFalsy();
+  await expect(page.locator(".keeper-path")).toBeVisible();
+  await expect(page.locator(".keeper-tier.current")).toContainText("Tier I");
   await page.keyboard.press("Escape");
   await expect(page.locator(".keeper-path")).toBeHidden();
   await expect(page.locator(".keeper-card")).toBeVisible();
@@ -385,8 +402,8 @@ test("a building raised: Confirm plays the ceremony at the shrine, and a key cut
     await expect(page.locator(".keeper-card")).toBeVisible();
     await page.keyboard.press("KeyS");
     await page.keyboard.press("KeyF");
-    await expect(page.locator(".keeper-choice.chosen")).toContainText("Confirm: build tier II");
-    await expect(page.locator(".keeper-choice.chosen .why")).toHaveCount(0, { timeout: 5_000 });
+    await expect(page.locator(".keeper-choice.chosen")).toContainText("Build tier II");
+    await expect(page.locator(".keeper-choice.chosen.blocked")).toHaveCount(0, { timeout: 5_000 });
     await page.keyboard.press("KeyF");
     // The ceremony: the card stands aside and the camera leaves the shrine's inside for its front.
     await expect.poll(rite, { timeout: 5_000 }).toBe("shrine");
@@ -405,7 +422,7 @@ test("a building raised: Confirm plays the ceremony at the shrine, and a key cut
     await expect(page.locator(".keeper-tier.current")).toContainText("Tier II");
 
     // Tier III, and Esc cuts the ceremony short: the building at its new tier at once, the card still up.
-    await expect(page.locator(".keeper-choice.chosen")).toContainText("Confirm: build tier III");
+    await expect(page.locator(".keeper-choice.chosen")).toContainText("Build tier III");
     await page.keyboard.press("KeyF");
     await expect.poll(rite, { timeout: 5_000 }).toBe("shrine");
     await page.keyboard.press("Escape");
@@ -464,7 +481,7 @@ test("Keeper Wren's menu turns the village's ring to the first story dungeon, a 
   await intoShrine(page);
   // Her card says where it opens; its first button, chosen as it opens, is her menu, on the first story dungeon (P7), which ships hand-built.
   await page.keyboard.press("KeyF");
-  await expect(page.locator(".keeper-line")).toContainText("a new dungeon");
+  await expect(page.locator(".keeper-choice.chosen")).toContainText("a new dungeon");
   await page.keyboard.press("KeyF");
   await expect(page.locator(".portal-menu")).toBeVisible();
   await expect(page.locator(".portal-detail h3")).toContainText("The Old Cellar");
@@ -501,12 +518,13 @@ test("the bag and the body: wear a bow from the bag by keys alone, and 1 is an a
   await page.keyboard.press("KeyJ");
   await expect.poll(style).toBe("bow");
   // The hero is drawn in what they wear (T5c): the server has the look, and the view holds the ash bow.
+  // With no armour worn the hero is the ranger's figure, not a dressed body (look 3, `look.classFigures`).
   const drawn = () =>
     page.evaluate(() => {
       const g = (window as unknown as { game: any }).game;
       return { look: (g.me()?.look ?? []).join(), dressed: !!g.hero.dressed, bow: g.hero.bow.group.visible, sword: g.hero.sword.visible };
     });
-  await expect.poll(drawn).toEqual({ look: "ash-shortbow", dressed: true, bow: true, sword: false });
+  await expect.poll(drawn).toEqual({ look: "ash-shortbow", dressed: false, bow: true, sword: false });
   await page.keyboard.press("Digit2");
   await expect(page.locator(".equip-heroes .equip-hero")).toHaveCount(3);
   await page.keyboard.press("Tab");
@@ -630,9 +648,9 @@ test("the controls (Michael, 15 Nov, A): X takes the next weapon, B opens the ba
       return top;
     }, { timeout: 10_000 })
     .toBeGreaterThan(0.2);
-  // At Wren's table the hint says F, and Space opens her card instead of jumping.
+  // At Wren's table the hint shows F's glyph (menus 1), and Space opens her card instead of jumping.
   await intoShrine(page);
-  await expect(page.locator(".talk-hint")).toContainText("Space");
+  await expect(page.locator(".talk-hint .glyph")).toHaveText("F");
   await page.keyboard.press("Space");
   await expect(page.locator(".keeper-card")).toBeVisible();
   expect(errors).toEqual([]);

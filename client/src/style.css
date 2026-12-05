@@ -15,6 +15,20 @@ canvas {
   height: 100%;
 }
 
+/* Text size (menus 3): the body is zoomed so every menu and the HUD grow; the world's canvas takes it back.
+   A viewport unit is not zoomed, so under the body it is a window and a half at 150%: the menus size by
+   --vw and --vh, the window's hundredth in the zoomed body's own pixels. */
+:root {
+  --vw: calc(1vw / var(--text-scale, 1));
+  --vh: calc(1vh / var(--text-scale, 1));
+}
+body {
+  zoom: var(--text-scale, 1);
+}
+#app > canvas {
+  zoom: calc(1 / var(--text-scale, 1));
+}
+
 .overlay {
   position: fixed;
   inset: 0;
@@ -124,7 +138,7 @@ canvas {
 .hud-hp-text {
   position: absolute;
   inset: 0;
-  font: 600 10px/14px ui-monospace, Consolas, monospace;
+  font: 600 14px/14px ui-monospace, Consolas, monospace;
   text-align: center;
   color: rgba(255, 255, 255, 0.85);
 }
@@ -336,7 +350,7 @@ canvas {
 .hud-ability-name {
   position: relative;
   margin-top: 6px;
-  font: 600 11px/1.1 system-ui, sans-serif;
+  font: 600 14px/1.1 system-ui, sans-serif;
   color: #c9cfdb;
 }
 
@@ -344,7 +358,7 @@ canvas {
   position: absolute;
   right: 6px;
   top: 4px;
-  font: 700 12px/1 ui-monospace, Consolas, monospace;
+  font: 700 14px/1 ui-monospace, Consolas, monospace;
   color: #fff;
 }
 
@@ -367,7 +381,7 @@ canvas {
 }
 
 .run-banner-sub {
-  font: 600 13px/1 system-ui, sans-serif;
+  font: 600 14px/1 system-ui, sans-serif;
   letter-spacing: 0.35em;
   text-transform: uppercase;
   color: rgba(255, 210, 160, 0.75);
@@ -384,7 +398,7 @@ canvas {
   position: fixed;
   left: 50%;
   top: 46px;
-  width: min(560px, 70vw);
+  width: min(560px, calc(70 * var(--vw)));
   transform: translateX(-50%);
   pointer-events: none;
   display: none;
@@ -419,21 +433,72 @@ canvas {
   background: linear-gradient(#ffd27a, #c88a2a);
 }
 
-/* The 50% roar threshold. */
-.boss-mark {
+/* The boss row: the track, and beside it the Wardstones' count while the Mason is Bound (menus 8). */
+.boss-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.boss-row .boss-track {
+  flex: 1;
+}
+
+/* A notch at each phase's share of health (menus 8): bright ahead, dim once the bar has passed it. */
+.boss-notch {
   position: absolute;
-  left: 50%;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  background: rgba(255, 255, 255, 0.35);
+  top: -1px;
+  bottom: -1px;
+  width: 3px;
+  margin-left: -1px;
+  background: #fff4dc;
+  box-shadow: 0 0 4px rgba(255, 220, 160, 0.9);
+}
+
+.boss-notch.passed {
+  background: rgba(255, 255, 255, 0.25);
+  box-shadow: none;
+}
+
+.boss-wards {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px 2px 5px;
+  background: rgba(10, 6, 6, 0.75);
+  border: 1px solid rgba(176, 92, 255, 0.45);
+  border-radius: 4px;
+  font: 700 15px/1 Georgia, serif;
+  color: #e8d0ff;
+  text-shadow: 0 2px 6px #000;
+}
+
+/* A standing stone with a violet rune: the Wardstone, drawn in CSS so it needs no picture. */
+.boss-ward-icon {
+  position: relative;
+  width: 14px;
+  height: 20px;
+  background: linear-gradient(#8a8496, #4e4a58);
+  border-radius: 6px 6px 2px 2px;
+  box-shadow: 0 0 8px rgba(176, 92, 255, 0.8);
+}
+
+.boss-ward-icon::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 5px;
+  width: 4px;
+  height: 9px;
+  background: #c88cff;
+  border-radius: 2px;
 }
 
 .run-timer {
   position: fixed;
   right: 18px;
   top: 14px;
-  font: 600 13px/1 ui-monospace, Consolas, monospace;
+  font: 600 14px/1 ui-monospace, Consolas, monospace;
   color: rgba(240, 230, 210, 0.85);
   pointer-events: none;
   display: none;
@@ -498,6 +563,72 @@ canvas {
   color: #e2584a;
 }
 
+/* The death card's lost and kept rows (menus 9): icons, a crossed bag before what went, a lock before what stayed. */
+.run-end-fall {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 14px;
+}
+
+.fall-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: rgba(10, 6, 14, 0.6);
+}
+
+.fall-row.lost {
+  border: 1px solid rgba(255, 106, 58, 0.55);
+}
+
+.fall-row.lost .fall-item {
+  opacity: 0.75;
+  filter: grayscale(0.4);
+}
+
+.fall-row.kept {
+  border: 1px solid rgba(255, 207, 106, 0.55);
+  color: #ffcf6a;
+}
+
+.fall-mark {
+  display: inline-flex;
+  margin-right: 4px;
+}
+
+.fall-row .lock-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.fall-item {
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+  border: 1px solid #5a4a6a;
+  border-radius: 3px;
+  background: #1a1024;
+}
+
+.fall-item.rare {
+  border-color: #ffcf6a;
+}
+
+.fall-res,
+.fall-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font: 700 16px/1 Georgia, serif;
+  color: #f0e4d0;
+}
+
 .run-end-body {
   margin-top: 12px;
   font: 15px/1.4 system-ui, sans-serif;
@@ -506,7 +637,7 @@ canvas {
 
 .run-end-again {
   margin-top: 18px;
-  font: 600 13px/1 system-ui, sans-serif;
+  font: 600 14px/1 system-ui, sans-serif;
   color: #ffb877;
 }
 
@@ -522,7 +653,7 @@ canvas {
 }
 
 .run-summary-card {
-  min-width: min(360px, 90vw);
+  min-width: min(360px, calc(90 * var(--vw)));
   padding: 22px 28px;
   background: rgba(16, 14, 20, 0.94);
   border: 1px solid rgba(255, 190, 120, 0.3);
@@ -593,7 +724,7 @@ canvas {
   background: rgba(16, 14, 20, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.15);
   text-align: center;
-  font: 13px/1.4 system-ui, sans-serif;
+  font: 14px/1.4 system-ui, sans-serif;
   color: #d8d2c6;
   animation: toast-in 250ms ease-out;
   transition: opacity 400ms, transform 400ms;
@@ -651,14 +782,14 @@ canvas {
 }
 
 .equip-card {
-  width: min(880px, 94vw);
-  max-height: 88vh;
+  width: min(880px, calc(94 * var(--vw)));
+  max-height: calc(88 * var(--vh));
   overflow: auto;
   padding: 20px 24px;
   background: rgba(18, 16, 22, 0.97);
   border: 1px solid rgba(255, 190, 120, 0.3);
   border-radius: 10px;
-  font: 13px/1.4 system-ui, sans-serif;
+  font: 14px/1.4 system-ui, sans-serif;
   color: #d8d2c6;
 }
 
@@ -700,7 +831,7 @@ canvas {
 
 .hero-name span {
   float: right;
-  font: 600 12px/1 ui-monospace, Consolas, monospace;
+  font: 600 14px/1 ui-monospace, Consolas, monospace;
   color: #ffb877;
 }
 
@@ -718,14 +849,14 @@ canvas {
 }
 
 .hero-next {
-  font-size: 12px;
+  font-size: 14px;
   color: #c9b79a;
 }
 
 .equip-hero ul {
   margin: 6px 0 0;
   padding-left: 16px;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .equip-cols {
@@ -736,7 +867,7 @@ canvas {
 
 .equip-cols h3 {
   margin: 0 0 8px;
-  font: 600 12px/1 system-ui, sans-serif;
+  font: 600 14px/1 system-ui, sans-serif;
   letter-spacing: 0.15em;
   text-transform: uppercase;
   color: #a8a2ae;
@@ -758,7 +889,7 @@ canvas {
 
 .slot-label,
 .inv-slot {
-  font-size: 11px;
+  font-size: 14px;
   color: #8d8a92;
 }
 
@@ -768,11 +899,11 @@ canvas {
 
 .item-perk {
   color: #b9a6ff;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .inv-list {
-  max-height: 42vh;
+  max-height: calc(42 * var(--vh));
   overflow: auto;
 }
 
@@ -795,13 +926,13 @@ canvas {
   right: 10px;
   top: 50%;
   transform: translateY(-50%);
-  font-size: 11px;
+  font-size: 14px;
   color: #ffb877;
 }
 
 .equip-foot {
   margin-top: 10px;
-  font-size: 12px;
+  font-size: 14px;
   text-align: right;
 }
 
@@ -824,7 +955,7 @@ canvas {
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.04);
   color: #a8a2ae;
-  font: 600 13px/1 system-ui, sans-serif;
+  font: 600 14px/1 system-ui, sans-serif;
   cursor: pointer;
 }
 
@@ -840,7 +971,7 @@ canvas {
   border-radius: 8px;
   background: #ffcf5a;
   color: #2a1d08;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .mastery-row {
@@ -1160,7 +1291,7 @@ canvas {
   padding-top: 12px;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
   text-align: left;
-  font: 13px/1.4 system-ui, sans-serif;
+  font: 14px/1.4 system-ui, sans-serif;
   color: #d8d2c6;
   cursor: default;
 }
@@ -1189,7 +1320,7 @@ canvas {
   border: 1px solid rgba(255, 255, 255, 0.15);
   background: rgba(0, 0, 0, 0.35);
   color: #f4e6cf;
-  font: 13px system-ui, sans-serif;
+  font: 14px system-ui, sans-serif;
 }
 
 .party-status {
@@ -1213,13 +1344,13 @@ canvas {
   border: 1px solid rgba(255, 184, 119, 0.6);
   background: rgba(60, 38, 20, 0.8);
   color: #ffe2b8;
-  font: 600 13px system-ui, sans-serif;
+  font: 600 14px system-ui, sans-serif;
   cursor: pointer;
 }
 
 .party-btn.small {
   padding: 3px 10px;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .party-btn:disabled {
@@ -1246,7 +1377,7 @@ canvas {
   padding: 5px 8px;
   border-radius: 6px;
   background: rgba(16, 14, 20, 0.7);
-  font: 600 12px system-ui, sans-serif;
+  font: 600 14px system-ui, sans-serif;
   color: #f4e6cf;
 }
 
@@ -1383,7 +1514,7 @@ canvas {
 
 .party-note {
   margin-top: 6px;
-  font-size: 12px;
+  font-size: 14px;
   color: #8d8a92;
 }
 
@@ -1463,7 +1594,7 @@ canvas {
   position: absolute;
   left: 6px;
   bottom: 4px;
-  font: 11px/1.2 monospace;
+  font: 14px/1.2 monospace;
   color: rgba(235, 225, 255, 0.75);
   text-shadow: 0 1px 2px #000;
 }
@@ -1482,7 +1613,7 @@ canvas {
 }
 
 .loading-card-box {
-  width: min(380px, calc(100vw - 32px));
+  width: min(380px, calc(100 * var(--vw) - 32px));
   box-sizing: border-box;
   padding: 22px 28px;
   background: rgba(16, 14, 20, 0.94);
@@ -1522,7 +1653,7 @@ canvas {
 
 .loading-card-line {
   margin-top: 10px;
-  font: 13px/1.3 system-ui, sans-serif;
+  font: 14px/1.3 system-ui, sans-serif;
   color: #a89f92;
   font-variant-numeric: tabular-nums;
 }

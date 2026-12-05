@@ -2,8 +2,10 @@ import * as THREE from 'three';
 import { groundHeight, type World } from '@hearthgate/shared/level/arena';
 import type { EnemyState } from '@hearthgate/shared/sim/types';
 import { tuning } from '@hearthgate/shared/config/tuning';
-import { telegraphTell, type TelegraphColour } from '@hearthgate/shared/sim/roles';
+import { lowTelegraph, telegraphTell, type TelegraphColour } from '@hearthgate/shared/sim/roles';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { windupProgress } from './EnemyView';
+import { edgePieces, jumpIconAt, jumpIconCount } from './telegraphEdges';
 
 /** A ground lane's width, in unit beams: about a body wide. */
 const LANE_WIDTH = 16;
@@ -30,6 +32,51 @@ interface Marker {
   group: THREE.Group;
   fill: THREE.Mesh;
   outline: THREE.Mesh;
+  /** The jump icons on a low blow (menus 8), none on any other. */
+  jumps: THREE.Sprite[];
+}
+
+/** A jump icon's size on the floor, and its height over it, in metres. */
+const JUMP_ICON_SIZE = 0.9;
+const JUMP_ICON_LIFT = 0.55;
+
+/**
+ * The jump icon (menus 8; the menus note: "a jump icon riding its front edge"): an arrow up over a wave on
+ * a dark disc, white so it reads on every telegraph colour. Drawn once.
+ */
+export function jumpIconTexture(): THREE.Texture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d')!;
+  g.fillStyle = 'rgba(12, 8, 20, 0.7)';
+  g.beginPath();
+  g.arc(32, 32, 30, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = '#ffffff';
+  g.fillStyle = '#ffffff';
+  g.lineWidth = 5;
+  g.lineCap = g.lineJoin = 'round';
+  // The wave along the floor.
+  g.beginPath();
+  g.moveTo(12, 48);
+  g.quadraticCurveTo(19, 40, 26, 48);
+  g.quadraticCurveTo(33, 56, 40, 48);
+  g.quadraticCurveTo(47, 40, 52, 48);
+  g.stroke();
+  // The arrow up, clear of it.
+  g.beginPath();
+  g.moveTo(32, 36);
+  g.lineTo(32, 16);
+  g.stroke();
+  g.beginPath();
+  g.moveTo(21, 23);
+  g.lineTo(32, 10);
+  g.lineTo(43, 23);
+  g.closePath();
+  g.fill();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }
 
 function material(opacity: number): THREE.MeshBasicMaterial {
@@ -57,6 +104,10 @@ export class TelegraphView {
   /** Thin beam one unit long along +Z. */
   private unitBeam = new THREE.BoxGeometry(0.05, 0.05, 1).translate(0, 0, 0.5);
   private cones = new Map<number, { fill: THREE.BufferGeometry; outline: THREE.BufferGeometry }>();
+  /** Each kind's edge (menus 8) by kind and arc, built once. */
+  private edges = new Map<string, THREE.BufferGeometry>();
+  private jumpMaterial: THREE.SpriteMaterial | null = null;
+  private spot = { x: 0, z: 0 };
 
   constructor(private world: World) {}
 
@@ -66,15 +117,18 @@ export class TelegraphView {
       const t = e.tele;
       if (t.shape === 'none' || e.ai === 'dead' || e.ai === 'stagger' || e.frozen > 0) continue;
       live.add(e.id);
+      const tell = telegraphTell(e, tuning.bosses.damageTypes);
+      const edge = tuning.look.telegraphEdges && t.shape !== 'line' ? tell.colour : null;
+      const low = tuning.look.jumpIcons && tuning.jump.clearsLow && t.shape !== 'line' && lowTelegraph(e);
       let m = this.markers.get(e.id);
-      if (!m || m.shape !== `${t.shape}:${t.arcDeg}`) {
+      // A tell that turns heavy mid wind-up (armoured after a stagger) takes the heavy's edge with its colour.
+      if (!m || m.shape !== `${t.shape}:${t.arcDeg}:${edge}:${low}`) {
         if (m) this.group.remove(m.group);
-        m = this.create(t.shape, t.arcDeg);
+        m = this.create(t.shape, t.arcDeg, edge, low);
         this.markers.set(e.id, m);
         this.group.add(m.group);
       }
       const progress = windupProgress(e);
-      const tell = telegraphTell(e, tuning.bosses.damageTypes);
       const colour = COLOURS[tell.colour];
       const rimColour = tell.rim ? RIM : colour;
       (m.fill.material as THREE.MeshBasicMaterial).color.setHex(colour);
@@ -110,6 +164,14 @@ export class TelegraphView {
       m.fill.scale.setScalar(t.radius * Math.max(0.02, progress));
       (m.outline.material as THREE.MeshBasicMaterial).opacity = (tell.rim ? 0.95 : 0.75) * rimPulse;
       (m.fill.material as THREE.MeshBasicMaterial).opacity = 0.18 + progress * 0.3;
+      if (m.jumps.length > 0) {
+        // On the fill's front edge, so the icon rides out with the wave.
+        const shape = t.shape === 'cone' ? 'cone' : 'circle';
+        for (let i = 0; i < m.jumps.length; i++) {
+          jumpIconAt(shape, t.radius, progress, i, this.spot);
+          m.jumps[i].position.set(this.spot.x, JUMP_ICON_LIFT, this.spot.z);
+        }
+      }
       // The Hollow King's circles (G4b): one under each hero; the first is his telegraph, the rest drawn alike.
       const extra = e.circles ?? [];
       for (let i = 1; i < extra.length; i++) {
@@ -117,7 +179,7 @@ export class TelegraphView {
         live.add(key);
         let c = this.markers.get(key);
         if (!c) {
-          c = this.create('circle', 360);
+          c = this.create('circle', 360, edge, false);
           this.markers.set(key, c);
           this.group.add(c.group);
         }
@@ -137,7 +199,7 @@ export class TelegraphView {
     }
   }
 
-  private create(shape: string, arcDeg: number): Marker {
+  private create(shape: string, arcDeg: number, edge: TelegraphColour | null, low: boolean): Marker {
     const group = new THREE.Group();
     let fill: THREE.Mesh;
     let outline: THREE.Mesh;
@@ -147,14 +209,40 @@ export class TelegraphView {
     } else if (shape === 'cone') {
       const geo = this.coneGeometry(arcDeg);
       fill = new THREE.Mesh(geo.fill, material(0.25));
-      outline = new THREE.Mesh(geo.outline, material(0.75));
+      outline = new THREE.Mesh(edge ? this.edgeGeometry(edge, arcDeg) : geo.outline, material(0.75));
     } else {
       fill = new THREE.Mesh(this.unitDisc, material(0.25));
-      outline = new THREE.Mesh(this.unitRing, material(0.75));
+      outline = new THREE.Mesh(edge ? this.edgeGeometry(edge, 360) : this.unitRing, material(0.75));
     }
     fill.renderOrder = outline.renderOrder = 5;
     group.add(fill, outline);
-    return { shape: `${shape}:${arcDeg}`, group, fill, outline };
+    const jumps: THREE.Sprite[] = [];
+    if (low) {
+      this.jumpMaterial ??= new THREE.SpriteMaterial({ map: jumpIconTexture(), transparent: true, depthWrite: false, toneMapped: false });
+      const n = jumpIconCount(shape === 'cone' ? 'cone' : 'circle');
+      for (let i = 0; i < n; i++) {
+        const s = new THREE.Sprite(this.jumpMaterial);
+        s.scale.setScalar(JUMP_ICON_SIZE);
+        s.renderOrder = 6;
+        jumps.push(s);
+        group.add(s);
+      }
+    }
+    return { shape: `${shape}:${arcDeg}:${edge}:${low}`, group, fill, outline, jumps };
+  }
+
+  /** A kind's edge (solid, double, dashed, runed) round a unit circle or a cone's arc, flat on the ground. */
+  private edgeGeometry(kind: TelegraphColour, arcDeg: number): THREE.BufferGeometry {
+    const key = `${kind}:${arcDeg}`;
+    let g = this.edges.get(key);
+    if (!g) {
+      const parts = edgePieces(kind, (arcDeg * Math.PI) / 180).map((p) =>
+        new THREE.RingGeometry(p.inner, p.outer, Math.max(2, Math.ceil((p.length / (Math.PI * 2)) * 48)), 1, p.start, p.length).toNonIndexed(),
+      );
+      g = mergeGeometries(parts, false).rotateX(-Math.PI / 2);
+      this.edges.set(key, g);
+    }
+    return g;
   }
 
   /** Unit-radius sector (and its rim) centred on +X, flat on the ground. */

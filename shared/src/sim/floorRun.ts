@@ -8,7 +8,7 @@ import { enemyDrops, spawnDrop, unbanked } from './drops';
 import { createEnemy, willRise } from './enemies';
 import { stepLoot, stepPotions } from './smash';
 import { composeRoom, roomTier, type Place } from './roomMix';
-import { minibossNames, roleOf, roomKindIn } from './roles';
+import { minibossNames, roleOf, roomKindAt, roomKindIn } from './roles';
 import { earnFocus } from './focus';
 import { SIGNATURES, offerFor, signatureItem, type JobScores } from './signatures';
 import { dungeonTypeOf, type DungeonType } from '../level/dungeonTypes';
@@ -477,12 +477,20 @@ function spawnRoomGroup(state: SimState, world: World, room: PieceInfo, part: 'f
   const big = room.kind !== 'small' && room.kind !== 'guard';
   const avgX = state.players.reduce((s, p) => s + p.x, 0) / Math.max(1, state.players.length);
   const avgZ = state.players.reduce((s, p) => s + p.z, 0) / Math.max(1, state.players.length);
-  const spots = [...room.spots].sort((a, b) => Math.hypot(b.x - avgX, b.z - avgZ) - Math.hypot(a.x - avgX, a.z - avgZ));
+  // The Crypt's processional nave (dungeon scale 4): its fight issues from the glowing portcullis at its
+  // far end, nearest first, so it comes down the hall at the party wherever they stand.
+  const gate = world.level.dungeon!.processional;
+  const from = gate && gate.piece === room.id ? gate : null;
+  const spots = [...room.spots].sort((a, b) =>
+    from ? Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z) : Math.hypot(b.x - avgX, b.z - avgZ) - Math.hypot(a.x - avgX, a.z - avgZ),
+  );
   const far = spots.slice(0, Math.max(3, Math.ceil(spots.length / 2)));
   const group = composeRoom(budget, { big, floor: spec.floor, difficulty: spec.difficulty ?? 1 }, () => nextRandom(state));
   // Farthest first for the far end and the back line; the front line from the nearest of the far spots.
   const order: Place[] = ['far', 'back', 'front'];
   const used = new Map<number, number>();
+  // How many of each kind the room has placed so far, for the Crypt's residents (`roomKindAt`).
+  const placed = new Map<EnemyKind, number>();
   let fromFar = 0;
   let fromNear = far.length - 1;
   for (const place of order) {
@@ -503,8 +511,11 @@ function spawnRoomGroup(state: SimState, world: World, room: PieceInfo, part: 'f
       const ring = n === 0 ? 0 : 1.2;
       const x = pt.x + Math.cos(a) * ring;
       const z = pt.z + Math.sin(a) * ring;
-      // A Warrens room (E1i) spawns its goblin for each role it has built, from the same draws.
-      createEnemy(state, world, roomKindIn(g.kind, dungeonTypeOf(spec)), x, z, Math.atan2(avgX - x, avgZ - z));
+      // A Warrens room (E1i) spawns its goblin for each role it has built, a Crypt room its ghouls
+      // among the skeletons, from the same draws.
+      const nth = placed.get(g.kind) ?? 0;
+      placed.set(g.kind, nth + 1);
+      createEnemy(state, world, roomKindAt(g.kind, nth, dungeonTypeOf(spec)), x, z, Math.atan2(avgX - x, avgZ - z));
     }
   }
   return group.length;

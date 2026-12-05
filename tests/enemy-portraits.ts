@@ -1,0 +1,20 @@
+// Key enemies as portraits (menus 6): a 16x16 head a role, in the dungeon type's flesh. Run by `npm run check`.
+import assert from 'node:assert/strict';
+import { STORY } from '../shared/src/game/portalChoice';
+import { enemyPortrait, PORTRAITS } from '../client/src/ui/enemyPortraits';
+
+for (const [role, rows] of Object.entries(PORTRAITS)) {
+  assert.equal(rows.length, 16, `${role}: 16 rows`);
+  for (const [y, row] of rows.entries()) assert.equal(row.length, 16, `${role} row ${y}: 16 columns`);
+  assert.ok(new Set(rows).size > 4, `${role}: a picture, not a block`);
+}
+assert.equal(new Set(Object.values(PORTRAITS).map((r) => r.join(''))).size, Object.keys(PORTRAITS).length, 'each role its own head');
+for (const s of STORY) {
+  for (const k of s.enemies) assert.match(enemyPortrait(k, s.type), /^<svg class="enemy-portrait"[^>]*>(<rect [^>]+\/>)+<\/svg>$/, `${s.name}: ${k} has a portrait`);
+}
+assert.notEqual(enemyPortrait('cutter', 'goblinWarrens'), enemyPortrait('grunt', 'hauntedCrypt'), 'a goblin is not bone');
+assert.notEqual(enemyPortrait('ghoul', 'hauntedCrypt'), enemyPortrait('grunt', 'hauntedCrypt'), 'a ghoul is not bone');
+assert.notEqual(enemyPortrait('cultist', 'hauntedCrypt'), enemyPortrait('archer', 'hauntedCrypt'), 'a cultist is not bone');
+assert.notEqual(enemyPortrait('rats', 'hauntedCrypt'), enemyPortrait('hound', 'hauntedCrypt'), 'a rat is not bone');
+assert.equal(enemyPortrait('grunt'), enemyPortrait('grunt', 'hauntedCrypt'), 'no type is the Crypt');
+console.log('ok    key enemies as portraits: a head a role, in its dungeon type\'s flesh');

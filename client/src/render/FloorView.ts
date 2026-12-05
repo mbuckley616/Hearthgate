@@ -4,11 +4,11 @@ import { tuning } from '@hearthgate/shared/config/tuning';
 import type { World } from '@hearthgate/shared/level/arena';
 import type { PieceInfo } from '@hearthgate/shared/level/floor';
 import type { BoxCollider, Collider } from '@hearthgate/shared/level/geometry';
-import { DOOR_H, WALL_H as WALL_H_KIT, type Side } from '@hearthgate/shared/level/kit';
+import { DOOR_H, DOOR_W, SIDE_DIR, WALL_H as WALL_H_KIT, WALL_T as WALL_T_KIT, type Side } from '@hearthgate/shared/level/kit';
 import { DAIS_LEDGE, DAIS_STEP, SARC_HEIGHT, SARC_LONG, SARC_WIDE } from '@hearthgate/shared/level/setPieces';
 import { buildBrazier } from './decor';
 import { buildDressing } from './dressing';
-import { dungeonLookKey, dungeonValue } from './look';
+import { dungeonLookKey, dungeonValue, lavaColour } from './look';
 import { freezeStatic } from './freeze';
 import { labelTexture } from './PortalView';
 import { floorTextures, pillarTextures, wallTextures } from './textures';
@@ -102,6 +102,31 @@ export class FloorView {
     // The dungeon's own dressing (skulls, candles, moss, puddles, embers or crystals), merged.
     this.group.add(buildDressing(layout, this.lookKey));
 
+    // The chasm hall's drop (dungeon scale 4): darkness where the floor falls away, a worn lip along its
+    // edges, so the bridges read as the only way over. Flat until height comes (step 2).
+    if (layout.chasm) {
+      const ch = layout.chasm;
+      const dark = new THREE.MeshBasicMaterial({ color: 0x020103 });
+      const lip = new THREE.MeshStandardMaterial({ map: wallTex.map, roughness: 0.95, color: new THREE.Color(wallTint).multiplyScalar(0.55) });
+      const lipW = 0.35;
+      for (const r of ch.drops) {
+        const pit = new THREE.Mesh(new THREE.PlaneGeometry(r.maxX - r.minX, r.maxZ - r.minZ), dark);
+        pit.rotation.x = -Math.PI / 2;
+        pit.position.set((r.minX + r.maxX) / 2, ch.y + 0.03, (r.minZ + r.maxZ) / 2);
+        this.group.add(pit);
+        // The lip on each long edge: the band's two sides.
+        for (const edge of [ch.lo, ch.hi]) {
+          const along = ch.alongX ? r.maxX - r.minX : r.maxZ - r.minZ;
+          const geo = boxGeometry(ch.alongX ? along : lipW, 0.08, ch.alongX ? lipW : along, WALL_TILE);
+          const m = new THREE.Mesh(geo, lip);
+          const mid = ch.alongX ? (r.minX + r.maxX) / 2 : (r.minZ + r.maxZ) / 2;
+          m.position.set(ch.alongX ? mid : edge, ch.y + 0.04, ch.alongX ? edge : mid);
+          m.receiveShadow = true;
+          this.group.add(m);
+        }
+      }
+    }
+
     // Walls and lintels: each a block with its own material, so it can fade on its own.
     for (const c of world.colliders) {
       if (c.kind !== 'box' || !/^(wall|lintel)-/.test(c.id)) continue;
@@ -128,10 +153,45 @@ export class FloorView {
 
     // Portcullises in the fight rooms' doorways.
     const iron = new THREE.MeshStandardMaterial({ color: 0x2c2a28, metalness: 0.7, roughness: 0.5 });
+    // The Crypt's processional nave (dungeon scale 4): its far end's portcullis glows violet, `03`'s.
+    const pro = layout.processional ?? null;
+    const glowColor = tuning.dungeonLook.processionalGlowColor;
+    const violetIron = new THREE.MeshStandardMaterial({ color: 0x2c2a28, metalness: 0.7, roughness: 0.5, emissive: glowColor, emissiveIntensity: 0.45 });
     world.roomColliders?.forEach((cs, room) => {
       const gates = cs.filter((c) => c.id.startsWith('gate-'));
-      if (gates.length) this.gates.set(room, gates.map((g) => this.buildGate(g, layout.pieces[room].y, iron)));
+      if (!gates.length) return;
+      this.gates.set(
+        room,
+        gates.map((g) => {
+          const far = !!pro && pro.open && room === pro.piece && g.id.startsWith(`gate-${pro.piece}-${pro.side}-`);
+          const gate = this.buildGate(g, layout.pieces[room].y, far ? violetIron : iron);
+          if (far) gate.group.add(processionalGlow(pro.side, glowColor, SIDE_DIR[pro.side], 0.15));
+          return gate;
+        }),
+      );
     });
+    // A walled far end: the portcullis is set against the wall, always down, the glow behind its bars.
+    if (pro && !pro.open) {
+      const out = SIDE_DIR[pro.side];
+      const inset = WALL_T_KIT / 2 + 0.14;
+      const cx = pro.x - out.x * inset;
+      const cz = pro.z - out.z * inset;
+      const half = DOOR_W / 2;
+      const alongX = out.x === 0;
+      const box: BoxCollider = {
+        kind: 'box',
+        id: 'processional',
+        min: { x: alongX ? cx - half : cx - 0.05, y: 0, z: alongX ? cz - 0.05 : cz - half },
+        max: { x: alongX ? cx + half : cx + 0.05, y: DOOR_H, z: alongX ? cz + 0.05 : cz + half },
+        blocksMovement: false,
+        blocksCamera: false,
+        fadeable: false,
+      };
+      const gate = this.buildGate(box, pro.y, violetIron);
+      gate.group.visible = true;
+      gate.group.position.y = 0;
+      gate.group.add(processionalGlow(pro.side, glowColor, out, 0.1));
+    }
     // A treasure room's portcullis (G5's C), down until its key room is cleared.
     for (const t of layout.treasure) this.treasureGates.push({ key: t.key, gate: this.buildGate(t.gate, t.y, iron) });
 
@@ -208,6 +268,33 @@ export class FloorView {
       }
     }
 
+    // Grubnose's hoard (dungeon scale 4): a low mound of coin against his hall's back wall, a few
+    // chests and a shield half sunk in it, so the Warrens' boss hall reads as a goblin's treasure cave.
+    const heap = layout.lootHeap;
+    if (heap) {
+      const w = heap.maxX - heap.minX;
+      const d = heap.maxZ - heap.minZ;
+      const gold = new THREE.MeshStandardMaterial({ color: 0xc89a3a, metalness: 0.75, roughness: 0.42, emissive: 0x2a1a04 });
+      const wood = new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.9 });
+      const mound = new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), gold);
+      mound.scale.set(w, 1.8, d);
+      const chestGeo = new THREE.BoxGeometry(0.9, 0.55, 0.6);
+      const hoard = new THREE.Group();
+      hoard.add(mound);
+      // Placed on the mound's slope from fixed fractions, so every browser draws the same heap.
+      for (const [fx, fz, yaw] of [[-0.3, 0.1, 0.4], [0.28, -0.05, -0.6], [0.05, 0.3, 1.2]]) {
+        const chest = new THREE.Mesh(chestGeo, wood);
+        chest.position.set(fx * w, 0.55, fz * d);
+        chest.rotation.set(0.15, yaw, -0.1);
+        hoard.add(chest);
+      }
+      hoard.position.set((heap.minX + heap.maxX) / 2, heap.y, (heap.minZ + heap.maxZ) / 2);
+      hoard.traverse((o) => {
+        if (o instanceof THREE.Mesh) o.castShadow = o.receiveShadow = true;
+      });
+      this.group.add(hoard);
+    }
+
     // The dais (G5's B): two dressed-stone steps, a worn slab on top with a darker inlaid border so
     // the top reads as the place to stand. Its height is the sim's (`daisSurfaces`), so feet land on it.
     if (layout.daises.length) {
@@ -264,21 +351,32 @@ export class FloorView {
     // Lava (D6): a molten strip just above the floor, glowing past the tone map, and a light from each.
     if (layout.lava.length) {
       const tex = lavaTexture();
-      this.lava = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(1.6, 1.25, 1.1), toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+      this.lava = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(...lavaColour(0)), toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
       const spark = new THREE.Mesh();
+      // One mesh for all of it: an ember lake is up to a hundred rects (`level/emberLake.ts`).
+      const pos: number[] = [];
+      const uvs: number[] = [];
+      const index: number[] = [];
       for (const l of layout.lava) {
-        const w = l.maxX - l.minX;
-        const d = l.maxZ - l.minZ;
-        const geo = new THREE.PlaneGeometry(w, d);
-        // A metre of texture to every two metres of strip, whatever its size.
-        const uv = geo.attributes.uv as THREE.BufferAttribute;
-        for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * w) / 2, (uv.getY(i) * d) / 2);
-        const mesh = new THREE.Mesh(geo, this.lava);
-        mesh.rotation.x = -Math.PI / 2;
-        mesh.position.set((l.minX + l.maxX) / 2, l.y + 0.03, (l.minZ + l.maxZ) / 2);
-        this.group.add(mesh);
-        this.addFire(new THREE.Vector3(mesh.position.x, l.y + 0.6, mesh.position.z), spark, 1.3);
+        const base = pos.length / 3;
+        const y = l.y + 0.03;
+        for (const [x, z] of [[l.minX, l.minZ], [l.maxX, l.minZ], [l.maxX, l.maxZ], [l.minX, l.maxZ]]) {
+          pos.push(x, y, z);
+          // A metre of texture to every two metres of lava, laid by the world so rects meet seamlessly.
+          uvs.push(x / 2, -z / 2);
+        }
+        index.push(base, base + 2, base + 1, base, base + 3, base + 2);
       }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(index);
+      geo.computeVertexNormals();
+      this.group.add(new THREE.Mesh(geo, this.lava));
+      // A light from each strip; a lake's from its five widest stretches, not a hundred.
+      const area = (l: (typeof layout.lava)[number]) => (l.maxX - l.minX) * (l.maxZ - l.minZ);
+      const lit = layout.emberLake ? [...layout.lava].sort((a, b) => area(b) - area(a)).slice(0, 5) : layout.lava;
+      for (const l of lit) this.addFire(new THREE.Vector3((l.minX + l.maxX) / 2, l.y + 0.6, (l.minZ + l.maxZ) / 2), spark, 1.3);
     }
 
     this.colliderDebug = buildColliderDebug([...world.colliders, ...[...(world.roomColliders ?? [])].flat().filter((c) => c.id.startsWith('gate-'))]);
@@ -402,8 +500,8 @@ export class FloorView {
 
     if (this.lava) {
       this.lava.map!.offset.set(time * 0.03, time * 0.05);
-      const glow = 1.35 + Math.sin(time * 1.7) * 0.2;
-      this.lava.color.setRGB(glow, glow * 0.78, glow * 0.7);
+      const [r, g, b] = lavaColour(time);
+      this.lava.color.setRGB(r, g, b);
     }
 
     this.colliderDebug.visible = tuning.debug.showColliders;
@@ -489,6 +587,25 @@ export class FloorView {
     this.group.add(holder);
     return { group, drop: 0 };
   }
+}
+
+/**
+ * The violet light behind a processional portcullis's bars: a doorway-sized pane, additive, a little
+ * outward of the bars (`out`, the wall's outward direction), so it reads as a glow from beyond the gate.
+ */
+function processionalGlow(side: Side, color: number, out: { x: number; z: number }, behind: number): THREE.Mesh {
+  const mat = new THREE.MeshBasicMaterial({
+    color,
+    transparent: true,
+    opacity: tuning.dungeonLook.processionalGlowOpacity,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const pane = new THREE.Mesh(new THREE.PlaneGeometry(DOOR_W, DOOR_H), mat);
+  pane.position.set(out.x * behind, DOOR_H / 2, out.z * behind);
+  if (side === 'e' || side === 'w') pane.rotation.y = Math.PI / 2;
+  return pane;
 }
 
 /** A box whose UVs are in metres over `tile`, so one repeating texture covers any size without stretching. */

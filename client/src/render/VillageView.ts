@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { villageDayTime, villageLight } from './look';
 import { tuning, type Style } from '@hearthgate/shared/config/tuning';
 import { HIRES } from '@hearthgate/shared/sim/henchman';
 import type { World } from '@hearthgate/shared/level/arena';
@@ -9,6 +10,14 @@ import type { PlayerState } from '@hearthgate/shared/sim/types';
 import { HeroView } from './HeroView';
 import { Nameplate } from './Nameplate';
 import { glowMaterial, type Palette } from './props';
+import type { Trade } from './outfits';
+import { FOUNTAIN, GATEHOUSE, SQUARE_FILL, daisBraziers, lampPosts, signTextureFor, stoneWallUp, type SignIcon } from './signs';
+import { capeTexture } from './faces';
+import { joinLoose, mergeRigidParts } from './merge';
+import { buildBrazier } from './decor';
+import { Skyline } from './Skyline';
+import { CROWD, beatAt, crowdGeometry, crowdMaterial, type CrowdBeat } from './crowd';
+import { BLOB_LIFT, blobGeometry, blobMaterial } from './EnemyView';
 import { earthTextures, fieldstoneTextures, grassTextures, plankTextures, roofTextures, timberTextures, type TexturePair } from './villageTextures';
 
 const DEG = Math.PI / 180;
@@ -46,6 +55,8 @@ interface VillagerFigure {
 interface TierMarks {
   flags: THREE.Object3D[];
   sign: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>;
+  /** The hanging sign's board (look 4): its icon and a stud a tier, or none with the switch off. */
+  hanging: { mat: THREE.MeshStandardMaterial; icon: SignIcon } | null;
   name: string;
   /** The tier on show; `wanted` is the village's, which a ceremony holds back until its reveal. */
   tier: number;
@@ -53,10 +64,18 @@ interface TierMarks {
   /** The building itself, and the marked plot shown instead at tier 0 (the shrine has none). */
   body: THREE.Group;
   plot: THREE.Group | null;
+  /** What each tier adds out on the square (look 5), shown from its tier up. */
+  fill: { tier: number; obj: THREE.Object3D }[];
   /** The look's parts before and after its step at tier III (Michael, 1 Nov, A). */
   low: THREE.Object3D[];
   high: THREE.Object3D[];
 }
+
+/** Each building's hanging sign (look 4). */
+const SIGN_ICONS: Record<Building['id'], SignIcon> = { store: 'sack', tavern: 'mug', storehouse: 'chest', shrine: 'ring' };
+
+/** The keepers dressed for their trades (look 3), by villager id; Wren is the seer. */
+const KEEPER_TRADES: Partial<Record<string, Trade>> = { storekeeper: 'merchant', innkeeper: 'innkeeper', warden: 'warden' };
 
 export class VillageView {
   readonly group = new THREE.Group();
@@ -68,7 +87,17 @@ export class VillageView {
   private hires: { kit: Style; view: HeroView; state: PlayerState }[] = [];
   /** Candle and hearth light in the interiors, wobbling a little each frame. */
   private flickers: { light: THREE.PointLight; base: number; amount: number; seed: number }[] = [];
+  /** The fountain's falling water (look 4), shimmered in update. */
+  private jets: THREE.Mesh[] = [];
+  /** The ring's braziers' flames (look 4), swayed in update. */
+  private daisFlames: THREE.Mesh[] = [];
+  /** The square's people (look 5), each on its beat; moved in update while shown. */
+  /** Hills, the castle on its crag and the moon over the wall (look 6); null with the switch off. */
+  private skyline: Skyline | null = null;
+  private walkers: { beat: CrowdBeat; root: THREE.Group; body: THREE.Mesh; offset: number }[] = [];
   private clock = 0;
+  /** Every building's window glass, lit as the day turns. */
+  private readonly windows: THREE.MeshStandardMaterial[] = [];
   /**
    * Each building's tier, shown (P4): a pennant on its roof for every tier, and the numeral on its
    * sign. Built once at the top tier the save allows; setTiers shows as many as the village has.
@@ -89,6 +118,9 @@ export class VillageView {
    * inside its room: seen from the square, the shells were great black walls past the palisade.
    */
   private shells: { mesh: THREE.Mesh; box: THREE.Box3 }[] = [];
+  /** The palisade's parts and the stone wall that replaces them when every building is at IV (look 5). */
+  private palisade: THREE.Object3D[] = [];
+  private stoneWall: THREE.Group | null = null;
 
   constructor(world: World, palette: Palette) {
     const level = world.level;
@@ -97,14 +129,25 @@ export class VillageView {
 
     this.buildGround(h, v.buildings, v.well);
     this.buildPalisade(h, level.wallHeight);
+    if (tuning.look.villageFills) this.buildStoneWall(h);
     this.buildings = v.buildings;
     for (const b of v.buildings) this.buildBuilding(b);
-    this.buildWell(v.well.x, v.well.z, v.well.radius);
+    if (tuning.look.villageFills) this.buildFill();
+    if (tuning.look.villageCrowd) this.buildCrowd();
+    if (tuning.look.fountain) this.buildFountain(v.well.x, v.well.z, v.well.radius);
+    else this.buildWell(v.well.x, v.well.z, v.well.radius);
+    if (tuning.look.squareLamps) this.buildLamps(h, v.buildings, v.well);
+    if (tuning.look.ringDais) this.buildDais(v.portal);
     this.buildWood(h);
+    if (tuning.look.skyline) {
+      this.skyline = new Skyline();
+      this.group.add(this.skyline.group);
+    }
     v.trees.forEach((t, i) => this.buildTree(t.x, t.z, 1, i, `tree-${i}`));
     this.buildProps();
     for (const r of v.interiors) this.buildInterior(r);
     this.buildDust();
+    if (tuning.look.villageMerge) this.mergeStill(h);
 
     // The Rusted Stag's three for hire, in a row before the bar (Michael's mockup: the companions in the room).
     const tavern = v.interiors.find((r) => r.building === 'tavern');
@@ -115,6 +158,7 @@ export class VillageView {
         state.style = kit;
         state.name = HIRES[kit].name;
         const view = new HeroView(palette);
+        view.bareHeaded = true;
         const plate = new Nameplate();
         view.root.add(plate.sprite);
         plate.sprite.position.y = 2.25;
@@ -128,7 +172,8 @@ export class VillageView {
       const state = createPlayer(def.id, def.x, def.z, def.facingYawDeg * DEG);
       state.style = def.look;
       state.name = def.name;
-      const view = new HeroView(palette);
+      const view = new HeroView(palette, { seer: def.id === 'keeper', trade: KEEPER_TRADES[def.id] });
+      view.bareHeaded = true;
       const plate = new Nameplate();
       view.root.add(plate.sprite);
       plate.sprite.position.y = 2.25;
@@ -220,6 +265,33 @@ export class VillageView {
     for (const h of this.hires) if (h.view.root.visible) h.view.update(h.state, h.state, 1, dt);
     this.clock += dt;
     this.stepCeremony(dt);
+    // Windows light up as the day turns (the look note's item 1): one number for every pane.
+    const day = villageDayTime();
+    const light = villageLight(day);
+    const glow = light.windowGlow;
+    for (const m of this.windows) m.emissiveIntensity = glow;
+    this.skyline?.update(dt, light.skyHorizonColor, day);
+    this.jets.forEach((j, i) => {
+      const t = this.clock * 5 + i * 1.7;
+      j.scale.set(1 + Math.sin(t * 1.9) * 0.06, 1 + Math.sin(t) * 0.05, 1 + Math.cos(t * 1.4) * 0.06);
+      (j.material as THREE.MeshStandardMaterial).opacity = 0.35 + Math.sin(t * 2.3) * 0.06;
+    });
+    for (const w of this.walkers) {
+      if (!w.root.visible) continue;
+      const t = this.clock + w.offset;
+      const at = beatAt(w.beat, t);
+      w.root.position.set(at.x, 0, at.z);
+      w.root.rotation.y = at.yaw;
+      // A stride is a bob and a roll; standing is a slow breath and a glance about.
+      w.body.position.y = at.walking ? Math.abs(Math.sin(t * 7)) * 0.05 : 0;
+      w.body.rotation.z = at.walking ? Math.sin(t * 7) * 0.05 : 0;
+      w.body.rotation.y = at.walking ? 0 : Math.sin(t * 0.6 + w.offset) * 0.35;
+      w.body.scale.y = at.walking ? 1 : 1 + Math.sin(t * 1.8) * 0.01;
+    }
+    this.daisFlames.forEach((f, i) => {
+      const t = this.clock * 7 + i * 2.1;
+      f.scale.set(1 + Math.sin(t * 1.3) * 0.08, 1 + Math.sin(t) * 0.14 + Math.sin(t * 2.7) * 0.06, 1 + Math.cos(t * 1.1) * 0.08);
+    });
     for (const f of this.flickers) {
       const t = this.clock * 9 + f.seed;
       f.light.intensity = f.base * (1 + f.amount * (Math.sin(t) * 0.5 + Math.sin(t * 2.3 + 1.7) * 0.3 + Math.sin(t * 5.1) * 0.2));
@@ -300,6 +372,7 @@ export class VillageView {
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       this.group.add(mesh);
+      this.palisade.push(mesh);
     }
     const rail = standard(plankTextures(8, 1), 1);
     for (const [x, z, w, d] of [
@@ -312,7 +385,103 @@ export class VillageView {
       mesh.position.set(x, height * 0.55, z);
       mesh.castShadow = true;
       this.group.add(mesh);
+      this.palisade.push(mesh);
     }
+  }
+
+  /**
+   * The palisade rebuilt in stone (the look note's item 5: "the palisade rebuilt as a stone wall with a
+   * gatehouse and banners"), built once on the palisade's line and hidden until every building is at IV
+   * (`stoneWallUp`). A wall of fieldstone with merlons along its top, and on the south path two square towers
+   * with the order's banners on their faces and shut doors between. Dressing only: the sim's wall is the same.
+   */
+  private buildStoneWall(h: number): void {
+    const { towerX, towerSize, towerHeight, wallHeight, wallDepth } = GATEHOUSE;
+    const r = h + 0.2;
+    const len = h * 2 + wallDepth;
+    const wall = new THREE.Group();
+    const stone = standard(fieldstoneTextures(len, wallHeight), 2);
+    const blocks = standard(fieldstoneTextures(towerSize * 2, towerHeight), 2);
+    const add = (m: THREE.Mesh, x: number, y: number, z: number, yaw = 0) => {
+      m.position.set(x, y, z);
+      m.rotation.y = yaw;
+      m.castShadow = m.receiveShadow = true;
+      wall.add(m);
+      return m;
+    };
+    // The four runs, the south one in two halves either side of the gatehouse.
+    add(new THREE.Mesh(new THREE.BoxGeometry(len, wallHeight, wallDepth), stone), 0, wallHeight / 2, -r);
+    add(new THREE.Mesh(new THREE.BoxGeometry(wallDepth, wallHeight, len), stone), -r, wallHeight / 2, 0);
+    add(new THREE.Mesh(new THREE.BoxGeometry(wallDepth, wallHeight, len), stone), r, wallHeight / 2, 0);
+    const half = r + wallDepth / 2 - towerX;
+    for (const s of [-1, 1]) add(new THREE.Mesh(new THREE.BoxGeometry(half, wallHeight, wallDepth), stone), s * (towerX + half / 2), wallHeight / 2, r);
+    // Merlons along every run's top, one a stride, gaps left where the towers stand.
+    const stride = 1.1;
+    const spots: [number, number][] = [];
+    for (let u = -h; u <= h; u += stride) {
+      spots.push([u, -r], [-r, u], [r, u]);
+      if (Math.abs(u) > towerX + towerSize / 2) spots.push([u, r]);
+    }
+    const merlons = new THREE.InstancedMesh(new THREE.BoxGeometry(0.55, 0.4, wallDepth), stone, spots.length);
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const up = new THREE.Vector3(0, 1, 0);
+    spots.forEach(([x, z], i) => {
+      q.setFromAxisAngle(up, Math.abs(z) === r ? 0 : Math.PI / 2);
+      m.compose(new THREE.Vector3(x, wallHeight + 0.2, z), q, new THREE.Vector3(1, 1, 1));
+      merlons.setMatrixAt(i, m);
+    });
+    merlons.castShadow = true;
+    // The gatehouse: a tower either side, a lintel of stone over the doors, the doors shut.
+    for (const s of [-1, 1]) {
+      add(new THREE.Mesh(new THREE.BoxGeometry(towerSize, towerHeight, towerSize), blocks), s * towerX, towerHeight / 2, r);
+      for (const [cx, cz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        add(new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.45), blocks), s * towerX + cx * (towerSize / 2 - 0.22), towerHeight + 0.22, r + cz * (towerSize / 2 - 0.22));
+      }
+    }
+    const gap = towerX * 2 - towerSize;
+    add(new THREE.Mesh(new THREE.BoxGeometry(gap, 0.9, wallDepth + 0.2), blocks), 0, towerHeight - 0.9, r);
+    const plank = standard(plankTextures(2, 2), 1);
+    const doorH = towerHeight - 1.35;
+    for (const s of [-1, 1]) add(new THREE.Mesh(new THREE.BoxGeometry(gap / 2 - 0.02, doorH, 0.18), plank), (s * gap) / 4, doorH / 2, r + 0.05);
+    for (const y of [0.7, doorH - 0.6]) add(new THREE.Mesh(new THREE.BoxGeometry(gap, 0.1, 0.06), IRON()), 0, y, r - 0.07);
+    // The order's banners on the towers' faces to the square.
+    const cloth = new THREE.MeshStandardMaterial({ map: capeTexture(0x4a2d78, 'star', 0xe8c868), alphaTest: 0.5, roughness: 0.92, side: THREE.DoubleSide });
+    for (const s of [-1, 1]) {
+      const z = r - towerSize / 2 - 0.03;
+      add(new THREE.Mesh(new THREE.PlaneGeometry(0.9, 2.2).translate(0, -1.1, 0), cloth), s * towerX, towerHeight - 0.4, z, Math.PI).castShadow = false;
+      add(new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.06, 0.06), IRON()), s * towerX, towerHeight - 0.38, z);
+    }
+    mergeRigidParts(wall, new Set());
+    wall.add(merlons);
+    wall.visible = false;
+    this.group.add(wall);
+    this.stoneWall = wall;
+  }
+
+  /**
+   * The village's still meshes joined a material at a time (the look note's item 5: "the village's static
+   * props merged", to pay for the crowd). Only the loose meshes straight under the village's group are
+   * taken: groups (buildings, figures, the furniture by tier) keep their own parts, and anything shown,
+   * hidden or moved on its own (the palisade, the interiors' shells, the fountain's water, a building's
+   * tier marks) is left as it is. The square's and the interiors' are joined apart, so a join never spans
+   * the square and a room far off it and the camera still culls each.
+   */
+  private mergeStill(h: number): void {
+    const keep = new Set<THREE.Object3D>([...this.palisade, ...this.shells.map((s) => s.mesh), ...this.jets]);
+    for (const m of this.tierMarks.values()) {
+      for (const o of [...m.flags, ...m.low, ...m.high, m.sign, m.body]) keep.add(o);
+      if (m.plot) keep.add(m.plot);
+    }
+    joinLoose(this.group, keep, (o) => Math.abs(o.position.x) < h + 2 && Math.abs(o.position.z) < h + 2);
+  }
+
+  /** Every building at IV: the stone wall stands and the palisade's posts go. */
+  private showWall(): void {
+    if (!this.stoneWall) return;
+    const up = stoneWallUp([...this.tierMarks.values()].map((m) => m.tier));
+    this.stoneWall.visible = up;
+    for (const o of this.palisade) o.visible = !up;
   }
 
   private buildBuilding(b: Building): void {
@@ -406,7 +575,8 @@ export class VillageView {
     sign.rotation.y = face;
     body.add(sign);
     if (!shrine) this.buildTrade(b, body, look, { cx, cz, alongX, span, length, rise, out, side, face, doorW, doorH });
-    this.tierMarks.set(b.id, { flags: this.buildPennants(b, cx, cz, alongX, length, rise, colour[b.id]), sign, name: b.name, tier: 1, wanted: 1, body, plot: shrine ? null : this.buildPlot(b), ...look });
+    const hanging = tuning.look.hangingSigns ? this.hangSign(b, body, out, side, face, doorW, doorH) : null;
+    this.tierMarks.set(b.id, { flags: this.buildPennants(b, cx, cz, alongX, length, rise, colour[b.id]), sign, hanging, fill: [], name: b.name, tier: 1, wanted: 1, body, plot: shrine ? null : this.buildPlot(b), ...look });
     for (const o of look.high) o.visible = false;
     this.buildScaffold(b);
 
@@ -781,6 +951,45 @@ export class VillageView {
   }
 
   /**
+   * A hanging sign beside the door (the look note's item 4): an icon a player reads without a word, a sack,
+   * a mug, a chest or the ring, on a board swung out on an iron arm, with a gold stud for each tier, half-turned
+   * so it reads from the square and along the street, clear of the windows and the awning.
+   */
+  private hangSign(
+    b: Building,
+    body: THREE.Group,
+    out: THREE.Vector3,
+    side: THREE.Vector3,
+    face: number,
+    doorW: number,
+    doorH: number,
+  ): { mat: THREE.MeshStandardMaterial; icon: SignIcon } {
+    const icon = SIGN_ICONS[b.id];
+    // Along the face from the door: where each front has room (the Tavern's old stag board, the
+    // Storehouse's coin, past the end of the store's awning, beside the shrine's arch).
+    const along = { store: 3.5, storehouse: 1.3, tavern: -doorW / 2 - 1.2, shrine: doorW / 2 + 1.1 }[b.id];
+    const y = doorH + (b.id === 'shrine' ? 0.6 : 0.55);
+    const at = (o: number, dy: number) => new THREE.Vector3(b.door.x, y + dy, b.door.z).addScaledVector(side, along).addScaledVector(out, o);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.3), IRON());
+    arm.position.copy(at(0.65, 0.55));
+    arm.rotation.y = face;
+    const mat = new THREE.MeshStandardMaterial({ map: signTextureFor(icon, 1), roughness: 0.8, side: THREE.DoubleSide });
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), mat);
+    board.position.copy(at(0.85, 0));
+    // Half-turned to the square: edge-on it is lost to anyone walking up to the door, and the camera mostly
+    // looks at a front from the square.
+    board.rotation.y = face + Math.PI / 4;
+    for (const c of [-1, 1]) {
+      const chain = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.1, 0.025), IRON());
+      chain.position.copy(at(0.85, 0.58)).addScaledVector(side, c * 0.39).addScaledVector(out, -c * 0.39);
+      body.add(chain);
+    }
+    arm.castShadow = board.castShadow = true;
+    body.add(arm, board);
+    return { mat, icon };
+  }
+
+  /**
    * Each building dressed for its trade (Michael, 1 Nov, A): the Storehouse an iron-banded door, barred
    * windows and a coin sign; the General Store an awning over a shopfront with its goods out front; the
    * Tavern a hanging sign and a chimney. Tier III's step adds rooms upstairs (dormers) and chimneys, as
@@ -804,7 +1013,8 @@ export class VillageView {
       return mesh;
     };
     const wood = new THREE.MeshStandardMaterial({ color: 0x4a3020, roughness: 0.9 });
-    const glass = new THREE.MeshStandardMaterial({ color: 0x2a2a30, emissive: 0xffb860, emissiveIntensity: 0.35, roughness: 0.4 });
+    const glass = new THREE.MeshStandardMaterial({ color: 0x2a2a30, emissive: 0xffb860, emissiveIntensity: tuning.villageLook.windowGlow, roughness: 0.4 });
+    this.windows.push(glass);
     const pane = (a: number, y: number, bars: boolean) => {
       put(new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.8, 0.06), glass), at(a, y, 0.04));
       put(new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.12, 0.16), wood), at(a, y - 0.46, 0.08));
@@ -816,10 +1026,12 @@ export class VillageView {
       for (const y of [0.45, 1.15, 1.85]) put(new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.04, 0.1, 0.06), IRON()), at(0, y, 0.12));
       pane(-2.2, 2.4, true);
       pane(2.2, 2.4, true);
-      // A coin on a bracket beside the door, gold enough to read across the square.
-      put(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.0), IRON()), at(1.3, 3.3, 0.5));
-      const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.08, 20).rotateX(Math.PI / 2), GOLD());
-      put(coin, at(1.3, 2.75, 0.85)).rotation.y = face + Math.PI / 2;
+      // A coin on a bracket beside the door, gold enough to read across the square (the chest's hanging sign, look 4, in its place).
+      if (!tuning.look.hangingSigns) {
+        put(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.0), IRON()), at(1.3, 3.3, 0.5));
+        const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.08, 20).rotateX(Math.PI / 2), GOLD());
+        put(coin, at(1.3, 2.75, 0.85)).rotation.y = face + Math.PI / 2;
+      }
     } else if (b.id === 'store') {
       // A striped awning over the shopfront, its windows either side of the door, goods out front.
       const awning = new THREE.Mesh(new THREE.BoxGeometry(f.length - 1.6, 0.08, 1.6), new THREE.MeshStandardMaterial({ map: stripeTexture(), roughness: 0.8 }));
@@ -835,10 +1047,12 @@ export class VillageView {
       put(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), plank), at(-1.9, 1.05, 0.75)).rotation.y = face + 0.3;
       put(new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.9, 10), plank), at(2.2, 0.45, 0.75));
     } else if (b.id === 'tavern') {
-      // An inn's hanging sign on an iron arm, swung out over the street.
-      put(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.4), IRON()), at(-doorW / 2 - 1.2, 3.4, 0.7));
-      const board = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.8), new THREE.MeshStandardMaterial({ map: innSignTexture(), roughness: 0.8, side: THREE.DoubleSide }));
-      put(board, at(-doorW / 2 - 1.2, 2.85, 1.2)).rotation.y = face + Math.PI / 2;
+      // An inn's hanging sign on an iron arm, swung out over the street (the mug's, look 4, in its place).
+      if (!tuning.look.hangingSigns) {
+        put(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.4), IRON()), at(-doorW / 2 - 1.2, 3.4, 0.7));
+        const board = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.8), new THREE.MeshStandardMaterial({ map: innSignTexture(), roughness: 0.8, side: THREE.DoubleSide }));
+        put(board, at(-doorW / 2 - 1.2, 2.85, 1.2)).rotation.y = face + Math.PI / 2;
+      }
       pane(-3.1, 1.7, false);
       pane(2.2, 1.7, false);
     }
@@ -944,12 +1158,20 @@ export class VillageView {
       v.state.z = at.z;
     }
     m.flags.forEach((f, i) => (f.visible = i < tier));
+    for (const f of m.fill) f.obj.visible = tier >= f.tier;
     const up = tier >= tuning.villageLook.stepTier;
     for (const o of m.low) o.visible = !up;
     for (const o of m.high) o.visible = up;
     m.sign.material.map?.dispose();
-    m.sign.material.map = signTexture(tier > 1 ? `${m.name} ${ROMAN[tier] ?? tier}` : m.name);
+    // With the hanging signs (look 4) the tier is their studs, and the board over the door is the name alone.
+    m.sign.material.map = signTexture(tier > 1 && !m.hanging ? `${m.name} ${ROMAN[tier] ?? tier}` : m.name);
     m.sign.material.needsUpdate = true;
+    if (m.hanging) {
+      m.hanging.mat.map?.dispose();
+      m.hanging.mat.map = signTextureFor(m.hanging.icon, tier);
+      m.hanging.mat.needsUpdate = true;
+    }
+    this.showWall();
   }
 
   /**
@@ -1144,6 +1366,126 @@ export class VillageView {
     }
   }
 
+  /**
+   * Lanterns and banners (the look note's item 4: "lanterns by each door and on posts along the path, banners
+   * on the shrine and the wall"). A lantern a side of each shop door on a bracket, lanterns on posts round the
+   * square's rim between its paths and down the south path, the order's violet banners either side of the
+   * shrine's door and on poles where the south path meets the wall. The lanterns' glass is one material, lit
+   * with the windows as the day darkens; nothing here casts a light of its own (the note's rule).
+   */
+  private buildLamps(h: number, buildings: Building[], well: { x: number; z: number }): void {
+    const glass = new THREE.MeshStandardMaterial({ color: 0x3a3020, emissive: 0xffb860, emissiveIntensity: tuning.villageLook.windowGlow, roughness: 0.4 });
+    this.windows.push(glass);
+    const wood = new THREE.MeshStandardMaterial({ color: 0x4a3020, roughness: 0.9 });
+    // Built apart, then joined a material at a time: none of it moves, so it all draws in a handful of calls.
+    const lamps = new THREE.Group();
+    const add = (m: THREE.Mesh, x: number, y: number, z: number, yaw = 0) => {
+      m.position.set(x, y, z);
+      m.rotation.y = yaw;
+      m.castShadow = true;
+      lamps.add(m);
+      return m;
+    };
+    // A lantern: an iron cap and foot round a glowing pane, hung with its top at y.
+    const lantern = (x: number, y: number, z: number) => {
+      add(new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.12, 4), IRON()), x, y - 0.06, z, Math.PI / 4);
+      add(new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.24, 0.17), glass), x, y - 0.24, z).castShadow = false;
+      add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.04, 0.2), IRON()), x, y - 0.38, z);
+    };
+
+    // By each shop's door, on brackets from the wall either side.
+    for (const b of buildings) {
+      if (b.id === 'shrine') continue;
+      const face = b.door.facingYawDeg * DEG;
+      const out = new THREE.Vector3(Math.sin(face), 0, Math.cos(face));
+      const side = new THREE.Vector3(Math.cos(face), 0, -Math.sin(face));
+      for (const s of [-1, 1]) {
+        const p = new THREE.Vector3(b.door.x, 0, b.door.z).addScaledVector(side, s * 1.0);
+        const arm = add(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.4), IRON()), 0, 2.35, 0, face);
+        arm.position.copy(p).addScaledVector(out, 0.2).setY(2.35);
+        const at = p.clone().addScaledVector(out, 0.38);
+        lantern(at.x, 2.33, at.z);
+      }
+    }
+
+    // On posts: round the square's rim wherever no path leaves it, and down the south path, each side in turn.
+    const post = (x: number, z: number, yaw: number) => {
+      add(new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.6, 0.12), wood), x, 1.3, z);
+      const ax = x + Math.sin(yaw) * 0.25;
+      const az = z + Math.cos(yaw) * 0.25;
+      add(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.5), IRON()), ax, 2.55, az, yaw);
+      lantern(x + Math.sin(yaw) * 0.45, 2.52, z + Math.cos(yaw) * 0.45);
+    };
+    for (const p of lampPosts(h, buildings, well)) post(p.x, p.z, p.yaw);
+
+    // The order's banners: violet with the gold star, ragged at the hem (a cape's cloth).
+    const cloth = new THREE.MeshStandardMaterial({ map: capeTexture(0x4a2d78, 'star', 0xe8c868), alphaTest: 0.5, roughness: 0.92, side: THREE.DoubleSide });
+    const banner = (x: number, top: number, z: number, yaw: number, w: number, len: number) => {
+      const card = add(new THREE.Mesh(new THREE.PlaneGeometry(w, len).translate(0, -len / 2, 0), cloth), x, top, z, yaw);
+      card.castShadow = false;
+      add(new THREE.Mesh(new THREE.BoxGeometry(w + 0.15, 0.06, 0.06), IRON()), x, top + 0.02, z, yaw);
+    };
+    const shrine = buildings.find((b) => b.id === 'shrine');
+    if (shrine) {
+      const face = shrine.door.facingYawDeg * DEG;
+      const out = new THREE.Vector3(Math.sin(face), 0, Math.cos(face));
+      const side = new THREE.Vector3(Math.cos(face), 0, -Math.sin(face));
+      for (const s of [-1, 1]) {
+        const p = new THREE.Vector3(shrine.door.x, 0, shrine.door.z).addScaledVector(side, s * 1.55).addScaledVector(out, 0.07);
+        banner(p.x, shrine.height - 0.25, p.z, face, 0.62, 2.1);
+      }
+    }
+    // Where the south path meets the wall: a pole each side, a banner on each.
+    for (const s of [-1, 1]) {
+      const x = s * 2.8;
+      const z = h - 1.6;
+      add(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 4.6, 6), wood), x, 2.3, z);
+      add(new THREE.Mesh(new THREE.SphereGeometry(0.1, 6, 4), GOLD()), x, 4.65, z);
+      banner(x, 4.4, z - 0.08, Math.PI, 0.8, 2.6);
+    }
+    mergeRigidParts(lamps, new Set());
+    this.group.add(lamps);
+  }
+
+  /**
+   * The ring on steps (the look note's item 4: "a standing stone ring on a stepped platform, braziers either
+   * side, as 06; the ring itself stays where it is and the same size, so nothing in the sim changes"). A
+   * round dais of fieldstone under the ring with a kerb at its edge and a lower step round it, a hand's
+   * height in all, so feet on it still meet the ground the sim walks; a brazier on a plinth either side,
+   * burning the portal's violet, its embers rising with the village's. Clear of the shrine's path.
+   */
+  private buildDais(portal: { x: number; z: number; radius: number }): void {
+    const stone = standard(fieldstoneTextures(6, 6), 2);
+    const kerbMat = new THREE.MeshStandardMaterial({ color: 0x8a8278, roughness: 0.85 });
+    const dais = new THREE.Group();
+    const r = portal.radius;
+    const disc = (radius: number, height: number, mat: THREE.Material) => {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius + 0.04, height, 40), mat);
+      m.position.set(portal.x, height / 2, portal.z);
+      m.receiveShadow = true;
+      dais.add(m);
+    };
+    disc(r + 1.0, 0.025, stone);
+    disc(r + 0.35, 0.05, stone);
+    const kerb = new THREE.Mesh(new THREE.TorusGeometry(r + 0.35, 0.05, 6, 48).rotateX(Math.PI / 2), kerbMat);
+    kerb.position.set(portal.x, 0.05, portal.z);
+    dais.add(kerb);
+    for (const { x } of daisBraziers(portal)) {
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.35, 0.8), stone);
+      plinth.position.set(x, 0.175, portal.z);
+      plinth.castShadow = plinth.receiveShadow = true;
+      dais.add(plinth);
+      const { group, flame } = buildBrazier(0x9a6cff);
+      group.position.set(x, 0.35, portal.z);
+      dais.add(group);
+      this.daisFlames.push(flame);
+      this.fireSources.push(new THREE.Vector3(x, 1.65, portal.z));
+    }
+    // The stone and the kerb are still: joined a material at a time. The braziers keep their own parts.
+    mergeRigidParts(dais, new Set(this.daisFlames));
+    this.group.add(dais);
+  }
+
   private buildWell(x: number, z: number, radius: number): void {
     const ring = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 1.05, 0.9, 20, 1, true), standard(fieldstoneTextures(radius * 6, 0.9), 2));
     ring.position.set(x, 0.45, z);
@@ -1171,6 +1513,191 @@ export class VillageView {
     roof.position.set(x, 2.2, z);
     roof.castShadow = true;
     this.group.add(roof);
+  }
+
+  /**
+   * The well becomes a fountain with a statue (the look note's item 4, as `04`): a round stone basin of water
+   * on the well's own footprint (its collider is unchanged), a fluted column rising from it, and on the column
+   * the Hearthgate's first warden in stone, cloaked, a sword held up; water falls from a bowl under her into
+   * the basin. The statue and its column fade, as the well's roof did, when they stand between the camera and
+   * the hero (collider "well").
+   */
+  private buildFountain(x: number, z: number, radius: number): void {
+    const stone = standard(fieldstoneTextures(radius * 6, 0.7), 2);
+    stone.side = THREE.DoubleSide;
+    const carved = new THREE.MeshStandardMaterial({ color: 0xb8b0a2, roughness: 0.8 });
+    const water = new THREE.MeshStandardMaterial({ color: 0x2e5a6a, roughness: 0.1, metalness: 0.1 });
+    const falling = new THREE.MeshStandardMaterial({ color: 0x5a8898, emissive: 0x0a1a22, roughness: 0.1, transparent: true, opacity: 0.3, depthWrite: false });
+    const still = new THREE.Group();
+    const add = (m: THREE.Mesh, px: number, py: number, pz: number, parent: THREE.Object3D = still) => {
+      m.position.set(px, py, pz);
+      m.castShadow = true;
+      parent.add(m);
+      return m;
+    };
+    // The basin: a low wall round the well's footprint, a rim on it, the water inside.
+    add(new THREE.Mesh(new THREE.CylinderGeometry(radius * FOUNTAIN.basinTop, radius * FOUNTAIN.basinFoot, 0.6, 24, 1, true), stone), x, 0.3, z);
+    add(new THREE.Mesh(new THREE.TorusGeometry(radius * FOUNTAIN.basinTop, FOUNTAIN.rimTube, 6, 28).rotateX(Math.PI / 2), carved), x, 0.6, z);
+    const pool = add(new THREE.Mesh(new THREE.CircleGeometry(radius * 0.98, 24).rotateX(-Math.PI / 2), water), x, 0.45, z);
+    pool.castShadow = false;
+    // The column and the bowl at its head.
+    add(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 1.5, 10), carved), x, 0.75 + 0.45, z);
+    add(new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.18, 0.18, 14), carved), x, 1.95, z);
+    // The warden on the bowl: a cloaked figure, head bowed a little, a sword held up in her right hand.
+    const statue = new THREE.Group();
+    statue.position.set(x, 2.04, z);
+    statue.scale.setScalar(1.35);
+    add(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.3, 0.95, 10), carved), 0, 0.48, 0, statue);
+    add(new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, 0.35, 10), carved), 0, 1.1, 0, statue);
+    add(new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), carved), 0, 1.38, 0.01, statue);
+    const arm = add(new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.5, 6), carved), 0.2, 1.42, 0, statue);
+    arm.rotation.z = -0.25;
+    add(new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.75, 0.012), carved), 0.27, 2.0, 0, statue);
+    add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.03, 0.04), carved), 0.27, 1.64, 0, statue);
+    const shield = add(new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.04, 12).rotateX(Math.PI / 2), carved), -0.2, 0.95, 0.12, statue);
+    shield.rotation.y = -0.5;
+    still.add(statue);
+    mergeRigidParts(still, new Set());
+    this.group.add(still);
+    // Water over the bowl's lip into the basin: an open cone of falling water, shimmered each frame.
+    const sheet = new THREE.Mesh(new THREE.CylinderGeometry(0.48, radius * 0.6, 1.45, 18, 1, true), falling);
+    sheet.position.set(x, 1.86 - 1.45 / 2, z);
+    sheet.renderOrder = 1;
+    this.group.add(sheet);
+    this.jets.push(sheet);
+    // The statue and the column fade between the camera and the hero, as the well's roof did.
+    this.trees.set('well', { mats: [carved], opacity: 1 });
+  }
+
+  /**
+   * The village that fills as it grows (the look note's item 5): what each tier adds out on the square
+   * (`SQUARE_FILL`), shown from its tier up by showTier. Each piece is built plainly and joined a material
+   * at a time; dressing only, the sim never knows it.
+   */
+  private buildFill(): void {
+    const wood = new THREE.MeshStandardMaterial({ color: 0x6a4428, roughness: 0.9 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x3e2a1a, roughness: 0.9 });
+    const canvas = new THREE.MeshStandardMaterial({ color: 0xe6dcc0, roughness: 0.95, side: THREE.DoubleSide });
+    const stripes = new THREE.MeshStandardMaterial({ map: stripeTexture(), roughness: 0.85, side: THREE.DoubleSide });
+    const plank = standard(plankTextures(1, 1), 1);
+    const sack = new THREE.MeshStandardMaterial({ color: 0xc8a070, roughness: 0.95 });
+    const goods = [0xb83a2a, 0xd8a038, 0x6a9a3a, 0xc87a3a].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7 }));
+    const plinthStone = standard(fieldstoneTextures(1, 1), 2);
+    // The shrine's lanterns light with the windows as the day darkens, in the portal's violet.
+    const violet = new THREE.MeshStandardMaterial({ color: 0x2a2038, emissive: 0x9a6cff, emissiveIntensity: tuning.villageLook.windowGlow, roughness: 0.4 });
+    this.windows.push(violet);
+    for (const f of SQUARE_FILL) {
+      const m = this.tierMarks.get(f.building);
+      if (!m) continue;
+      const g = new THREE.Group();
+      const add = (mesh: THREE.Mesh, x: number, y: number, z: number) => {
+        mesh.position.set(x, y, z);
+        mesh.castShadow = true;
+        g.add(mesh);
+        return mesh;
+      };
+      const { w, d } = f;
+      const flames = new Set<THREE.Object3D>();
+      if (f.kind === 'stall' || f.kind === 'awningStall') {
+        // A trestle counter with its goods heaped on it, four posts, and a canopy over: plain canvas, or the store's stripes.
+        add(new THREE.Mesh(new THREE.BoxGeometry(w, 0.12, d * 0.7), plank), 0, 0.9, d * 0.1);
+        add(new THREE.Mesh(new THREE.BoxGeometry(w - 0.1, 0.8, 0.06), dark), 0, 0.45, d * 0.1 + d * 0.33);
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(new THREE.Mesh(new THREE.BoxGeometry(0.09, 2.2, 0.09), wood), (sx * w) / 2, 1.1, (sz * d) / 2);
+        const canopy = add(new THREE.Mesh(new THREE.PlaneGeometry(w + 0.3, d + 0.5), f.kind === 'awningStall' ? stripes : canvas), 0, 2.25, 0.1);
+        canopy.rotation.x = -Math.PI / 2 + 0.25;
+        for (let i = 0; i < 6; i++) {
+          const k = i % goods.length;
+          const heap = add(new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), goods[k]), -w / 2 + 0.3 + i * ((w - 0.6) / 5), 1.04, d * 0.1 + (i % 2 ? 0.1 : -0.1));
+          heap.scale.y = 0.7;
+        }
+        if (f.kind === 'awningStall') add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.4, 0.4), plank), w / 2 + 0.35, 0.2, d * 0.2);
+      } else if (f.kind === 'cart') {
+        // A hand cart: its bed on two wheels, the shafts down on the ground, sacks aboard.
+        add(new THREE.Mesh(new THREE.BoxGeometry(w, 0.12, d * 0.7), plank), 0, 0.62, -d * 0.1);
+        for (const sx of [-1, 1]) {
+          add(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.35, d * 0.7), wood), (sx * w) / 2, 0.82, -d * 0.1);
+          const wheel = add(new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.08, 12).rotateZ(Math.PI / 2), dark), sx * (w / 2 + 0.07), 0.48, -d * 0.15);
+          wheel.receiveShadow = true;
+          const shaft = add(new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, d * 0.55), wood), sx * (w / 2 - 0.15), 0.36, d * 0.42);
+          shaft.rotation.x = 0.45;
+        }
+        for (let i = 0; i < 3; i++) {
+          const bag = add(new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6), sack), -0.3 + i * 0.3, 0.86, -d * 0.25 + (i % 2) * 0.45);
+          bag.scale.set(1, 0.8, 1.15);
+        }
+      } else if (f.kind === 'table') {
+        // A trestle table with a bench either side, tankards on it.
+        add(new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.08, 0.8), plank), 0, 0.76, 0);
+        for (const sx of [-1, 1]) {
+          add(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.72, 0.6), wood), sx * 0.65, 0.36, 0);
+          add(new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.06, 0.3), plank), 0, 0.45, sx * 0.75);
+          for (const lx of [-0.65, 0.65]) add(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.42, 0.22), wood), lx, 0.21, sx * 0.75);
+        }
+        for (const [mx, mz] of [[-0.45, 0.2], [0.1, -0.22], [0.5, 0.15]]) add(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.16, 8), goods[3]), mx, 0.88, mz);
+      } else if (f.kind === 'kegs') {
+        // Two kegs on a rack and one stood on end.
+        for (const kx of [-0.3, 0.3]) add(new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.7, 10).rotateX(Math.PI / 2), plank), kx, 0.42, 0);
+        add(new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.12, 0.5), dark), 0, 0.08, 0);
+        add(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.75, 10), plank), 0.75, 0.375, 0.2);
+      } else if (f.kind === 'barrels') {
+        // Barrels stood together, one on another, and grain sacks slumped against them.
+        for (const [bx, bz] of [[-0.45, -0.2], [0.15, -0.25], [-0.15, 0.3]]) add(new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.25, 0.75, 10), plank), bx, 0.375, bz);
+        add(new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.23, 0.7, 10), plank), -0.15, 1.1, -0.2);
+        for (const [sx, sz] of [[0.6, 0.15], [0.45, 0.45]]) {
+          const bag = add(new THREE.Mesh(new THREE.SphereGeometry(0.27, 8, 6), sack), sx, 0.24, sz);
+          bag.scale.set(1, 0.9, 0.8);
+        }
+      } else if (f.kind === 'brazier') {
+        // A fire bowl on a fieldstone plinth, burning the hearth's orange; its flame sways with the ring's.
+        add(new THREE.Mesh(new THREE.BoxGeometry(w * 0.8, 0.3, d * 0.8), plinthStone), 0, 0.15, 0).receiveShadow = true;
+        const { group, flame } = buildBrazier(0xffa040);
+        group.position.y = 0.3;
+        g.add(group);
+        flames.add(flame);
+        this.daisFlames.push(flame);
+      } else if (f.kind === 'violetLantern') {
+        // A post with an iron arm out over the path and a lantern of the order's violet hung from it.
+        add(new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.6, 0.12), dark), 0, 1.3, 0);
+        add(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.5), IRON()), 0, 2.55, 0.25);
+        add(new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.12, 4), IRON()), 0, 2.46, 0.45).rotation.y = Math.PI / 4;
+        add(new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.24, 0.17), violet), 0, 2.28, 0.45).castShadow = false;
+        add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.04, 0.2), IRON()), 0, 2.14, 0.45);
+      } else {
+        // Crates stacked by the cart.
+        add(new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), plank), -0.35, 0.3, 0);
+        add(new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), plank), 0.35, 0.3, 0.05).rotation.y = 0.2;
+        add(new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), plank), 0, 0.88, 0).rotation.y = -0.3;
+      }
+      g.position.set(f.x, 0, f.z);
+      g.rotation.y = f.yaw;
+      mergeRigidParts(g, flames);
+      g.visible = false;
+      this.group.add(g);
+      m.fill.push({ tier: f.tier, obj: g });
+    }
+  }
+
+  /**
+   * The square's people (the look note's item 5): a cheap figure for each of `CROWD`'s beats, one mesh in the
+   * shared vertex-coloured material and a blob under it, shown from its building's tier up as the furniture is.
+   */
+  private buildCrowd(): void {
+    CROWD.forEach((beat, i) => {
+      const m = this.tierMarks.get(beat.building);
+      if (!m) return;
+      const root = new THREE.Group();
+      const body = new THREE.Mesh(crowdGeometry(beat.dress), crowdMaterial());
+      const blob = new THREE.Mesh(blobGeometry(), blobMaterial());
+      blob.scale.setScalar(beat.dress === 'child' ? 0.35 : 0.5);
+      blob.position.y = BLOB_LIFT;
+      root.add(body, blob);
+      root.position.set(beat.from.x, 0, beat.from.z);
+      root.rotation.y = beat.yaw;
+      root.visible = false;
+      this.group.add(root);
+      m.fill.push({ tier: beat.tier, obj: root });
+      this.walkers.push({ beat, root, body, offset: i * 3.7 });
+    });
   }
 
   /** A wood beyond the fence, so the square sits in a clearing rather than on a plate. */

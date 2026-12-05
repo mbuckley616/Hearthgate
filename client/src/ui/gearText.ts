@@ -11,8 +11,11 @@ export function nameOf(item: Item | GearItem): string {
   return isGearItem(item) ? itemName(item) : item.name;
 }
 
-/** One line of what an item does: its kind and tier, its armour or damage, a rare's bonus and perk. */
-export function gearLine(item: Item | GearItem): string {
+/**
+ * One line of what an item does: its kind and tier, its armour or damage, a rare's bonus and perk. `most`
+ * keeps only that many of its parts, for a row with room for one line (the store's, menus 5).
+ */
+export function gearLine(item: Item | GearItem, most = Infinity): string {
   if (!isGearItem(item)) return `${statText(item.stat, item.slot)}${item.perk ? ` · ${PERK_TEXT[item.perk]}` : ''}`;
   const e = entryOf(item);
   const parts: string[] = [];
@@ -39,5 +42,5 @@ export function gearLine(item: Item | GearItem): string {
     const set = Array.from({ length: sockets }, (_, n) => (item.runes?.[n] ? RUNES[item.runes[n]].name : 'empty'));
     parts.push(`${sockets === 1 ? '1 socket' : `${sockets} sockets`}: ${set.join(', ')}`);
   }
-  return parts.join(' · ');
+  return parts.slice(0, most).join(' · ');
 }

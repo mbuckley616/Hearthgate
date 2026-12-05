@@ -118,7 +118,7 @@ export class HostSession {
     const commands: Record<string, PlayerCommand> = {};
     for (const r of this.remotes.values()) commands[r.id] = this.nextCommand(r);
     // Henchmen (P3): their brains give their commands, here on the server alone.
-    for (const p of this.sim.players) if (p.henchman) commands[p.id] = henchmanCommand(this.sim, p);
+    for (const p of this.sim.players) if (p.henchman) commands[p.id] = henchmanCommand(this.sim, p, this.world.level.dungeon?.chasm);
     stepSim(this.sim, commands, step, this.world);
     const events = this.sim.events;
     this.outbox.push(...events);

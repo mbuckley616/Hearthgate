@@ -2,6 +2,1039 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 378, the grave-rat swarm
+
+**What changed**
+
+- The Crypt's third resident that is not bones and the last of Michael's B on "More varied enemies": the grave-rat swarm, a new kind `rats` on the charger role and the Crypt Hound's brain, its numbers in `tuning.rats` (36 health to the hound's 45, a 650 ms wind-up to 800, an 8 m rush to 11, 9 damage to 14, a 1.5 m shove to 3.5, a 1.6 s cooldown to 2.2; panel ranges on share, health, wind-up, damage and cooldown): a nuisance to side-step, often, rather than a blow to fear. Its bite is edge; no Bone Priest raises it (`NOT_BONES`).
+- It takes `rats.share` (0.5) of a Crypt room's Hounds through `CRYPT_RESIDENTS` (of two hounds the second), no new draw, the same spots.
+- Its look (`EnemyView.buildRats`): seven rats in a low pack, the leader ahead, dark grey-brown with pointed heads, red eyes, pink ears and long bare tails; the rig built and hidden as the Hound's is, the stagger stars over the pack. On the colourful list; Wren's menu names it beside the Hounds in the Hollow Crown, its portrait the charger's head in its own fur.
+- Gate: `shared/src/sim/graveRats.test.ts` (role, type, name, the numbers against the hound's, no raise; the share; a swarm in a guard room winds up for its own telegraph, rushes and bites for no more than its damage; Wren's list); `enemy-draws` builds it, `enemy-portraits` tells it from bone.
+
+check green (907); test:net green.
+
+**Learned**
+
+- The Hound's brain reads all its numbers through `rushOf`, so a new charger is one line there and one in the cooldowns.
+
+**Next**
+
+- "New Crypt residents" is built (ghoul, cultist, rats); the local look at all three in a real fight is left. The builder's next open item is the hosted crowd-lag timing, which needs Render's logs (local or producer).
+
+## 2026-12-05: Session 377, the Crypt Cultist
+
+**What changed**
+
+- The Crypt's second resident that is not bones (Michael, 4 Dec, B on "More varied enemies"): the Crypt Cultist, a new kind `cultist` on the archer role and the Skeleton Archer's brain, its numbers in `tuning.cultist` (50 health, a 950 ms aim to the archer's 800, a shot at 15 m/s to the arrow's 24, 10 damage to 8, a 2.8 s cooldown; panel ranges on share, health, aim, shot speed and damage). It looses a hostile `bolt` where an archer looses an `arrow`, so the hit lands as magic (`projectiles.ts` already typed a bolt so) and the telegraph reads violet with damage types on. A hex parried back flies home as the parrier's but does not chain as a sorcerer's bolt would (`reflectArrow` sets `chained`). No Bone Priest raises it (`NOT_BONES`, the ghoul with it).
+- It takes `cultist.share` (0.4) of a Crypt room's Skeleton Archers through the ghoul's `CRYPT_RESIDENTS`, so no new draw and the same spots.
+- Its look (`EnemyView.dressCultist`): pale skin on the skeleton's frame, a blood-red robe and deep hood, a black sash, a violet glow in its hand where the archer holds a bow; on the colourful list. Its bolt is drawn violet with a pale core (`ProjectileView`, any hostile bolt), never the hero's frost. Wren's menu names it beside the archers in the Crypt story dungeons, its portrait the archer's head in its own flesh.
+- Also: the ghoul (Session 376) now flinches in the view as light enemies do and its wind-up glint times to its own telegraph.
+- Gate: `shared/src/sim/cryptCultist.test.ts` (role, magic type and violet tell, name, numbers against the archer's, no raise; the share; five seeds' guard rooms the same to the spot, every archer a cultist at share 1; a hex bolt from it and no arrow, the hit landing as magic within its damage; Wren's lists); `enemy-draws` builds it, `enemy-portraits` tells it from bone.
+
+check green (903); test:net green.
+
+**Learned**
+
+- An enemy's projectile kind already decides its damage type on the hero; a magic archer needed no new projectile, only a colour for a hostile bolt.
+
+**Next**
+
+- The grave-rat swarm (the Crypt's third, the last of Michael's B). Not seen on a GPU: the cultist and its bolt want a look in a real fight (local).
+
+## 2026-12-05: Session 376, the Crypt Ghoul
+
+**What changed**
+
+- The first of the Crypt's residents that are not bones (Michael, 4 Dec, B on "More varied enemies"): the Crypt Ghoul, a new kind `ghoul` on the fodder role and the Skeleton Warrior's brain, with numbers of its own in `tuning.ghoul` (70 health to the skeleton's 60, 3.9 m/s to 3.4, a 540 ms wind-up to 600, 9 damage to 10; panel ranges on share, health, speed, wind-up and damage). Its claws cut (edge), it flinches as light enemies do, and no Bone Priest raises it.
+- Where it stands: `roomKindAt` in `roles.ts` gives a Crypt room's nth Skeleton Warrior to a ghoul when the running `ghoul.share` (0.4) crosses a whole number (of five warriors the third and fifth), counted in `floorRun.ts`'s placement loop, so it takes no draw from the seeded stream and a seed's room keeps its shape and spots; `share` 0 is the old room. Generated Crypt floors (a spec with no type is the Crypt) and the Crypt story dungeons alike; the arena, the Warrens and the mini-boss's escort are untouched.
+- Its look (`EnemyView.dressGhoul`): the skeleton's frame in grave-green skin, no sword or shield but three long claws on each hand, a grey rag at the hips and two dull yellow eyes; on the colourful list (`enemyColour.ts`), so it lifts off the stone as goblins do. Wren's menu names it among the Crypt story dungeons' residents, its portrait the fodder's head in its own flesh (`KIND_FLESH`).
+- Gate: `shared/src/sim/cryptGhoul.test.ts` (role, type, name, the numbers against the skeleton's, no raise; the share's placement; three seeds' guard rooms the same to the spot with and without ghouls, each ghoul in a warrior's place; its wind-up and its blow; Wren's lists); `tests/enemy-draws.ts` builds it, `tests/enemy-portraits.ts` tells it from bone.
+
+check green (898); test:net green.
+
+**Learned**
+
+- Two older tests read a Crypt room as all composer kinds (the cutter's side-by-side and the D1 budget sum); they now set the share to 0 or price a ghoul as the warrior it stands in for.
+
+**Next**
+
+- The cultist (the Crypt's archer that is not bones), then the grave-rat swarm. Not seen on a GPU: the ghoul's figure wants a look in a real fight (local).
+
+## 2026-12-05: Session 375, menus 10: controls as a picture
+
+**What changed**
+
+- The menus note's last builder item. The Controls screen (the title's pad icon, the pause card's Controls) is a picture in place of the 22-row table: the part of a keyboard the game uses (Esc and the digits to Ctrl, Space and the arrows) and the mouse's buttons, then the pad in its own shape (triggers and bumpers, the d-pad and the face buttons as crosses, View and Menu, the sticks), each key or button with the icons of what it does (move, camera, attack, guard, dodge, sprint, jump, ability, the off-hand's, potion, lock on, use, hero screen, bag, next weapon, map, zoom, pause). Unbound keys are drawn dim; the debug keys show nothing. Each icon is named for a reader. The pad's buttons are named as the last pad pressed names them (RT or R2).
+- `client/src/ui/controlsPicture.ts` builds it from `bindings.ts` (`keyboardPicture`, `padPicture`, `controlsPictureHtml`), so a binding changed there changes the picture; `prompts.ts` gains `padGlyph`. No rebinding yet, as the note says.
+- On a tall screen the title's Settings and Controls panel now spans the window less its 16 px gutters over the cover, where it was squeezed to about 150 px beside a full-width menu.
+- Gate: `tests/controls-picture.ts` in check (no table; W moves, the arrows look, J and the left button attack, every shown action on a key and on the pad; the potion moved from G to H in the bindings moves on the picture, and the pad's jump from Y to A); `tests/controls-picture.e2e.ts` at 1920x1080 and 390x844 (no table, over 20 caps with icons, every cap 48 px tall, no sideways scroll), kept as `test-results/controls-*.png`.
+
+check green; `controls-picture`, `menus-text`, `menus-touch`, `title-death` and `title-cover` green (13 browser tests).
+
+**Learned**
+
+- The phone's `.title-side` rule sat in a media block above the base rule, so the base won; it needs the title screen in its selector.
+
+**Next**
+
+- The menus note's builder items are built (1 to 10). Left (local): the menus shots beside the concept art, and menus 8 in real fights. The next builder item in the backlog is the hosted crowd-lag timing.
+
+## 2026-12-05: Session 374, menus 9: the title and the death card
+
+**What changed**
+
+- The title (the menus note's "one main action a screen"). Play is the one large button (68 px, 26 px type) and focused when the page opens, so Enter starts; Host and Join sit under it as one smaller pair headed "With friends"; Settings and Controls are a cog and a pad, 48 px icon buttons in the top right corner, each named for a screen reader; the Dungeon editor is off the title and comes back with `?editor` on the address (Michael and makers only); the footer ("Solo, or with up to three friends", the build name dropped) sits in the menu's column under the buttons, on its dark side, no longer under the cover and cut off.
+- The death card. Under "You died", two short rows of icons: lost (a bag crossed through in ember, then each item the wipe took, the bag past its pocket and the floor's carried finds, dimmed, and the lumber and stone in the bag with their counts) and kept (a lock, then the pocket's items and the run's coin, safe since Session 308). Eight items a row, then "+N". `client/src/ui/fallCost.ts` builds the rows; `Profile.fallPreview` reads what will go before `loseCarried` and `loseBag` take it; `Game` fills them from `bagLost` and `coinKept` and clears them on each new floor.
+- Gate: `tests/title-death.e2e.ts` at 1920x1080 and 390x844: Play focused and taller than the pair, Host and Join, the two corner icons at 48 px, no editor, the footer under the menu and on screen, then Enter starts the game; a wipe through the game's own handling with a pocket sword, two bag items past the pocket and 35 coin kept shows 2 lost, 1 kept and the coin, the bag left with the pocket's one; shots kept as `test-results/title-*.png` and `death-card-*.png`. `tests/fall-cost.ts` in check. `title-cover` counts the five buttons now; `menus-focus` reads an icon button by its name.
+
+check green; `title-death`, `title-cover`, `menus-text` green; `menus-focus` green alone, and once red in a batch of four on the pause card's Settings walk (the timing flake Session 361 saw; green before and after on its own).
+
+**Learned**
+
+- A visually hidden label inside the icon button counted as clipped text in `menus-text` at 150%; the button's `aria-label` alone names it for a reader, and the focus test reads that.
+
+**Next**
+
+- Menus 10. The editor reached from the pause menu as well as `?editor` is not built; say if it is wanted.
+
+## 2026-12-05: Session 373, menus 8: the boss bar's phase notches and the Wardstones' count
+
+**What changed**
+
+- Item 8's last part. The boss bar has a notch at each share of health where its boss turns to its next phase, bright ahead and dimmed once the bar has passed it, so a player sees how many phases are left: two on the Warden, the Hollow King, the Gravehand, Grubnose and the Mason (0.6 and 0.3 today), one at half on the slice's Warden (`warden.threePhases` off), none on a crowned guard's bar. The old fixed mark at 50%, the slice's single roar, is gone (it sat in the wrong place for every three-phase boss).
+- While the Mason is Bound, its bar reads "The Ossuary Mason" and beside the track stands the Wardstones' icon (a standing stone with a violet rune, drawn in CSS) and how many stand ("×2"), on a dark backing; it goes when the last stone falls. With `look.bossBarIcons` off on the panel, the notches go and the old "Bound: break the Wardstones" words come back.
+- `client/src/ui/bossBar.ts` (`bossPhaseMarks`, `wardstonesStanding`) from each boss's own tuning; `RunUi.drawBossMarks` builds the notches when the boss changes and toggles them each frame.
+- Gate: `tests/boss-bar.ts` in check (two notches a boss inside the bar, the slice's one, a guard's none, the stones standing counted, the switch); `tests/boss-bar.e2e.ts` draws the Mason's bar Bound with two stones at 1920x1080 and 390x844 (name without the sentence, two notches ahead, "×2"; past 60% the first notch dims), kept as `test-results/boss-bar-1920.png` and `-390.png`.
+
+check green; `boss-bar` green.
+
+Menus 8's builder part is built: the rest rings, telegraph edges, jump icons, weakness icons, the pile's spill, the notches and the stones' count. Not built: the wrong style's "clink with sparks" on an armoured add, which needs a sim event a blade on Iron does not send today.
+
+**Learned**
+
+- The count drawn straight over the scene failed the note's own contrast rule against a bright backdrop; the same dark backing as the track fixed it.
+
+**Next**
+
+- Menus 9: the title and the death card. (local) menus 8 in real fights: the jump icon on the Warden, the rings' icons, the pile's spill, the notches.
+
+## 2026-12-05: Session 372, menus 8 (part): the loot pile's spill
+
+**What changed**
+
+- Item 8's fifth part, Grubnose's "his loot pile pays them: smash it" told without words. When the pile raises a Nest Slinger, the pile flares gold (a ring and a burst of sparks) and fourteen coins arc from it, a little apart, to where the Slinger rises, 0.8 s a coin, 2.2 m high. The horn's own adds, raised in the same tick as the pile, get none: the pile did not pay for them.
+- `client/src/render/pileSpill.ts`: `pileSpills` reads it from the events alone (an `enemyRose` Slinger while a pile stands that did not rise with it), so nothing new rides the wire and the sim is untouched. `FxView` flies the coins as sparks on an arc, through the existing spark buffer. `look.pileSpill` on the panel turns it off.
+- Gate: `tests/pile-spill.ts` in check drives Grubnose's horn and the pile's refill in the sim: no spill for the horn's Nest, one from the pile to the Nest it raises, none with the switch off.
+
+check green.
+
+**Learned**
+
+- The pile's refill uses `raiseFromEdges` and its `enemyRose` event, the same as the horn's, so the only way to tell who paid is the pile's own rise in the same batch of events.
+
+**Next**
+
+- Menus 8, the rest: the boss bar's phase notches and the Wardstones' count. (local) the spill in a real Grubnose fight; not shot headless.
+
+## 2026-12-05: Session 371, menus 8 (part): the style that hurts an add, over its head
+
+**What changed**
+
+- Item 8's fourth part, the Gravehand's rings told without words ("Iron shrugs off blades, Silver wards the hand: shoot it"). Over each add with a weakness, a small round icon of the style that hurts it, gold-rimmed on a dark disc, above its health bar: a staff with a violet orb over the armoured, a bow with an arrow over the warded. That is the Iron and Silver Rings, and the same rule's other adds alike (the Mason's Mortar Guards and Chanters, the King's Crownbearer, the Warden's Cantor, Grubnose's Nest Slinger and Pot-lid Crew), so an icon never means one thing on one boss and nothing on another. The Bone Ring and every plain enemy carry none. Hidden while the add spawns and once it falls.
+- `client/src/render/weaknessIcon.ts`: `weaknessIconFor` (from `weakTo`, only while `bosses.addWeakness` is on) and one shared texture a style; `EnemyView` adds the sprite when the figure is built. `look.weaknessIcons` on the panel turns it off.
+- Gate: `tests/weakness-icons.ts` in check (each ring and add its style, none on the Bone Ring or a grunt, none with either switch off); `tests/weakness-icons.e2e.ts` builds the three rings' figures (icon, icon, none) and keeps the icons as `test-results/weakness-icons.png`.
+
+check green; `weakness-icons` green.
+
+**Learned**
+
+- `tests/enemy-draws.ts` builds every enemy figure in Node, so anything a figure draws on a canvas needs a stand-in there; a blank texture keeps the draw counts honest.
+
+**Next**
+
+- Menus 8, the rest: the loot pile's spill, the boss bar's phase notches and the Wardstones' count. The note's "clink with sparks when the wrong style lands" is not built: a blade on Iron sends no event today (only a spell on Silver does, `guarded`), so it waits for a sim event. (local) the icons over the rings in a real Gravehand fight.
+
+## 2026-12-05: Session 370, menus 8 (part): the jump icon on low blows
+
+**What changed**
+
+- Item 8's third part (Michael's A on the lost tellings: show each without words). A blow a jump clears (M1) now carries a jump icon on its telegraph, an arrow up over a wave on a dark disc, riding the growing fill's front edge: one along a cone's line (the Warden's and the Gravehand's sweeps), three round a circle (a Brute's or an Ogre's slam, the Warden's slams, the Gravehand's knuckles, the Mason's enraged shockwave). Every other telegraph has none. The Mason's "jump it" and the Gravehand's "jump them" lines are told on the floor now.
+- `lowTelegraph` in `shared/src/sim/roles.ts` names the same blows `shove` tags with `HeroHit.low`; the sim never reads it. `TelegraphView` adds the icons as sprites when a marker is made (one shared texture and material) and moves them with `jumpIconAt` (`telegraphEdges.ts`), which writes into a kept vector, so the update allocates nothing. Shown only while `jump.clearsLow` is on; `look.jumpIcons` on the panel turns it off.
+- Gate: `lowTelegraph.test.ts` lists the low blows and the rest, and in the sim a hero in the air clears the Warden's sweep and a Brute's slam that it names; `tests/telegraph-shapes.ts` (in check) puts the icons on the front edge, never nearer the middle than a third of the radius; `tests/jump-icons.e2e.ts` feeds `TelegraphView` a Brute's slam, the Warden's sweep and a Skeleton Warrior's swing (3, 1 and 0 icons) and keeps the icon as `test-results/jump-icon.png`.
+
+check green; `jump-icons` green.
+
+**Learned**
+
+- The Mason's shockwave has no attack of its own: it is its string's last step, enraged, drawn as a circle instead of a cone, so `lowTelegraph` tells it by the shape.
+
+**Next**
+
+- Menus 8, the rest: the Gravehand's rings' style icons, the loot pile's spill, the boss bar's phase notches and the Wardstones' count. (local) the jump icon in a real fight with the Warden.
+
+## 2026-12-05: Session 369, menus 8 (part): the rest room's rings as pictures
+
+**What changed**
+
+- Item 8's second part, the run's one real choice told without words (Michael's A). The words over a ring now start with a picture where the ring has a choice in it: over the gold ring home a house with the bag ("home, keep it all"), over the violet ring deeper stairs down with the bag and a green plus ("more, all of it at stake"). The ring home where a run is won and the arena's exit carry the house too; the village's own ring keeps its dungeon's name alone.
+- `ringIcon` (from the ring's `to`) and the icon drawn on the label's canvas in `PortalView.ts`; the label redraws when the ring's destination changes as well as its words. `look.ringIcons` on the panel turns it off.
+- Gate: `tests/rest-rings.e2e.ts` draws the three labels as the game does: home and deeper each have their picture and are drawn wider than their words alone, the village's ring is not; the sheet is kept as `test-results/rest-rings.png`.
+
+check green; `rest-rings` green.
+
+**Learned**
+
+- A plus drawn as two filled bars with one stroked reads as a divide sign at 64 px; one closed outline, filled and stroked, reads as a plus.
+
+**Next**
+
+- Menus 8, the rest: the jump icon on low attacks, the Gravehand's rings' style icons, the loot pile's spill, the boss bar's phase notches and the Wardstones' count. (local) the rest room's rings in a real run, and the telegraph edges.
+
+## 2026-12-05: Session 368, menus 8 (part): telegraph edges by kind
+
+**What changed**
+
+- The menus note's builder item 8, its first part (Michael's A on the lost tellings: show each without words). A telegraph's outline now has an edge by its colour as well as the colour itself, so a player who cannot tell orange from red still reads the floor: a strike's edge solid (as before), a heavy's double (two whole rings, one inside the other), a projectile's or charge's dashed (twenty dashes a turn, as long as their gaps), magic's runed (a thin edge with marks and dots inside it). Circles and cones alike, the Hollow King's extra circles too; a ground lane keeps no outline, as before.
+- `client/src/render/telegraphEdges.ts` gives each kind's pieces of ring as plain numbers; `TelegraphView` merges them into one geometry per kind and arc, built once, so a telegraph still draws as one fill and one outline. A tell that turns heavy mid wind-up takes the heavy's edge with its colour. `look.telegraphEdges` on the panel turns it back to the plain ring.
+- Gate: `tests/telegraph-shapes.ts` in check: each colour its own edge on a circle and a 90 degree cone, the strike one ring, the heavy two, the projectile dashes with gaps, magic a thin edge with runes inside.
+
+check green.
+
+**Learned**
+
+- Synthetic enemies fed to `TelegraphView` in the arena draw, but the chase camera's low angle makes a headless shot of ground marks hard to judge; the edges want a look on the desktop, from above.
+
+**Next**
+
+- Menus 8, the rest: the rest room's two rings marked by icons, the jump icon on low attacks, the Gravehand's rings' style icons, the loot pile's spill, the boss bar's phase notches and the Wardstones' count. (local) the telegraph edges in a real fight.
+
+## 2026-12-05: Session 367, menus 7: phone layouts
+
+**What changed**
+
+- The menus note's builder item 7. At 760 px wide or less the hero screen stacks its body, then the bag, then the chosen item, each the card's full width; the bag's cells share the width four to a row. Before, the bag ran 150 px off a 390 px phone's right edge.
+- The Stag on a phone shows one card at a time at the screen's foot with the room above, and a 48 px arrow either side that steps through them as left and right do (`hire-step`); its foot (the tavern line, the strip) is solid, so the HUD's corner no longer shows through under its words.
+- The dungeon's corner map on a phone is 140 px (36% of the width) and sits above the hero's block (`bottom: 196px`) instead of over the health bar; the whole floor's map is capped at the window's width less its margins.
+- Gate: `tests/menus-phone.e2e.ts` at 390x844: no sideways scroll on the hero screen and every cell inside the card; one Stag card shown, its arrows stepping, Hire on screen; on a floor the corner map, the hero's block, the toasts and the party frames overlap nothing and stay in the window, the whole floor's map too.
+
+check green; `menus-phone`, `hire-click`, `menus-touch`, `bag-pocket`, `bag-mouse` and `menus-text` green.
+
+**Learned**
+
+- The Stag's foot let the HUD show through because its gradient fades to 0.75 at the foot; a solid band behind the words on a phone was enough, the wide layout keeps its gradient.
+
+**Next**
+
+- Menus 8: the dungeon's lost tellings without words, as `decisions.md` answers (Michael's A: show every one). The Stag's camera framing the chosen card's companion is not done; small, for a later pass.
+
+## 2026-12-05: Session 366, menus 6: Wren's menu to its concept art
+
+**What changed**
+
+- The menus note's builder item 6. Key enemies are portraits with their names under (`client/src/ui/enemyPortraits.ts`): a 16x16 head a role (a bare skull for fodder, a hood and bowstring for archers, a shield's rim, a hound's muzzle, a glowing hood for casters, a mitre for leaders, a great helm for elites, a crown for bosses), drawn as SVG in the dungeon type's flesh, bone in the Crypt and green in the Warrens, so the Hollow Crown's eight read as eight faces.
+- A locked dungeon shows what opens it: its row has the lock and the number of the dungeon before it struck through, its pane the lock, an arrow and that dungeon's number and name crossed out, in place of "Clear ... to open this one."; its Open Portal is drawn locked and disabled.
+- The Random tab is drawn locked before the Portal's third tier (a padlock and III on the tab) and E, RB or a click no longer choose it, so the old paragraph saying when it opens is gone. The tab keys are glyphs on the tabs themselves (Q on Story, E on Random, LB and RB on a pad), and the strip keeps only Choose and Back.
+- Open Portal (Reshape on the Random tab) moved out of the scrolling pane to the card's foot with the strip, sticky, so on a phone it is always on screen; its key glyph follows the device.
+- Two story blurbs cut to fit two lines at 1920x1080 (the Old Cellar, the Saltmarsh Warrens).
+- Gates: `tests/wren-menu.e2e.ts` (portraits for every key enemy, the locked row and pane, the locked tab neither E nor a click opens, no block over two lines on any story pane, the tab opening at tier III, Open Portal on screen at 390x844 for a first and a fourth dungeon); `tests/enemy-portraits.ts` in check.
+
+check green, test:net green; `wren-menu`, `menus-touch`, `keeper-words`, `menus-text`, `padmenus` and the smoke test's Wren menu green.
+
+**Learned**
+
+- Playwright will not click a button with `aria-disabled`, even to prove a click does nothing: the locked tab's test clicks with `force`.
+
+**Next**
+
+- Menus 7: phone layouts (the hero screen's bag and body full width, the Stag a card at a time, the HUD's map off the bars). (local) `05-portal-menu` beside `docs/art/look/01` with `tests/menus-shots.ts` on the desktop.
+
+## 2026-12-05: Session 365, menus 5: keeper words to one line
+
+**What changed**
+
+- The menus note's builder item 5. A keeper's card opens with one line in their voice: the four villagers' lines cut to one short sentence each (`village.ts`: "The ring opens on the deep places. Stand in it together.", Aldous, Marta and Fenn alike), a plot's "The Tavern will stand here.", and a note from just now (a tier built) in its place. The tier sentence, the price sentence and "the ring opens on ..." are gone from the line; where the portal opens is now the Portal choice's "Now: ...". The champion-refund sentence stays only while the player has champion points spent, as five words after Wren's line, until the progression removal takes the points.
+- Each choice is a picture (`client/src/ui/choiceIcons.ts`: the portal's ring, coins, a companion, a chest, a hammer, a door, an arrow back) and a word or three: Portal, Shop, Hire (its coin as an icon), Stash, Build (Tier I of IV), Leave; on the path, Build tier II and Back. A blocked choice keeps its lock and a two- or three-word reason ("From tier II", "In your own village").
+- The tier path is a row a tier (tier, what it gives, its price as icons), so what a tier gives reads on one or two lines where the 110 px columns wrapped it to five.
+- The Stag's kit lines cut to a few words ("Closes in and guards."); the store's rows show an item's first two parts (kind and tier, then its armour or damage), the whole line staying on the hero screen, and their price as a coin icon and the number.
+- Gate: `tests/keeper-words.e2e.ts` at 1920x1080 opens each keeper's card, its tier path and its menu (the store, the Stag, the stash) and `longText` (`tests/keeperWords.ts`) finds no block of words over two lines; every card choice has its picture. Wren's portal menu is left out of the check: its story blurbs run three lines, and menus 6 redraws that menu to its concept art. `smoke.e2e.ts` reads "Build tier II" and the Portal choice's "a new dungeon".
+
+check green; `keeper-words`, the smoke tests, `menus-text`, `menus-touch`, `padmenus`, `hire-click`, `menus-costs`, `gear-arrows` and `menus-focus` green (24 in all).
+
+**Learned**
+
+- Counting a block's lines from its text's boxes needs only block-level elements: a flex column of short words (the store's Sell, 6, coin) read as three lines, and a coin icon made it one.
+
+**Next**
+
+- Menus 6: Wren's menu to its concept art (portraits of key enemies, a locked dungeon showing what opens it, Random locked until tier III, Open Portal pinned on a phone), and her story blurbs to two lines. The card's short icon does not shake on a refused press yet (the note's menus 4 wording); small, for a later pass.
+
+## 2026-12-05: Session 364, menus 4: better or worse as an arrow, rarity as a gem
+
+**What changed**
+
+- The menus note's builder item 4, finished. `client/src/ui/gearCompare.ts`: `compareToWorn` sets an item against what is worn in its slot, tier deciding (bronze under steel) and rarity breaking a tie; an empty slot is always bettered; a weapon of another style, or an off-hand of another kind, is another way to fight and gets no arrow; what is worn gets none.
+- An up arrow (green, pointing up) or a down arrow (ember, pointing down) in the top left of every item's cell in the bag on the hero screen (against whoever's gear the subtab shows), on the store's shelf and in its bag, and in the bag and the stash at Marta's; a rare's violet diamond gem in the top right, on worn cells too, beside the border's colour. The gem steps down under a carried find's mark.
+- Gates: `tests/gear-arrows.e2e.ts` wears a bronze sword and finds the steel sword's up arrow in the hero screen's bag, on the store's shelf and (against a worn steel one, the bronze's down arrow) at the stash, with the rare's gem; `tests/gear-compare.ts` in check.
+
+check green; `gear-arrows`, `bag-pocket`, `bag-mouse`, `hire-click` and `menus-costs` green.
+
+**Learned**
+
+- `entryOf` falls back to a bronze sword for an id it does not know, so a test that names a wrong id passes for the wrong reason: the new check asserts its ids are in the catalogue first.
+
+**Next**
+
+- Menus 5: keeper words to one line (each card one line in the keeper's voice, each choice an icon and two or three words). Desktop: the arrows and costs beside `docs/screenshots/menus/` with `tests/menus-shots.ts`.
+
+## 2026-12-05: Session 363, menus 4 (part): costs as icons
+
+**What changed**
+
+- The menus note's builder item 4, its costs half. `client/src/ui/costIcons.ts`: lumber, stone and coin as small drawn icons, and `costRow` writing a price as icons with have over need, each short one in ember and each met one in green, a resource the price does not ask for left out.
+- The keeper card: the tier path's Confirm shows its price as that row in place of "20 lumber, 10 stone, 50 coin", and when the village is short it is locked with a lock icon and no "You need ..." sentence; F, A or a click on it plays the new `Sfx.refuse` (a low falling double knock) and does nothing. Each tier on the path shows its price as icons, the next one have over need, in place of the "Short:" line. A choice blocked for another reason (only the host builds) keeps its lock and its words.
+- The village map: the next tier's price as the same row behind a lock when short, and the stock line as three icons with their counts in place of its sentence.
+- Gates: `tests/smoke.e2e.ts`'s keeper test now finds, in a new village, the lock, the short lumber icon and no reason sentence on Confirm, and a press that only plays the refusal (no ceremony, still tier I); `tests/menus-costs.e2e.ts` finds the map's lock and short icon; `tests/cost-icons.ts` in check.
+
+check green; `menus-costs`, the two smoke keeper tests, `menus-text` and `menus-touch` green.
+
+**Learned**
+
+- The smoke test's ceremony waited for the reason sentence to clear as its sign that free building had reached the page; with no sentence the sign is the `blocked` class, which a locked choice still carries.
+
+**Next**
+
+- Menus 4, the rest: the up and down arrow (shape and colour) on items against what is worn, in the bag, the store and the stash, and rarity as a gem shape as well as the border. Gate: a steel sword shows an up arrow beside a worn bronze one, everywhere it appears.
+
+## 2026-12-05: Session 362, menus 3: the Text size setting
+
+**What changed**
+
+- The menus note's builder item 3, finished. Settings has a **Text size** row (100, 125, 150%), kept with the other settings in the browser. `applyTextSize` sets `--text-scale` on the page; the body is drawn at that `zoom` and the world's canvas (`#app > canvas`) takes it back, so every menu and the HUD grow and the scene stays as it was.
+- A viewport unit is not zoomed, so under a body at 150% `88vh` was 1.3 windows tall and the store and pause cards ran off the top and bottom. Every `vw` and `vh` in `style.css` and `theme.css` (outside media queries) is now `--vw` and `--vh`, the window's hundredth in the zoomed body's own pixels.
+- The village map's building names and tiers at 2.5 of the map's units, 14 px or more on a phone at 150%.
+- `tests/menus-text.e2e.ts` runs each size at 100% and 150%; at 150% on 1920x1080 `clippedText` (in `tests/smallText.ts`) lists any visible text outside the window that no scrolling box can bring in, and finds none on any screen.
+
+check green; `menus-text` (four), `menus-touch`, `bag-pocket`, `hire-click`, `title-cover` and `smoke` green.
+
+**Learned**
+
+- CSS `zoom` on the body is the cheapest whole-page text size: layout, hit tests and clicks follow it, and the one canvas that must not grow is taken back by its own zoom. Its catch is the viewport units, which stay the window's.
+
+**Next**
+
+- Menus 4: costs and better-or-worse as icons. `tests/menus-shots.ts` on the desktop could take the small-text check as well. `menus-focus` walks only two of Settings' controls on the title here (with or without Sessions 361 and 362): for a look.
+
+## 2026-12-05: Session 361, menus 3 (part): the 14 px floor
+
+**What changed**
+
+- The menus note's builder item 3, its first half. Every CSS rule a player reads that set text under 14 px comes up to 14 (73 rules across `style.css` and `theme.css`: gear slot names and carried counts from 8, store cells and portal rewards from 9, the HUD's ability names, health numbers and party frames from 10 and 11, keeper tiers and feet, the title's foot, settings rows, the hero screen's tabs from 12 and 13), key glyphs' letters to 12. A bare `<small>` no longer shrinks under 14 (`max(14px, 0.85em)`), which took Wren's level ranges, the store's "coin", the Stag's kit lines and the map's "(40 more)" to 11.7. The village map's building names (SVG, in the map's units) up from 1.5 to 2.2, 14 px on a phone.
+- Left under on purpose: the debug panel, and the Talents and Champion tabs, Flow and Focus, which the progression note removes whole.
+- At 14 px a long item name is a bag cell wide: the cell's name is a little tighter and ends in an ellipsis past that (the full name is in the panel beside it); the store's item cell is 64 px wide, as the bag's is.
+- `tests/smallText.ts`: lists every visible piece of page text under the floor (14, or 12 inside a key glyph), sized on screen (an SVG's text by its scale, `zoom` counted for the Text size setting to come). `tests/menus-text.e2e.ts`, the gate: the title, the village HUD, the hero screen, each keeper's card and menu, the village map, the pause card, Settings, Controls and a floor's HUD list none, at 1920x1080 and 390x844.
+
+check green; `menus-text`, `menus-touch` and `bag-pocket` green. `menus-focus` fails at "title settings: down moves through the controls" (2 where it wants more than 3), with this change stashed too, so it is not this change; for the next run to look at.
+
+**Learned**
+
+- The 16 rules the note counted were the ones under 12; with everything under 14 it is 73, most of them 12 and 13.
+- A `<small>` with no rule of its own is the browser's `smaller`, 0.83 of its parent: 14 px text under it drew at 11.7, and no CSS search finds it.
+
+**Next**
+
+- Menus 3, the rest: the Text size setting (100, 125, 150%) scaling the menus and the HUD, the check run at 150% too, and no menu clipped at 150% on 1920x1080; `tests/menus-shots.ts` taking the same check on the desktop. Then why `menus-focus` walks only two of Settings' controls on the title.
+
+## 2026-12-05: Session 360, menus 2: one focus style, and focus on open
+
+**What changed**
+
+- The menus note's builder item 2. One focus style at the end of `theme.css`: a gold rim (2 px outline) and a violet fill (`--focus-fill`) on every button, input, select and text field with the page's focus, and on the game's own cursor (`.chosen` keeper choices, store rows, cells, Wren's rows, the Stag's cards). `.menu-btn:focus-visible` no longer takes the outline away.
+- `client/src/ui/menuFocus.ts`: `MenuFocus` walks a screen of plain buttons by keys and a pad, which the title and the pause card never had (the game takes Tab and the arrows, so the page's focus never moved): up and down (W and S, the arrows, the stick, the d-pad) step through what is reachable, left and right step a slider, F or A presses what is focused; in a text field up and down still leave it.
+- Focus on open: the title on Play, the pause card on Resume, Settings and Controls (on the title and in the pause drawer) on their first control. The pause card's F or A presses what is focused (Resume, unless walked elsewhere); Esc and Start still resume. A slider or a checkbox is no longer a typing field to the keyboard source, so the game's keys walk past it.
+- `tests/menus-focus.e2e.ts`, the gate: the title opens on Play and the pause card on Resume, each in the style; walking each and their Settings by the arrows and F lands on one element at a time, each with the gold rim and (but a slider or checkbox) the violet fill.
+
+check green (890 and the checks); `menus-focus`, `menus-touch`, `padmenus`, `title-cover`, `smoke`, `shift-ctrl`, `sprint-tap` and `loading` green.
+
+**Learned**
+
+- Playwright's `keyboard.press` is down and up inside one frame, and the game reads the arrows as held keys once a frame, so a press can fall between frames; the test holds each key 50 ms, as a finger does.
+- The keyboard source treated every input as a typing field, so a focused slider swallowed every key: the reason Settings could never be walked by keys.
+
+**Next**
+
+- Menus 3: text size and the 14 px floor (a Text size setting at 100, 125 and 150%, and a check in `tests/menus-shots.ts` listing any visible text under 14 px).
+
+## 2026-12-05: Session 359, menus 1: the strip on the map, the hero screen, the pause card and the end cards
+
+**What changed**
+
+- The menus note's builder item 1, finished. The prompt strip in place of the key sentences on the village map (Choose, Back), the hero screen (on the bag and body: Choose, Lift or Put down, Wear or Take off or Put on a henchman, Drop, Runes, Back or Put back, only where each does something at the space chosen), the pause card (Resume: Esc on keys, Start on a pad) and the run's summary (Carry on). The end card's Return to the village and the talk prompt show the device's glyph for interact (F, A or ✕) in place of "F or Space (or A)".
+- `PromptStrip` keeps its buttons when a redraw changes nothing, so a screen that sets its prompts on every render (the hero screen) never swaps a button out between a press and its release.
+- `tests/menus-touch.e2e.ts` (renamed from Session 358's `prompt-strips`) is the note's gate at 390x844: Wren, the store, the Stag, the stash, the village map, the hero screen, the pause card and the run's summary each show a strip, no sentence of keys, and close on a tap of their Back (Resume, Carry on) where it is drawn; a PlayStation pad's press makes Hire ✕, a key makes it F again; the talk prompt shows F's glyph. `smoke.e2e.ts`'s controls test reads the talk prompt's glyph where it read "Space".
+
+check green (890 and the checks); `menus-touch`, `smoke`, `sounds`, `padmenus`, `bag-mouse`, `bag-pocket` and `hire-click` green.
+
+**Learned**
+
+- A tap on a phone never meets the pointer lock, but a test's click does: the run's summary opens with the pointer still locked from play, so its test lets the pointer go first (a desktop player closes it with F, as before).
+
+**Next**
+
+- Left with sentences of keys, on purpose: the Talents and Champion tabs (the progression note's removal takes them whole), and the HUD's in-play lines ("I for gear", "M for the map", the potion toast, the revive prompt), which are prompts, not menus. Menus 2 next: one focus style and focus on open.
+
+## 2026-12-05: Session 358, menus 1 (part): the strip follows the pad, on Wren, the store, the Stag and the stash
+
+**What changed**
+
+- The menus note's builder item 1, continued. The strips follow the last device: a key or a mouse press sets the keyboard's glyphs (`KeyboardMouseSource`), a pad's button press the pad's (`GamepadSource`), read from its id by `padDevice` (Sony's vendor 054c, or a DualShock or DualSense by name, is PlayStation; any other pad names its buttons as the standard mapping does, Xbox's).
+- The strip in place of the key sentences on Keeper Wren's menu (Story or random, Choose, Open, Back), Aldous's store (Choose, Shelf or bag, Buy or sell, Back), the Rusted Stag (Choose, Hire, Let go, Back) and Marta's stash (Choose, Lift or put, Wear, Send across, Back). Each screen's `onBack` closes it as Esc, Tab or B does (Game's `closeStore`, `closeMenu`, and new `closeHire` and `backBank`, a lifted item going back first). The sentences left in their feet keep only what is not a key (new stock each day; a wipe takes the bag but the pocket).
+- On a phone the strip keeps to the foot of a scrolling card (`.equip-card > .prompt-strip`, sticky) and of the Stag's board (`.hire-strip`), so Back is on screen without scrolling.
+- `tests/prompt-strips.e2e.ts` at 390x844: each of the four opens with its strip and no sentence of keys, Back is 48 px and on screen, a click where it is drawn closes it; a PlayStation pad's press turns Hire's glyph to ✕ and a key turns it back to F. `tests/prompt-strip.ts`: `padDevice` for a DualSense, a DualShock, an Xbox pad and another pad.
+
+check green (890 and the checks); the new e2e, `hire-click`, `padmenus` and `bag-pocket` green.
+
+**Learned**
+
+- An Xbox pad's id is "Xbox Wireless Controller", so "wireless controller" alone cannot name Sony's; its vendor does.
+- A click in a test only reaches a menu once the pointer is let go: a menu opened directly while the pointer is locked sends the click to the canvas as an attack. The test opens the menus the way a keeper's card does.
+
+**Next**
+
+- Menus 1, the rest: the strip on the village map, the hero screen, the pause card and the death card in place of their key sentences, the talk prompt's glyph, and `tests/menus-touch.e2e.ts` covering every menu at 390x844 (this session's e2e covers four).
+
+## 2026-12-05: Session 357, menus 1 (part): the prompt strip, on the keeper card
+
+**What changed**
+
+- The menus note's builder item 1, its component: `client/src/ui/prompts.ts`. `promptGlyph` names an action by its binding in `bindings.ts` for the device (the first key past the mouse on a keyboard; the pad's button as an Xbox or a PlayStation pad names it), and `PromptStrip` draws a row of prompts, each a glyph and a word in a 48 px button that runs its action on a click or a tap (a prompt with no action is a label). `setPromptDevice` redraws every strip when the device changes. Styles in `theme.css` (`.prompt-strip`).
+- The keeper card's foot is the strip in place of "Up and down to choose · F or A · Esc or B to leave": Choose (↑↓), Take (F), Back (Esc), each tappable but Choose.
+- `tests/prompt-strip.ts` in `npm run check`: the glyphs for keys, Xbox and PlayStation, Back as Esc on keys and B on a pad.
+
+check green (890 and the checks).
+
+**Learned**
+
+- A card's Back is `menuBack` (Esc, and B on a pad), not `dodge`, though the card takes a pad's B through `dodge`: the strip names the action a player reads, not the one the code listens for.
+
+**Next**
+
+- Menus 1, the rest: input calls `setPromptDevice` on a key or a pad press (so the glyphs follow the last device), the strip on Wren's menu, the store, the Stag, the stash, the village map, the hero screen, the pause card and the death card in place of their key sentences, the talk prompt's glyph, and `tests/menus-touch.e2e.ts` (a tap on Back closes every menu at 390x844).
+
+## 2026-12-05: Session 356, the look 6: the skyline
+
+**What changed**
+
+- The look note's item 6: `client/src/render/Skyline.ts`, over the wall from the square: hills in two violet bands round the village (96 m and 128 m out, skylines of summed waves), the castle on its crag north-west past the shrine (rock, a keep, five towers with roofs, eight lit windows, one geometry in vertex colours), the blood moon low and large to the north-east, and a flight of six birds wheeling over the square's north. Five meshes, five draws: unshadowed, out of the fog, writing no depth, ordered after the sky's dome and before everything else, so the square always draws over them. Each frame they take the day's horizon colour as haze (the far band most), the castle goes from a hazed silhouette to lit windows and the moon rises out of the afternoon as the village's day turns. Under `look.skyline`. Built by `VillageView`, so the dungeon never has it.
+- `tests/village-signs.ts`: five draws or fewer, none shadowed or fogged or writing depth, all past the wood beyond the palisade, the moon behind the far hills, none in the afternoon and full by night, the castle brighter by night.
+
+check green (890 and the checks). Headless shots (software GL) from the square looking north at the wall clock's dusk: the castle with its windows over the Storehouse's roofs, the moon behind the store, the hills between, no page errors.
+
+**Learned**
+
+- A scratch Playwright script that imports `tuning.ts` by `/@fs/` path gets a second copy of the module, so its `dayHold` never reaches the game; `tests/look-shots.ts` only edits tuning through the session's `tune` message for the server's values. The day's colours were checked in Node instead.
+
+**Next**
+
+- The look note's item 7 is **(Michael)**: the shots retaken beside the art and an evening in the village. Left (local) across items 5 and 6: `04-square-new`, `04-square-built` and `07-beyond` beside `04`, `07` and `08`, and `look-cost` on the desktop's GPU. With that the look 1 to 6 item's builder part is done; next on the list is Menus 1 to 10, the prompt strip first.
+
+## 2026-12-05: Session 355, the look 5 (part): the village's loose still meshes joined
+
+**What changed**
+
+- The look note's item 5, "the village's static props merged": `joinLoose` (`render/merge.ts`) takes the loose meshes straight under the village's group and joins them a material at a time, the square's and the far-off interiors' in two holders so a join never spans both and the camera still culls each. Groups (buildings, figures, the furniture by tier) keep their parts; anything shown, hidden or moved on its own (the palisade, the interiors' shells, the fountain's water, every tier mark and plot) is kept out. Under `look.villageMerge`.
+- `tests/village-signs.ts`: two loose boxes of one material become one; a kept mesh and a group's parts stay; a far one never joins the square's.
+
+check green (890 and the checks). Measured headless (software GL, the camera at the hero's start, both passes, a 30-frame mean): the bare village 741 draw calls a frame unjoined, 694 joined; the full village (tier IV everywhere, the furniture, the wall and the crowd) 943 unjoined, 897 joined; visible meshes 959 to 849 bare. A shot before and after is the same picture.
+
+**Learned**
+
+- The loose meshes are few wins: most of the village's ~700 calls are its own materials, one made per piece (a new `MeshStandardMaterial` for a colour), so a join by material finds little to join. The built village still costs about 200 calls over the bare one, the gate's bar (no slower than bare) not yet met on calls.
+
+**Next**
+
+- The look 5's cost, if the desktop's `look-cost` shows the built village slower than the bare one: share the village's materials by colour (one per colour, as `IRON()` might be), and join the furniture of a building's tier into one group a tier rather than one a piece. Then `04-square-new` and `04-square-built` beside `04` and `look-cost` on the desktop's GPU (local).
+
+## 2026-12-05: Session 354, the look 5 (part): the cheap villager figure and the square's people
+
+**What changed**
+
+- The look note's item 5, the people: `client/src/render/crowd.ts`, a cheap figure, one mesh in one shared vertex-coloured material (legs, tunic, arms, hands, an apron for a seller or a hand, head and hair merged once per dress and cached) with the enemies' soft blob under it and no shadow of its own, so two draws a villager. Each walks a short beat (`beatAt`: 1.1 m/s, a 2.5 s pause at each end, turning back) or stands at one point with a slow breath and a glance about; a stride is a bob and a roll.
+- `CROWD`, by building and tier, shown from its tier up with the furniture: a seller behind each of the store's stalls (II, III) and a carter at its cart (IV); a drinker at each of the Tavern's tables (II, III) and two either side of its door (IV); the Storehouse's hired hand walking its barrels (III) and a carter (IV); an acolyte sweeping the shrine's path (III) and a child running past the fountain (IV). Eleven in all at a full village. Under a new switch, `look.villageCrowd`. The blob's geometry and material are exported from `EnemyView` so the crowd shares them.
+- `tests/village-signs.ts`: each dress one geometry with vertex colours under 2 m, one material for all; every beat's path clear of the buildings, the fountain, the ring's steps, the trees, the lamps and braziers and every piece of furniture (by its own footprint, turned); someone at every building; a walker walks, stands and keeps to its beat.
+
+check green (890 and the checks). A headless shot (software GL) of a tier IV square: the drinker by the Tavern's table and the child by the fountain, no page errors.
+
+**Learned**
+
+- A seller stands inside a stall's round footprint, so furniture is checked by its turned rectangle, not a circle.
+
+**Next**
+
+- The look 5, the rest: the village's static props and trees merged as the floor's are (`freezeStatic`, `merge.ts`), which the note counts on to pay for the crowd. Then `04-square-new` and `04-square-built` beside `04` and `look-cost` on the desktop's GPU (local): the built village with its crowd no slower than the bare one (94 to 96 fps).
+
+## 2026-12-05: Session 353, the look 5 (part): the stone wall and its gatehouse at IV
+
+**What changed**
+
+- The look note's item 5, "every building at IV": the palisade rebuilt as a stone wall. Built once on the palisade's line and hidden; when every building stands at IV (`stoneWallUp`, `WALL_TIER`) it shows and the palisade's posts, tips and rails go. Fieldstone runs with merlons along the top (one instanced mesh), and astride the south path a gatehouse: two square towers with corner merlons, a stone lintel, shut plank doors with iron bands, the order's violet banners on the towers' faces to the square (`GATEHOUSE`). Under `look.villageFills`; dressing only, the sim's wall is unchanged.
+- `tests/village-signs.ts`: the wall waits for every building at IV (one at III keeps the palisade); the towers stand clear of the south path and behind the banner poles where it meets the wall.
+
+check green (890 and the checks). A headless shot (software GL) at dusk from the square looking south: the wall, its merlons and the gatehouse, no page errors.
+
+**Learned**
+
+- The south path's banner poles at 2.8 m either side fix how close the gatehouse can stand: towers at 2.9 m leave the path 4 m of doorway.
+
+**Next**
+
+- The look 5, the rest: the cheap villager figure (one mesh, one material, a blob, a beat to walk) and the people it brings (the store's sellers, the Tavern's drinkers, the Storehouse's hand), then the village's static props merged. `04-square-built` beside `04` and `look-cost` (local) at the end.
+
+## 2026-12-05: Session 352, the look 5 (part): the shrine's braziers and violet lanterns
+
+**What changed**
+
+- The look note's item 5, the shrine's row: a fire brazier on a fieldstone plinth either side of its path at tier II (burning the hearth's orange, swayed with the ring's violet pair), violet lanterns on posts along the path at III (by the shrine's front) and IV (toward the fountain), lit with the windows as the day darkens (`SQUARE_FILL`, kinds `brazier` and `violetLantern`). Under `look.villageFills`. The note gives III the statue on the fountain, which has stood there since look 4 (Session 348), so III takes the first lanterns.
+- `tests/village-signs.ts`: the shrine gains something at II, III and IV; its pieces clear of the paths, the ring's steps and braziers, the shrine's pillars and each other (16 pieces).
+
+check green (890 and the checks). A headless shot (software GL) of a tier IV village at dusk from the square: the two orange fires and the violet lanterns either side of the shrine's path, no page errors.
+
+**Learned**
+
+- tsx's `__name` helper breaks `page.evaluate` of a callback holding a named arrow function; a scratch shot script needs its inner helpers unnamed or built as strings.
+
+**Next**
+
+- The look 5, the rest: the stone wall with a gatehouse and banners when every building is at IV; then the cheap villager figure and the people (the store's sellers, the Tavern's drinkers, the Storehouse's hand). `04-square-built` beside `04` and `look-cost` (local) at the end.
+
+## 2026-12-05: Session 351, the look 5 (part): the Storehouse's barrels, sacks and cart
+
+**What changed**
+
+- The look note's item 5, the Storehouse's row: barrels stood together, one on another, with grain sacks slumped against them, by its door at tier II, a second stack across its path at III, a hand cart at IV (`SQUARE_FILL`, kind `barrels`, the store's cart again), shown from their tier up. Under `look.villageFills`. The row's hired hand waits for the cheap villager figure.
+- `tests/village-signs.ts`: the Storehouse gains something at II, III and IV; ten pieces clear of everything on the square and each other.
+
+check green (890 and the checks). A headless shot (software GL) of a tier IV Storehouse at night.
+
+**Learned**
+
+- At the day's night key the square's furniture is silhouette against lit windows, which is the boards' look; the afternoon shows its colour.
+
+**Next**
+
+- The look 5, the rest: the shrine's braziers and violet lanterns along the path, the stone wall at every IV; then the cheap villager figure and the people (the store's sellers, the Tavern's drinkers, the Storehouse's hand). `04-square-built` beside `04` and `look-cost` (local) at the end.
+
+## 2026-12-05: Session 350, the look 5 (part): the Tavern's tables and kegs
+
+**What changed**
+
+- The look note's item 5, the Tavern's row, its furniture: a trestle table with a bench either side and tankards on it outside the Rusted Stag at tier II, a second at III, two kegs on a rack and one on end by its door at IV (`SQUARE_FILL`, kinds `table` and `kegs`), shown from their tier up as the store's are. Under `look.villageFills`. The row's drinkers, lit upper floor and crowd wait for the cheap villager figure and the evening's music.
+- `tests/village-signs.ts`: the Tavern gains something at II, III and IV; the seven pieces clear of everything on the square and each other.
+
+check green (890 and the checks). A headless shot (software GL) of a tier IV Tavern at night.
+
+**Learned**
+
+- Nothing new: a row is a few table entries and a kind's build, and the one check places it.
+
+**Next**
+
+- The look 5, the rest: the Storehouse's barrels, sacks and cart, the shrine's braziers and violet lanterns, the stone wall at every IV; then the cheap villager figure and the people. `04-square-built` beside `04` and `look-cost` (local) at the end.
+
+## 2026-12-05: Session 349, the look 5 (part): the store's square fills by tier
+
+**What changed**
+
+- The look note's item 5, its first row: "Store II to IV: a stall, then a second with an awning, then a cart and crates". At tier II a trestle stall under plain canvas stands on the square before the General Store, its counter heaped with apples, bread and gourds; at III a second under the store's red and cream stripes, a crate beside it; at IV a hand cart of sacks with its shafts down, and crates stacked by it. Where each stands and how big is `SQUARE_FILL` (`render/signs.ts`); `showTier` shows a piece from its tier up, so a build's reveal brings it with the pennant. Each piece joined a material at a time. Behind `look.villageFills` (on; read when the village is built). The row's sellers wait for the note's cheap villager figure.
+- The fountain's falling water darker and fainter: at dusk the paler sheet read as a white bell.
+- `tests/village-signs.ts`: every piece clear of the paths' earth, the buildings, the fountain, the ring's steps, the braziers and lamp posts, the trees, the palisade and each other; the store gains something at II, III and IV.
+
+check green (890 and the checks). A headless shot (software GL) of a tier IV store at dusk.
+
+**Learned**
+
+- The square's furniture is laid out from the village's def in a pure table, so one check walks every piece against everything else on the square as the rows grow.
+
+**Next**
+
+- The look 5, the rest, a row a session: the Tavern's tables and benches, its lit upper floor, the Storehouse's barrels and sacks and its cart, the shrine's braziers and violet lanterns, the stone wall at every IV; then the cheap villager figure and the people. `04-square-built` beside `04` and `look-cost` (local) at the end.
+
+## 2026-12-05: Session 348, the look 4 (part): the fountain and its statue
+
+**What changed**
+
+- The look note's item 4, its last line: "the well becomes a fountain with a statue at the square's middle (04)". On the well's own footprint (its collider unchanged), a round fieldstone basin of water with a carved rim; a column rising from it to a bowl; on the bowl a warden in stone, cloaked, a shield at her side and a sword held up; water falling from the bowl's lip into the basin, a pale sheet that shimmers each frame. The statue, column and rim fade between the camera and the hero, as the well's roof did (collider "well"). The stone is joined a material at a time. Behind `look.fountain` (on; read when the village is built); off, the well.
+- `tests/village-signs.ts`: the basin covers the well's collider and reaches no more than a hand's breadth past where the collider stops a hero.
+
+check green (890 and the checks). Headless shots (software GL) of the square at dusk: the warden over the water with the shrine and its violet braziers behind.
+
+**Learned**
+
+- A cone of falling water drawn at half opacity reads as a stone bell at dusk; a third, narrowing to the basin, reads as water.
+
+**Next**
+
+- The look 4's builder part is done; left **(local)**: `06-portal` beside `06` on the desktop, and the playtest's question (a new player finds the store, the Tavern and the ring without reading). Then the look 5, a village that fills as it grows.
+
+## 2026-12-05: Session 347, the look 4 (part): the ring on steps between braziers
+
+**What changed**
+
+- The look note's item 4, its third line: "the portal on steps: a standing stone ring on a stepped platform, braziers either side, as 06; the ring itself stays where it is and the same size, so nothing in the sim changes". The village's ring now sits on a round fieldstone dais with a stone kerb at its edge and a lower step round it (a hand's height in all, so a hero standing on it still meets the ground the sim walks, and the ring's glow still lies on top), and a brazier on a stone plinth either side of it across the square, burning the portal's violet, its flame swaying and its embers rising with the village's (`fireSources`). The stone joined a material at a time; nothing casts a light of its own. Behind `look.ringDais` (on; read when the village is built). The standing stones themselves stay the shrine's two with their crystals: a ring of stones round the portal would stand where the party walks and the sim has no colliders for them.
+- `tests/village-signs.ts`: the braziers (`daisBraziers`, pure) stand off the dais, clear of the shrine's path, its two stones and the trees.
+
+check green (890 and the checks). A headless shot (software GL) of the ring from the store's side: the dais, the two violet fires, the shrine's banners and its ring sign behind.
+
+**Learned**
+
+- `mergeRigidParts` replaces any group of two or more like parts with a new mesh, so a part the view animates afterwards (a flame) goes in its keep set or its handle goes stale.
+
+**Next**
+
+- The look 4, the rest: the well as a fountain with a statue. Then `06-portal` beside `06` (local), and the playtest's question whether a new player finds the store, the Tavern and the ring without reading (Michael).
+
+## 2026-12-05: Session 346, the look 4 (part): lanterns and banners
+
+**What changed**
+
+- The look note's item 4, its second line: "lanterns by each door and on posts along the path, banners on the shrine and the wall". A lantern either side of each shop's door on an iron bracket; lanterns on posts round the square's rim wherever no path leaves it and down the south path to the wall (`lampPosts` in `render/signs.ts`, pure, three posts on today's village); the order's violet banners with the gold star, ragged at the hem, either side of the shrine's door and on two poles where the south path meets the wall. The lanterns' glass is one material lit with the windows as the day turns to dusk and night; nothing casts a light of its own (the note's rule). All of it built apart and joined a material at a time (`mergeRigidParts`), so it draws in about five calls. Behind `look.squareLamps` (on; read when the village is built).
+- `tests/village-signs.ts`: the posts stand round the rim and down the south path, none on a path's earth, in a building, the well or a tree, all inside the palisade.
+
+check green (890 and the checks). Headless shots (software GL) of the square and the south path.
+
+**Learned**
+
+- The figures' `mergeRigidParts` joins any group of still meshes a material at a time, so the village's new furniture can be built as plainly as a prop and still cost a handful of draws.
+
+**Next**
+
+- The look 4, the rest: the ring on steps between braziers, and the well as a fountain with a statue. Then `06-portal` beside `06` (local).
+
+## 2026-12-05: Session 345, the look 4 (part): hanging signs
+
+**What changed**
+
+- The look note's item 4, its first line: "hanging signs with an icon over each door (a sack for the store, a mug for the Tavern, a chest for the Storehouse, the ring for the shrine) ... the tier as studs on the sign rather than a numeral". Each building has a board on an iron arm beside its door, hung on two chains and half-turned to the square, so it reads from the square and along the street: a grain sack, a tankard with its foam, an iron-banded strongbox with a gold lock, the violet ring, each on dark wood with a gold stud for each tier along its foot (`render/signs.ts`, a 32-pixel DataTexture). The board over the door names the building alone; the Tavern's stag board and the Storehouse's gold coin give their places to the mug and the chest. Placed where each front has room: past the end of the store's awning, beside the Storehouse's door, where the stag hung, beside the shrine's arch. Behind `look.hangingSigns` (on; read when the village is built); off, the numerals, the stag and the coin as before.
+- A few boxes and a plane a building: within noise.
+- `tests/village-signs.ts` (in check): four icons, four different shapes, each big enough to read; one to four studs, apart, on the foot.
+
+check green (890 and the checks). Headless shots (software GL) of the square: the sack and the mug read across it.
+
+**Learned**
+
+- A sign set square across a face is invisible to the camera, which looks at fronts from the square: half-turned, it reads from both ways.
+
+**Next**
+
+- The look 4, the rest: lanterns by the doors and along the path, banners on the shrine and the wall; the ring on steps between braziers; the well as a fountain with a statue. Then `06-portal` beside `06` (local).
+
+## 2026-12-05: Session 344, the look 3 (part): armour over the class figure, slot by slot
+
+**What changed**
+
+- The look note's item 3, the rest of its builder part: armour is drawn over the hero's class figure slot by slot, not over the plain tunic, trousers and shoes. `dress(p, look, base)` takes a class figure built fresh for it (the knight, ranger or sorceress by the style in hand, the rogue for daggers or knives) and keeps its part wherever a slot is empty: its head (the knight's great helm, still off in the village), its chest and sleeves, its cape (over a worn body too; a worn cape replaces it), its legs and robe, its feet; what goes unused is freed. A knight in a steel platebody alone keeps his helm, blue cape and greaves; a jerkin over daggers is the rogue's hood and cape round it; a robe top on a staff is the sorceress's hair and cape. A style swapped with the same look worn rebuilds round the new class. Every slot worn draws as before. Behind `look.armourOverClass` (on; read when a hero's look changes); off, the plain clothes.
+- Draws, scene plus shadow: a platebody alone 39, a jerkin and daggers 31, a platebody on a staff 28; a robed hero with no cape gains the sorceress's (52 to 54); everything else unchanged.
+- `tests/hero-draws.ts`: three new figures through the merged-and-apart checks; the knight's helm, cape and greaves round a platebody and no plain head; the rogue round a jerkin; the sorceress after a swap to the staff; nothing of the figure under a full set; the switch off keeps the plain clothes.
+
+check green (890 and the checks). A headless shot (software GL) of five partly armoured heroes.
+
+**Learned**
+
+- A skinned limb draws with a material of its own (`merge.ts`, `sourceMaterial`), and finished materials have their colour scaled: a check of what a figure shows asks for the source material, never a colour.
+
+**Next**
+
+- The look 3's builder part is done; left **(local)**: the gate's four side by side beside the cover. Then the look 4, the square's furniture.
+
+## 2026-12-05: Session 343, the look 3 (part): the keepers dressed for their trades
+
+**What changed**
+
+- The look note's keepers: "Aldous, Fenn, Marta ... dressed for their trade". Each is the heroes' body in clothes of their own (`buildTradesman` in `outfits.ts`), holding nothing, where they stood as a bare-headed knight or ranger with a sword or bow. Aldous the storekeeper: a linen shirt, a green waistcoat with gold buttons, a canvas apron to the knee, a purse at his belt, a grey fringe round a bald crown and a short grey beard. Old Fenn the innkeeper: broad in the middle, sleeves rolled, a red waistcoat, a long white apron, a cloth over his shoulder, a white fringe and a full white beard. Marta at the storehouse: a blue dress to the floor (stretched as the sorceress's robe is), an ochre shawl and kerchief, a grey bun, a ring of keys at her hip. Faces of their own (`faceMerchant`, `faceInnkeeper`, `faceWarden`). `HeroView` takes `{ trade }`; the village passes it by villager id. Behind `look.keeperTrades` (on; read when a figure is built); off, the knight and ranger as before.
+- No capes, so each draws less than the knight they replace: 27, 27 and 23 scene plus shadow against his 53.
+- `tests/hero-draws.ts`: each keeper shows their face and clothes and none of the heroes' (helm, blade, the ranger's green and copper, the knight's cape), within the knight's bar; the switch off keeps the knight and his sword.
+
+check green (890 and the checks). A headless shot (software GL) of Wren, Aldous, Fenn and Marta beside the knight.
+
+**Learned**
+
+- An apron is a plane in front of a pelvis cylinder that widens to its foot: hung straight it lets the breeches through at the hem, so it hangs out past the cylinder's widest point and flares.
+
+**Next**
+
+- The look 3, the rest: armour drawn over the class figure slot by slot (instead of over the plain body). Then the gate's four side by side (local).
+
+## 2026-12-05: Session 342, the look 3 (part): Keeper Wren as the seer
+
+**What changed**
+
+- The look note's item 3: "Wren as the art's seer (white hair, violet robe, gold)". Her figure is the sorceress's (`buildMage(p, seer)`) in a violet robe and sleeves (`robeViolet`, cloth finish), a deep violet cape with a gold star (`capeSeer`), gold at her shoulders and hem, and her own pale face with violet eyes (`faceSeer`) and pale hands under the white curls. `HeroView` takes `{ seer }`, and the village builds Wren with it; the player's sorceress is unchanged. Behind `look.seerWren` (on; read when a figure is built).
+- The same parts in other materials, so she draws as the sorceress does.
+- `tests/hero-draws.ts`: Wren wears the violet robe, the seer's cape and face, none of the sorceress's, within the mage's bar; the cape's star is gold.
+
+check green (890 and the checks). A headless shot (software GL), front and back, beside the sorceress.
+
+**Learned**
+
+- An outfit's builder taking a dressing (a few materials swapped) is all a keeper needs while the keepers share the heroes' bodies.
+
+**Next**
+
+- The look 3, the rest: armour drawn over the class figure slot by slot (instead of over the plain body); Aldous, Fenn and Marta dressed for their trades. Then the gate's four side by side (local).
+
+## 2026-12-05: Session 341, the look 3 (part): the burning orb
+
+**What changed**
+
+- The look note's item 3, the sorceress's row: "a staff topped with a burning orb". The slice's staff's frost crystal becomes an orb of fire (`ORB_FIRE`, its halo the same), which flickers on two sines out of step and still flares as she charges and casts. Her gold hoops were already there. Behind `look.burningOrb` (on; read when a figure is built); off, the frost crystal.
+- Same parts, so the mage draws 49 as before; a catalogue staff tints its shaft and fittings over it as it did.
+- `tests/hero-draws.ts`: the staff burns, its orb in fire and round; off, the crystal.
+
+check green (890 and the checks). A headless shot (software GL) of the sorceress holding it.
+
+**Learned**
+
+- The staff's head is one shared material per view whose emissive the view already eases each frame, so a flicker is one term in that target.
+
+**Next**
+
+- The look 3, the rest: armour drawn over the class figure slot by slot; Wren as the seer (white hair, violet robe, gold) and the keepers dressed for their trades. Then the gate's four side by side (local).
+
+## 2026-12-05: Session 340, the look 3 (part): the knight's helm off in the village
+
+**What changed**
+
+- The look note's item 3, the knight's row: "a dark beard; helm off in the village, on in a dungeon". His head is two groups (`Outfit.helm`): the great helm with its visor, and his bare head, dark hair cropped short over a drawn face (`faceKnight`, blue eyes, the beard in its pixels) with a beard's mass under the chin. `HeroView.bareHeaded` picks one; the game sets it each frame from the level (the player, the party and henchmen alike), and the village's keepers and the Tavern's hires are always bare-headed. Behind `look.helmOffInVillage` (on; read each frame).
+- Only the shown group draws, and the bare head is no dearer than the helm.
+- `tests/hero-draws.ts`: helmed in a dungeon, bare in the village, his face and dark hair, the beard dark round the mouth, no more draws bare; the switch off keeps the helm on.
+
+check green (890 and the checks). A headless shot (software GL), front and three-quarter: the bearded knight beside the helmed one.
+
+**Learned**
+
+- Two groups under one joint merge apart (`mergeRigidParts` joins leaves per parent), so a swap of heads is a visibility flag, not a rebuild.
+
+**Next**
+
+- The look 3, the rest: armour drawn over the class figure slot by slot; the sorceress's hoops and burning orb; Wren as the seer. Then the gate's four side by side (local).
+
+## 2026-12-05: Session 339, the look 3 (part): the rogue
+
+**What changed**
+
+- The look note's item 3, the fourth class figure: the rogue (`buildRogue` in `outfits.ts`), "a crimson hood and mantle, dark leather, a scarf over the lower face". A hood open at the front and tipped off the brow with a point behind, a crimson scarf over the mouth and chin, her own drawn face (`faceRogue`), a crimson mantle and cape (cloth with a torn hem, no emblem), a dark leather jerkin laced down the front with a strap across, leather bracers and boots, a sheath at each hip. New palette materials `crimson` (cloth finish), `leatherDark` (leather finish), `capeRogue`, `faceRogue`.
+- Chosen by the weapon worn, as the note allows until the classes land: daggers or throwing knives in hand and no armour shows her (sword-style daggers and bow-style knives alike). Built the first time a hero needs her, so the other heroes and henchmen build nothing more. Armour dresses the figure as before.
+- She draws 31 (daggers) and 37 (knives and a ring), scene plus shadow, under the ranger's 75.
+- `tests/hero-draws.ts`: two figures more, merged and apart alike; both rogues show her with the hood, scarf and face, under the bar; a sword never builds her; armour over daggers dresses; daggers then a sword is the knight again.
+
+check green (890 and the checks). A headless shot (software GL), front and back, beside the knight and the sorceress: hooded and masked, the crimson cape torn at the hem.
+
+**Learned**
+
+- A hood is a sphere shell with its phi range cut round +Z (phi = pi/2 in three's sphere): one part, the face showing through.
+
+**Next**
+
+- The look 3, the rest: armour drawn over the class figure slot by slot instead of over the plain body; the knight's beard and helm off in the village; the sorceress's hoops and burning orb; Wren as the seer. Then the gate's four side by side (local).
+
+## 2026-12-05: Session 338, the look 3 (part): no mannequins
+
+**What changed**
+
+- The look note's item 3, "so no player is a mannequin again", and its gate's "a fresh save's hero is a knight, not a mannequin". A fresh save wears only a bronze sword, and any look at all used to build the plain-clothed body (`dress`). Now a hero wearing no armour (nothing in head, cape, body, legs, hands or feet: only a weapon, a shield or trinkets) is their weapon's class figure (sword the knight, bow the ranger, staff the sorceress) holding what they wear: the bronze sword in bronze, a worn shield, a family weapon. Behind `look.classFigures` (on; read when a look changes). A piece of armour dresses the figure as before.
+- `HeroView` keeps `clothed` (the hero wears something, so the worn weapon and shield are the ones shown) apart from `dressed` (the plain body was built). The slice's knight shows no shield he does not wear.
+- Henchmen and keepers are `HeroView`s on the same palette, so the Tavern's hires and the village's keepers took Session 337's finishes with the heroes; the look 2's builder part is done.
+- `tests/hero-draws.ts`: two figures more (a fresh save, a bow with a worn shield), merged and apart alike; a fresh save is the knight with the sword in its material and no shield, a bow alone the ranger with its shield slung, a staff and an amulet the sorceress, a platebody dressed, the switch off the plain body. A fresh save draws 45 (the knight's 53 less the shield). `tests/smoke.e2e.ts`'s bag test now expects the ranger's figure after wearing the shortbow, and passes.
+
+check green (890 and the checks); the bag e2e green.
+
+**Learned**
+
+- The view's weapon logic read "dressed" for "wears something"; splitting the two was the whole change.
+
+**Next**
+
+- The look 3, the rest: the Rogue's figure (crimson hood and mantle, dark leather, a scarf, two daggers) for daggers and knives; armour drawn over the class figure slot by slot instead of over the plain body; the knight's beard and helm off in the village; Wren as the seer.
+
+## 2026-12-05: Session 337, the look 2 (part): plate, cloth and leather read apart
+
+**What changed**
+
+- The look note's item 2, "materials that read apart: plate with a bright edge, cloth matte, leather dark; each drawn in pixel clusters in the textures rather than by more geometry". Three 16 by 16 grey maps (`client/src/render/finish.ts`) multiply a material's own colour, so one serves every steel, every cloth and every hide whatever its colour: plate's outer rows at full and the face a quarter down with two-pixel dents, a matte weave for cloth (roughness 1), a dark grain of 2x2 patches and a stitch line for leather. Each material's colour is lifted by its map's mean, so a part keeps its brightness on average and only the pattern is new.
+- On the palette's steel, dark steel and helm (plate), tabard, royal, trousers, robe and the ranger's green (cloth), leather and light leather; and on worn gear by family (a metal's plate but not mail's rings, cloth and dye, hide), the plain tunic and trousers and the shoes. A material with its own map (faces, capes, mail) keeps it. Behind `look.materialFinish` (on; read when a palette is built).
+- Plate's bright edge runs along the rows only: a cylinder's UVs go once round it, so a bright column would be a stripe down its seam, while the rows light every rim (a pauldron's lip, a greave's top, the breastplate's collar) and every box's top and bottom.
+- Only maps are added, never a material or a part: the knight 53, ranger 75, sorceress 49 and a plated hero 60 draws, as before.
+- `tests/hero-draws.ts`: the palette's plate, cloth and leather carry their maps and a face keeps its own; plate's rims at full and over 1.25 times its face; leather and cloth patterned; each mean between 0.6 and 0.95; every finished part of every figure has the UVs to read it.
+
+check green (890 and the checks). A headless shot (software GL) of the three heroes and a plated one, finish on and off: the rims catch on the greaves and pauldrons, the ranger's jerkin and the boots read as leather, the robe and tabard as woven cloth.
+
+**Learned**
+
+- A grey map read as linear numbers (`NoColorSpace`) with the colour divided by its mean keeps every tuned colour honest: the pattern moves light around a part without darkening it.
+
+**Next**
+
+- The look 2, the rest: henchmen and keepers checked against the same finishes. Then (local) `00-party` beside the cover and the style board, frame cost. Then the look 3, the four class looks.
+
+## 2026-12-05: Session 336, the look 2 (part): capes as cloth, with the class's emblem
+
+**What changed**
+
+- The look note's item 2, "the class's emblem on it, its folds and a ragged hem in its texture": each hero's cape is drawn from a 32 by 64 pixel texture of its own colour (`capePixels` in `faces.ts`): four folds as columns of shade that deepen toward the hem, the top gathered darker at the shoulders, a torn hem cut by alpha (0 to 4 pixels a column from a fixed hash, alpha-tested, so the shadow tears too), and an emblem on its back: a pale gold leaf on the ranger's green cloak, a white eight-point star on the sorceress's gold. The knight keeps his gold cross. Behind `look.capeCloth` (on; read when a figure is built).
+- A cape is its own draw already (the view swings it, so it is never merged), so its new material costs nothing: the knight 53, ranger 75, sorceress 49, as before.
+- `tests/hero-draws.ts`: every hero's cape has its cloth; the top whole, more than half the hem's columns torn and not all, the leaf and the star where they belong and none on a plain cape, at least four shades across the folds.
+
+check green (890 and the checks). A headless shot from behind (software GL) shows the star, the leaf, the folds and the torn hems.
+
+**Learned**
+
+- Kept handles (the cape, the skirt) sit outside `merge.ts`, so a texture of their own is the one place a figure can gain a material for free.
+
+**Next**
+
+- The look 2, the rest: materials that read apart (plate with a bright edge, cloth matte, leather dark, as pixel clusters in textures). Then (local) `00-party` beside the cover and the style board, frame cost.
+
+## 2026-12-05: Session 335, the look 2 (part): the knight's visor
+
+**What changed**
+
+- The look note's item 2, the knight's helm: a visor plate stands proud of the great helm (the front half of a ring from chin to brow, a ridge down its middle), the eye slit runs either side of that bar angled round the plate, and three breaths are cut low on the right, the slits' black the face's shadow behind. The slice's T is kept behind `look.visorPlate` (on; read when a figure is built). One `visor()` in `outfits.ts` serves the knight and a worn steel great helm (`wardrobe.ts`) alike.
+- In the helm's own material and the slit's, so merged the knight draws 53 and a plated hero 60, as before (apart, five more parts each).
+- `tests/hero-draws.ts`: the knight's head has at least five slits and breaths and a plate at least 5 mm proud of the helm.
+
+check green (890 and the checks). A headless close-up (software GL) shows the visored helm.
+
+**Learned**
+
+- An open `CylinderGeometry` with `thetaStart` -pi/2 and `thetaLength` pi is the front half facing +Z, the head's front: a cheap curved plate with no new geometry kind.
+
+**Next**
+
+- The look 2, the rest: the class emblems, materials that read apart. (local) `00-party` beside the cover.
+
+## 2026-12-05: Session 334, the look 2 (part): hair past the shoulders
+
+**What changed**
+
+- The look note's item 2, hair as masses: the ranger's copper hair falls down her back over the cloak (one stretched mass), her braid is longer (0.46 m against 0.32) and lies over it, and a lock hangs either side of her face; the sorceress's white curls gain four more, behind her and either side, falling past her shoulders over the shawl. Each in the hair's own material, so the merged figure draws what it did (ranger 75, sorceress 49, scene plus shadow). Behind `look.hairMasses` (on; read when a figure is built).
+- `tests/hero-draws.ts`: both heroes' hair reaches at least 8 cm below the shoulders' line; the heads-tall check now measures apart and leaves out what hangs well under the head's joint (falling hair is not the head).
+
+check green (890 and the checks). Headless shots (software GL) front and back: the falls show over the capes from behind, the faces unchanged from the front.
+
+**Learned**
+
+- Hair past the shoulders has to sit outside the cape's card (z beyond -0.16 in the chest's space) or the cape hides it from behind, where the camera mostly sees a hero.
+
+**Next**
+
+- The look 2, the rest: the knight's visor with the face's shadow behind it, the class emblems, materials that read apart. (local) `00-party` beside the cover.
+
+## 2026-12-05: Session 333, the look 2 (part): faces drawn on the head
+
+**What changed**
+
+- The look note's item 2, faces: eyes (iris and white, two pixels tall), brows, the nose's shadow and a mouth drawn as a 64 by 32 pixel texture on the face's own sphere (`client/src/render/faces.ts`, a `DataTexture` with nearest filtering, so it builds the same in node checks), in place of the two eye spheres. Three faces in the palette: the elf's (green eyes, copper brows), the sorceress's (deep skin, white brows) and a plain hero's (the mannequin and any worn look); `facePixels` takes a beard for the keepers to come. The ranger's hair and a plain hero's hair cap tilt back off the brow so the drawn eyes show under them (the old spheres poked through). Behind `look.faceTextures` (on; read when a figure is built).
+- No new parts: the face's draw stands in for the eyes', so the ranger, the sorceress and a robed hero each draw one fewer (75, 49 and 52, scene plus shadow, merged).
+- `tests/hero-draws.ts`: the ranger and the sorceress each have one drawn face and no eye spheres; a face's pixels mirror about the front column, with a mouth, a bare chin, a bearded one and plain skin at the back of the head.
+
+check green (890 and the checks). A headless close-up (software GL) of a plain hero, the ranger and the sorceress shows each face reading at a glance.
+
+**Learned**
+
+- Three's sphere faces +Z at u = 0.25, the boundary between two pixel columns of a 64-wide texture, so a symmetric face pairs columns 15 - k and 16 + k; the nose's shadow is the one thing allowed to sit off the middle.
+
+**Next**
+
+- The look 2, the rest: hair as two or three masses (the sorceress's curls, the ranger's braid), the knight's visor with the face's shadow behind it, the class emblems, materials that read apart. (local) `00-party` beside the cover.
+
+## 2026-12-05: Session 332, the look 2 (part): narrower shoulders
+
+**What changed**
+
+- The look note's item 2, shoulders narrower than the slice's boxes: the arms' roots (`BODY.shoulder.x`) come in from 0.21 to 0.19 m and every torso's top radius, the outfits' and the wardrobe's alike, by the same 0.9 inside `torso()`, so the shoulder caps, the arms and the chest stay together. The figure's waist and hips are unchanged; the IK reaches the same hand targets from the nearer shoulders.
+- `tests/hero-draws.ts`: torso top and shoulder within 0.19 m of each other's line; draws and merged-against-apart unchanged.
+
+check green.
+
+**Learned**
+
+- Every torso goes through `torso()`, so one factor there narrows all eleven bodies; the wardrobe's tabards and plates are inside its radius already.
+
+**Next**
+
+- The look 2, the rest: faces as a pixel texture on the head's front, hair as masses, the knight's visor, the class emblems, materials that read apart. (local) `00-party` beside the cover.
+
+## 2026-12-05: Session 331, the look 2 (part): capes half the figure
+
+**What changed**
+
+- The look note's item 2, capes and cloaks: every cape card (the knight's, the archer's cloak, the mage's, and a worn cape from `wardrobe.ts`) is built at `look.capeScale` (1.25) of its old width and length, grown from its top edge, so it still hangs from the shoulders and swings with speed as before, and the knight's cross on it grows with it. The knight's falls about half his height now. One scale on the card, so no new draws.
+- `tests/hero-draws.ts`: the knight's cape, standing, at least 45% of his height; draws and merged-against-apart unchanged.
+
+check green.
+
+**Learned**
+
+- A fresh save's hero is still the slice's figure under no catalogue gear, a mannequin; the four class looks (item 3) are what change that, so the capes show first on the henchmen and on a hero dressed in one.
+
+**Next**
+
+- The look 2, the rest: faces as a pixel texture, hair as masses, the knight's visor, the class emblems, materials that read apart, narrower shoulders with the torso. (local) `00-party` beside the cover.
+
+## 2026-12-05: Session 330, the look 2 (part): figures about seven heads tall
+
+**What changed**
+
+- The look note's item 2, its first part, the proportions every hero, henchman and keeper shares: longer thighs (0.44 to 0.48 m) and shins (0.42 to 0.46) under a higher hip (0.95 to 1.03), the head joint set 2 cm higher on a neck and scaled to `look.figureHeadScale` (0.78), which takes every outfit's head, hair and any helm together. The rig's IK, the gait, the robe's reach to the floor and every leg piece in `wardrobe.ts` take their lengths from `BODY`, so poses and armour carry over. The knight now stands 6.5 of his helmed heads (4.9 before), 1.92 m; the mage 6.5 with her hat.
+- `tests/hero-draws.ts`: the knight and the mage at least 6.3 heads tall; draws, merged against apart, unchanged.
+
+check green.
+
+**Learned**
+
+- The archer's "head" box takes in the hood hanging down her back and the braid, so heads-tall reads 4.8 for her; the faces and hair pass (this item's next part) is where her head shrinks.
+
+**Next**
+
+- The look 2, the rest: faces as a pixel texture on the head's front, hair as two or three masses, the knight's visor; capes half the figure with the class's emblem; materials that read apart; shoulders narrower with the torso. Then (local) `00-party` beside the cover.
+
+## 2026-12-05: Session 329, the look 1 (rest): violet-grey stone, lava under the bloom
+
+**What changed**
+
+- The look note's item 1, the dungeon half: the stone every dungeon's tint multiplies is violet-grey (floor 92/83/94, walls 86/78/90, pillars 104/95/106, violet grout) instead of the old warm brown, behind `look.violetStone` (on; read when a floor's textures are made, so the panel's switch shows on the next floor), `stoneBases()` in `look.ts`. The torches still light it warm; under them it now reads violet-grey rather than orange brick.
+- Lava glows by its own colour: its tint is `look.lavaGlow` (0.95) breathing by `look.lavaPulse` (0.08) where it was 1.35 by 0.2, so the texture's brightest vein peaks at luminance 0.62, under the bloom's 0.7, and reads orange instead of blooming white over the telegraphs and the party (`lavaColour`, `lavaPeakLuminance`). Both on the panel.
+- `tests/dungeon-look.ts`: lava's peak under the bloom threshold (and the old glow over it), lava orange, the stone violet-grey with the switch on and the old brown with it off.
+
+check (890 and the checks) green. A headless Crypt floor (software GL, colour only) shows the violet-grey floor under orange torchlight.
+
+**Learned**
+
+- The telegraphs are additive and untoned, so what washed them out over lava was the lava's own bloom, not their order; keeping the lava under the threshold answers "telegraphs clear of the bloom" without a pass after it.
+
+**Next**
+
+- The look 1's gate, (local): `04-square` and `06-portal` at a held dusk beside `04` and `06`, `09-lava` with a telegraph and the party, frame cost and `look-cost`. Then the look 2, heroic figures.
+
+## 2026-12-05: Session 328, the look 1 (part): the village's day turns
+
+**What changed**
+
+- The look note's item 1, the village half, as Michael's B on "The village's time of day": the village turns from today's golden afternoon to dusk to night and back over real time. `tuning.villageLook`'s own values are the afternoon; `dusk*` and `night*` are the two other keys (sky, fog, fill, the one shadow-casting light's colour, strength and place, rim, grade tints, bloom threshold, exposure, and a new `windowGlow`). Dusk is the boards': night violet overhead (`#1E1430`), blood-moon orange at the horizon (`#E0582A`), a low warm moon, violet fog and shadow. Night is a high pale moon, deep blue sky and fog.
+- `look.ts`: `dayAt` maps a point in the day to its time (afternoon 30% of it, a tenth turning to dusk, dusk 15%, a tenth darkening, night a quarter, a tenth of dawn), `villageDayTime` reads it off the wall clock (`dayMinutes`, 40; every browser on the same clock sees the same sky), `villageLight` blends the keys channel by channel, and `activeLook()` lays it over the village's look, so the sky, fog, light, grade and bloom all follow with no other change. `dayHold` on the panel holds any time (0 afternoon, 0.5 dusk, 1 night) for tuning and shots; `dayCycle` off keeps the afternoon. Browser only (`villageLook` is a local tuning section); the sim never reads it.
+- `SceneRenderer` places the sun or moon and paints the sky from the blended look; `VillageView` keeps every building's window glass and sets its glow each frame (0.35 by day, 1.4 at dusk, 2.2 at night, so the bloom catches lit windows).
+- `tests/village-day.ts` (in check): the cycle's anchors, the three keys (afternoon unchanged, dusk the boards' colours, night darker with the windows brightest), colours blended within their keys, the wall clock turning the same for everyone, the hold and the switch, the village's look following and the arena's not.
+
+check (890 and the checks) green. Looked at headless (software GL, so for colour only): the afternoon is today's, the turn reads as late sun, night reads clearly; dusk's first grade bathed the square red, so its fog, fill and moon were pulled toward violet.
+
+**Learned**
+
+- The village's camera looks low, so the sky it shows is mostly the horizon's colour: a dusk sky reads orange however violet the zenith, and the scene's warmth has to come from the moon and the tints, not the fog.
+
+**Next**
+
+- The look 1, the rest: the dungeon's stone violet-grey under the torches, and lava's glow by its own colour with the bloom's threshold above it and the telegraphs drawn clear of the bloom.
+- (local) `tests/look-shots.ts` `04-square` and `06-portal` at a held dusk (`villageLook.dayHold` 0.5) beside `04` and `06`, and `tests/look-cost.ts`; dusk's grade is a first pass for Michael's eye.
+
+## 2026-12-05: Session 327, the bosses' halls: Grubnose's cave round a loot heap
+
+**What changed**
+
+- Dungeon scale 4's last set piece, the Warrens' half of the bosses' halls (`level/grubnoseHall.ts`): on a Warrens run Chief Grubnose's hall is a cave. Rock juts 1 to 2.2 m from the side and back walls, 2 to 4 m along, up to three a wall from the floor's seed, never on the doorway's wall and kept 4 m off the corner fires and 2 m off the pillars, so his brazier corners and the Pig's charge lanes are as before; it is the hall's masonry (`blocks`), drawn and collided as its 10 m walls, and the spots, props and torches keep off it with no new code.
+- The goblins' hoard is heaped against the back wall, 6 m by 3 m, 0.5 m off it (`FloorLayout.lootHeap`): a collider 0.7 m high (`heap-*`), so a walker is held and a shot at a hero's height flies over; spots and props keep off it (props renumbered, ids still their place in the list). `FloorView` draws a gold mound with three chests half sunk in it.
+- Like the Warden's gallery, only a spec that names the Warrens gets it (`tuning.dungeon.bossHalls`); typeless floors keep the bare hall.
+- `bossHalls.test.ts`, three more: heap at the back wall and rock on the other walls over 20 seeds, clear of fires, pillars, spots and props, none on the Crypt, a typeless floor or with the switch off; a hero walking into the heap is held and a shot passes over it; a bot party fights Grubnose down in his cave on two seeds. `grubnose.test.ts` (the brazier corner) unchanged and green.
+
+check (890) green; parity unchanged.
+
+**Learned**
+
+- The heap's first height (0.9 m) stopped a shot: the projectile is a 0.2 m sphere at y + 1, so anything meant to be shot over stays at 0.7 m or under, as the chasm's 0.6 does.
+
+**Next**
+
+- Dungeon scale 1 to 4 are built. Left, (local): the desktop screenshots beside `03` (dressing by type, rooms that rise, the nave, the chasm hall, the ember lake on a Forge spec, both bosses' halls) and the frame cost.
+- The builder's next open item: "Crowd lag on the hosted server" needs Render's logs (local or producer); "New Crypt residents that are not bones" (a ghoul first) is builder work.
+
+## 2026-12-05: Session 326, the bosses' halls: the Warden's gallery of tombs
+
+**What changed**
+
+- Dungeon scale 4's bosses' halls by type, the Crypt's half: on a Crypt run the Warden's hall (already a great room's 10 m walls) is lined with a gallery of tombs, five end-on to each wall beside the way in, their feet 0.6 m off the wall (less than a body, so nobody hides behind) and alcoves 3.4 m wide between them; the middle, the pillars, the corner fires and the doorway are left to the fight (`galleryFor` in `level/setPieces.ts`, `tuning.dungeon.bossHalls`). They are the floor's sarcophagi, appended after every other tomb so earlier tombs keep their collider ids, so collision, cover from shots, the view and the map need nothing new; the boss's spawn spots keep off them.
+- Only a spec that names the Crypt gets it: a typeless floor, which every pinned seed is, keeps its bare hall, as dungeon scale 3 kept the old kit.
+- `bossHalls.test.ts`: ten tombs in every Crypt boss hall over 20 seeds, none on the Warrens, a typeless floor or with the switch off, the same from the same spec; each clear of the doorway, the middle, the pillars and the fires with no body's gap behind; a hero walks in to the middle and into all eight alcoves; a bot party (a hero in god mode, three henchmen) fights the Warden down in a gallery hall on two seeds (77 and 92 s of sim time).
+
+check (887) green; parity unchanged.
+
+**Learned**
+
+- The boss's piece has one doorway, so "the walls beside the way in" is a fixed pair whatever the hall's turn; the gallery needs no seed of its own.
+
+**Next**
+
+- The bosses' halls, the Warrens' half: Grubnose's hall as a cave round a loot heap (kept off his brazier charge's line: `grubnose.test.ts`).
+- (local) screenshots of the nave, the chasm hall, the ember lake and the Warden's gallery beside `03`.
+
+## 2026-12-05: Session 325, set pieces: the ember lake
+
+**What changed**
+
+- Dungeon scale 4's third set piece, the Forge-Depths' ember lake (`level/emberLake.ts`): on `dungeon.emberLakeShare` (0.7, panel) of Forge floors (the type has no open runs yet, so it is ready for them) one flat fight room of three cells or more a side, not the boss's and with no masonry, is a lake of lava. Stone is a causeway 3.5 m wide from every open doorway to the room's middle, 3 m round the middle, a collar round each pillar and brazier, and two to four islands (2.5 to 4 m a side, on the lake's 0.5 m grid) each placed 1 to 2.5 m of lava from the stone beside it, so a running hop reaches it; everything else in the room is lava. A room is taken only when at least 35% of its floor is lava (51 to 83% over 60 seeds; 47 of 60 Forge floors have one). Its own hash stream; `FloorLayout.emberLake`, room title "The ember lake".
+- The lake is the floor's `lava`, as rects merged from the grid (23 to 106 a lake), in place of D6's strips on that floor, so the burn (`sim/lava.ts`), the minimap, the spots and the props take it with no new code. Every other type's floors are unchanged.
+- `FloorView` draws all of a floor's lava as one mesh with world-laid texture (a lake was up to a hundred meshes), and lights a lake from its five widest stretches instead of one fire a strip.
+- `emberLake.test.ts`: found on a share of Forge floors and never the Crypt, the Warrens or a typeless floor, nor with the switch off; the same from the same spec; every doorway's line to the middle, the islands' middles, spots, props and pillars clear of lava; every island 0.75 to 2.8 m of lava from other stone; a hero walking door to door through the middle never burns and one put in the lake does; a bot party (a hero in god mode, three henchmen) clears four lakes.
+
+check (883) green; parity unchanged (the arena has no lava).
+
+**Learned**
+
+- An island's rect off the lake's grid leaves its stone a cell past its edge, so a measured gap to it can read 3 cm; islands are snapped to the grid, which makes the rect exactly its stone.
+
+**Next**
+
+- Dungeon scale 4's last: the bosses' halls by type (the Warden's tall crypt with a gallery of tombs, Grubnose's cave round a loot heap).
+- (local) screenshots of the processional nave, the chasm hall and the ember lake (`?floor&seed=N` with a Forge type) beside `03`.
+
+## 2026-12-05: Session 324, set pieces: the chasm hall
+
+**What changed**
+
+- Dungeon scale 4's second set piece, the Warrens' chasm hall (`level/chasm.ts`): on `dungeon.chasmShare` (0.7, panel) of Warrens floors one fight room (not the boss's, none with lava, spikes, falling tiles, tombs or a dais) is split by a drop 5 m across, wall to wall, with 4 m of floor or more either side, crossed by one or two 4 m bridges. Every open doorway's line to the room's middle, the way `walkRoute` takes a bot, crosses on a bridge, and no doorway opens onto the drop; a second bridge goes where the seed says when it stands 3 m clear of the first. Its own hash stream; `FloorLayout.chasm`. About 38% of Warrens floors over 60 seeds have one (caves and L-rooms most).
+- On the flat kit the drop is a low collider (`chasm-*`, the ground to 0.6 m over the floor): a walker or an enemy is held at its edge, a shot at a hero's height (y + 1) flies over, so the archers on the far side are worth something. Spots and props keep off it; props are renumbered after so ids stay their place in the list.
+- The bridges are named points: an enemy whose line to its goal crosses the drop heads for the bridge that makes the shorter way, steps straight back off the edge first if it is pressed against it beside a bridge (a drop's corner held a grunt for good otherwise), and goes across once at the foot (`chasmWaypoint` in `around`). Henchmen walk by the same rule (`henchmanCommand` takes the hall from `HostSession`); bows and staves still shoot across.
+- `FloorView` draws the drop dark with a worn stone lip along both its edges.
+- `chasm.test.ts`: found on a share of Warrens floors, never the Crypt, typeless or with the switch off, the same from the same spec; every door-to-middle line clear of it, spots and props off it; a hero walking at it is held and a shot passes over; a hero walks door to door through the middle; a grunt reaches a hero across the drop by a bridge without ever standing in it; a bot party (a hero in god mode, three henchmen) clears four chasm halls. `shapedRooms.test.ts`'s 30-spot floor count leaves the chasm room out (it gives the drop's floor up).
+
+check (878) and test:net green; parity unchanged.
+
+**Learned**
+
+- A 6 m drop with doorways anywhere found a room on about a quarter of Warrens floors; most refusals were lines from a doorway to the middle crossing at too sharp an angle for one 4 m bridge. 5 m across (still more than a sprinting hop's 4.6) and 4 m of floor a side took it to 38%.
+
+**Next**
+
+- Dungeon scale 4: the ember lake (the Forge-Depths', a type with no floors yet; build it on a Forge spec so it is ready) and the bosses' halls by type (the Warden's tall crypt with its tombs, Grubnose's cave round a loot heap).
+- (local) screenshots of the processional nave and the chasm hall on the desktop.
+
+## 2026-12-05: Session 323, set pieces: the processional nave
+
+**What changed**
+
+- Dungeon scale 4's first set piece, the Crypt's nave as `03`: `level/processional.ts` picks at most one nave that fights on a Crypt floor (its own hash stream, so nothing else on the floor moves) and finds its far end, the end doorway away from the one the party comes in by (by doorways from the entrance; a nave entered by a side door lets the seed pick). `FloorLayout.processional` carries it.
+- The fight issues from the portcullis: `spawnRoomGroup` orders that room's spots nearest the portcullis first instead of farthest from the heroes, so the group comes down the hall wherever the party stands.
+- `FloorView`: if the far end leads on, the room's own gate there is violet-lit iron with a violet pane behind its bars, dropping and rising with the fight; if it is walled, a portcullis stands against the wall, always down, glowing. `tuning.dungeon.processional` (switch), `dungeonLook.processionalGlowColor` and `processionalGlowOpacity` (on the panel).
+- `processional.test.ts`: one portcullis on every Crypt floor with a nave, at an end doorway, open and walled ends both seen over 60 seeds; the same from the same spec; none on the Warrens, a typeless floor or with the switch off; props, spots and tombs unmoved; every enemy spawns nearer the portcullis than the other end; and the gate's bot party (a hero in god mode and three henchmen, sword, bow and staff) clears the nave.
+
+check (872) and test:net green; parity unchanged (the arena has no floor).
+
+**Learned**
+
+- The room's spawn already took the spots farthest from the heroes, which in a nave entered at one end is almost the same end; ordering by the portcullis makes it hold when the party comes in by a side door too.
+
+**Next**
+
+- Dungeon scale 4: the chasm hall (a drop that blocks, crossed by one or two 4 m bridges, archers on the far side), then the ember lake, then the bosses' halls by type.
+- (local) a screenshot of the processional nave beside `03` on the desktop.
+
 ## 2026-12-05: Session 322, the caves: rock from the seed
 
 **What changed**

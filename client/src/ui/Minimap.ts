@@ -63,8 +63,10 @@ export class Minimap {
 
   private setLarge(large: boolean): void {
     this.large = large;
-    // The whole floor never takes more than about half a short screen.
-    const size = large ? Math.round(Math.max(SMALL, Math.min(LARGE, window.innerHeight * 0.55))) : SMALL;
+    // The whole floor never takes more than about half a short screen, nor a phone's width; on a phone the
+    // corner map is smaller too, so it sits clear of the hero's bars (menus 7).
+    const small = window.innerWidth <= 760 ? Math.min(SMALL, Math.round(window.innerWidth * 0.36)) : SMALL;
+    const size = large ? Math.round(Math.max(small, Math.min(LARGE, window.innerHeight * 0.55, window.innerWidth - 36))) : small;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     this.canvas.width = Math.round(size * dpr);
     this.canvas.height = Math.round(size * dpr);

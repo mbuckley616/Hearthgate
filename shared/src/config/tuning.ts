@@ -1342,6 +1342,100 @@ export const tuning = {
   },
 
   /**
+   * A Crypt Ghoul (Michael, 4 Dec, B on "More varied enemies"): the Crypt's first resident that is not
+   * bones, a dressing of the fodder role on the Skeleton Warrior's brain with numbers of its own. It
+   * comes on quicker and hits a little lighter than the skeleton beside it, with more flesh to cut
+   * through, so a mixed pack has two rhythms to read. `share` is how many of a Crypt room's Skeleton
+   * Warriors it takes the place of (the composer's draws unchanged, so a seed's room keeps its shape);
+   * 0 puts the skeletons back.
+   */
+  ghoul: {
+    share: 0.4,
+    maxHp: 70,
+    maxPoise: 5,
+    radius: 0.42,
+    height: 1.45,
+    moveSpeed: 3.9,
+    turnRateDeg: 460,
+    windupTurnRateDeg: 120,
+    holdDistance: 4,
+    attackRange: 1.6,
+    maxAttackers: 2,
+    telegraphMs: 540,
+    slashActiveMs: 130,
+    betweenSlashesMs: 280,
+    recoveryMs: 700,
+    attackCooldownMs: 850,
+    damage: 9,
+    reach: 1.9,
+    arcDeg: 110,
+    spawnMs: 700,
+    deathMs: 1600,
+    groupMin: 3,
+    groupMax: 5,
+    respawnDelayMs: 2500,
+    knockbackTaken: 1.1,
+  },
+
+  /**
+   * A Crypt Cultist (Michael, 4 Dec, B on "More varied enemies"): the Crypt's second resident that is
+   * not bones, a dressing of the archer role on the Skeleton Archer's brain. A living acolyte in a
+   * blood-red robe who hurls a violet hex bolt (magic, so the telegraph says magic) in place of an
+   * arrow: slower in the air than an arrow and a little longer in the aim, so a side-step beats it, but
+   * it hurts more. `share` is how many of a Crypt room's Skeleton Archers it takes the place of.
+   */
+  cultist: {
+    share: 0.4,
+    maxHp: 50,
+    maxPoise: 4,
+    radius: 0.4,
+    height: 1.6,
+    moveSpeed: 2.6,
+    turnRateDeg: 360,
+    aimMs: 950,
+    aimTrackFrac: 0.65,
+    shootRecoverMs: 500,
+    cooldownMs: 2800,
+    arrowSpeed: 15,
+    damage: 10,
+    fleeDistance: 5,
+    floorRange: 14,
+    spawnMs: 700,
+    deathMs: 1600,
+    knockbackTaken: 1,
+  },
+
+  /**
+   * A grave-rat swarm (Michael, 4 Dec, B on "More varied enemies"): the Crypt's third resident that is
+   * not bones, a dressing of the charger role on the Crypt Hound's brain. A low tide of rats that rushes
+   * shorter and more often than a hound, bites lighter and shoves less, and goes down easier: a nuisance
+   * to side-step, not a blow to fear. `share` is how many of a Crypt room's Hounds it takes the place of.
+   */
+  rats: {
+    share: 0.5,
+    maxHp: 36,
+    maxPoise: 3,
+    radius: 0.55,
+    height: 0.5,
+    moveSpeed: 5,
+    turnRateDeg: 420,
+    chargeRange: 7,
+    chargeMinRange: 2,
+    telegraphMs: 650,
+    trackFrac: 0.6,
+    chargeSpeed: 12,
+    chargeLength: 8,
+    chargeDamage: 9,
+    chargePush: 1.5,
+    wallStunMs: 1800,
+    recoveryMs: 600,
+    cooldownMs: 1600,
+    spawnMs: 600,
+    deathMs: 1200,
+    knockbackTaken: 1.2,
+  },
+
+  /**
    * A Goblin Cutter (E1i, the Goblin Warrens' fodder; Michael's A, 19 Nov): a Skeleton Warrior's
    * dressing for the Warrens, on the same brain with its own numbers. Lighter and quicker than a
    * skeleton: less health and poise, a shorter wind-up and a lighter cut, so it comes in packs.
@@ -2974,6 +3068,29 @@ export const tuning = {
     wallRoomH: 7,
     wallGreatH: 10,
     /**
+     * Set pieces (dungeon scale 4): one nave on a Crypt floor gets a portcullis glowing violet at its far
+     * end, and its fight comes from there down the hall (`level/processional.ts`). Built with the floor.
+     */
+    processional: true,
+    /**
+     * The chasm hall (dungeon scale 4, the Warrens'): on this share of Warrens floors one fight room is
+     * split by a drop, crossed by one or two bridges (`level/chasm.ts`). Built with the floor.
+     */
+    chasmHall: true,
+    chasmShare: 0.7,
+    /**
+     * The ember lake (dungeon scale 4, the Forge-Depths'): on this share of Forge floors one fight room is
+     * a lake of lava with a causeway from every doorway to its middle and islands a running hop off it
+     * (`level/emberLake.ts`). Built with the floor.
+     */
+    emberLake: true,
+    emberLakeShare: 0.7,
+    /**
+     * The bosses' halls by type (dungeon scale 4): a Crypt run's Warden's hall lines the walls beside
+     * its way in with a gallery of tombs (`level/setPieces.ts` `galleryFor`). Built with the floor.
+     */
+    bossHalls: true,
+    /**
      * A portal's difficulty (portalChoice.ts DIFFICULTIES) also multiplies every enemy's health and
      * the damage it deals by the difficulty's own mult, set where the enemy is made (Michael, 2 Nov:
      * the story dungeons were "very very easy"). Floors only; off in the parity test.
@@ -3551,6 +3668,81 @@ export const tuning = {
     /** Embers drifting up from torches and braziers, and dust hanging in the air. */
     embers: 140,
     dust: 220,
+    /**
+     * The look note's item 1 (`docs/look.md`): the dungeon's stone violet-grey under the torches, the
+     * base every dungeon's tint multiplies, in place of the old warm brown. Read when a floor's
+     * textures are made, so an edit shows on the next floor.
+     */
+    violetStone: true,
+    /**
+     * Lava's glow (look 1): its brightest vein stays under the bloom's threshold, so it reads orange by
+     * its own colour instead of blooming white over the telegraphs and the party; `lavaPulse` either side.
+     */
+    lavaGlow: 0.95,
+    lavaPulse: 0.08,
+    /** Heroes', henchmen's and keepers' heads at this scale (look 2: about seven heads tall). Read when a figure is built. */
+    figureHeadScale: 0.78,
+    /** Capes and cloaks at this size, width and length (look 2: half the figure). Read when a figure is built. */
+    capeScale: 1.25,
+    /**
+     * Faces as a pixel texture on the head's front (look 2): eyes, brows, the nose's shadow and the
+     * mouth drawn on the face, in place of the two eye spheres. Off: the plain faces and their eyes. Read when a figure is built.
+     */
+    faceTextures: true,
+    /** Hair that falls past the shoulders in two or three masses (look 2): the ranger's fall and braid, the sorceress's curls. Read when a figure is built. */
+    hairMasses: true,
+    /** A great helm's visor plate, its slit either side of a bar and breaths below (look 2), in place of the slice's T. Read when a figure is built. */
+    visorPlate: true,
+    /** Capes as cloth (look 2): folds, a torn hem and the class's emblem (the ranger's leaf, the sorceress's star) in a texture. Read when a figure is built. */
+    capeCloth: true,
+    /**
+     * Materials that read apart (look 2): plate with a bright rim and dents, cloth a matte weave,
+     * leather a dark grain, as small pixel maps on the shared materials (heroes and worn gear). Read when a palette is built.
+     */
+    materialFinish: true,
+    /**
+     * No mannequins (look 3): a hero wearing no armour (only a weapon, a shield or trinkets, as a fresh
+     * save does) is their weapon's class figure holding what they wear, not the plain-clothed body. Read when a look changes.
+     */
+    classFigures: true,
+    /** The knight's helm off in the village, his bearded face and dark hair; on in a dungeon (look 3). Read each frame. */
+    helmOffInVillage: true,
+    /** The staff topped with a burning orb that flickers, as the cover's sorceress holds it (look 3); off, the slice's frost crystal. Read when a figure is built. */
+    burningOrb: true,
+    /** Keeper Wren as the art's seer: a violet robe, a violet cape with a gold star, her own face (look 3). Read when a figure is built. */
+    seerWren: true,
+    /** Aldous, Old Fenn and Marta dressed for their trades: shirt, waistcoat and apron, the innkeeper's white beard, the warden's dress and keys; no weapons (look 3). Read when a figure is built. */
+    keeperTrades: true,
+    /** Armour drawn over the class figure slot by slot: a slot with nothing in it shows the class figure's part (the knight's helm, cape, greaves), not plain clothes (look 3). Read when a hero's look changes. */
+    armourOverClass: true,
+    /** A hanging sign by each door, a sack, a mug, a chest or the ring, with a gold stud a tier; the board over the door names the building alone (look 4). Read when the village is built. */
+    hangingSigns: true,
+    /** Lanterns by the shop doors and on posts round the square and down the south path, lit with the windows; the order's banners on the shrine and by the wall (look 4). Read when the village is built. */
+    squareLamps: true,
+    /** The village's ring on a fieldstone dais with a step and a kerb, a brazier burning violet either side (look 4). Read when the village is built. */
+    ringDais: true,
+    /** The square's well as a fountain: a stone basin on its footprint, a column, a warden's statue with a sword held up, water falling into the basin (look 4). Read when the village is built. */
+    fountain: true,
+    /** Each telegraph colour its own edge as well as its colour, so a player who cannot tell orange from red still reads the floor: a strike solid, a heavy double, a projectile dashed, magic runed (menus 8). Read as a telegraph is made. */
+    telegraphEdges: true,
+    /** A jump icon riding the front edge of a low blow's telegraph (M1's: a heavy's slam, the Warden's sweep and slams, the Gravehand's knuckles and sweep, the Mason's shockwave), so the floor says a jump clears it (menus 8). Read as a telegraph is made. */
+    jumpIcons: true,
+    /** Over each add with a weakness, the style that hurts it: a staff over the armoured (the Gravehand's Iron Ring), a bow over the warded (its Silver Ring), so the rings' lesson is seen, not said (menus 8). Read when an enemy's figure is built. */
+    weaknessIcons: true,
+    /** Grubnose's loot pile flares gold and spills a stream of coins to each Nest Slinger it pays for, so the pile and the goblins are seen to be linked (menus 8). Read as the events are drawn. */
+    pileSpill: true,
+    /** The boss bar tells its lessons without words: a notch at each phase's share of health (bright ahead, dim once passed), and while the Mason is Bound the Wardstones' icon with how many stand, in place of "Bound: break the Wardstones" (menus 8). Read each frame. */
+    bossBarIcons: true,
+    /** The rest room's choice as pictures over its rings: a house with the bag over the gold ring home, stairs down with the bag and a plus over the violet ring deeper (menus 8). Read as a ring's words are drawn. */
+    ringIcons: true,
+    /** The village fills as it grows: what each building's tiers add out on the square, the store's stalls, awning and cart first (look 5). Read when the village is built. */
+    villageFills: true,
+    /** The village's people as cheap figures (one mesh, one material, a blob each): sellers, drinkers, a hired hand, an acolyte and a child, each from its building's tier, walking a short beat (look 5). Read when the village is built. */
+    villageCrowd: true,
+    /** The village's loose static meshes joined a material at a time, the square's and the interiors' apart (look 5, to pay for the crowd). Read when the village is built. */
+    villageMerge: true,
+    /** The village's skyline over the wall: hills in two violet layers, the castle on its crag with lit windows, the blood moon low and large, a few birds; five draws (look 6). Read when the village is built. */
+    skyline: true,
   },
 
   /**
@@ -3586,6 +3778,55 @@ export const tuning = {
     bloomThreshold: 0.82,
     embers: 0,
     dust: 160,
+    /** Window glass's glow in the afternoon; dusk and night below raise it, so the bloom catches lit windows. */
+    windowGlow: 0.35,
+    /**
+     * The day turning (Michael, 4 Dec, B on "The village's time of day"; `docs/look.md` 1): the values
+     * above are the afternoon, and the village turns through dusk (the boards' sky: blood-moon orange
+     * under night violet, a low warm moon) to night and back over real time. Every browser reads the
+     * same wall clock, so a party sees the same sky. Only the browser reads these.
+     */
+    dayCycle: true,
+    /** A whole day, afternoon round to afternoon, in real minutes. */
+    dayMinutes: 40,
+    /** Hold the day here, for tuning and screenshots: 0 afternoon, 0.5 dusk, 1 night; below 0 the clock runs. */
+    dayHold: -1,
+    duskExposure: 1.05,
+    duskFogColor: 0x3e2c4e,
+    duskFogDensity: 0.009,
+    duskSkyTopColor: 0x1e1430,
+    duskSkyHorizonColor: 0xe0582a,
+    duskHemiSkyColor: 0x7a6aa8,
+    duskHemiGroundColor: 0x2e2436,
+    duskHemiIntensity: 1.1,
+    duskMoonColor: 0xffa070,
+    duskMoonIntensity: 1.8,
+    duskSunHeightDeg: 10,
+    duskSunBearingDeg: 255,
+    duskRimColor: 0xff9a6a,
+    duskRimIntensity: 0.6,
+    duskShadowTint: 0x40347a,
+    duskHighlightTint: 0xffb488,
+    duskBloomThreshold: 0.78,
+    duskWindowGlow: 1.4,
+    nightExposure: 0.95,
+    nightFogColor: 0x1c1a30,
+    nightFogDensity: 0.011,
+    nightSkyTopColor: 0x07081a,
+    nightSkyHorizonColor: 0x2a2450,
+    nightHemiSkyColor: 0x46508a,
+    nightHemiGroundColor: 0x1a1622,
+    nightHemiIntensity: 0.7,
+    nightMoonColor: 0xa8b8ff,
+    nightMoonIntensity: 1.4,
+    nightSunHeightDeg: 38,
+    nightSunBearingDeg: 140,
+    nightRimColor: 0x9aaaff,
+    nightRimIntensity: 0.5,
+    nightShadowTint: 0x2a3060,
+    nightHighlightTint: 0xc8d0ff,
+    nightBloomThreshold: 0.74,
+    nightWindowGlow: 2.2,
     /**
      * Each building's look steps up once at this tier (Michael, 1 Nov, A: within the four tiers, one
      * step at III): the Storehouse to dressed stone, the Store and the Tavern a lived-in upper floor.
@@ -3616,6 +3857,9 @@ export const tuning = {
     hauntedCryptTorchColor: 0xff8a3a,
     hauntedCryptBackgroundColor: 0x0b0712,
     hauntedCryptFogDensity: 0.018,
+    /** The processional nave's portcullis (dungeon scale 4): the violet light behind its bars, `03`'s glow. */
+    processionalGlowColor: 0x9b5cff,
+    processionalGlowOpacity: 0.6,
     /** A random Goblin Warrens: mud and smoke. */
     goblinWarrensFloorColor: 0xb09470,
     goblinWarrensWallColor: 0xa08460,
@@ -4556,6 +4800,21 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'cutter.moveSpeed': [0, 8, 0.1],
   'cutter.telegraphMs': [100, 1500, 10],
   'cutter.damage': [0, 60, 1],
+  'ghoul.share': [0, 1, 0.05],
+  'ghoul.maxHp': [10, 500, 2],
+  'ghoul.moveSpeed': [0, 8, 0.1],
+  'ghoul.telegraphMs': [100, 1500, 10],
+  'ghoul.damage': [0, 60, 1],
+  'cultist.share': [0, 1, 0.05],
+  'cultist.maxHp': [10, 500, 2],
+  'cultist.aimMs': [100, 3000, 10],
+  'cultist.arrowSpeed': [4, 40, 0.5],
+  'cultist.damage': [0, 60, 1],
+  'rats.share': [0, 1, 0.05],
+  'rats.maxHp': [10, 500, 2],
+  'rats.telegraphMs': [100, 2000, 10],
+  'rats.chargeDamage': [0, 60, 1],
+  'rats.cooldownMs': [200, 8000, 100],
   'cantor.chantMs': [500, 10000, 100],
   'cantor.raiseEveryMs': [500, 15000, 100],
   'warden.adds': [0, 3, 1],
@@ -4901,6 +5160,9 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'dungeon.wallRoomH': [4.5, 12, 0.5],
   'dungeon.wallGreatH': [4.5, 14, 0.5],
   'dungeonLook.dressingPerRoom': [0, 4, 1],
+  'dungeonLook.processionalGlowOpacity': [0, 1, 0.05],
+  'dungeon.chasmShare': [0, 1, 0.05],
+  'dungeon.emberLakeShare': [0, 1, 0.05],
   'dungeonLook.hauntedCryptFogDensity': [0, 0.1, 0.001],
   'dungeonLook.goblinWarrensFogDensity': [0, 0.1, 0.001],
   'dungeonLook.oldCellarFogDensity': [0, 0.1, 0.001],
@@ -4920,6 +5182,10 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'look.bloomStrength': [0, 3, 0.01],
   'look.bloomRadius': [0, 1, 0.01],
   'look.bloomThreshold': [0, 1.5, 0.01],
+  'look.lavaGlow': [0.2, 2, 0.01],
+  'look.lavaPulse': [0, 0.5, 0.01],
+  'look.figureHeadScale': [0.5, 1.2, 0.01],
+  'look.capeScale': [0.5, 2, 0.01],
   'villageLook.exposure': [0.2, 3, 0.01],
   'villageLook.contrast': [0.5, 2, 0.01],
   'villageLook.saturation': [0, 2, 0.01],
@@ -4937,6 +5203,27 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'villageLook.bloomThreshold': [0, 1.5, 0.01],
   'villageLook.embers': [0, 600, 10],
   'villageLook.dust': [0, 800, 10],
+  'villageLook.windowGlow': [0, 5, 0.05],
+  'villageLook.dayMinutes': [2, 240, 1],
+  'villageLook.dayHold': [-1, 1, 0.01],
+  'villageLook.duskExposure': [0.2, 3, 0.01],
+  'villageLook.duskFogDensity': [0, 0.1, 0.001],
+  'villageLook.duskHemiIntensity': [0, 3, 0.01],
+  'villageLook.duskMoonIntensity': [0, 6, 0.01],
+  'villageLook.duskSunHeightDeg': [5, 85, 1],
+  'villageLook.duskSunBearingDeg': [0, 360, 1],
+  'villageLook.duskRimIntensity': [0, 5, 0.01],
+  'villageLook.duskBloomThreshold': [0, 1.5, 0.01],
+  'villageLook.duskWindowGlow': [0, 5, 0.05],
+  'villageLook.nightExposure': [0.2, 3, 0.01],
+  'villageLook.nightFogDensity': [0, 0.1, 0.001],
+  'villageLook.nightHemiIntensity': [0, 3, 0.01],
+  'villageLook.nightMoonIntensity': [0, 6, 0.01],
+  'villageLook.nightSunHeightDeg': [5, 85, 1],
+  'villageLook.nightSunBearingDeg': [0, 360, 1],
+  'villageLook.nightRimIntensity': [0, 5, 0.01],
+  'villageLook.nightBloomThreshold': [0, 1.5, 0.01],
+  'villageLook.nightWindowGlow': [0, 5, 0.05],
 
   'debug.slowMoScale': [0.05, 1, 0.05],
 };
@@ -5136,7 +5423,7 @@ export function abilityTiming(kind: AbilityKind): { windup: number; active: numb
   return { windup: ms('WindupMs'), active, recovery: ms('RecoveryMs'), cooldown: ms('CooldownMs') };
 }
 
-export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile';
+export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats';
 
 /** Stats every enemy kind has, read from its tuning section. */
 export interface EnemyStats {

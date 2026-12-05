@@ -12,6 +12,8 @@ export interface SettingsData {
   retro: boolean;
   scanlines: number;
   shake: number;
+  /** Text size (menus 3): every menu and the HUD drawn at 1, 1.25 or 1.5 times. */
+  textSize: number;
 }
 
 function defaults(): SettingsData {
@@ -25,6 +27,7 @@ function defaults(): SettingsData {
     retro: t.look.crt && t.look.retro,
     scanlines: t.look.scanlines,
     shake: t.hitFeel.screenShake,
+    textSize: 1,
   };
 }
 
@@ -43,11 +46,22 @@ const ROWS: Row[] = [
   { key: 'music', label: 'Music', min: 0, max: 1, step: 0.05, show: (v) => `${Math.round(v * 100)}%` },
   { key: 'sfx', label: 'Sound effects', min: 0, max: 1, step: 0.05, show: (v) => `${Math.round(v * 100)}%` },
   { key: 'sensitivity', label: 'Mouse sensitivity', min: 0.02, max: 0.4, step: 0.01, show: (v) => v.toFixed(2) },
+  { key: 'textSize', label: 'Text size', min: 1, max: 1.5, step: 0.25, show: (v) => `${Math.round(v * 100)}%` },
   { key: 'shake', label: 'Screen shake', min: 0, max: 1.5, step: 0.05, show: (v) => `${Math.round(v * 100)}%` },
   { key: 'retro', label: 'Retro CRT look' },
   { key: 'pixelSize', label: 'Pixel size', min: 1, max: 5, step: 1, show: (v) => (v <= 1 ? 'off' : `${v}×`) },
   { key: 'scanlines', label: 'Scanlines', min: 0, max: 0.8, step: 0.02, show: (v) => `${Math.round(v * 100)}%` },
 ];
+
+/**
+ * The page's text and boxes at `scale` (1, 1.25 or 1.5): `zoom` on the body, which the canvas takes back
+ * (`--text-scale` in style.css), so the menus and the HUD grow and the world does not. Any value is brought
+ * to the nearest step, as an old or edited save could hold anything.
+ */
+export function applyTextSize(scale: number): void {
+  const s = Math.min(1.5, Math.max(1, Math.round((Number(scale) || 1) * 4) / 4));
+  document.documentElement.style.setProperty('--text-scale', String(s));
+}
 
 /** Settings: load and save in the browser, push them into tuning, and draw the panel. */
 export class Settings {
@@ -91,6 +105,7 @@ export class Settings {
     tuning.look.retro = d.retro;
     tuning.look.pixelSize = d.retro ? d.pixelSize : 1;
     tuning.look.scanlines = d.scanlines;
+    applyTextSize(d.textSize);
   }
 
   private render(): void {

@@ -1,6 +1,8 @@
 import * as THREE from 'three';
+import { tuning } from '@hearthgate/shared/config/tuning';
 import type { BodySlot, CatalogueEntry, Material } from '@hearthgate/shared/sim/catalogue';
-import { BODY, arms, capeCard, legs, mesh, shoulderCaps, torso, type Outfit } from './outfits';
+import { BODY, arms, capeCard, legs, mesh, shoulderCaps, torso, visor, type Outfit } from './outfits';
+import { applyFinish } from './finish';
 import { Palette, segmentGeo } from './props';
 import type { Arm, Leg } from './rig';
 
@@ -35,6 +37,12 @@ class Swatches {
     } else {
       mat = this.p.make({ color, roughness: m.family === 'wood' ? 0.7 : m.family === 'hide' ? 0.8 : 0.9, side }, false, finish !== 'card');
     }
+    // Look 2's finishes on worn gear as on the heroes' own: a metal's plate (not mail, not a trinket's
+    // polish), a cloth's or dye's weave, a hide's grain.
+    if (tuning.look.materialFinish) {
+      const kind = m.family === 'metal' && finish !== 'mail' ? 'plate' : m.family === 'cloth' || m.family === 'dye' ? 'cloth' : m.family === 'hide' ? 'leather' : null;
+      if (kind) applyFinish(mat, kind);
+    }
     this.cache.set(key, mat);
     return mat;
   }
@@ -46,6 +54,7 @@ class Swatches {
     if (!mat) {
       const color = { tunic: 0x7d6b50, trousers: 0x4e3e2e, shoe: 0x3a2818, hair: 0x4a3020 }[name];
       mat = this.p.make({ color, roughness: 0.9 });
+      if (tuning.look.materialFinish && name !== 'hair') applyFinish(mat, name === 'shoe' ? 'leather' : 'cloth');
       this.cache.set(key, mat);
     }
     return mat;
@@ -89,13 +98,16 @@ export function weaponMaterial(p: Palette, m: Material, part: 'base' | 'trim'): 
 }
 
 function face(head: THREE.Group, p: Palette, hair: THREE.Material | null): void {
-  const f = mesh(new THREE.SphereGeometry(0.1, 14, 10), p.skin, 0, -0.01, 0.012);
+  const drawn = tuning.look.faceTextures;
+  const f = mesh(new THREE.SphereGeometry(0.1, 14, 10), drawn ? p.facePlain : p.skin, 0, -0.01, 0.012);
   f.scale.set(0.92, 1.08, 0.95);
   head.add(f);
-  for (const side of [-1, 1]) head.add(mesh(new THREE.SphereGeometry(0.012, 6, 4), p.slit, side * 0.034, 0.012, 0.1));
+  if (!drawn) for (const side of [-1, 1]) head.add(mesh(new THREE.SphereGeometry(0.012, 6, 4), p.slit, side * 0.034, 0.012, 0.1));
   if (!hair) return;
   const cap = mesh(new THREE.SphereGeometry(0.112, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), hair, 0, 0.015, -0.01);
   cap.scale.set(1, 1.05, 1.08);
+  // Swept back off the brow, so the drawn eyes show under it.
+  if (drawn) cap.rotation.x = -0.4;
   const back = mesh(new THREE.SphereGeometry(0.1, 12, 8), hair, 0, -0.03, -0.04);
   back.scale.set(0.95, 1, 0.8);
   head.add(cap, back);
@@ -124,11 +136,10 @@ function dressHead(head: THREE.Group, e: CatalogueEntry | undefined, s: Swatches
       head.add(
         mesh(new THREE.CylinderGeometry(0.12, 0.125, 0.25, 14), base),
         mesh(new THREE.SphereGeometry(0.12, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), base, 0, 0.125, 0),
-        mesh(new THREE.BoxGeometry(0.19, 0.025, 0.03), p.slit, 0, 0.03, 0.112),
-        mesh(new THREE.BoxGeometry(0.025, 0.11, 0.03), p.slit, 0, -0.03, 0.115),
         mesh(new THREE.CylinderGeometry(0.127, 0.127, 0.03, 14), trim, 0, -0.1, 0),
         mesh(new THREE.BoxGeometry(0.02, 0.2, 0.23), trim, 0, 0.13, 0),
       );
+      visor(head, base, p);
       break;
     }
     case 'coif': {
@@ -474,9 +485,76 @@ export function buildFamilyWeapon(p: Palette, e: CatalogueEntry): THREE.Group {
   return g;
 }
 
-/** The hero in what they wear: body, legs, hands, feet, head, cape and neck. The weapon and shield are the hero view's. */
-export function dress(p: Palette, look: Look): Outfit {
+/**
+ * The hero in what they wear: body, legs, hands, feet, head, cape and neck. The weapon and shield are the hero view's.
+ * With `base` (a class figure, built fresh for this; look 3, "armour drawn over the class figure slot by slot"), a
+ * slot with nothing in it shows the class figure's part instead of the plain clothes: a knight in a platebody alone
+ * keeps his great helm, his cape and his greaves. What of `base` goes unused is freed here.
+ */
+export function dress(p: Palette, look: Look, base: Outfit | null = null): Outfit {
   const s = swatches(p);
+  if (!base) return dressPlain(s, look);
+  const unused: THREE.Object3D[] = [];
+  const head = look.head ? new THREE.Group() : base.head;
+  if (look.head) {
+    dressHead(head, look.head, s);
+    unused.push(base.head);
+  }
+  const chest = look.body ? new THREE.Group() : base.chest;
+  const bodyArm = look.body ? dressBody(chest, look.body, s) : null;
+  if (look.body) unused.push(base.chest);
+  // The cape is a slot of its own: the class's stays over a worn body, a worn cape replaces it.
+  let cape = base.cape;
+  if (look.cape) {
+    if (base.cape) {
+      base.cape.removeFromParent();
+      unused.push(base.cape);
+    }
+    cape = dressCape(chest, look.cape, s);
+  } else if (base.cape && look.body) chest.add(base.cape);
+  if (look.neck) dressNeck(chest, look.neck, s);
+  const outfitArms = arms(() => null as unknown as Arm);
+  for (const side of ['R', 'L'] as const) {
+    const b = base.arms[side];
+    const own: ArmParts = { upper: () => b.upper, elbow: () => b.elbow, fore: () => b.fore, hand: () => b.hand };
+    const arm = dressHands(bodyArm ?? own, look.hands, s);
+    outfitArms[side] = { upper: arm.upper(), fore: arm.fore(), elbow: arm.elbow(), hand: arm.hand() };
+    for (const part of ['upper', 'fore', 'elbow', 'hand'] as const) if (outfitArms[side][part] !== b[part]) unused.push(b[part]);
+  }
+  if (look.ring) outfitArms.R.hand.add(mesh(new THREE.TorusGeometry(0.03, 0.008, 6, 14), s.of(look.ring.material, 'base'), 0.03, 0, 0));
+  let pelvis = base.pelvis;
+  let skirt = base.skirt;
+  let leg: LegParts | null = null;
+  if (look.legs) {
+    unused.push(base.pelvis);
+    pelvis = new THREE.Group();
+    ({ legs: leg, skirt } = dressLegs(pelvis, look.legs, s));
+  }
+  const outfitLegs = legs(() => null as unknown as Leg);
+  for (const side of ['R', 'L'] as const) {
+    const b = base.legs[side];
+    outfitLegs[side] = {
+      thigh: leg ? leg.thigh() : b.thigh,
+      shin: leg ? leg.shin() : b.shin,
+      knee: leg ? leg.knee() : b.knee,
+      foot: look.feet ? foot(look.feet, s) : b.foot,
+    };
+    if (leg) unused.push(b.thigh, b.shin, b.knee);
+    if (look.feet) unused.push(b.foot);
+  }
+  for (const o of unused)
+    o.traverse((x) => {
+      if (x instanceof THREE.Mesh) x.geometry.dispose();
+    });
+  const outfit: Outfit = { pelvis, chest, head, cape, skirt, accent: 0xffffff, arms: outfitArms, legs: outfitLegs, helm: look.head ? undefined : base.helm };
+  for (const root of outfitParts(outfit))
+    root.traverse((o) => {
+      if (o instanceof THREE.Mesh) o.castShadow = true;
+    });
+  return outfit;
+}
+
+function dressPlain(s: Swatches, look: Look): Outfit {
   const pelvis = new THREE.Group();
   const chest = new THREE.Group();
   const head = new THREE.Group();

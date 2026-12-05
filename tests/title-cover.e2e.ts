@@ -20,7 +20,7 @@ for (const [width, height] of [
       const box = document.querySelector(".title-cover")!.getBoundingClientRect();
       // `contain`: the picture's drawn size is the box scaled to its own shape.
       const scale = Math.min(box.width / img.naturalWidth, box.height / img.naturalHeight);
-      const buttons = [...document.querySelectorAll<HTMLElement>(".title-menu .menu-btn")].filter((b) => b.offsetParent);
+      const buttons = [...document.querySelectorAll<HTMLElement>(".title-menu .menu-btn, .title-corner .menu-btn")].filter((b) => b.offsetParent);
       return {
         drawn: [img.naturalWidth * scale, img.naturalHeight * scale],
         box: [box.width, box.height],
@@ -31,7 +31,8 @@ for (const [width, height] of [
     expect(got.drawn[0]).toBeLessThanOrEqual(got.box[0] + 0.5);
     expect(got.drawn[1]).toBeLessThanOrEqual(got.box[1] + 0.5);
     expect(Math.max(got.drawn[0] / got.box[0], got.drawn[1] / got.box[1])).toBeGreaterThan(0.99);
-    expect(got.heights.length).toBeGreaterThan(4);
+    // Play, Host and Join, and the corner's Settings and Controls (menus 9).
+    expect(got.heights.length).toBe(5);
     for (const h of got.heights) expect(h).toBeGreaterThanOrEqual(48);
     expect(got.logoShown).toBe(false);
   });

@@ -2,6 +2,7 @@ import { enemyStats, tuning, type EnemyKind } from '../config/tuning';
 import { resolveCircle, sphereCast, sweptDistance } from '../level/geometry';
 import { groundHeight, rampPaths, type World } from '../level/arena';
 import { pieceAt, walkRoute, type PieceInfo } from '../level/floor';
+import { chasmWaypoint, type ChasmHall } from '../level/chasm';
 
 /** A floor's brazier as its collider stands (floor.ts). */
 const BRAZIER_RADIUS = 0.45;
@@ -10,7 +11,7 @@ import { chillHero } from './chill';
 import { masonBinds, raiseRidge } from './mason';
 import { gravehandLift, handAloft, letGo, releaseGrip, restSeconds } from './gravehand';
 import type { DamageType, EnemyAi, EnemyState, PlayerState, SimState } from './types';
-import { GOBLINS, roleOf, type EnemyRole } from './roles';
+import { GOBLINS, NOT_BONES, roleOf, type EnemyRole } from './roles';
 import { isHidden, isRooted, stepVenom, tauntedBy } from './specs';
 import { bossAttackDone, bossTarget } from './attention';
 import { difficultyMult } from '../game/portalChoice';
@@ -248,14 +249,14 @@ function floorGoal(world: World, e: EnemyState, target: Pick<PlayerState, 'x' | 
   const from = pieceAt(layout, e.x, e.z);
   const to = pieceAt(layout, target.x, target.z);
   if (from < 0) return { x: target.x, z: target.z };
-  if (to < 0 || from === to) return around(layout.pieces[from], e, { x: target.x, z: target.z });
+  if (to < 0 || from === to) return around(layout.pieces[from], e, { x: target.x, z: target.z }, layout.chasm);
   const route = walkRoute(layout, from, to);
   // A point is passed once the enemy is nearer the one after it than the point itself is: the first
   // lies just inside the doorway, and turning back for it held enemies jittering in the door.
   let i = 0;
   const dist = (p: { x: number; z: number }, q: { x: number; z: number }) => Math.hypot(p.x - q.x, p.z - q.z);
   while (i + 1 < route.length && dist(e, route[i + 1]) < dist(route[i], route[i + 1])) i++;
-  return around(layout.pieces[from], e, route[i] ?? { x: target.x, z: target.z });
+  return around(layout.pieces[from], e, route[i] ?? { x: target.x, z: target.z }, layout.chasm);
 }
 
 /**
@@ -263,7 +264,7 @@ function floorGoal(world: World, e: EnemyState, target: Pick<PlayerState, 'x' | 
  * the line already passes. Head-on, the push out of it is straight back and an enemy stood there for
  * good (a brazier in front of a great hall's doorway, 29 Oct).
  */
-function around(piece: PieceInfo, e: EnemyState, goal: { x: number; z: number }): { x: number; z: number } {
+function around(piece: PieceInfo, e: EnemyState, goal: { x: number; z: number }, chasm?: ChasmHall | null): { x: number; z: number } {
   const dx = goal.x - e.x;
   const dz = goal.z - e.z;
   const len = Math.hypot(dx, dz);
@@ -275,6 +276,11 @@ function around(piece: PieceInfo, e: EnemyState, goal: { x: number; z: number })
   // the goal is in view down the other arm. Walking straight held an enemy against the stone.
   if (piece.elbow && Math.hypot(piece.elbow.x - e.x, piece.elbow.z - e.z) > 0.8 && piece.blocks.some((b) => segmentNearRect(b, e.x, e.z, goal.x, goal.z, r + 0.3))) {
     return piece.elbow;
+  }
+  // The chasm hall (dungeon scale 4): with the drop between, by the nearer way over a bridge.
+  if (chasm && chasm.piece === piece.id) {
+    const over = chasmWaypoint(chasm, e, goal, r);
+    if (over) return over;
   }
   let best: { x: number; z: number; along: number; side: number; clear: number } | null = null;
   const check = (x: number, z: number, radius: number) => {
@@ -355,7 +361,7 @@ export function gruntNumbers(e: EnemyState): typeof tuning.grunt {
       attackRange: g.stringRange,
     };
   }
-  return e.kind === 'cutter' ? tuning.cutter : tuning.grunt;
+  return e.kind === 'cutter' ? tuning.cutter : e.kind === 'ghoul' ? tuning.ghoul : tuning.grunt;
 }
 
 /** Grunt slash: light, in front. */
@@ -474,6 +480,7 @@ function archerNumbers(e: EnemyState): typeof tuning.archer {
     const g = tuning.grubnose;
     return { ...tuning.archer, turnRateDeg: g.turnRateDeg, aimMs: g.aimMs, aimTrackFrac: g.aimTrackFrac, shootRecoverMs: g.shootRecoverMs, arrowSpeed: g.arrowSpeed, damage: g.damage };
   }
+  if (e.kind === 'cultist') return tuning.cultist;
   return e.kind === 'skirmisher' ? tuning.skirmisher : e.kind === 'slinger' ? tuning.slinger : e.kind === 'nestSlinger' ? tuning.nestSlinger : tuning.archer;
 }
 
@@ -580,7 +587,8 @@ function fireEnemyArrow(state: SimState, e: EnemyState, target: PlayerState): vo
   }
   state.projectiles.push({
     id: state.nextId++,
-    kind: 'arrow',
+    // A Crypt Cultist's hex is a bolt, so it lands as magic (`projectiles.ts`) and is drawn violet.
+    kind: e.kind === 'cultist' ? 'bolt' : 'arrow',
     owner: `e${e.id}`,
     x: from.x,
     y: from.y,
@@ -746,6 +754,7 @@ function shieldBrain(state: SimState, world: World, e: EnemyState, target: Playe
 function rushOf(e: EnemyState) {
   const k = tuning.knight;
   if (e.kind === 'warPig') return tuning.warPig;
+  if (e.kind === 'rats') return tuning.rats;
   if (e.kind === 'grubnose') return tuning.grubnose;
   if (e.kind === 'ironRing') return { ...tuning.hound, ...tuning.ironRing };
   return e.kind === 'knight' ? { ...k, telegraphMs: k.chargeTelegraphMs } : tuning.hound;
@@ -850,7 +859,7 @@ function chargerBrain(state: SimState, world: World, e: EnemyState, target: Play
         ? undefined
         : state.players.find((p) => Math.hypot(p.x - e.x, p.z - e.z) <= h.radius + tuning.movement.radius + 0.15 && Math.abs(p.y - e.y) < REACH_HEIGHT && !heroInvulnerable(p));
       if (hit) {
-        hurtHero(state, hit, { damage: hitDamage(e, h.chargeDamage), heavy: true, push: h.chargePush, fromX: e.x - ux, fromZ: e.z - uz, enemyId: e.id, ...typed(e.kind === 'hound' ? 'edge' : 'blunt'), ...(e.kind === 'grubnose' && e.attack !== 'rush3' ? { stopsOnGuard: true } : {}), ...(tuning.bosses.signatureDrops ? { charge: true } : {}) });
+        hurtHero(state, hit, { damage: hitDamage(e, h.chargeDamage), heavy: true, push: h.chargePush, fromX: e.x - ux, fromZ: e.z - uz, enemyId: e.id, ...typed(e.kind === 'hound' || e.kind === 'rats' ? 'edge' : 'blunt'), ...(e.kind === 'grubnose' && e.attack !== 'rush3' ? { stopsOnGuard: true } : {}), ...(tuning.bosses.signatureDrops ? { charge: true } : {}) });
         // Stopped dead on a guard (G1b), it stands staggered; otherwise it shakes off the blow.
         if ((e.ai as EnemyState['ai']) !== 'stagger' && !nextRush(state, e, target)) {
           e.tele.shape = 'none';
@@ -2453,6 +2462,10 @@ function attackCooldown(e: EnemyState): number {
       return tuning.skirmisher.cooldownMs / 1000;
     case 'cutter':
       return tuning.cutter.attackCooldownMs / 1000;
+    case 'ghoul':
+      return tuning.ghoul.attackCooldownMs / 1000;
+    case 'cultist':
+      return tuning.cultist.cooldownMs / 1000;
     case 'slinger':
       return tuning.slinger.cooldownMs / 1000;
     case 'potlid':
@@ -2471,6 +2484,8 @@ function attackCooldown(e: EnemyState): number {
       return tuning.shieldbearer.attackCooldownMs / 1000;
     case 'hound':
       return tuning.hound.cooldownMs / 1000;
+    case 'rats':
+      return tuning.rats.cooldownMs / 1000;
     case 'warPig':
       return tuning.warPig.cooldownMs / 1000;
     case 'priest':
@@ -2524,8 +2539,8 @@ export function raisable(state: SimState, e: EnemyState): boolean {
   if (e.ai !== 'dead' || willRise(state, e)) return false;
   const role = roleOf(e.kind);
   if (role !== 'fodder' && role !== 'archer' && role !== 'shield') return false;
-  // A Bone Priest raises bones: a goblin (E1i) stays down.
-  if (GOBLINS.has(e.kind)) return false;
+  // A Bone Priest raises bones: a goblin (E1i) or the Crypt's flesh stays down.
+  if (GOBLINS.has(e.kind) || NOT_BONES.has(e.kind)) return false;
   return state.enemies.some((o) => roleOf(o.kind) === 'leader' && o.ai !== 'dead');
 }
 

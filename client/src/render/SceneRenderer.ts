@@ -163,10 +163,10 @@ export class SceneRenderer {
     this.sky.visible = village;
     if (village) {
       const v = tuning.villageLook;
-      this.paintSky(v.skyTopColor, v.skyHorizonColor);
-      // The sun, low in the west (the look's one shadow caster), far enough out to light the whole square.
-      const el = (v.sunHeightDeg * Math.PI) / 180;
-      const az = (v.sunBearingDeg * Math.PI) / 180;
+      this.paintSky(look.skyTopColor ?? v.skyTopColor, look.skyHorizonColor ?? v.skyHorizonColor);
+      // The sun by day, the moon by dusk and night (the look's one shadow caster), far enough out to light the whole square.
+      const el = ((look.sunHeightDeg ?? v.sunHeightDeg) * Math.PI) / 180;
+      const az = ((look.sunBearingDeg ?? v.sunBearingDeg) * Math.PI) / 180;
       this.moon.position.set(Math.sin(az) * Math.cos(el) * 40, Math.sin(el) * 40, -Math.cos(az) * Math.cos(el) * 40);
     } else {
       this.moon.position.set(-8, 22, 6);

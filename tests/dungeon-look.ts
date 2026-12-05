@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { tuning } from '@hearthgate/shared/config/tuning';
 import { STORY } from '@hearthgate/shared/game/portalChoice';
 import { DUNGEON_TYPES, type DungeonType } from '@hearthgate/shared/level/dungeonTypes';
-import { activeLook, dungeonLook, dungeonLookKey, setLookMood } from '../client/src/render/look';
+import { activeLook, dungeonLook, dungeonLookKey, lavaColour, lavaPeakLuminance, setLookMood, stoneBases } from '../client/src/render/look';
 
 const keys = new Set<string>();
 for (const s of STORY) {
@@ -49,3 +49,20 @@ tuning.dungeonLook.enabled = true;
 setLookMood('arena');
 assert.equal(activeLook(), tuning.look);
 console.log('ok    a floor is lit in its dungeon\'s fog and torches; the arena and the switch keep the slice\'s');
+
+// The look note's item 1: lava's brightest vein stays under the bloom's threshold, so it reads orange
+// and never blooms white over a telegraph; the stone every dungeon tints is violet-grey.
+{
+  assert.ok(lavaPeakLuminance() < tuning.look.bloomThreshold, `lava peaks at ${lavaPeakLuminance().toFixed(3)}, under ${tuning.look.bloomThreshold}`);
+  const [r, g, b] = lavaColour(0);
+  assert.ok(r > g && g > b, 'lava stays orange');
+  const keep = { glow: tuning.look.lavaGlow };
+  tuning.look.lavaGlow = 1.35;
+  assert.ok(lavaPeakLuminance() > tuning.look.bloomThreshold, 'the old glow bloomed');
+  tuning.look.lavaGlow = keep.glow;
+  for (const [r0, g0, b0] of [stoneBases().floor, stoneBases().wall, stoneBases().pillar]) assert.ok(b0 > r0 && r0 > g0, 'violet-grey: blue over red over green');
+  tuning.look.violetStone = false;
+  assert.deepEqual(stoneBases().floor, [92, 84, 78]);
+  tuning.look.violetStone = true;
+  console.log(`ok    lava peaks at luminance ${lavaPeakLuminance().toFixed(2)} under the bloom's ${tuning.look.bloomThreshold}; the stone is violet-grey`);
+}
