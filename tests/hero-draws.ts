@@ -34,6 +34,8 @@ const FIGURES: Figure[] = [
   { name: 'robed then undressed', steps: [{ style: 'staff', look: ROBED }, { look: FULL }, { look: undefined }] },
   { name: 'fresh save', steps: [{ style: 'sword', look: ['bronze-sword'] }] },
   { name: 'bow and shield', steps: [{ style: 'bow', look: ['ash-shortbow', 'steel-kiteshield'] }] },
+  { name: 'rogue', steps: [{ style: 'sword', look: ['steel-daggers'] }] },
+  { name: 'rogue with knives', steps: [{ style: 'bow', look: ['iron-knives', 'gold-ring'] }] },
   { name: 'skeleton', steps: [{ style: 'sword', henchman: true, summon: { owner: 'p1', until: 12 } }] },
 ];
 
@@ -368,4 +370,26 @@ ok('a hero in no armour is their class figure, holding what they wear', () => {
   const old = inside(build({ name: 'old', steps: [{ style: 'sword', look: ['bronze-sword'] }] }));
   tuning.look.classFigures = true;
   assert.ok(old.dressed && old.outfit === old.dressed, 'off: the plain-clothed body');
+});
+
+// Look 3: the rogue, a crimson hood and mantle over dark leather and a scarf over the face, for daggers
+// or knives in no armour; built only when wanted, and no dearer than the ranger.
+ok('daggers or knives in no armour are the rogue', () => {
+  type Inside = { outfit: unknown; outfits: Record<Style, unknown>; rogue: { head: THREE.Group; chest: THREE.Group } | null; dressed: unknown };
+  const inside = (v: HeroView) => v as unknown as Inside;
+  for (const f of FIGURES.filter((x) => x.name.startsWith('rogue'))) {
+    const view = build(f);
+    const h = inside(view);
+    assert.ok(h.rogue && h.outfit === h.rogue, `${f.name}: the rogue`);
+    const c = count(view);
+    assert.ok(c.draws + c.shadows <= 84, `${f.name}: ${c.draws} + ${c.shadows} draws`);
+    const mats = new Set<THREE.Material>();
+    h.rogue!.head.traverse((o) => o instanceof THREE.Mesh && mats.add(o.material as THREE.Material));
+    assert.ok(mats.has(palette.crimson) && mats.has(palette.faceRogue), `${f.name}: the hood, the scarf and her face`);
+  }
+  assert.equal(inside(build({ name: 'knight', steps: [{ style: 'sword', look: ['bronze-sword'] }] })).rogue, null, 'a sword never builds her');
+  const plated = inside(build({ name: 'armoured rogue', steps: [{ style: 'sword', look: ['steel-daggers', 'steel-platebody'] }] }));
+  assert.ok(plated.dressed && plated.outfit === plated.dressed, 'armour dresses a dagger hand as before');
+  const swapped = inside(build({ name: 'rogue to knight', steps: [{ style: 'sword', look: ['steel-daggers'] }, { look: ['steel-sword'] }] }));
+  assert.equal(swapped.outfit, swapped.outfits.sword, 'a sword again: the knight');
 });

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { abilityTiming, tuning, type AbilityKind, type Style } from '@hearthgate/shared/config/tuning';
 import type { PlayerState } from '@hearthgate/shared/sim/types';
 import { flowTier } from '@hearthgate/shared/sim/flow';
-import { BODY, buildArcher, buildKnight, buildMage, buildSkeleton, type Outfit } from './outfits';
+import { BODY, buildArcher, buildKnight, buildMage, buildRogue, buildSkeleton, type Outfit } from './outfits';
 import { ARROW_LENGTH, Bow, FORWARD, FROST, Palette, Staff, UP, buildArrow, buildQuiver, buildShield, buildSword, glowMaterial } from './props';
 import { buildFamilyWeapon, buildGearShield, dress, outfitParts, undress, weaponMaterial, type Look } from './wardrobe';
 import { lookSlots } from '@hearthgate/shared/sim/catalogue';
@@ -323,6 +323,8 @@ export class HeroView {
    * `dressed` is null while this is true.
    */
   private clothed = false;
+  /** The rogue's figure (look 3), built the first time this hero holds daggers or knives in no armour. */
+  private rogue: Outfit | null = null;
   /** A Necromancer's skeleton's figure (sim/summons.ts), built the first time this hero is one. */
   private bones: Outfit | null = null;
   private summoned = false;
@@ -544,6 +546,15 @@ export class HeroView {
     // weapon's class figure (sword the knight, bow the ranger, staff the sorceress) holding what they wear.
     const armoured = ARMOUR.some((slot) => this.worn[slot]);
     this.dressed = look && (armoured || !tuning.look.classFigures) ? dress(this.palette, this.worn) : null;
+    if (this.rogueShown() && !this.rogue) {
+      this.rogue = buildRogue(this.palette);
+      this.attach(this.rogue);
+      for (const part of outfitParts(this.rogue))
+        part.traverse((o) => {
+          if (o instanceof THREE.Mesh) o.castShadow = true;
+        });
+      this.slim(this.rogue);
+    }
     if (this.dressed) {
       this.attach(this.dressed);
       this.slim(this.dressed);
@@ -576,17 +587,25 @@ export class HeroView {
     for (const t of this.tintable) t.mesh.material = weapon && weapon.shape.style === t.style ? weaponMaterial(this.palette, weapon.material, t.part) : t.slice;
   }
 
+  /** Daggers or knives in hand and no armour: the rogue's figure (look 3). */
+  private rogueShown(): boolean {
+    const family = this.clothed && !this.dressed ? this.worn.weapon?.shape.family : undefined;
+    return family === 'daggers' || family === 'knives';
+  }
+
   /** Show one hero's outfit and weapons, hide the others. */
   private showStyle(style: Style): void {
     const bones = this.summoned ? this.bones : null;
     const dressed = bones ? null : this.dressed;
     const clothed = !bones && this.clothed;
     for (const [s, o] of Object.entries(this.outfits) as [Style, Outfit][]) {
-      this.showOutfit(o, !dressed && !bones && s === style);
+      this.showOutfit(o, !dressed && !bones && !this.rogueShown() && s === style);
     }
     if (this.dressed) this.showOutfit(this.dressed, !bones);
+    const rogue = !bones && this.rogueShown() ? this.rogue : null;
+    if (this.rogue) this.showOutfit(this.rogue, !!rogue);
     if (this.bones) this.showOutfit(this.bones, !!bones);
-    this.outfit = bones ?? dressed ?? this.outfits[style];
+    this.outfit = bones ?? dressed ?? rogue ?? this.outfits[style];
     // A dressed hero holds only the weapon they wear: with none in hand they fight bare-handed.
     const family = clothed ? this.worn.weapon?.shape.family : undefined;
     const held = (s: Style) => style === s && !family && (!clothed || this.worn.weapon?.shape.style === s);

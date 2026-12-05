@@ -273,6 +273,75 @@ export function buildArcher(p: Palette): Outfit {
   };
 }
 
+/**
+ * Daggers or throwing knives (look 3): the rogue from the cover, a crimson hood and mantle over dark
+ * leather, a scarf over the lower face, sheaths at the hips. Shown for a hero who holds either family
+ * and wears no armour; built only once one does, so other heroes pay nothing for it.
+ */
+export function buildRogue(p: Palette): Outfit {
+  const pelvis = new THREE.Group();
+  pelvis.add(
+    mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.24, 12), p.leatherDark, 0, -0.09, 0),
+    mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 12), p.leather, 0, 0.03, 0),
+    mesh(new THREE.BoxGeometry(0.05, 0.05, 0.03), p.darkSteel, 0, 0.03, 0.165),
+  );
+  // A sheath at each hip, slanted forward.
+  for (const side of [-1, 1]) {
+    const sheath = mesh(new THREE.BoxGeometry(0.04, 0.2, 0.025), p.leather, side * 0.18, -0.06, 0.04);
+    sheath.rotation.set(0.3, 0, side * 0.2);
+    pelvis.add(sheath);
+  }
+
+  const chest = new THREE.Group();
+  // A jerkin laced down the front, a strap across it, and the hood's mantle over the shoulders.
+  const strap = mesh(new THREE.BoxGeometry(0.045, 0.5, 0.02), p.leather, 0, 0.2, 0.132);
+  strap.rotation.z = -0.7;
+  const mantle = mesh(new THREE.CylinderGeometry(0.14, 0.28, 0.2, 14, 1, true), p.crimson, 0, 0.39, 0);
+  mantle.scale.z = 0.82;
+  chest.add(torso(p.leatherDark, 0.2, 0.16), mesh(new THREE.BoxGeometry(0.018, 0.34, 0.02), p.leather, 0, 0.18, 0.13), strap, mantle);
+  const cape = capeCard(tuning.look.capeCloth ? p.capeRogue : p.crimson, 0.38, 0.78, -0.16);
+  chest.add(cape);
+
+  const head = new THREE.Group();
+  const drawn = tuning.look.faceTextures;
+  const face = mesh(new THREE.SphereGeometry(0.1, 14, 10), drawn ? p.faceRogue : p.skin, 0, -0.005, 0.012);
+  face.scale.set(0.92, 1.08, 0.95);
+  // The hood: a shell over the crown, sides and back, open at the front (a sphere's +Z is phi = pi/2)
+  // so the face shows, tipped a little back off the brow, a point behind.
+  const open = 0.95;
+  const hood = mesh(new THREE.SphereGeometry(0.135, 14, 10, Math.PI / 2 + open, Math.PI * 2 - 2 * open, 0, Math.PI * 0.7), p.crimson, 0, 0.0, -0.02);
+  hood.scale.set(1, 1.12, 1.1);
+  hood.rotation.x = -0.2;
+  const point = mesh(new THREE.ConeGeometry(0.06, 0.16, 8), p.crimson, 0, -0.02, -0.15);
+  point.rotation.x = -2.2;
+  // The scarf over the mouth and chin: the front half of a ring, in the hood's cloth.
+  const scarf = mesh(new THREE.CylinderGeometry(0.108, 0.115, 0.075, 14, 1, true, -Math.PI / 2, Math.PI), p.crimson, 0, -0.06, 0.012);
+  const neck = mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.1, 12, 1, true), p.crimson, 0, -0.12, 0);
+  head.add(face, hood, point, scarf, neck);
+  if (!drawn) for (const side of [-1, 1]) head.add(mesh(new THREE.SphereGeometry(0.012, 6, 4), p.slit, side * 0.035, 0.015, 0.1));
+
+  return {
+    pelvis,
+    chest,
+    head,
+    cape,
+    skirt: null,
+    accent: 0xc8323a,
+    arms: arms(() => ({
+      upper: mesh(segmentGeo(0.045, 0.052, BODY.upperArm), p.leatherDark),
+      fore: mesh(segmentGeo(0.044, 0.05, BODY.forearm), p.leather),
+      elbow: mesh(new THREE.SphereGeometry(0.048, 10, 8), p.leatherDark),
+      hand: mesh(new THREE.BoxGeometry(0.065, 0.08, 0.065), p.leatherDark),
+    })),
+    legs: legs(() => ({
+      thigh: mesh(segmentGeo(0.06, 0.075, BODY.thigh), p.leatherDark),
+      shin: mesh(segmentGeo(0.056, 0.064, BODY.shin), p.leather),
+      knee: mesh(new THREE.SphereGeometry(0.056, 10, 8), p.leatherDark),
+      foot: mesh(new THREE.BoxGeometry(0.095, 0.075, 0.22).translate(0, -0.03, 0.05), p.leatherDark),
+    })),
+  };
+}
+
 /** Staff: the sorceress from the concept art: white and gold robes, a golden shawl, a cloud of white hair, gold jewellery. */
 export function buildMage(p: Palette): Outfit {
   const pelvis = new THREE.Group();

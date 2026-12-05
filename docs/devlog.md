@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 339, the look 3 (part): the rogue
+
+**What changed**
+
+- The look note's item 3, the fourth class figure: the rogue (`buildRogue` in `outfits.ts`), "a crimson hood and mantle, dark leather, a scarf over the lower face". A hood open at the front and tipped off the brow with a point behind, a crimson scarf over the mouth and chin, her own drawn face (`faceRogue`), a crimson mantle and cape (cloth with a torn hem, no emblem), a dark leather jerkin laced down the front with a strap across, leather bracers and boots, a sheath at each hip. New palette materials `crimson` (cloth finish), `leatherDark` (leather finish), `capeRogue`, `faceRogue`.
+- Chosen by the weapon worn, as the note allows until the classes land: daggers or throwing knives in hand and no armour shows her (sword-style daggers and bow-style knives alike). Built the first time a hero needs her, so the other heroes and henchmen build nothing more. Armour dresses the figure as before.
+- She draws 31 (daggers) and 37 (knives and a ring), scene plus shadow, under the ranger's 75.
+- `tests/hero-draws.ts`: two figures more, merged and apart alike; both rogues show her with the hood, scarf and face, under the bar; a sword never builds her; armour over daggers dresses; daggers then a sword is the knight again.
+
+check green (890 and the checks). A headless shot (software GL), front and back, beside the knight and the sorceress: hooded and masked, the crimson cape torn at the hem.
+
+**Learned**
+
+- A hood is a sphere shell with its phi range cut round +Z (phi = pi/2 in three's sphere): one part, the face showing through.
+
+**Next**
+
+- The look 3, the rest: armour drawn over the class figure slot by slot instead of over the plain body; the knight's beard and helm off in the village; the sorceress's hoops and burning orb; Wren as the seer. Then the gate's four side by side (local).
+
 ## 2026-12-05: Session 338, the look 3 (part): no mannequins
 
 **What changed**

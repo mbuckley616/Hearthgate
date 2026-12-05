@@ -77,6 +77,11 @@ export class Palette {
   readonly capeKnight: THREE.MeshStandardMaterial;
   readonly capeRanger: THREE.MeshStandardMaterial;
   readonly capeSorceress: THREE.MeshStandardMaterial;
+  /** The rogue's (look 3): a crimson hood, mantle and scarf, dark leather, her cape and face. */
+  readonly crimson: THREE.MeshStandardMaterial;
+  readonly leatherDark: THREE.MeshStandardMaterial;
+  readonly capeRogue: THREE.MeshStandardMaterial;
+  readonly faceRogue: THREE.MeshStandardMaterial;
   /** M6 concept colours: the knight's royal blue (cape, shield, helm), the elf's copper hair, the sorceress's skin and white hair. */
   readonly royal: THREE.MeshStandardMaterial;
   readonly helm: THREE.MeshStandardMaterial;
@@ -126,13 +131,17 @@ export class Palette {
     this.capeKnight = cloth(0x1e3c9e, null);
     this.capeRanger = cloth(0x3f6b34, 'leaf', 0xd9c77a);
     this.capeSorceress = cloth(0xd9a032, 'star', 0xf6f0e0);
+    this.capeRogue = cloth(0x8e1b22, null);
+    this.crimson = this.make({ color: 0x8e1b22, roughness: 0.95, side: THREE.DoubleSide });
+    this.leatherDark = this.make({ color: 0x2e2119, roughness: 0.8 });
+    this.faceRogue = this.make({ map: faceTexture({ skin: 0xd9a582, eye: 0x2f3a22, brow: 0x2a1a12, lip: 0x9a5848 }), roughness: 0.7 });
     this.facePlain = this.make({ map: faceTexture({ skin: 0xe0b48f, eye: 0x3a2a20, brow: 0x5a3a22, lip: 0xa8604f }), roughness: 0.7 });
     this.bone = this.make({ color: 0xd9d0b4, roughness: 0.85 });
     this.boneDark = this.make({ color: 0x8c8268, roughness: 0.9 });
     if (tuning.look.materialFinish) {
       for (const m of [this.steel, this.darkSteel, this.helm]) applyFinish(m, 'plate');
-      for (const m of [this.tabard, this.royal, this.trousers, this.robe, this.forest]) applyFinish(m, 'cloth');
-      for (const m of [this.leather, this.leatherLight]) applyFinish(m, 'leather');
+      for (const m of [this.tabard, this.royal, this.trousers, this.robe, this.forest, this.crimson]) applyFinish(m, 'cloth');
+      for (const m of [this.leather, this.leatherLight, this.leatherDark]) applyFinish(m, 'leather');
     }
   }
 
