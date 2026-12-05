@@ -268,6 +268,33 @@ export class FloorView {
       }
     }
 
+    // Grubnose's hoard (dungeon scale 4): a low mound of coin against his hall's back wall, a few
+    // chests and a shield half sunk in it, so the Warrens' boss hall reads as a goblin's treasure cave.
+    const heap = layout.lootHeap;
+    if (heap) {
+      const w = heap.maxX - heap.minX;
+      const d = heap.maxZ - heap.minZ;
+      const gold = new THREE.MeshStandardMaterial({ color: 0xc89a3a, metalness: 0.75, roughness: 0.42, emissive: 0x2a1a04 });
+      const wood = new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.9 });
+      const mound = new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), gold);
+      mound.scale.set(w, 1.8, d);
+      const chestGeo = new THREE.BoxGeometry(0.9, 0.55, 0.6);
+      const hoard = new THREE.Group();
+      hoard.add(mound);
+      // Placed on the mound's slope from fixed fractions, so every browser draws the same heap.
+      for (const [fx, fz, yaw] of [[-0.3, 0.1, 0.4], [0.28, -0.05, -0.6], [0.05, 0.3, 1.2]]) {
+        const chest = new THREE.Mesh(chestGeo, wood);
+        chest.position.set(fx * w, 0.55, fz * d);
+        chest.rotation.set(0.15, yaw, -0.1);
+        hoard.add(chest);
+      }
+      hoard.position.set((heap.minX + heap.maxX) / 2, heap.y, (heap.minZ + heap.maxZ) / 2);
+      hoard.traverse((o) => {
+        if (o instanceof THREE.Mesh) o.castShadow = o.receiveShadow = true;
+      });
+      this.group.add(hoard);
+    }
+
     // The dais (G5's B): two dressed-stone steps, a worn slab on top with a darker inlaid border so
     // the top reads as the place to stand. Its height is the sim's (`daisSurfaces`), so feet land on it.
     if (layout.daises.length) {

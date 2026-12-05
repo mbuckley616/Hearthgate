@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 327, the bosses' halls: Grubnose's cave round a loot heap
+
+**What changed**
+
+- Dungeon scale 4's last set piece, the Warrens' half of the bosses' halls (`level/grubnoseHall.ts`): on a Warrens run Chief Grubnose's hall is a cave. Rock juts 1 to 2.2 m from the side and back walls, 2 to 4 m along, up to three a wall from the floor's seed, never on the doorway's wall and kept 4 m off the corner fires and 2 m off the pillars, so his brazier corners and the Pig's charge lanes are as before; it is the hall's masonry (`blocks`), drawn and collided as its 10 m walls, and the spots, props and torches keep off it with no new code.
+- The goblins' hoard is heaped against the back wall, 6 m by 3 m, 0.5 m off it (`FloorLayout.lootHeap`): a collider 0.7 m high (`heap-*`), so a walker is held and a shot at a hero's height flies over; spots and props keep off it (props renumbered, ids still their place in the list). `FloorView` draws a gold mound with three chests half sunk in it.
+- Like the Warden's gallery, only a spec that names the Warrens gets it (`tuning.dungeon.bossHalls`); typeless floors keep the bare hall.
+- `bossHalls.test.ts`, three more: heap at the back wall and rock on the other walls over 20 seeds, clear of fires, pillars, spots and props, none on the Crypt, a typeless floor or with the switch off; a hero walking into the heap is held and a shot passes over it; a bot party fights Grubnose down in his cave on two seeds. `grubnose.test.ts` (the brazier corner) unchanged and green.
+
+check (890) green; parity unchanged.
+
+**Learned**
+
+- The heap's first height (0.9 m) stopped a shot: the projectile is a 0.2 m sphere at y + 1, so anything meant to be shot over stays at 0.7 m or under, as the chasm's 0.6 does.
+
+**Next**
+
+- Dungeon scale 1 to 4 are built. Left, (local): the desktop screenshots beside `03` (dressing by type, rooms that rise, the nave, the chasm hall, the ember lake on a Forge spec, both bosses' halls) and the frame cost.
+- The builder's next open item: "Crowd lag on the hosted server" needs Render's logs (local or producer); "New Crypt residents that are not bones" (a ghoul first) is builder work.
+
 ## 2026-12-05: Session 326, the bosses' halls: the Warden's gallery of tombs
 
 **What changed**

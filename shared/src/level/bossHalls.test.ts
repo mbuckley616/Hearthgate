@@ -12,6 +12,8 @@ import { buildWorld, groundHeight } from './arena';
 import type { DungeonType } from './dungeonTypes';
 import { floorLevel, openMiddle, type PieceInfo } from './floor';
 import type { FloorSpec } from './generate';
+import { sphereCast } from './geometry';
+import { HEAP_TOP } from './grubnoseHall';
 import { rectDistance, sarcRect } from './setPieces';
 
 // Dungeon scale 4's bosses' halls by type (`docs/dungeon-scale.md`, Michael, 4 Dec, A): the Warden's
@@ -130,6 +132,96 @@ describe("the bosses' halls by type (dungeon scale 4)", () => {
       }
       expect(warden).toBe(true);
       expect(host.sim.enemies.some((e) => e.kind === 'warden' && e.hp > 0)).toBe(false);
+      expect(host.sim.floor!.cleared, `seed ${seed} after ${(i / 60).toFixed(0)} s`).toContain(room.id);
+    }
+  }, 120_000);
+});
+
+describe("Grubnose's hall: a cave round a loot heap (dungeon scale 4)", () => {
+  const OPP = { n: 's', s: 'n', e: 'w', w: 'e' } as const;
+  it('heaps the hoard against the back wall and juts rock from the other walls on a Warrens run only', () => {
+    let rocks = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const level = floorLevel(spec(seed, 'goblinWarrens'));
+      const room = bossOf(level);
+      const heap = level.dungeon!.lootHeap!;
+      expect(heap, `seed ${seed}`).toBeTruthy();
+      expect(heap.piece).toBe(room.id);
+      const door = room.doors.find((d) => d.open)!;
+      const back = OPP[door.side];
+      const i = room.inner;
+      const off = { n: heap.minZ - i.minZ, s: i.maxZ - heap.maxZ, w: heap.minX - i.minX, e: i.maxX - heap.maxX }[back];
+      expect(off).toBeCloseTo(0.5);
+      expect(floorLevel(spec(seed, 'goblinWarrens')).dungeon!.lootHeap).toEqual(heap);
+      // Rock against the walls, none on the doorway's, clear of the fires and pillars.
+      for (const r of room.blocks) {
+        const touches = { n: r.minZ === i.minZ, s: r.maxZ === i.maxZ, w: r.minX === i.minX, e: r.maxX === i.maxX };
+        expect(Object.values(touches).some(Boolean)).toBe(true);
+        expect(touches[door.side]).toBe(false);
+        for (const b of room.braziers) expect(rectDistance(r, b.x, b.z)).toBeGreaterThanOrEqual(4);
+        for (const pl of room.pillars) expect(rectDistance(r, pl.x, pl.z)).toBeGreaterThanOrEqual(pl.radius + 2);
+        rocks++;
+      }
+      for (const sp of room.spots) expect(rectDistance(heap, sp.x, sp.z)).toBeGreaterThan(1.2);
+      for (const pr of level.dungeon!.props.filter((p) => p.piece === room.id)) expect(rectDistance(heap, pr.x, pr.z)).toBeGreaterThan(0.8);
+      level.dungeon!.props.forEach((p, k) => expect(p.id).toBe(k));
+      for (const type of ['hauntedCrypt', undefined] as const) {
+        const other = floorLevel(spec(seed, type));
+        expect(other.dungeon!.lootHeap ?? null).toBeNull();
+        expect(bossOf(other).blocks).toEqual([]);
+      }
+    }
+    expect(rocks).toBeGreaterThan(60);
+    tuning.dungeon.bossHalls = false;
+    expect(floorLevel(spec(1, 'goblinWarrens')).dungeon!.lootHeap ?? null).toBeNull();
+  });
+
+  it('holds a hero walking into the heap and lets a shot fly over it', () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const level = floorLevel(spec(seed, 'goblinWarrens'));
+      const room = bossOf(level);
+      const heap = level.dungeon!.lootHeap!;
+      const world = buildWorld(level);
+      const state: SimState = createSimState(level, [], world);
+      const m = openMiddle(room);
+      const c = { x: (heap.minX + heap.maxX) / 2, z: (heap.minZ + heap.maxZ) / 2 };
+      const hero = createPlayer('p1', m.x, m.z, 0);
+      hero.y = room.y;
+      state.players.push(hero);
+      for (let t = 0; t < 60 * 6; t++) {
+        const dx = c.x - hero.x;
+        const dz = c.z - hero.z;
+        const len = Math.hypot(dx, dz) || 1;
+        stepPlayer(hero, { ...idleCommand(), moveX: dx / len, moveZ: dz / len, aimX: dx / len, aimZ: dz / len }, DT, world, state);
+      }
+      expect(rectDistance({ minX: heap.minX + 0.3, maxX: heap.maxX - 0.3, minZ: heap.minZ + 0.3, maxZ: heap.maxZ - 0.3 }, hero.x, hero.z)).toBeGreaterThan(0.3);
+      const dir = { x: c.x - m.x, z: c.z - m.z };
+      const len = Math.hypot(dir.x, dir.z);
+      const hit = sphereCast({ x: m.x, y: room.y + 1, z: m.z }, { x: dir.x / len, y: 0, z: dir.z / len }, len, 0.2, world.colliders, (k) => k.blocksMovement && k.id.startsWith('heap-'));
+      expect(hit).toBeCloseTo(len);
+      expect(HEAP_TOP).toBeLessThan(1 - 0.2);
+    }
+  });
+
+  it('is cleared by a bot party: Grubnose falls in his cave to a hero and three henchmen', () => {
+    tuning.debug.godMode = true;
+    for (const seed of [1, 2]) {
+      const level = floorLevel(spec(seed, 'goblinWarrens'));
+      const room = bossOf(level);
+      const host = new HostSession(buildWorld(level), () => {}, true, () => {});
+      host.onMessage('a', { k: 'hello', version: PROTOCOL_VERSION, loadout });
+      const me = host.sim.players[0];
+      for (const kit of ['sword', 'bow', 'staff'] as const) host.addHenchman(me, kit);
+      const door = room.doors.find((d) => d.open)!;
+      const at = { x: door.x + INWARD[door.side].x * 3, z: door.z + INWARD[door.side].z * 3 };
+      for (const p of host.sim.players) Object.assign(p, { x: at.x + (p === me ? 0 : 0.8), z: at.z, y: room.y });
+      let i = 0;
+      let chief = false;
+      for (; i < 60 * 900 && !host.sim.floor!.cleared.includes(room.id); i++) {
+        host.tick();
+        chief ||= host.sim.enemies.some((e) => e.kind === 'grubnose' && e.hp > 0);
+      }
+      expect(chief).toBe(true);
       expect(host.sim.floor!.cleared, `seed ${seed} after ${(i / 60).toFixed(0)} s`).toContain(room.id);
     }
   }, 120_000);

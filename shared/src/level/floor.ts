@@ -4,6 +4,7 @@ import type { Collider } from './geometry';
 import { generateFloor, pieceBounds, type FloorDef, type FloorSpec, type Piece } from './generate';
 import { checkDungeon } from './handmade';
 import { emberLakeFor, type EmberLake } from './emberLake';
+import { hallRockFor, heapCollider, lootHeapFor, type LootHeap } from './grubnoseHall';
 import { lavaFor, type LavaStrip } from './lava';
 import { processionalFor, type Processional } from './processional';
 import { chasmColliders, chasmFor, nearChasm, type ChasmHall } from './chasm';
@@ -68,6 +69,8 @@ export interface PieceInfo {
   elbow?: { x: number; z: number };
   /** How high its walls rise above its top (dungeon scale 2: halls low, rooms higher, the great rooms highest). */
   wallH: number;
+  /** Grubnose's hall on a Warrens run (dungeon scale 4): the goblins' hoard against its back wall. */
+  lootHeap?: LootHeap;
 }
 
 /** The great rooms, whose walls rise highest. */
@@ -125,6 +128,8 @@ export interface FloorLayout {
   chasm?: ChasmHall | null;
   /** The Forge-Depths' ember lake (dungeon scale 4): its islands; its lava is the floor's `lava`. */
   emberLake?: EmberLake | null;
+  /** Grubnose's hall's loot heap (dungeon scale 4), on a Warrens run. */
+  lootHeap?: LootHeap | null;
 }
 
 /** The floor's own props, and a secret room's crack and chest (G5's C, `secrets.ts`). */
@@ -176,7 +181,9 @@ export const DAIS_TITLE = 'The raised dais';
 const INWARD_YAW: Record<Side, number> = { n: 0, s: 180, w: 90, e: -90 };
 
 export function levelFromFloor(def: FloorDef): LevelDef {
-  const pieces = def.pieces.map((p) => pieceInfo(p, def.spec.seed));
+  // Grubnose's hall is a cave round a loot heap on a run that names the Warrens; a typeless floor keeps the bare hall.
+  const caveHall = tuning.dungeon.bossHalls && !def.spec.hand && def.spec.type === 'goblinWarrens';
+  const pieces = def.pieces.map((p) => pieceInfo(p, def.spec.seed, caveHall));
   const torches: FloorLayout['torches'] = [];
   for (const info of pieces) torches.push(...torchesFor(info, def.pieces[info.id]));
   // A Forge floor's ember lake is its lava; every other floor keeps D6's strips.
@@ -239,6 +246,9 @@ export function levelFromFloor(def: FloorDef): LevelDef {
   for (const info of pieces) clustersFor(info, def.spec.seed, props, lava, spikes, sarcophagi, crumble, daises);
   // Nothing stands over the drop; ids stay each prop's place in the list.
   if (chasm) props = props.filter((pr) => pr.piece !== chasm.piece || !nearChasm(chasm, pr.x, pr.z, 0.8)).map((pr, id) => ({ ...pr, id }));
+  // Nothing stands in the hoard either.
+  const lootHeap = pieces.find((p) => p.lootHeap)?.lootHeap ?? null;
+  if (lootHeap) props = props.filter((pr) => pr.piece !== lootHeap.piece || rectDistance(lootHeap, pr.x, pr.z) > 0.8).map((pr, id) => ({ ...pr, id }));
   // After everything else is placed, so a seed builds the same floor with a crack in it as without.
   const secrets = secretsFor(def, pieces, lava, spikes, crumble, sarcophagi, daises);
   const treasure = treasureFor(def, pieces, secrets);
@@ -274,11 +284,11 @@ export function levelFromFloor(def: FloorDef): LevelDef {
     braziers: [],
     banners: [],
     spawn: { x: mid.x - ahead.x * 3, z: mid.z - ahead.z * 3, yawDeg: (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI },
-    dungeon: { def, pieces, torches, bounds, props, lava, spikes, blades, crumble, crumbleWalls, sarcophagi, daises, secrets, treasure, smashable, processional, chasm, emberLake },
+    dungeon: { def, pieces, torches, bounds, props, lava, spikes, blades, crumble, crumbleWalls, sarcophagi, daises, secrets, treasure, smashable, processional, chasm, emberLake, lootHeap },
   };
 }
 
-function pieceInfo(p: Piece, seed: number): PieceInfo {
+function pieceInfo(p: Piece, seed: number, caveHall = false): PieceInfo {
   const def = KIT[p.kind];
   const b = pieceBounds(p);
   const inner = { minX: b.minX + WALL_T, maxX: b.maxX - WALL_T, minZ: b.minZ + WALL_T, maxZ: b.maxZ - WALL_T };
@@ -312,9 +322,14 @@ function pieceInfo(p: Piece, seed: number): PieceInfo {
     return { minX: Math.min(a.x, c.x), maxX: Math.max(a.x, c.x), minZ: Math.min(a.z, c.z), maxZ: Math.max(a.z, c.z) };
   });
   if (CAVES.has(p.kind)) blocks.push(...outcropsFor(p.id, seed, inner, doors));
+  const heap = caveHall && p.kind === 'boss' ? lootHeapFor(p.id, y, inner, doors) : null;
+  if (caveHall && p.kind === 'boss') blocks.push(...hallRockFor(p.id, seed, inner, doors, pillars, braziers, heap));
   const info: PieceInfo = { id: p.id, kind: p.kind, title: def.title, bounds: b, inner, y, top, fight: p.fight, doors, spots: [], pillars, braziers, ramp, rings, blocks, wallH: wallHeightFor(p.kind) };
   if (def.elbow) info.elbow = at(def.elbow.x, def.elbow.z);
+  if (heap) info.lootHeap = heap;
   if (def.room || p.kind === 'rest' || p.kind === 'entrance') info.spots = spotsFor(info);
+  // Nobody wakes in the hoard.
+  if (heap) info.spots = info.spots.filter((sp) => rectDistance(heap, sp.x, sp.z) > 1.2);
   return info;
 }
 
@@ -583,6 +598,7 @@ export function buildFloorWorld(level: LevelDef): World {
     );
     // The round chamber's masonry (G5's B): wall blocks, so they are drawn and fade as walls do.
     info.blocks.forEach((r, k) => colliders.push(box(`wall-${info.id}-block-${k}`, r.minX, r.maxX, 0, info.top + info.wallH, r.minZ, r.maxZ)));
+    if (info.lootHeap) colliders.push(heapCollider(info.lootHeap));
     info.braziers.forEach((br, i) =>
       colliders.push({ kind: 'cylinder', id: `brazier-${info.id}-${i}`, x: br.x, z: br.z, radius: 0.45, yMin: 0, yMax: info.y + 1.2, blocksMovement: true, blocksCamera: false, fadeable: false }),
     );
