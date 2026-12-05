@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 371, menus 8 (part): the style that hurts an add, over its head
+
+**What changed**
+
+- Item 8's fourth part, the Gravehand's rings told without words ("Iron shrugs off blades, Silver wards the hand: shoot it"). Over each add with a weakness, a small round icon of the style that hurts it, gold-rimmed on a dark disc, above its health bar: a staff with a violet orb over the armoured, a bow with an arrow over the warded. That is the Iron and Silver Rings, and the same rule's other adds alike (the Mason's Mortar Guards and Chanters, the King's Crownbearer, the Warden's Cantor, Grubnose's Nest Slinger and Pot-lid Crew), so an icon never means one thing on one boss and nothing on another. The Bone Ring and every plain enemy carry none. Hidden while the add spawns and once it falls.
+- `client/src/render/weaknessIcon.ts`: `weaknessIconFor` (from `weakTo`, only while `bosses.addWeakness` is on) and one shared texture a style; `EnemyView` adds the sprite when the figure is built. `look.weaknessIcons` on the panel turns it off.
+- Gate: `tests/weakness-icons.ts` in check (each ring and add its style, none on the Bone Ring or a grunt, none with either switch off); `tests/weakness-icons.e2e.ts` builds the three rings' figures (icon, icon, none) and keeps the icons as `test-results/weakness-icons.png`.
+
+check green; `weakness-icons` green.
+
+**Learned**
+
+- `tests/enemy-draws.ts` builds every enemy figure in Node, so anything a figure draws on a canvas needs a stand-in there; a blank texture keeps the draw counts honest.
+
+**Next**
+
+- Menus 8, the rest: the loot pile's spill, the boss bar's phase notches and the Wardstones' count. The note's "clink with sparks when the wrong style lands" is not built: a blade on Iron sends no event today (only a spell on Silver does, `guarded`), so it waits for a sim event. (local) the icons over the rings in a real Gravehand fight.
+
 ## 2026-12-05: Session 370, menus 8 (part): the jump icon on low blows
 
 **What changed**

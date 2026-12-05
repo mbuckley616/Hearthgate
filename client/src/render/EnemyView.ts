@@ -4,6 +4,7 @@ import type { EnemyState } from '@hearthgate/shared/sim/types';
 import { chargeWindupMs, heavyNumbers, kingPace, shieldNumbers } from '@hearthgate/shared/sim/enemies';
 import { gravehandLift } from '@hearthgate/shared/sim/gravehand';
 import { brighten } from './enemyColour';
+import { WEAKNESS_ICON_LIFT, WEAKNESS_ICON_SIZE, weaknessIconFor, weaknessIconTexture } from './weaknessIcon';
 import { handles, mergeRigidParts, shadowFromLargeParts, skinParts } from './merge';
 import { Bow, Palette, UP, buildQuiver, glowMaterial, segmentGeo } from './props';
 import {
@@ -250,6 +251,8 @@ export class EnemyView {
   private blobSize = 1;
   private hpBack: THREE.Sprite;
   private hpFill: THREE.Sprite;
+  /** The style this add is weak to, over its head (menus 8), if it has a weakness. */
+  readonly weakness: THREE.Sprite | null = null;
 
   private pose: UpperPose = { ...BASE };
   private from: UpperPose = { ...BASE };
@@ -446,6 +449,16 @@ export class EnemyView {
     this.hpFill.center.set(0, 0.5);
     this.hpBack.renderOrder = this.hpFill.renderOrder = 10;
     this.root.add(this.hpBack, this.hpFill);
+
+    // The style that hurts it (menus 8): read as it is built, as the other look switches are.
+    const weak = weaknessIconFor(kind);
+    if (weak) {
+      this.weakness = new THREE.Sprite(new THREE.SpriteMaterial({ map: weaknessIconTexture(weak), depthTest: false, transparent: true }));
+      this.weakness.scale.set(WEAKNESS_ICON_SIZE, WEAKNESS_ICON_SIZE, 1);
+      this.weakness.position.y = enemyStats(kind).height + 0.3 + WEAKNESS_ICON_LIFT;
+      this.weakness.renderOrder = 10;
+      this.root.add(this.weakness);
+    }
 
     // One draw a bone and material, not one a part (render/merge.ts): the crowd's cost was draw calls.
     if (tuning.look.mergeFigures) {
@@ -1239,6 +1252,7 @@ export class EnemyView {
     // Health bar (not for the boss, nor a mini-boss: theirs is the boss bar; a treasure room's crowned guard has no boss bar, so it keeps its own).
     const hurt = curr.kind !== 'warden' && curr.kind !== 'gravehand' && (!curr.named || curr.guard !== undefined) && curr.hp < curr.maxHp && curr.ai !== 'dead' && curr.ai !== 'spawn';
     this.hpBack.visible = this.hpFill.visible = hurt;
+    if (this.weakness) this.weakness.visible = curr.ai !== 'dead' && curr.ai !== 'spawn';
     if (hurt) {
       const top = stats.height + 0.3;
       const frac = clamp01(curr.hp / curr.maxHp);
