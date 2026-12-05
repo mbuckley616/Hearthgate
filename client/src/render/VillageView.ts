@@ -1452,6 +1452,10 @@ export class VillageView {
     const plank = standard(plankTextures(1, 1), 1);
     const sack = new THREE.MeshStandardMaterial({ color: 0xc8a070, roughness: 0.95 });
     const goods = [0xb83a2a, 0xd8a038, 0x6a9a3a, 0xc87a3a].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7 }));
+    const plinthStone = standard(fieldstoneTextures(1, 1), 2);
+    // The shrine's lanterns light with the windows as the day darkens, in the portal's violet.
+    const violet = new THREE.MeshStandardMaterial({ color: 0x2a2038, emissive: 0x9a6cff, emissiveIntensity: tuning.villageLook.windowGlow, roughness: 0.4 });
+    this.windows.push(violet);
     for (const f of SQUARE_FILL) {
       const m = this.tierMarks.get(f.building);
       if (!m) continue;
@@ -1463,6 +1467,7 @@ export class VillageView {
         return mesh;
       };
       const { w, d } = f;
+      const flames = new Set<THREE.Object3D>();
       if (f.kind === 'stall' || f.kind === 'awningStall') {
         // A trestle counter with its goods heaped on it, four posts, and a canopy over: plain canvas, or the store's stripes.
         add(new THREE.Mesh(new THREE.BoxGeometry(w, 0.12, d * 0.7), plank), 0, 0.9, d * 0.1);
@@ -1512,6 +1517,21 @@ export class VillageView {
           const bag = add(new THREE.Mesh(new THREE.SphereGeometry(0.27, 8, 6), sack), sx, 0.24, sz);
           bag.scale.set(1, 0.9, 0.8);
         }
+      } else if (f.kind === 'brazier') {
+        // A fire bowl on a fieldstone plinth, burning the hearth's orange; its flame sways with the ring's.
+        add(new THREE.Mesh(new THREE.BoxGeometry(w * 0.8, 0.3, d * 0.8), plinthStone), 0, 0.15, 0).receiveShadow = true;
+        const { group, flame } = buildBrazier(0xffa040);
+        group.position.y = 0.3;
+        g.add(group);
+        flames.add(flame);
+        this.daisFlames.push(flame);
+      } else if (f.kind === 'violetLantern') {
+        // A post with an iron arm out over the path and a lantern of the order's violet hung from it.
+        add(new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.6, 0.12), dark), 0, 1.3, 0);
+        add(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.5), IRON()), 0, 2.55, 0.25);
+        add(new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.12, 4), IRON()), 0, 2.46, 0.45).rotation.y = Math.PI / 4;
+        add(new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.24, 0.17), violet), 0, 2.28, 0.45).castShadow = false;
+        add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.04, 0.2), IRON()), 0, 2.14, 0.45);
       } else {
         // Crates stacked by the cart.
         add(new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), plank), -0.35, 0.3, 0);
@@ -1520,7 +1540,7 @@ export class VillageView {
       }
       g.position.set(f.x, 0, f.z);
       g.rotation.y = f.yaw;
-      mergeRigidParts(g, new Set());
+      mergeRigidParts(g, flames);
       g.visible = false;
       this.group.add(g);
       m.fill.push({ tier: f.tier, obj: g });

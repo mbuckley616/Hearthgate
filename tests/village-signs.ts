@@ -134,5 +134,9 @@ console.log('ok    the tier is a gold stud a tier along the sign\'s foot');
   assert.deepEqual([...new Set(tavern)].sort(), [2, 3, 4], 'the Tavern gains something at II, III and IV');
   const storehouse = SQUARE_FILL.filter((f) => f.building === 'storehouse').map((f) => f.tier);
   assert.deepEqual([...new Set(storehouse)].sort(), [2, 3, 4], 'the Storehouse gains something at II, III and IV');
+  const shrine = SQUARE_FILL.filter((f) => f.building === 'shrine').map((f) => f.tier);
+  assert.deepEqual([...new Set(shrine)].sort(), [2, 3, 4], 'the shrine gains something at II, III and IV');
+  const pillars = [-3.2, 3.2].map((x) => ({ x, z: -13.8 }));
+  for (const f of SQUARE_FILL) for (const p of pillars) assert.ok(Math.hypot(f.x - p.x, f.z - p.z) > Math.hypot(f.w, f.d) / 2 + 0.7, `${f.building} ${f.kind}: on the shrine's pillar`);
   console.log(`ok    ${SQUARE_FILL.length} pieces of a growing village, each clear of the paths, the buildings and the square's furniture`);
 }

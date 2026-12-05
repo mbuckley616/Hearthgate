@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 352, the look 5 (part): the shrine's braziers and violet lanterns
+
+**What changed**
+
+- The look note's item 5, the shrine's row: a fire brazier on a fieldstone plinth either side of its path at tier II (burning the hearth's orange, swayed with the ring's violet pair), violet lanterns on posts along the path at III (by the shrine's front) and IV (toward the fountain), lit with the windows as the day darkens (`SQUARE_FILL`, kinds `brazier` and `violetLantern`). Under `look.villageFills`. The note gives III the statue on the fountain, which has stood there since look 4 (Session 348), so III takes the first lanterns.
+- `tests/village-signs.ts`: the shrine gains something at II, III and IV; its pieces clear of the paths, the ring's steps and braziers, the shrine's pillars and each other (16 pieces).
+
+check green (890 and the checks). A headless shot (software GL) of a tier IV village at dusk from the square: the two orange fires and the violet lanterns either side of the shrine's path, no page errors.
+
+**Learned**
+
+- tsx's `__name` helper breaks `page.evaluate` of a callback holding a named arrow function; a scratch shot script needs its inner helpers unnamed or built as strings.
+
+**Next**
+
+- The look 5, the rest: the stone wall with a gatehouse and banners when every building is at IV; then the cheap villager figure and the people (the store's sellers, the Tavern's drinkers, the Storehouse's hand). `04-square-built` beside `04` and `look-cost` (local) at the end.
+
 ## 2026-12-05: Session 351, the look 5 (part): the Storehouse's barrels, sacks and cart
 
 **What changed**

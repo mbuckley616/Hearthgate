@@ -149,7 +149,7 @@ export function daisBraziers(portal: { x: number; z: number; radius: number }): 
 export const FOUNTAIN = { basinFoot: 1.08, basinTop: 1.02, rimTube: 0.09 };
 
 /** What a tier adds to the square (look 5): a kind of furniture, where it stands and its footprint, w across and d deep. */
-export type FillKind = 'stall' | 'awningStall' | 'cart' | 'crates' | 'table' | 'kegs' | 'barrels';
+export type FillKind = 'stall' | 'awningStall' | 'cart' | 'crates' | 'table' | 'kegs' | 'barrels' | 'brazier' | 'violetLantern';
 export interface FillPiece {
   building: 'store' | 'tavern' | 'storehouse' | 'shrine';
   tier: number;
@@ -166,7 +166,9 @@ export interface FillPiece {
  * The village that fills as it grows (the look note's item 5), building by building. The General Store: a
  * stall at II, a second under a striped awning at III, a cart and crates at IV, out on the square before its
  * door on either side of its path, facing the passer-by. The Tavern: tables and benches outside its door, and
- * its kegs. The Storehouse: barrels and sacks either side of its path, and a cart.
+ * its kegs. The Storehouse: barrels and sacks either side of its path, and a cart. The shrine: a fire brazier
+ * either side of its path at II; the statue the note gives III has stood on the fountain since look 4, so III
+ * and IV bring the violet lanterns along the path, a pair at each, the nearer the shrine first.
  */
 export const SQUARE_FILL: readonly FillPiece[] = [
   { building: 'store', tier: 2, kind: 'stall', x: 8.2, z: -9.2, yaw: -Math.PI / 2, w: 2.2, d: 1.2 },
@@ -181,4 +183,11 @@ export const SQUARE_FILL: readonly FillPiece[] = [
   { building: 'storehouse', tier: 2, kind: 'barrels', x: -8.3, z: -9.0, yaw: Math.PI / 2, w: 1.6, d: 1.2 },
   { building: 'storehouse', tier: 3, kind: 'barrels', x: -8.6, z: -0.4, yaw: Math.PI / 2 + 0.4, w: 1.6, d: 1.2 },
   { building: 'storehouse', tier: 4, kind: 'cart', x: -6.9, z: -12.6, yaw: Math.PI * 0.6, w: 1.4, d: 2.6 },
+  // The shrine: braziers either side of its path at II, violet lanterns along it at III and IV.
+  { building: 'shrine', tier: 2, kind: 'brazier', x: -3.4, z: -6.4, yaw: 0, w: 0.9, d: 0.9 },
+  { building: 'shrine', tier: 2, kind: 'brazier', x: 3.4, z: -6.4, yaw: 0, w: 0.9, d: 0.9 },
+  { building: 'shrine', tier: 3, kind: 'violetLantern', x: -5.6, z: -13.0, yaw: Math.PI / 2, w: 0.5, d: 0.5 },
+  { building: 'shrine', tier: 3, kind: 'violetLantern', x: 5.6, z: -13.0, yaw: -Math.PI / 2, w: 0.5, d: 0.5 },
+  { building: 'shrine', tier: 4, kind: 'violetLantern', x: -3.2, z: -3.0, yaw: Math.PI / 2, w: 0.5, d: 0.5 },
+  { building: 'shrine', tier: 4, kind: 'violetLantern', x: 3.2, z: -3.0, yaw: -Math.PI / 2, w: 0.5, d: 0.5 },
 ];
