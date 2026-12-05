@@ -82,6 +82,8 @@ export class KeyboardMouseSource implements InputSource {
 
   private isTypingInField(e: Event): boolean {
     const t = e.target as HTMLElement | null;
+    // A slider or a checkbox takes no typing: the game's keys walk past it and step it (menus 2, `MenuFocus`).
+    if (t?.tagName === 'INPUT' && ['range', 'checkbox', 'radio', 'button'].includes((t as HTMLInputElement).type)) return false;
     return !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT');
   }
 

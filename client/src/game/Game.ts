@@ -57,6 +57,7 @@ import { StoreScreen } from '../ui/StoreScreen';
 import { BankScreen } from '../ui/BankScreen';
 import { PortalScreen } from '../ui/PortalScreen';
 import { PromptStrip } from '../ui/prompts';
+import { MenuFocus, focusShown, reachable } from '../ui/menuFocus';
 import { HireScreen } from '../ui/HireScreen';
 import { HIRES } from '@hearthgate/shared/sim/henchman';
 import type { Style } from '@hearthgate/shared/config/tuning';
@@ -216,6 +217,10 @@ export class Game {
    * never locked it, and the fight runs on regardless.
    */
   private paused = false;
+  private resumeBtn: HTMLButtonElement | null = null;
+  /** Keys and a pad on the title and the pause card (menus 2). */
+  private readonly titleFocus = new MenuFocus(() => (this.title?.visible ? this.title.root : null));
+  private readonly pauseFocus = new MenuFocus(() => (this.paused ? this.overlay : null));
   private pausedAt = 0;
   private shownTuning = 0;
   /** When the last animation frame ran (the worker takes over if they stop). */
@@ -928,6 +933,7 @@ export class Game {
       this.hud.toast('<b>The run was cut short</b><span>The server restarted or the connection dropped, so you were brought home</span>', 'common');
     }
     if (this.title.visible) {
+      this.titleFocus.handle(actions, realDt);
       this.titleFrame(realDt, draw);
       return;
     }
@@ -1491,8 +1497,10 @@ export class Game {
   }
 
   private handleMetaActions(actions: ActionFrame): void {
-    // Esc, Start or A closes the pause card; the press that opened it is not the one that closes it.
-    if (this.paused && performance.now() - this.pausedAt > 250 && (['menuBack', 'pause', 'interact'] as const).some((a) => actions.pressed.has(a))) {
+    // Keys and a pad walk the pause card (menus 2): F or A presses what is focused, Resume when it opens.
+    if (this.paused && performance.now() - this.pausedAt > 250 && this.pauseFocus.handle(actions, 1 / 60)) return;
+    // Esc or Start closes the pause card; the press that opened it is not the one that closes it.
+    if (this.paused && performance.now() - this.pausedAt > 250 && (['menuBack', 'pause'] as const).some((a) => actions.pressed.has(a))) {
       this.resume();
       return;
     }
@@ -1606,13 +1614,17 @@ export class Game {
       b.textContent = label;
       b.addEventListener('click', fn);
       buttons.appendChild(b);
+      return b;
     };
     const toggle = (panel: HTMLElement) => {
       const same = drawer.firstChild === panel;
       drawer.innerHTML = '';
-      if (!same) drawer.appendChild(panel);
+      if (!same) {
+        drawer.appendChild(panel);
+        focusShown(reachable(panel)[0]);
+      }
     };
-    button('Resume', () => this.resume());
+    this.resumeBtn = button('Resume', () => this.resume());
     button('Settings', () => toggle(this.settings.panel));
     button('Controls', () => toggle(this.controlsEl));
     // Full screen also locks the keys, so Ctrl (the dodge) with W never closes the tab.
@@ -1712,7 +1724,11 @@ export class Game {
   private updateOverlay(): void {
     // A screen opened over the pause card replaces it; closing that screen goes back to play.
     if (this.panelOpen()) this.paused = false;
+    const opening = this.paused && this.overlay.style.display !== 'flex';
     this.overlay.style.display = this.paused ? 'flex' : 'none';
+    // The pause card opens on Resume (menus 2), its main action.
+    if (opening) focusShown(this.resumeBtn ?? undefined);
+    else if (!this.paused && this.overlay.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
   }
 }
 

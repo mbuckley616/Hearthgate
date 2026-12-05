@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 360, menus 2: one focus style, and focus on open
+
+**What changed**
+
+- The menus note's builder item 2. One focus style at the end of `theme.css`: a gold rim (2 px outline) and a violet fill (`--focus-fill`) on every button, input, select and text field with the page's focus, and on the game's own cursor (`.chosen` keeper choices, store rows, cells, Wren's rows, the Stag's cards). `.menu-btn:focus-visible` no longer takes the outline away.
+- `client/src/ui/menuFocus.ts`: `MenuFocus` walks a screen of plain buttons by keys and a pad, which the title and the pause card never had (the game takes Tab and the arrows, so the page's focus never moved): up and down (W and S, the arrows, the stick, the d-pad) step through what is reachable, left and right step a slider, F or A presses what is focused; in a text field up and down still leave it.
+- Focus on open: the title on Play, the pause card on Resume, Settings and Controls (on the title and in the pause drawer) on their first control. The pause card's F or A presses what is focused (Resume, unless walked elsewhere); Esc and Start still resume. A slider or a checkbox is no longer a typing field to the keyboard source, so the game's keys walk past it.
+- `tests/menus-focus.e2e.ts`, the gate: the title opens on Play and the pause card on Resume, each in the style; walking each and their Settings by the arrows and F lands on one element at a time, each with the gold rim and (but a slider or checkbox) the violet fill.
+
+check green (890 and the checks); `menus-focus`, `menus-touch`, `padmenus`, `title-cover`, `smoke`, `shift-ctrl`, `sprint-tap` and `loading` green.
+
+**Learned**
+
+- Playwright's `keyboard.press` is down and up inside one frame, and the game reads the arrows as held keys once a frame, so a press can fall between frames; the test holds each key 50 ms, as a finger does.
+- The keyboard source treated every input as a typing field, so a focused slider swallowed every key: the reason Settings could never be walked by keys.
+
+**Next**
+
+- Menus 3: text size and the 14 px floor (a Text size setting at 100, 125 and 150%, and a check in `tests/menus-shots.ts` listing any visible text under 14 px).
+
 ## 2026-12-05: Session 359, menus 1: the strip on the map, the hero screen, the pause card and the end cards
 
 **What changed**

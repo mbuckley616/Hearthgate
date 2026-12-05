@@ -1,3 +1,4 @@
+import { focusShown, reachable } from './menuFocus';
 import { pixelTitle } from './pixelArt';
 
 /** In `client/public/`, a copy of `docs/art/look/00-cover.webp`. */
@@ -15,8 +16,10 @@ export interface TitleActions {
  * controls list are shared with the pause menu.
  */
 export class TitleScreen {
-  private root = document.createElement('div');
+  readonly root = document.createElement('div');
   private side = document.createElement('div');
+  /** The main action (menus 2): focused whenever the title opens. */
+  private play: HTMLButtonElement | null = null;
   visible = true;
 
   constructor(
@@ -52,7 +55,7 @@ export class TitleScreen {
       menu.appendChild(b);
       return b;
     };
-    button('Play', () => this.actions.play());
+    this.play = button('Play', () => this.actions.play());
     button('Host a party', () => this.actions.host());
     const joinRow = document.createElement('div');
     joinRow.className = 'title-join';
@@ -89,13 +92,18 @@ export class TitleScreen {
     this.root.append(left, this.side, foot);
     document.body.appendChild(this.root);
     document.body.classList.add('on-title');
+    focusShown(this.play ?? undefined);
   }
 
   private showSide(panel: HTMLElement): void {
     const same = this.side.firstChild === panel && this.side.style.display !== 'none';
     this.side.innerHTML = '';
     this.side.style.display = same ? 'none' : 'block';
-    if (!same) this.side.appendChild(panel);
+    if (!same) {
+      this.side.appendChild(panel);
+      // Settings or Controls open on their first control (menus 2), so keys and a pad go straight in.
+      focusShown(reachable(panel)[0]);
+    }
   }
 
   setVisible(v: boolean): void {
@@ -104,5 +112,6 @@ export class TitleScreen {
     // The game's HUD stays hidden behind the title.
     document.body.classList.toggle('on-title', v);
     if (!v) this.side.style.display = 'none';
+    else focusShown(this.play ?? undefined);
   }
 }
