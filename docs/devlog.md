@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 343, the look 3 (part): the keepers dressed for their trades
+
+**What changed**
+
+- The look note's keepers: "Aldous, Fenn, Marta ... dressed for their trade". Each is the heroes' body in clothes of their own (`buildTradesman` in `outfits.ts`), holding nothing, where they stood as a bare-headed knight or ranger with a sword or bow. Aldous the storekeeper: a linen shirt, a green waistcoat with gold buttons, a canvas apron to the knee, a purse at his belt, a grey fringe round a bald crown and a short grey beard. Old Fenn the innkeeper: broad in the middle, sleeves rolled, a red waistcoat, a long white apron, a cloth over his shoulder, a white fringe and a full white beard. Marta at the storehouse: a blue dress to the floor (stretched as the sorceress's robe is), an ochre shawl and kerchief, a grey bun, a ring of keys at her hip. Faces of their own (`faceMerchant`, `faceInnkeeper`, `faceWarden`). `HeroView` takes `{ trade }`; the village passes it by villager id. Behind `look.keeperTrades` (on; read when a figure is built); off, the knight and ranger as before.
+- No capes, so each draws less than the knight they replace: 27, 27 and 23 scene plus shadow against his 53.
+- `tests/hero-draws.ts`: each keeper shows their face and clothes and none of the heroes' (helm, blade, the ranger's green and copper, the knight's cape), within the knight's bar; the switch off keeps the knight and his sword.
+
+check green (890 and the checks). A headless shot (software GL) of Wren, Aldous, Fenn and Marta beside the knight.
+
+**Learned**
+
+- An apron is a plane in front of a pelvis cylinder that widens to its foot: hung straight it lets the breeches through at the hem, so it hangs out past the cylinder's widest point and flares.
+
+**Next**
+
+- The look 3, the rest: armour drawn over the class figure slot by slot (instead of over the plain body). Then the gate's four side by side (local).
+
 ## 2026-12-05: Session 342, the look 3 (part): Keeper Wren as the seer
 
 **What changed**

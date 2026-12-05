@@ -89,6 +89,17 @@ export class Palette {
   readonly capeSeer: THREE.MeshStandardMaterial;
   readonly faceSeer: THREE.MeshStandardMaterial;
   readonly hairDark: THREE.MeshStandardMaterial;
+  /** The keepers dressed for their trades (look 3): linen shirts, aprons, waistcoats, Marta's dress and kerchief, their faces. */
+  readonly linen: THREE.MeshStandardMaterial;
+  readonly apron: THREE.MeshStandardMaterial;
+  readonly waistcoatGreen: THREE.MeshStandardMaterial;
+  readonly waistcoatRed: THREE.MeshStandardMaterial;
+  readonly dressBlue: THREE.MeshStandardMaterial;
+  readonly kerchief: THREE.MeshStandardMaterial;
+  readonly hairGrey: THREE.MeshStandardMaterial;
+  readonly faceMerchant: THREE.MeshStandardMaterial;
+  readonly faceInnkeeper: THREE.MeshStandardMaterial;
+  readonly faceWarden: THREE.MeshStandardMaterial;
   /** M6 concept colours: the knight's royal blue (cape, shield, helm), the elf's copper hair, the sorceress's skin and white hair. */
   readonly royal: THREE.MeshStandardMaterial;
   readonly helm: THREE.MeshStandardMaterial;
@@ -146,13 +157,23 @@ export class Palette {
     this.faceSeer = this.make({ map: faceTexture({ skin: 0xe6c2a4, eye: 0x6a4ab0, brow: 0xe8e6ee, lip: 0xa86a5a }), roughness: 0.7 });
     this.faceKnight = this.make({ map: faceTexture({ skin: 0xdcae88, eye: 0x2a4a7a, brow: 0x2e1e14, lip: 0x9a5848, beard: 0x2e1e14 }), roughness: 0.7 });
     this.hairDark = this.make({ color: 0x2e1e14, roughness: 0.95 });
+    this.linen = this.make({ color: 0xe8dfca, roughness: 0.9 });
+    this.apron = this.make({ color: 0xf0ead8, roughness: 0.92, side: THREE.DoubleSide });
+    this.waistcoatGreen = this.make({ color: 0x2f5a3a, roughness: 0.85 });
+    this.waistcoatRed = this.make({ color: 0x7a2228, roughness: 0.85 });
+    this.dressBlue = this.make({ color: 0x3a4f78, roughness: 0.9, side: THREE.DoubleSide });
+    this.kerchief = this.make({ color: 0xc0883a, roughness: 0.92, side: THREE.DoubleSide });
+    this.hairGrey = this.make({ color: 0x8e877c, roughness: 0.95 });
+    this.faceMerchant = this.make({ map: faceTexture({ skin: 0xe2b692, eye: 0x4a3222, brow: 0x6e665c, lip: 0xa8604f, beard: 0x8e877c }), roughness: 0.7 });
+    this.faceInnkeeper = this.make({ map: faceTexture({ skin: 0xd8a080, eye: 0x3a4a6a, brow: 0xdedad2, lip: 0xa05a4a, beard: 0xdedad2 }), roughness: 0.7 });
+    this.faceWarden = this.make({ map: faceTexture({ skin: 0xdcae8c, eye: 0x3a5a3a, brow: 0x8e877c, lip: 0xa05a50 }), roughness: 0.7 });
     this.faceRogue = this.make({ map: faceTexture({ skin: 0xd9a582, eye: 0x2f3a22, brow: 0x2a1a12, lip: 0x9a5848 }), roughness: 0.7 });
     this.facePlain = this.make({ map: faceTexture({ skin: 0xe0b48f, eye: 0x3a2a20, brow: 0x5a3a22, lip: 0xa8604f }), roughness: 0.7 });
     this.bone = this.make({ color: 0xd9d0b4, roughness: 0.85 });
     this.boneDark = this.make({ color: 0x8c8268, roughness: 0.9 });
     if (tuning.look.materialFinish) {
       for (const m of [this.steel, this.darkSteel, this.helm]) applyFinish(m, 'plate');
-      for (const m of [this.tabard, this.royal, this.trousers, this.robe, this.forest, this.crimson, this.robeViolet]) applyFinish(m, 'cloth');
+      for (const m of [this.tabard, this.royal, this.trousers, this.robe, this.forest, this.crimson, this.robeViolet, this.linen, this.waistcoatGreen, this.waistcoatRed, this.dressBlue]) applyFinish(m, 'cloth');
       for (const m of [this.leather, this.leatherLight, this.leatherDark]) applyFinish(m, 'leather');
     }
   }

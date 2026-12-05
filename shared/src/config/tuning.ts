@@ -3617,6 +3617,8 @@ export const tuning = {
     burningOrb: true,
     /** Keeper Wren as the art's seer: a violet robe, a violet cape with a gold star, her own face (look 3). Read when a figure is built. */
     seerWren: true,
+    /** Aldous, Old Fenn and Marta dressed for their trades: shirt, waistcoat and apron, the innkeeper's white beard, the warden's dress and keys; no weapons (look 3). Read when a figure is built. */
+    keeperTrades: true,
   },
 
   /**

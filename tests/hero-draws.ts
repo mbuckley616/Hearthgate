@@ -451,3 +451,43 @@ ok('Keeper Wren is the seer', () => {
   assert.ok(c.draws + c.shadows <= 58, `${c.draws} + ${c.shadows}`);
   assert.equal(capeAt(capePixels(0x4a2d78, 'star', 0xe8c868), CAPE_W / 2, 20).colour, 0xe8c868, 'a gold star');
 });
+
+// Look 3: Aldous, Old Fenn and Marta dressed for their trades, no weapon in hand, no dearer than the knight.
+ok('the keepers are dressed for their trades', () => {
+  const knight = count(build({ name: 'knight', steps: [{ style: 'sword' }] }));
+  const cases = [
+    { trade: 'merchant', style: 'sword', face: palette.faceMerchant, wears: [palette.linen, palette.waistcoatGreen, palette.apron, palette.hairGrey] },
+    { trade: 'innkeeper', style: 'sword', face: palette.faceInnkeeper, wears: [palette.linen, palette.waistcoatRed, palette.apron, palette.beard] },
+    { trade: 'warden', style: 'bow', face: palette.faceWarden, wears: [palette.dressBlue, palette.kerchief, palette.hairGrey] },
+  ] as const;
+  for (const k of cases) {
+    const view = new HeroView(palette, { trade: k.trade });
+    view.bareHeaded = true;
+    let p = { ...createPlayer(k.trade, 0, 0, 0), style: k.style };
+    for (let i = 0; i < 3; i++) view.update(p, p, 1, 1 / 60);
+    const moving = { ...p, vx: 1 };
+    for (let i = 0; i < 20; i++) view.update(p, moving, 1, 1 / 60);
+    p = moving;
+    const mats = new Set<THREE.Material>();
+    view.root.traverse((o) => {
+      if (o instanceof THREE.Mesh && shown(o)) for (const m of [o.material].flat()) mats.add(m as THREE.Material);
+    });
+    assert.ok(mats.has(k.face), `${k.trade}: their own face`);
+    for (const m of k.wears) assert.ok(mats.has(m), `${k.trade}: wears ${m.uuid}`);
+    for (const m of [palette.helm, palette.faceKnight, palette.blade, palette.forest, palette.hairCopper, palette.capeKnight])
+      assert.ok(!mats.has(m), `${k.trade}: none of the hero's`);
+    const c = count(view);
+    if (process.argv.includes('--print')) console.log(`  ${k.trade}: ${c.draws} + ${c.shadows} (knight ${knight.draws} + ${knight.shadows})`);
+    assert.ok(c.draws + c.shadows <= knight.draws + knight.shadows, `${k.trade}: ${c.draws} + ${c.shadows} over the knight's ${knight.draws} + ${knight.shadows}`);
+  }
+  tuning.look.keeperTrades = false;
+  const off = new HeroView(palette, { trade: 'merchant' });
+  const p = { ...createPlayer('o', 0, 0, 0), style: 'sword' as const };
+  for (let i = 0; i < 3; i++) off.update(p, p, 1, 1 / 60);
+  tuning.look.keeperTrades = true;
+  let blade = false;
+  off.root.traverse((o) => {
+    if (o instanceof THREE.Mesh && shown(o) && o.material === palette.blade) blade = true;
+  });
+  assert.ok(blade, 'off: the knight with his sword, as before');
+});

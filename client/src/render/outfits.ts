@@ -442,6 +442,140 @@ export function buildMage(p: Palette, seer = false): Outfit {
   };
 }
 
+/** The village's keepers by trade (look 3): Aldous's store, Old Fenn's tavern, Marta's storehouse. */
+export type Trade = 'merchant' | 'innkeeper' | 'warden';
+
+/**
+ * A keeper dressed for their trade (the look note: "Keepers (Wren, Aldous, Fenn, Marta) get the same
+ * body and faces of their own, dressed for their trade"). The heroes' body and rig, no weapon. Aldous:
+ * a linen shirt under a green waistcoat, a canvas apron, a purse at his belt, grey hair round a bald
+ * crown and a short grey beard. Old Fenn: sleeves rolled, a red waistcoat over a long white apron, a
+ * cloth over his shoulder, white hair and a full white beard, broad in the middle. Marta: a long blue
+ * dress, an ochre kerchief and shawl, a ring of keys at her belt, grey hair in a bun. No cape on any,
+ * so each draws less than the hero whose place they took.
+ */
+export function buildTradesman(p: Palette, trade: Trade): Outfit {
+  const drawn = tuning.look.faceTextures;
+  const warden = trade === 'warden';
+  const inn = trade === 'innkeeper';
+  const vest = inn ? p.waistcoatRed : p.waistcoatGreen;
+
+  const pelvis = new THREE.Group();
+  let skirt: THREE.Mesh | null = null;
+  if (warden) {
+    // A dress to the floor, which the view stretches as it does the sorceress's robe.
+    skirt = mesh(new THREE.CylinderGeometry(0.19, 0.31, 1, 14, 1, true).translate(0, -0.5, 0), p.dressBlue, 0, 0.02, 0);
+    pelvis.add(skirt);
+    // The ring of keys on her right hip, three keys hanging from it.
+    const ring = mesh(new THREE.TorusGeometry(0.04, 0.008, 6, 12), p.darkSteel, 0.17, -0.05, 0.07);
+    ring.rotation.y = 0.9;
+    pelvis.add(ring);
+    for (let i = 0; i < 3; i++) {
+      const key = mesh(new THREE.BoxGeometry(0.014, 0.09, 0.01), p.darkSteel, 0.16 + (i - 1) * 0.018, -0.11, 0.09 - (i - 1) * 0.012);
+      key.rotation.z = (i - 1) * 0.25;
+      pelvis.add(key);
+    }
+  } else {
+    pelvis.add(mesh(new THREE.CylinderGeometry(inn ? 0.2 : 0.17, 0.21, 0.26, 12), p.trousers, 0, -0.1, 0));
+    // The apron's skirt: a flat panel down the front, to the knee for Aldous, the shin for Fenn.
+    const long = inn ? 0.62 : 0.46;
+    const apronSkirt = mesh(new THREE.PlaneGeometry(0.34, long).translate(0, -long / 2, 0), p.apron, 0, 0.02, inn ? 0.235 : 0.225);
+    // Flared out a little at the hem, clear of the breeches under it.
+    apronSkirt.rotation.x = -0.12;
+    pelvis.add(apronSkirt);
+    if (!inn) {
+      const purse = mesh(new THREE.SphereGeometry(0.05, 8, 6), p.leatherLight, -0.17, -0.05, 0.06);
+      purse.scale.set(1, 1.2, 0.8);
+      pelvis.add(purse);
+    }
+  }
+  pelvis.add(
+    mesh(new THREE.CylinderGeometry(inn ? 0.205 : 0.175, inn ? 0.205 : 0.175, 0.05, 12), warden ? p.leather : p.leatherDark, 0, 0.03, 0),
+    mesh(new THREE.BoxGeometry(0.05, 0.05, 0.03), p.gold, 0, 0.03, inn ? 0.205 : 0.175),
+  );
+
+  const chest = new THREE.Group();
+  if (warden) {
+    chest.add(torso(p.dressBlue, 0.19, 0.17));
+    // Her shawl over the shoulders, knotted at the front.
+    const shawl = mesh(new THREE.CylinderGeometry(0.14, 0.26, 0.22, 14, 1, true), p.kerchief, 0, 0.36, 0);
+    shawl.scale.z = 0.82;
+    const knot = mesh(new THREE.SphereGeometry(0.035, 8, 6), p.kerchief, 0, 0.27, 0.17);
+    chest.add(shawl, knot);
+  } else {
+    // A belly for the innkeeper: the torso wider at its foot.
+    chest.add(torso(p.linen, 0.2, inn ? 0.22 : 0.17));
+    // The waistcoat: two front panels apart at the middle, open at the throat, and its back.
+    for (const side of [-1, 1]) {
+      const panel = mesh(new THREE.BoxGeometry(0.11, 0.34, 0.02), vest, side * 0.075, 0.15, inn ? 0.155 : 0.132);
+      panel.rotation.set(-0.06, 0, side * 0.05);
+      chest.add(panel);
+    }
+    chest.add(mesh(new THREE.BoxGeometry(0.3, 0.36, 0.02), vest, 0, 0.17, -0.132));
+    for (let i = 0; i < 3; i++) chest.add(mesh(new THREE.SphereGeometry(0.012, 6, 4), p.gold, 0.03, 0.06 + i * 0.08, inn ? 0.17 : 0.146));
+    // The apron's bib, over the waistcoat, on a strap round the neck.
+    const bib = mesh(new THREE.BoxGeometry(0.16, 0.2, 0.012), p.apron, 0, 0.07, inn ? 0.18 : 0.152);
+    bib.rotation.x = -0.05;
+    chest.add(bib);
+    if (inn) {
+      // A cloth over his left shoulder.
+      const cloth = mesh(new THREE.BoxGeometry(0.09, 0.3, 0.015), p.apron, 0.14, 0.33, 0.02);
+      cloth.rotation.set(0, 0, -0.35);
+      chest.add(cloth);
+    }
+  }
+  shoulderCaps(chest, warden ? p.kerchief : p.linen, 0.1, 0.6);
+
+  const head = new THREE.Group();
+  const faceMat = drawn ? (warden ? p.faceWarden : inn ? p.faceInnkeeper : p.faceMerchant) : p.skin;
+  const face = mesh(new THREE.SphereGeometry(0.105, 14, 10), faceMat, 0, -0.01, 0.012);
+  face.scale.set(0.95, 1.08, 0.95);
+  head.add(face);
+  if (!drawn) for (const side of [-1, 1]) head.add(mesh(new THREE.SphereGeometry(0.012, 6, 4), p.slit, side * 0.035, 0.015, 0.1));
+  if (warden) {
+    // Grey hair under a kerchief tied over the crown, a bun at the back.
+    const scarf = mesh(new THREE.SphereGeometry(0.117, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), p.kerchief, 0, 0.012, -0.01);
+    scarf.scale.set(1, 1.05, 1.08);
+    scarf.rotation.x = -0.3;
+    const bun = mesh(new THREE.SphereGeometry(0.055, 10, 8), p.hairGrey, 0, -0.03, -0.12);
+    head.add(scarf, bun);
+  } else {
+    // A fringe of hair round the back and sides, the crown bare: grey for Aldous, white for Fenn.
+    const hairMat = inn ? p.beard : p.hairGrey;
+    const fringe = mesh(new THREE.SphereGeometry(0.112, 14, 8, Math.PI / 2 + 1.1, Math.PI * 2 - 2.2, Math.PI * 0.32, Math.PI * 0.3), hairMat, 0, 0.0, -0.005);
+    fringe.scale.set(1.04, 1.05, 1.08);
+    head.add(fringe);
+    // The beard's mass under the chin: short and trimmed for Aldous, full and long for Fenn.
+    const r = inn ? 0.085 : 0.065;
+    const beard = mesh(new THREE.SphereGeometry(r, 10, 6, 0, Math.PI * 2, Math.PI * 0.4, Math.PI * 0.6), hairMat, 0, inn ? -0.075 : -0.06, 0.05);
+    beard.scale.set(1.15, inn ? 1.5 : 1, 0.9);
+    head.add(beard);
+  }
+
+  const sleeve = warden ? p.dressBlue : p.linen;
+  return {
+    pelvis,
+    chest,
+    head,
+    cape: null,
+    skirt,
+    accent: warden ? 0xc0883a : inn ? 0xd0504a : 0x6ab87a,
+    arms: arms(() => ({
+      upper: mesh(segmentGeo(0.05, 0.056, BODY.upperArm), sleeve),
+      // Fenn's sleeves rolled to the elbow; the others' to the wrist.
+      fore: mesh(segmentGeo(0.044, 0.05, BODY.forearm), inn ? p.skin : sleeve),
+      elbow: mesh(new THREE.SphereGeometry(0.054, 10, 8), sleeve),
+      hand: mesh(new THREE.SphereGeometry(0.043, 8, 6), p.skin),
+    })),
+    legs: legs(() => ({
+      thigh: mesh(segmentGeo(0.058, 0.074, BODY.thigh), warden ? p.dressBlue : p.trousers),
+      shin: mesh(segmentGeo(0.052, 0.062, BODY.shin), warden ? p.dressBlue : p.trousers),
+      knee: mesh(new THREE.SphereGeometry(0.058, 10, 8), warden ? p.dressBlue : p.trousers),
+      foot: mesh(new THREE.BoxGeometry(0.1, 0.075, 0.23).translate(0, -0.03, 0.05), p.leatherDark),
+    })),
+  };
+}
+
 /**
  * A Necromancer's skeleton (the builds pass; `sim/summons.ts`): a summon is a henchman, so it hangs on
  * the heroes' rig and moves as they do; only its look is its own. A bare ribcage on a spine, a skull

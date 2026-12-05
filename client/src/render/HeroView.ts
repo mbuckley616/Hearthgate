@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { abilityTiming, tuning, type AbilityKind, type Style } from '@hearthgate/shared/config/tuning';
 import type { PlayerState } from '@hearthgate/shared/sim/types';
 import { flowTier } from '@hearthgate/shared/sim/flow';
-import { BODY, buildArcher, buildKnight, buildMage, buildRogue, buildSkeleton, type Outfit } from './outfits';
+import { BODY, buildArcher, buildKnight, buildMage, buildRogue, buildSkeleton, buildTradesman, type Outfit, type Trade } from './outfits';
 import { ARROW_LENGTH, Bow, FORWARD, FROST, Palette, Staff, UP, buildArrow, buildQuiver, buildShield, buildSword, glowMaterial } from './props';
 import { buildFamilyWeapon, buildGearShield, dress, outfitParts, undress, weaponMaterial, type Look } from './wardrobe';
 import { lookSlots } from '@hearthgate/shared/sim/catalogue';
@@ -327,6 +327,8 @@ export class HeroView {
   bareHeaded = false;
   /** The rogue's figure (look 3), built the first time this hero holds daggers or knives in no armour. */
   private rogue: Outfit | null = null;
+  /** A keeper's trade clothes (look 3), shown in place of every style's figure; no weapon with them. */
+  private trade: Outfit | null = null;
   /** A Necromancer's skeleton's figure (sim/summons.ts), built the first time this hero is one. */
   private bones: Outfit | null = null;
   private summoned = false;
@@ -391,8 +393,11 @@ export class HeroView {
   private arrowGlow = 0;
   private time = 0;
 
-  /** `seer`: Keeper Wren, the sorceress's figure dressed as the art's seer (look 3). */
-  constructor(palette: Palette, opts: { seer?: boolean } = {}) {
+  /**
+   * `seer`: Keeper Wren, the sorceress's figure dressed as the art's seer (look 3). `trade`: Aldous,
+   * Fenn or Marta in their trade's clothes, holding nothing, whatever their style (look 3).
+   */
+  constructor(palette: Palette, opts: { seer?: boolean; trade?: Trade } = {}) {
     const p = palette;
     this.palette = palette;
 
@@ -414,6 +419,10 @@ export class HeroView {
     this.outfits = { sword: buildKnight(p), bow: buildArcher(p), staff: buildMage(p, opts.seer) };
     for (const o of Object.values(this.outfits)) this.attach(o);
     this.outfit = this.outfits.sword;
+    if (opts.trade && tuning.look.keeperTrades) {
+      this.trade = buildTradesman(p, opts.trade);
+      this.attach(this.trade);
+    }
 
     // Each hero's weapon; only the active one is shown.
     this.sword = buildSword(p);
@@ -461,6 +470,7 @@ export class HeroView {
       if (o instanceof THREE.Mesh) o.castShadow = true;
     });
     for (const o of Object.values(this.outfits)) this.slim(o);
+    if (this.trade) this.slim(this.trade);
 
     // Swap flash: a burst of the new hero's colour around the body (no shadow).
     this.swapFx = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), glowMaterial(0xffffff, 0));
@@ -601,24 +611,26 @@ export class HeroView {
     const bones = this.summoned ? this.bones : null;
     const dressed = bones ? null : this.dressed;
     const clothed = !bones && this.clothed;
+    const rogue = !bones && this.rogueShown() ? this.rogue : null;
+    const trade = !bones && !dressed && !rogue ? this.trade : null;
     for (const [s, o] of Object.entries(this.outfits) as [Style, Outfit][]) {
-      this.showOutfit(o, !dressed && !bones && !this.rogueShown() && s === style);
+      this.showOutfit(o, !dressed && !bones && !rogue && !trade && s === style);
     }
     if (this.dressed) this.showOutfit(this.dressed, !bones);
-    const rogue = !bones && this.rogueShown() ? this.rogue : null;
     if (this.rogue) this.showOutfit(this.rogue, !!rogue);
+    if (this.trade) this.showOutfit(this.trade, !!trade);
     if (this.bones) this.showOutfit(this.bones, !!bones);
-    this.outfit = bones ?? dressed ?? rogue ?? this.outfits[style];
+    this.outfit = bones ?? dressed ?? rogue ?? trade ?? this.outfits[style];
     // A dressed hero holds only the weapon they wear: with none in hand they fight bare-handed.
     const family = clothed ? this.worn.weapon?.shape.family : undefined;
-    const held = (s: Style) => style === s && !family && (!clothed || this.worn.weapon?.shape.style === s);
+    const held = (s: Style) => style === s && !trade && !family && (!clothed || this.worn.weapon?.shape.style === s);
     this.sword.visible = held('sword');
     this.bow.group.visible = held('bow');
     this.staff.group.visible = held('staff');
     this.familyWeapon.visible = !!family && this.worn.weapon?.shape.style === style;
     this.quiver.visible = !!dressed && style === 'bow';
     // A skeleton fights with a bare blade.
-    this.shield.visible = bones ? false : clothed ? !!this.worn.shield : style === 'sword';
+    this.shield.visible = bones || trade ? false : clothed ? !!this.worn.shield : style === 'sword';
     if (clothed && (style !== 'sword' || this.worn.weapon?.shape.twoHanded) && !(this.worn.weapon && !this.worn.weapon.shape.twoHanded)) {
       // A two-handed weapon (bow, staff, warhammer) leaves the off-hand slung on the back (T5b, C4).
       this.shield.position.set(0, 0.2, -0.23);

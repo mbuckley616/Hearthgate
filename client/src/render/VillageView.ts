@@ -10,6 +10,7 @@ import type { PlayerState } from '@hearthgate/shared/sim/types';
 import { HeroView } from './HeroView';
 import { Nameplate } from './Nameplate';
 import { glowMaterial, type Palette } from './props';
+import type { Trade } from './outfits';
 import { earthTextures, fieldstoneTextures, grassTextures, plankTextures, roofTextures, timberTextures, type TexturePair } from './villageTextures';
 
 const DEG = Math.PI / 180;
@@ -58,6 +59,9 @@ interface TierMarks {
   low: THREE.Object3D[];
   high: THREE.Object3D[];
 }
+
+/** The keepers dressed for their trades (look 3), by villager id; Wren is the seer. */
+const KEEPER_TRADES: Partial<Record<string, Trade>> = { storekeeper: 'merchant', innkeeper: 'innkeeper', warden: 'warden' };
 
 export class VillageView {
   readonly group = new THREE.Group();
@@ -132,7 +136,7 @@ export class VillageView {
       const state = createPlayer(def.id, def.x, def.z, def.facingYawDeg * DEG);
       state.style = def.look;
       state.name = def.name;
-      const view = new HeroView(palette, { seer: def.id === 'keeper' });
+      const view = new HeroView(palette, { seer: def.id === 'keeper', trade: KEEPER_TRADES[def.id] });
       view.bareHeaded = true;
       const plate = new Nameplate();
       view.root.add(plate.sprite);
