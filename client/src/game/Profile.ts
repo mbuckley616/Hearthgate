@@ -553,6 +553,24 @@ export class Profile {
     return lost;
   }
 
+  /**
+   * What a wipe is about to take and leave (menus 9's death card), read before `loseCarried` and `loseBag`:
+   * lost, every carried find wherever it is and the bag past its pocket; kept, the pocket's own.
+   */
+  fallPreview(): { lost: GearItem[]; kept: GearItem[] } {
+    const carried = new Set(this.data.carried ?? []);
+    const lost: GearItem[] = [];
+    const kept: GearItem[] = [];
+    this.data.bag.forEach((i, n) => {
+      if (!i) return;
+      if (carried.has(i.uid) || n >= this.pocketSize()) lost.push(i);
+      else kept.push(i);
+    });
+    for (const item of Object.values(this.data.worn)) if (item && carried.has(item.uid)) lost.push(item);
+    for (const worn of Object.values(this.village.gear ?? {})) for (const item of Object.values(worn)) if (item && carried.has(item.uid)) lost.push(item);
+    return { lost, kept };
+  }
+
   /** A wipe takes the bag (D5): everything past the safe pocket. Returns how many items went. */
   loseBag(): number {
     let lost = 0;

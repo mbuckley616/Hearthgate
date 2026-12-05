@@ -563,6 +563,72 @@ body {
   color: #e2584a;
 }
 
+/* The death card's lost and kept rows (menus 9): icons, a crossed bag before what went, a lock before what stayed. */
+.run-end-fall {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 14px;
+}
+
+.fall-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: rgba(10, 6, 14, 0.6);
+}
+
+.fall-row.lost {
+  border: 1px solid rgba(255, 106, 58, 0.55);
+}
+
+.fall-row.lost .fall-item {
+  opacity: 0.75;
+  filter: grayscale(0.4);
+}
+
+.fall-row.kept {
+  border: 1px solid rgba(255, 207, 106, 0.55);
+  color: #ffcf6a;
+}
+
+.fall-mark {
+  display: inline-flex;
+  margin-right: 4px;
+}
+
+.fall-row .lock-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.fall-item {
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+  border: 1px solid #5a4a6a;
+  border-radius: 3px;
+  background: #1a1024;
+}
+
+.fall-item.rare {
+  border-color: #ffcf6a;
+}
+
+.fall-res,
+.fall-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font: 700 16px/1 Georgia, serif;
+  color: #f0e4d0;
+}
+
 .run-end-body {
   margin-top: 12px;
   font: 15px/1.4 system-ui, sans-serif;

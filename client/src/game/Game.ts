@@ -49,6 +49,7 @@ import { freeAimFrom, type FreeAim } from './aim';
 import { Minimap } from '../ui/Minimap';
 import { PartyUi } from '../ui/PartyUi';
 import { RunUi } from '../ui/RunUi';
+import { emptyFall, type FallCost } from '../ui/fallCost';
 import { LoadingCard } from '../ui/LoadingCard';
 import { RunSummary, newTally, type RunTally } from '../ui/RunSummary';
 import { KeeperCard, type KeeperChoice, type TierStep } from '../ui/KeeperCard';
@@ -168,6 +169,8 @@ export class Game {
   private lastHeroAt: THREE.Vector3 | null = null;
   /** The run's tally so far; null outside a run. */
   private tally: RunTally | null = null;
+  /** What this floor's wipe took and kept, for the death card (menus 9). */
+  private fall: FallCost = emptyFall();
   private lastKind = '';
   private readonly drops = new DropView();
   /** A generated floor's crates, barrels and urns, and the potions out of them (D4); null elsewhere. */
@@ -532,6 +535,8 @@ export class Game {
     }
     this.minimap.setFloor(level.dungeon ?? null);
     this.runUi.setFloor(level.dungeon?.def.spec ?? null);
+    this.fall = emptyFall();
+    this.runUi.setFall(this.fall);
     this.runTally(kind);
     for (const [id, r] of this.remoteHeroes) {
       this.gfx.scene.remove(r.view.root, r.view.effects);
@@ -1336,14 +1341,20 @@ export class Game {
       if (ev.kind === 'coinKept' && ev.playerId === localId) {
         this.profile.data.coin += ev.coin;
         if (this.tally) this.tally.coin += ev.coin;
+        this.fall.coin += ev.coin;
+        this.runUi.setFall(this.fall);
         dirty = true;
       }
       // A wipe takes the bag but its pocket (D5): the server says so, and the bag is this browser's to empty.
       if (ev.kind === 'bagLost' && ev.playerId === localId) {
         // Carried finds go wherever they are, worn or pocketed (D3; findsLost has counted them); then the bag.
+        // The death card shows what went and what the pocket kept (menus 9), read before it goes.
+        const preview = this.profile.fallPreview();
         const finds = this.profile.loseCarried();
         const bag = this.profile.loseBag();
-        this.profile.takeMaterials();
+        const mats = this.profile.takeMaterials();
+        Object.assign(this.fall, { lost: preview.lost, kept: preview.kept, lumber: mats.lumber, stone: mats.stone });
+        this.runUi.setFall(this.fall);
         if (this.tally) this.tally.lost += bag;
         const lost = finds + bag;
         this.applyProfile(false);

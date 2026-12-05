@@ -21,7 +21,7 @@ async function focused(page: Page) {
     if (!el || el === document.body) return null;
     const cs = getComputedStyle(el);
     const at = [...document.querySelectorAll("button, input, select, textarea")].indexOf(el);
-    return { at, text: (el.textContent ?? "").trim() || (el as HTMLInputElement).type || el.tagName, tag: el.tagName, outline: cs.outlineColor, outlineStyle: cs.outlineStyle, fill: cs.backgroundColor };
+    return { at, text: (el.textContent ?? "").trim() || el.getAttribute("aria-label") || (el as HTMLInputElement).type || el.tagName, tag: el.tagName, outline: cs.outlineColor, outlineStyle: cs.outlineStyle, fill: cs.backgroundColor };
   });
 }
 

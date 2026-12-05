@@ -1,6 +1,9 @@
 import { promptDevice, promptGlyph } from './prompts';
 import { masonBound } from '@hearthgate/shared/sim/mason';
 import { bossPhaseMarks, wardstonesStanding } from './bossBar';
+import { fallRowsHtml, type FallCost } from './fallCost';
+import { gearIconUrl } from './gearIcons';
+import { entryOf } from '@hearthgate/shared/sim/catalogue';
 import { MODIFIERS } from '@hearthgate/shared/game/portalChoice';
 import { tuning } from '@hearthgate/shared/config/tuning';
 import { DUNGEON_TYPES, dungeonTypeOf } from '@hearthgate/shared/level/dungeonTypes';
@@ -47,6 +50,8 @@ export class RunUi {
   private end = document.createElement('div');
   private endTitle = document.createElement('div');
   private endBody = document.createElement('div');
+  /** The death card's lost and kept rows (menus 9). */
+  private fallRows = document.createElement('div');
   private again = document.createElement('div');
   /** The end card's way home on a generated floor (D10): a button, F or A. */
   private home = document.createElement('button');
@@ -97,11 +102,17 @@ export class RunUi {
     this.home.type = 'button';
     this.home.innerHTML = 'Return to the village <kbd>F</kbd>';
     this.home.addEventListener('click', () => this.onHome());
-    card.append(this.endTitle, this.endBody, this.again, this.home);
+    this.fallRows.className = 'run-end-fall';
+    card.append(this.endTitle, this.fallRows, this.endBody, this.again, this.home);
     this.end.appendChild(card);
 
     this.cleared.className = 'run-cleared';
     document.body.append(this.banner, this.boss, this.timer, this.prompt, this.end, this.cleared);
+  }
+
+  /** What a wipe took and kept (menus 9), drawn on the death card; empty on a floor with no wipe. */
+  setFall(cost: FallCost): void {
+    this.fallRows.innerHTML = fallRowsHtml(cost, (item) => gearIconUrl(entryOf(item)));
   }
 
   /** The phase notches, each lit until the bar passes it, and the Wardstones standing (menus 8). */

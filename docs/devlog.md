@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 374, menus 9: the title and the death card
+
+**What changed**
+
+- The title (the menus note's "one main action a screen"). Play is the one large button (68 px, 26 px type) and focused when the page opens, so Enter starts; Host and Join sit under it as one smaller pair headed "With friends"; Settings and Controls are a cog and a pad, 48 px icon buttons in the top right corner, each named for a screen reader; the Dungeon editor is off the title and comes back with `?editor` on the address (Michael and makers only); the footer ("Solo, or with up to three friends", the build name dropped) sits in the menu's column under the buttons, on its dark side, no longer under the cover and cut off.
+- The death card. Under "You died", two short rows of icons: lost (a bag crossed through in ember, then each item the wipe took, the bag past its pocket and the floor's carried finds, dimmed, and the lumber and stone in the bag with their counts) and kept (a lock, then the pocket's items and the run's coin, safe since Session 308). Eight items a row, then "+N". `client/src/ui/fallCost.ts` builds the rows; `Profile.fallPreview` reads what will go before `loseCarried` and `loseBag` take it; `Game` fills them from `bagLost` and `coinKept` and clears them on each new floor.
+- Gate: `tests/title-death.e2e.ts` at 1920x1080 and 390x844: Play focused and taller than the pair, Host and Join, the two corner icons at 48 px, no editor, the footer under the menu and on screen, then Enter starts the game; a wipe through the game's own handling with a pocket sword, two bag items past the pocket and 35 coin kept shows 2 lost, 1 kept and the coin, the bag left with the pocket's one; shots kept as `test-results/title-*.png` and `death-card-*.png`. `tests/fall-cost.ts` in check. `title-cover` counts the five buttons now; `menus-focus` reads an icon button by its name.
+
+check green; `title-death`, `title-cover`, `menus-text` green; `menus-focus` green alone, and once red in a batch of four on the pause card's Settings walk (the timing flake Session 361 saw; green before and after on its own).
+
+**Learned**
+
+- A visually hidden label inside the icon button counted as clipped text in `menus-text` at 150%; the button's `aria-label` alone names it for a reader, and the focus test reads that.
+
+**Next**
+
+- Menus 10. The editor reached from the pause menu as well as `?editor` is not built; say if it is wanted.
+
 ## 2026-12-05: Session 373, menus 8: the boss bar's phase notches and the Wardstones' count
 
 **What changed**

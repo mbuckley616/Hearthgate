@@ -128,6 +128,60 @@ body {
   min-height: 48px;
 }
 
+/* Menus 9: Play the one to press, large; friends' play a smaller pair under it. */
+.title-menu .title-play {
+  min-height: 68px;
+  font-size: 26px;
+  letter-spacing: 0.12em;
+}
+
+.title-friends {
+  margin-top: 14px;
+}
+
+.title-friends-label {
+  font: 600 14px Georgia, serif;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 6px 4px;
+  text-shadow: 0 1px 4px #000;
+}
+
+.title-pair {
+  display: flex;
+  gap: 8px;
+}
+
+.title-pair .menu-btn {
+  flex: 1;
+  margin: 0;
+}
+
+/* Settings and Controls as icons in the top right corner, 48 px each. */
+.title-corner {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  gap: 8px;
+  z-index: 31;
+}
+
+.title-menu .menu-btn.title-icon,
+.title-corner .title-icon {
+  position: relative;
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  min-height: 48px;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 /* A tall screen (a phone): the cover at the top, its logo whole, the menu along the bottom. */
 @media (max-aspect-ratio: 1/1) {
   .title-screen.has-cover {
@@ -149,10 +203,6 @@ body {
     width: 100%;
   }
 
-  .title-screen.has-cover .title-foot {
-    left: 16px;
-    bottom: 16px;
-  }
 }
 
 .title-logo canvas {
@@ -197,10 +247,10 @@ body {
   padding: 18px 22px;
 }
 
+/* In the menu's column, under the buttons and on the menu's dark side, never over the cover (menus 9). */
 .title-foot {
-  position: fixed;
-  left: calc(7 * var(--vw));
-  bottom: 22px;
+  margin: 14px 0 0 4px;
+  text-shadow: 0 1px 4px #000;
   font: 14px system-ui, sans-serif;
   letter-spacing: 0.15em;
   text-transform: uppercase;
