@@ -130,5 +130,7 @@ console.log('ok    the tier is a gold stud a tier along the sign\'s foot');
   }
   const store = SQUARE_FILL.filter((f) => f.building === 'store').map((f) => f.tier);
   assert.deepEqual([...new Set(store)].sort(), [2, 3, 4], 'the store gains something at II, III and IV');
+  const tavern = SQUARE_FILL.filter((f) => f.building === 'tavern').map((f) => f.tier);
+  assert.deepEqual([...new Set(tavern)].sort(), [2, 3, 4], 'the Tavern gains something at II, III and IV');
   console.log(`ok    ${SQUARE_FILL.length} pieces of a growing village, each clear of the paths, the buildings and the square's furniture`);
 }

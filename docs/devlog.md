@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 350, the look 5 (part): the Tavern's tables and kegs
+
+**What changed**
+
+- The look note's item 5, the Tavern's row, its furniture: a trestle table with a bench either side and tankards on it outside the Rusted Stag at tier II, a second at III, two kegs on a rack and one on end by its door at IV (`SQUARE_FILL`, kinds `table` and `kegs`), shown from their tier up as the store's are. Under `look.villageFills`. The row's drinkers, lit upper floor and crowd wait for the cheap villager figure and the evening's music.
+- `tests/village-signs.ts`: the Tavern gains something at II, III and IV; the seven pieces clear of everything on the square and each other.
+
+check green (890 and the checks). A headless shot (software GL) of a tier IV Tavern at night.
+
+**Learned**
+
+- Nothing new: a row is a few table entries and a kind's build, and the one check places it.
+
+**Next**
+
+- The look 5, the rest: the Storehouse's barrels, sacks and cart, the shrine's braziers and violet lanterns, the stone wall at every IV; then the cheap villager figure and the people. `04-square-built` beside `04` and `look-cost` (local) at the end.
+
 ## 2026-12-05: Session 349, the look 5 (part): the store's square fills by tier
 
 **What changed**

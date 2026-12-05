@@ -1490,6 +1490,20 @@ export class VillageView {
           const bag = add(new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6), sack), -0.3 + i * 0.3, 0.86, -d * 0.25 + (i % 2) * 0.45);
           bag.scale.set(1, 0.8, 1.15);
         }
+      } else if (f.kind === 'table') {
+        // A trestle table with a bench either side, tankards on it.
+        add(new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.08, 0.8), plank), 0, 0.76, 0);
+        for (const sx of [-1, 1]) {
+          add(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.72, 0.6), wood), sx * 0.65, 0.36, 0);
+          add(new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.06, 0.3), plank), 0, 0.45, sx * 0.75);
+          for (const lx of [-0.65, 0.65]) add(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.42, 0.22), wood), lx, 0.21, sx * 0.75);
+        }
+        for (const [mx, mz] of [[-0.45, 0.2], [0.1, -0.22], [0.5, 0.15]]) add(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.16, 8), goods[3]), mx, 0.88, mz);
+      } else if (f.kind === 'kegs') {
+        // Two kegs on a rack and one stood on end.
+        for (const kx of [-0.3, 0.3]) add(new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.7, 10).rotateX(Math.PI / 2), plank), kx, 0.42, 0);
+        add(new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.12, 0.5), dark), 0, 0.08, 0);
+        add(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.75, 10), plank), 0.75, 0.375, 0.2);
       } else {
         // Crates stacked by the cart.
         add(new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), plank), -0.35, 0.3, 0);
