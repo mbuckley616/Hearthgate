@@ -31,7 +31,16 @@ export interface FloorSpec {
   modifier?: 'cursed' | 'haunted';
   /** The run's dungeon type (E1a): its name, its roster and the shapes its kit favours (`fromHallFor`, dungeon scale 3). The Haunted Crypt when absent, on the kit as it was before. */
   type?: DungeonType;
+  /**
+   * Where the party starts (jump-ins, `game/jumps.ts`): just outside the floor's exit (the boss's
+   * hall or the rest room), its biggest fight room, its first cave, or its set piece (the nave's
+   * portcullis, the chasm hall, the ember lake). The entrance when absent, or when the floor has no
+   * such room. Placement only: the floor itself is built from the other fields alone.
+   */
+  start?: FloorStart;
 }
+
+export type FloorStart = 'exit' | 'big' | 'cave' | 'nave' | 'chasm' | 'lake';
 
 export interface PlacedSocket {
   /** The cell the doorway opens from, and the side it faces. */

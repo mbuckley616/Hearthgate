@@ -18,7 +18,7 @@
     "test": "npm run test -w shared",
     "test:e2e": "playwright test",
     "check": "npm run typecheck && npm test && tsx tests/nameplate-fit.ts && tsx tests/frost-tint.ts && tsx tests/rune-pouch.ts && tsx tests/skeleton-look.ts && tsx tests/controls-keys.ts && tsx tests/minimap-labels.ts && tsx tests/boss-words.ts && tsx tests/menu-taps.ts && tsx tests/enemy-draws.ts && tsx tests/hero-draws.ts && tsx tests/frozen-floor.ts && tsx tests/party-down.ts && tsx tests/frame-clock.ts && tsx tests/floor-banners.ts && tsx tests/enemy-colour.ts && tsx tests/xp-callout.ts && tsx tests/xp-text.ts && tsx tests/henchman-gear.ts && tsx tests/dungeon-look.ts && tsx tests/dungeon-dressing.ts && tsx tests/vault.ts && tsx tests/village-day.ts && tsx tests/village-signs.ts && tsx tests/prompt-strip.ts && tsx tests/cost-icons.ts && tsx tests/gear-compare.ts && tsx tests/enemy-portraits.ts && tsx tests/telegraph-shapes.ts && tsx tests/weakness-icons.ts && tsx tests/pile-spill.ts && tsx tests/boss-bar.ts && tsx tests/fall-cost.ts && tsx tests/controls-picture.ts && tsx tests/worker-host.ts",
-    "test:net": "tsx tests/netcode-smoke.ts && tsx tests/server-exit.ts && tsx tests/server-restart.ts && tsx tests/hires-kept.ts && tsx tests/henchman-gear-net.ts && tsx tests/two-hosts.ts",
+    "test:net": "tsx tests/netcode-smoke.ts && tsx tests/server-exit.ts && tsx tests/server-restart.ts && tsx tests/hires-kept.ts && tsx tests/henchman-gear-net.ts && tsx tests/two-hosts.ts && tsx tests/jumps.ts",
     "lab": "tsx tests/lab/run.ts",
     "gate:party": "tsx tests/gate-party.ts",
     "bench:bosses": "tsx tests/bosses.ts",

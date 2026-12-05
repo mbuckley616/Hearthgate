@@ -27,6 +27,7 @@ import { bagRoomOf, materialSpaces, roomFor, type Materials } from '@hearthgate/
 import { elementProblem, specInfo, specProblem, treeProblem, type Element, type SpecElements, type SpecId, type Specs, type SpecTree } from '@hearthgate/shared/sim/specs';
 import { TALENT_IDS, emptyTalents, maxRanks, pointsEarned, pointsSpent, talentLevel, type TalentId, type TalentRanks } from '@hearthgate/shared/sim/talents';
 import type { PlayerState } from '@hearthgate/shared/sim/types';
+import { jumpVillage, jumpWorn, jumpXp, type JumpPoint } from '@hearthgate/shared/game/jumps';
 import { emptyVillage, pocketSpaces, readVillageSave, stashSpaces, type VillageSave } from '@hearthgate/shared/game/villageSave';
 import { readHenchGear } from '@hearthgate/shared/net/validate';
 import {
@@ -175,10 +176,24 @@ export class Profile {
   /** This browser's own village (P2): sent in the hello when joining one, and what its room sends back. */
   village: OwnVillage;
 
-  constructor() {
-    this.data = Profile.load();
-    this.champion = Profile.loadChampion();
-    this.village = Profile.loadVillage();
+  /** Where it saves: the player's own keys, or a jump's throwaway ones (docs/jump-ins.md rule 2). */
+  private readonly keys = { data: STORAGE_KEY, champion: CHAMPION_KEY, village: VILLAGE_KEY };
+
+  /**
+   * A jump (docs/jump-ins.md) plays on a throwaway hero and village built from its table, saved under
+   * keys of its own: the player's real save is read for their name only and never written.
+   */
+  constructor(jump?: JumpPoint) {
+    if (!jump) {
+      this.data = Profile.load();
+      this.champion = Profile.loadChampion();
+      this.village = Profile.loadVillage();
+      return;
+    }
+    this.keys = { data: `hearthgate.jump.profile`, champion: `hearthgate.jump.champion`, village: `hearthgate.jump.village` };
+    this.data = { ...fresh(), name: Profile.load().name, xp: jumpXp(jump), worn: jumpWorn(jump), bag: emptyBag(), potions: jump.hero.potions };
+    this.champion = emptyChampion();
+    this.village = jumpVillage(jump) ?? emptyVillage(`jump-${jump.id}`);
   }
 
   private static loadVillage(): OwnVillage {
@@ -260,9 +275,9 @@ export class Profile {
 
   save(): void {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data));
-      localStorage.setItem(CHAMPION_KEY, JSON.stringify(this.champion));
-      localStorage.setItem(VILLAGE_KEY, JSON.stringify(this.village));
+      localStorage.setItem(this.keys.data, JSON.stringify(this.data));
+      localStorage.setItem(this.keys.champion, JSON.stringify(this.champion));
+      localStorage.setItem(this.keys.village, JSON.stringify(this.village));
     } catch {
       // Storage can be unavailable (private windows); progress just won't persist.
     }

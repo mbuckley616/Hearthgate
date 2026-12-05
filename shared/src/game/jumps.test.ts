@@ -1,0 +1,179 @@
+import { describe, expect, it } from 'vitest';
+import type { World } from '../level/arena';
+import { floorLevel, insidePiece } from '../level/floor';
+import { SIDE_DIR } from '../level/kit';
+import { PROTOCOL_VERSION, type ToPeer } from '../net/protocol';
+import { CATALOGUE } from '../sim/catalogue';
+import { emptyMods, xpForLevel } from '../sim/gear';
+import { bossOf, clearsLeft } from '../sim/floorRun';
+
+const MOSSGATE_FLOOR2 = { seed: 5101, floors: 2, size: 'small', difficulty: 1, story: 'mossgate', type: 'hauntedCrypt', floor: 2 };
+import { emptyTalents } from '../sim/talents';
+import { JUMPS, jumpById, jumpLoadout, jumpVillage } from './jumps';
+import { VillageRules } from './room/VillageRules';
+import { FloorRules } from './room/FloorRules';
+import type { Lobby, RoomLink } from './room/RoomRules';
+
+// Jump-ins (docs/jump-ins.md): a room built from a jump's id alone, the same every time, with the
+// table's hero whatever the browser said.
+
+/** The room's world (HostSession keeps it to itself). */
+const worldOf = (r: FloorRules<string>) => (r.host as unknown as { world: World }).world;
+
+function floorRoom(options: Record<string, unknown>) {
+  const sent: { msg: ToPeer; peer?: string }[] = [];
+  const peers: string[] = [];
+  const lobby = { create: async () => 'X', find: () => undefined, reserve: async () => ({ seat: 's', peer: 'p' }), purses: new Map() } as Lobby<string>;
+  const link: RoomLink<string> = {
+    code: 'JUMP',
+    lobby,
+    cheats: false,
+    send: (msg, peer) => void sent.push({ msg, peer }),
+    peers: () => peers,
+    log: () => {},
+    error: () => {},
+    now: () => 0,
+    random: () => 0.5,
+    after: () => {},
+    keepOpen: () => {},
+    close: () => {},
+  };
+  const rules = new FloorRules(link, options);
+  rules.open(options);
+  const join = (peer: string) => {
+    peers.push(peer);
+    const starter = { name: peer, xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+    rules.onMessage(peer, { k: 'hello', version: PROTOCOL_VERSION, loadout: starter });
+  };
+  return { rules, sent, join };
+}
+
+describe('jump points', () => {
+  it('have unique ids and only gear the catalogue knows', () => {
+    expect(new Set(JUMPS.map((j) => j.id)).size).toBe(JUMPS.length);
+    for (const j of JUMPS) for (const id of Object.values(j.hero.worn)) expect(CATALOGUE.has(id), `${j.id}: ${id}`).toBe(true);
+    // Each has a few seconds of demo for its clip, and nothing past what a player's keys could do.
+    for (const j of JUMPS) {
+      const secs = j.demo.reduce((a, d) => a + d.s, 0);
+      expect(secs, j.id).toBeGreaterThanOrEqual(5);
+      expect(secs, j.id).toBeLessThanOrEqual(15);
+      for (const d of j.demo) if (d.move) expect(Math.hypot(d.move[0], d.move[1]), j.id).toBeLessThanOrEqual(1.1);
+    }
+    expect(jumpById('nope')).toBeUndefined();
+    expect(jumpById(7)).toBeUndefined();
+  });
+
+  it('gravehand: Mossgate Barrow floor 2, the party just outside the boss hall, facing in', () => {
+    const { rules } = floorRoom({ jump: 'gravehand', seed: 99, floor: 1 });
+    const level = worldOf(rules).level;
+    const layout = level.dungeon!;
+    const spec = layout.def.spec;
+    expect(spec).toMatchObject({ seed: expect.any(Number), floor: 2, floors: 2, story: 'mossgate', start: 'exit' });
+    const hall = layout.pieces[layout.def.exit];
+    expect(hall.kind).toBe('boss');
+    expect(bossOf(spec.story, spec.type)).toBe('gravehand');
+    const { x, z, yawDeg } = level.spawn;
+    expect(insidePiece(hall, x, z)).toBe(false);
+    const door = hall.doors.filter((d) => d.open).map((d) => Math.hypot(d.x - x, d.z - z));
+    expect(Math.min(...door)).toBeCloseTo(3, 5);
+    // Facing in: a step ahead is nearer the hall's middle.
+    const mx = (hall.inner.minX + hall.inner.maxX) / 2;
+    const mz = (hall.inner.minZ + hall.inner.maxZ) / 2;
+    const ahead = { x: x + Math.sin((yawDeg * Math.PI) / 180), z: z + Math.cos((yawDeg * Math.PI) / 180) };
+    expect(Math.hypot(ahead.x - mx, ahead.z - mz)).toBeLessThan(Math.hypot(x - mx, z - mz));
+    // The way in is open: the clears before the hall are waived for a jump to it, and only for one.
+    expect(clearsLeft(worldOf(rules), rules.host.sim)).toBe(0);
+    expect(clearsLeft(worldOf(floorRoom({ ...MOSSGATE_FLOOR2 }).rules), rules.host.sim)).toBeGreaterThan(0);
+    // The same every time: the seed the browser sent is ignored.
+    expect(worldOf(floorRoom({ jump: 'gravehand', seed: 1 }).rules).level.spawn).toEqual(level.spawn);
+  });
+
+  it("gives the hero the table's loadout whatever the hello carried, and the company once", () => {
+    const { rules, sent, join } = floorRoom({ jump: 'gravehand' });
+    join('a');
+    expect(sent.some((s) => s.peer === 'a' && s.msg.k === 'welcome')).toBe(true);
+    const heroes = rules.host.sim.players.filter((p) => !p.henchman);
+    expect(heroes).toHaveLength(1);
+    expect(heroes[0].xp.sword).toBe(xpForLevel(5));
+    expect(heroes[0].look).toEqual(jumpLoadout(jumpById('gravehand')!, 'a').look);
+    expect(heroes[0].look).toContain('iron-sword');
+    const hench = () => rules.host.sim.players.filter((p) => p.henchman && !p.summon);
+    expect(hench().map((h) => h.style)).toEqual(['bow']);
+    join('b');
+    expect(hench()).toHaveLength(1);
+  });
+
+  it('a floor with no jump starts at the entrance, as before', () => {
+    const plain = worldOf(floorRoom({ seed: 4242, floors: 3, size: 'small', difficulty: 1, type: 'hauntedCrypt', floor: 1 }).rules).level;
+    const first = worldOf(floorRoom({ jump: 'crypt-first-room' }).rules).level;
+    expect(first.spawn).toEqual(plain.spawn);
+    const entrance = plain.dungeon!.pieces[plain.dungeon!.def.entrance];
+    expect(insidePiece(entrance, plain.spawn.x, plain.spawn.z)).toBe(true);
+  });
+
+  it('every jump builds, and each start finds its room (not the entrance it falls back to)', () => {
+    const bosses: Record<string, string> = { gravehand: 'gravehand', grubnose: 'grubnose', warden: 'warden', mason: 'mason', 'hollow-king': 'king' };
+    for (const j of JUMPS.filter((jp) => !jp.village)) {
+      const w = worldOf(floorRoom({ jump: j.id }).rules);
+      const layout = w.level.dungeon!;
+      const spec = layout.def.spec;
+      expect(spec.floor, j.id).toBe(j.floor);
+      if (j.run.type) expect(spec.type, j.id).toBe(j.run.type);
+      if (!j.start) continue;
+      const { start: _s, ...rest } = spec;
+      const plain = floorLevel(rest).spawn;
+      expect(w.level.spawn, `${j.id} starts at its ${j.start}`).not.toEqual(plain);
+      const set = { nave: layout.processional?.piece, chasm: layout.chasm?.piece, lake: layout.emberLake?.piece };
+      const target =
+        j.start === 'exit' ? layout.def.exit : j.start === 'nave' || j.start === 'chasm' || j.start === 'lake' ? set[j.start] : undefined;
+      if (target !== undefined) {
+        const room = layout.pieces[target];
+        const d = Math.min(...room.doors.filter((dr) => dr.open).map((dr) => Math.hypot(dr.x - w.level.spawn.x, dr.z - w.level.spawn.z)));
+        expect(d, j.id).toBeCloseTo(3, 5);
+      }
+      if (j.id in bosses) {
+        expect(layout.pieces[layout.def.exit].kind, j.id).toBe('boss');
+        expect(bossOf(spec.story, spec.type), j.id).toBe(bosses[j.id]);
+      }
+    }
+  });
+
+  it('a village jump: the table village, its hires back at their level, and a floor room ignores it', () => {
+    const sent: ToPeer[] = [];
+    const peers: string[] = [];
+    const link = { code: 'V', lobby: {} as Lobby<string>, cheats: false, send: (m: ToPeer) => void sent.push(m), peers: () => peers, log: () => {}, error: () => {}, now: () => 0, random: () => 0.5, after: () => {}, keepOpen: () => {}, close: () => {} } as RoomLink<string>;
+    const v = new VillageRules(link);
+    v.open({ jump: 'village-built' });
+    peers.push('a');
+    const starter = { name: 'a', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+    v.onMessage('a', { k: 'hello', version: PROTOCOL_VERSION, loadout: starter, village: { id: 'mine', lumber: 1, stone: 1, tiers: { shrine: 1, store: 1, storehouse: 1, tavern: 1 } } });
+    expect(v.village).toMatchObject({ id: 'jump-village-built', tiers: { shrine: 4, store: 4, storehouse: 4, tavern: 4 } });
+    const hench = v.host.sim.players.filter((p) => p.henchman && !p.summon);
+    expect(hench.map((h) => h.style).sort()).toEqual(['bow', 'staff', 'sword']);
+    expect(hench.every((h) => h.xp[h.style] === xpForLevel(10))).toBe(true);
+    expect(v.host.sim.players.find((p) => !p.henchman)!.xp.sword).toBe(xpForLevel(10));
+    const own = sent.filter((m) => m.k === 'village').pop();
+    expect(own?.k === 'village' && own.yours).toBe(true);
+    expect(jumpVillage(jumpById('village-new')!)!.tiers.tavern).toBe(0);
+    expect(jumpVillage(jumpById('gravehand')!)).toBeNull();
+  });
+
+  it("crypt-residents: its room's fight holds a ghoul, a cultist and a rat swarm", () => {
+    const { rules, join } = floorRoom({ jump: 'crypt-residents' });
+    join('a');
+    const layout = worldOf(rules).level.dungeon!;
+    const area = (p: { inner: { minX: number; maxX: number; minZ: number; maxZ: number } }) => (p.inner.maxX - p.inner.minX) * (p.inner.maxZ - p.inner.minZ);
+    const big = layout.pieces.filter((p) => p.fight && p.id !== layout.def.exit).sort((a, b) => area(b) - area(a) || a.id - b.id)[0];
+    const door = big.doors.find((d) => d.open)!;
+    const seen = new Set<string>();
+    for (let t = 0; t < 900; t++) {
+      const me = rules.host.sim.players.find((p) => !p.henchman)!;
+      // Walked in at once and kept standing, so the whole fight comes out.
+      if (!insidePiece(big, me.x, me.z)) Object.assign(me, { x: door.x - SIDE_DIR[door.side].x * 2, z: door.z - SIDE_DIR[door.side].z * 2 });
+      me.hp = me.maxHp;
+      rules.host.tick();
+      for (const e of rules.host.sim.enemies) seen.add(e.kind);
+    }
+    expect([...seen]).toEqual(expect.arrayContaining(['ghoul', 'cultist', 'rats']));
+  });
+});

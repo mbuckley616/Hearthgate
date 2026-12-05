@@ -2,6 +2,69 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 383, the backfill's jump points
+
+**What changed**
+
+- The last two jump points the producer's backfill asked for (`docs/jump-ins.md`, "The one-time backfill"), so all four are in with Session 382's `mason` and `hollow-king`:
+  - `party-four`: the village with every building at IV and Garrick, Bryn and Tamsin hired at level 10, beside a level-10 hero in steel daggers and no armour, which draws the rogue: the four class looks side by side on the square.
+  - `crypt-residents`: floor 3 of a Crypt run (seed 1115, level 6), outside its biggest fight room, whose fight brings a ghoul, a cultist and a grave-rat swarm out together beside the skeletons. Found by fighting the room on 30 seeds and two floors in the sim; the draw held whether the hero walked in at once or 2, 7 or 13 seconds later.
+- Tests: `jumps.test.ts` fights `crypt-residents`' room for 15 s and finds all three; `tests/jumps.ts` (test:net) opens all sixteen ids, each in about 350 ms.
+
+check green (914); test:net green (seven suites).
+
+**Learned**
+
+- A room's draw is the floor's and the room's, not the moment the party walks in, so a jump can promise what a room holds.
+
+**Next**
+
+- Every backfill playtest that can be jumped to now has an id; the producer fills in the links once `Builder sessions` is on main.
+- For Michael's eyes, once on main: jump: party-four and jump: crypt-residents (and the list, `?jump`).
+
+## 2026-12-05: Session 382, the first jump points
+
+**What changed**
+
+- `JUMPS` holds the first twelve of `docs/jump-ins.md` and two of the backfill's four: `village-new`, `village-built`, `crypt-first-room`, `crypt-crowd`, `rest-room`, `warden`, `grubnose`, `gravehand`, `warrens-cave`, `chasm-hall`, `ember-lake`, `nave`, plus `mason` and `hollow-king`. Each boss's party is at the level Wren gives its dungeon, in metal of that tier: the Warden at 6 in iron (a one-floor Crypt run, so floor 1 ends in the Warden's hall), Grubnose at 8 (Saltmarsh floor 3), the Mason at 12 in steel (Emberhall floor 3, Haunted), the Hollow King at 16 in black with three henchmen (the Hollow Crown floor 5). `crypt-crowd` is a level-8 knight with Garrick, Bryn and Tamsin outside the floor's biggest fight room.
+- `FloorSpec.start` gains 'cave' (the floor's first cave fight room), 'nave', 'chasm' and 'lake' (the set piece's own room, from the layout's `processional`, `chasm` and `emberLake`). Each jump's seed was picked so its room is on its floor; the unit test fails if a start falls back to the entrance. A jump may name a dungeon type with no runs open yet (the ember lake is the Forge-Depths'), from the table only; a create option still cannot.
+- Village jumps: the village room takes `jump` from its create options, and the hello's village save becomes the table's (`jumpVillage`: id `jump-<id>`, tiers, lumber, stone, who is hired and at what level), so the room welcomes the hires back as it does any owner's. `village-new` is the shrine and three plots with a level-1 hero; `village-built` is every building at IV, 400 lumber and stone, and the three hires at level 10 beside a level-10 steel knight. The page's throwaway profile carries the same village. A jump always plays on the server, the village ones included (solo Play's worker is unchanged).
+- `demo`: every jump has a few seconds of scripted keys for its clip (`DemoStep`: seconds, the stick, attack, block, a dodge on the step's first frame). The page plays them only with `&demo` on the link (`client/src/game/jumpDemo.ts`), as a player's frame of keys, so the room decides everything as usual; any real key or stick ends it. Fights walk in, swing, sidestep, swing, guard and circle (9.4 s); the rest room and the villages walk in and look round (9 s).
+- Tests: `jumps.test.ts` (each demo 5 to 15 s; every floor jump builds and starts 3 m from its room's doorway, each boss's hall holding its boss; the village jump's save, three hires at level 10 and a level-10 hero, the browser's own save refused). `tests/jumps.ts` (test:net) opens all fourteen on a real server: each in 349 to 435 ms, the hero at its start with the table's level and gear, the company right. `jumps.e2e.ts`: the list shows at least twelve, and `?jump=crypt-crowd&demo` walks the hero 14.4 m in 3.5 s on its own.
+
+check green (913); test:net green (seven suites); `jumps.e2e.ts` and `smoke.e2e.ts` green (15 of 15).
+
+**Learned**
+
+- Set pieces are common on these sizes: a nave, a chasm, a cave and an ember lake each turned up on the first seeds tried, but not on every seed, so the table pins the seed and the test checks the room is there.
+
+**Next**
+
+- Jump points for the backfill: `party-four` and `crypt-residents` are left (the residents need a room whose draw holds a ghoul, a cultist and a swarm at once).
+- For Michael's eyes, once on main: jump: gravehand, and the list at `https://hearthgate-client.onrender.com/?jump`. The desktop runner's clips: each link with `&demo`.
+
+## 2026-12-05: Session 381, jump-in links
+
+**What changed**
+
+- `?jump=<id>` on the game's address opens a jump point (`docs/jump-ins.md`; Michael, 5 Dec). `shared/src/game/jumps.ts` is the one table, `JUMPS`: each entry a name, the one question, the run (as a floor room's create options), which floor, where the party starts, the hero (style, level, worn catalogue ids, potions) and the company. Two so far: `gravehand` (Mossgate Barrow's floor 2, a level-5 iron knight with Bryn at level 5, at the Gravehand's door) and `crypt-first-room` (a fresh level-1 hero at a Crypt run's entrance). The next item adds the rest of the first twelve.
+- The server builds it from the id alone (rule 1): `FloorRules` replaces whatever else the create options say with the table's, the room gives every hello and loadout message the table's loadout (`jumpLoadout`) in place of the browser's, and the first hello brings the company (`jumpHenchmen`). Fixed seeds, so it starts the same every time.
+- Where the party starts is `FloorSpec.start` ('exit' or 'big'): three metres outside a doorway of the floor's exit (the boss's hall or the rest room) or its biggest fight room, facing in, on a doorway whose far side is not a fight room of its own. It rides on the spec, so the browser builds the same spawn. A jump to the exit waives the clears before it (`clearsLeft` returns 0 when `start` is 'exit'), or the hall's door stays shut ("Clear 1 more fight room" in the first screenshot). A floor with no `start` is built and gated as before; the parity hashes are unchanged.
+- The page: a jump goes to the server (as `?floor` does), skips the title, and plays on a throwaway `Profile` built from the same table and saved under `hearthgate.jump.*` keys; the real save is read for the player's name only. A banner at the top shows the name, the question, the jump id, the build (Render's commit, `VITE_BUILD`) and "Backspace restarts", for six seconds of play (a cold page can take most of six seconds to load). Backspace, or "Restart jump" on the pause card for a pad, reloads it from the id; a jump skips the leave-site guard. `?jump` alone, or an unknown id, lists every jump point as 48 px buttons, arrows or the d-pad to choose, Enter or A to go.
+- Tests: `shared/src/game/jumps.test.ts` (ids unique, gear in the catalogue, the gravehand room is floor 2 of Mossgate with the party 3 m outside the boss hall facing in and its clears waived while the plain floor keeps them, the seed the browser sends ignored, the hello's starter loadout replaced by the iron knight, the company once). `tests/jumps.ts` in `test:net` opens every id on a real server through the browser's own ClientSession: gravehand plays in 416 ms, crypt-first-room in 350 ms, each hero at its start with the table's level and gear and its company. `tests/jumps.e2e.ts`: gravehand reaches play in 9.7 s headless from a cold page, and the real save's three keys read the same before and after; the list page shows the ids with 48 px buttons and arrows move between them.
+
+check green (911); test:net green (seven suites).
+
+**Learned**
+
+- The way out of a floor is gated on clears (`clearsLeft`), so a jump to a boss is not only a spawn point: the gate had to know about it too, from the spec, so prediction agrees.
+- Every pad button is bound already; the pause card is the pad's way to a new action without stealing one.
+
+**Next**
+
+- The first jump points: the other ten of the twelve, each with a few seconds of `demo` input (the `demo` field does not exist yet; the village jumps need the village room to take a jump too).
+- For Michael's eyes, once on main: jump: gravehand, `https://hearthgate-client.onrender.com/?jump=gravehand`. Does it stand you at the Gravehand's door within fifteen seconds of a warm server, and does your own save look the same after?
+
 ## 2026-12-05: Session 380, Solo first 2: the worker host
 
 **What changed**

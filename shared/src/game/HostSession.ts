@@ -392,6 +392,11 @@ export class HostSession {
    * A connection here will reach this room as another (a party handed on, P10): the henchmen that
    * await it await the new one. The room calls this before it sends the hand-off.
    */
+  /** Whether this connection's hello has landed (it plays here). */
+  hasPeer(peer: string): boolean {
+    return this.remotes.has(peer);
+  }
+
   renameAwaitedLeader(from: string, to: string): void {
     for (const [hid, lead] of this.awaitedLeaders) if (lead === from) this.awaitedLeaders.set(hid, to);
   }
