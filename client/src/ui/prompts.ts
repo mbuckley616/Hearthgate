@@ -55,6 +55,14 @@ export function promptGlyph(action: ButtonAction, device: PromptDevice): string 
   return (device === 'xbox' ? XBOX : PLAYSTATION)[button] ?? `${button}`;
 }
 
+/**
+ * Which pad a `Gamepad.id` names: Sony's (vendor 054c, or a DualShock or DualSense by name) reads as PlayStation,
+ * every other pad as an Xbox pad, the standard mapping's own names.
+ */
+export function padDevice(id: string): PromptDevice {
+  return /054c|playstation|dualshock|dualsense|^wireless controller/i.test(id) ? 'playstation' : 'xbox';
+}
+
 /** The device whose glyphs the strips show: the one last pressed. */
 let device: PromptDevice = 'keyboard';
 const strips = new Set<PromptStrip>();

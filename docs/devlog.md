@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 358, menus 1 (part): the strip follows the pad, on Wren, the store, the Stag and the stash
+
+**What changed**
+
+- The menus note's builder item 1, continued. The strips follow the last device: a key or a mouse press sets the keyboard's glyphs (`KeyboardMouseSource`), a pad's button press the pad's (`GamepadSource`), read from its id by `padDevice` (Sony's vendor 054c, or a DualShock or DualSense by name, is PlayStation; any other pad names its buttons as the standard mapping does, Xbox's).
+- The strip in place of the key sentences on Keeper Wren's menu (Story or random, Choose, Open, Back), Aldous's store (Choose, Shelf or bag, Buy or sell, Back), the Rusted Stag (Choose, Hire, Let go, Back) and Marta's stash (Choose, Lift or put, Wear, Send across, Back). Each screen's `onBack` closes it as Esc, Tab or B does (Game's `closeStore`, `closeMenu`, and new `closeHire` and `backBank`, a lifted item going back first). The sentences left in their feet keep only what is not a key (new stock each day; a wipe takes the bag but the pocket).
+- On a phone the strip keeps to the foot of a scrolling card (`.equip-card > .prompt-strip`, sticky) and of the Stag's board (`.hire-strip`), so Back is on screen without scrolling.
+- `tests/prompt-strips.e2e.ts` at 390x844: each of the four opens with its strip and no sentence of keys, Back is 48 px and on screen, a click where it is drawn closes it; a PlayStation pad's press turns Hire's glyph to ✕ and a key turns it back to F. `tests/prompt-strip.ts`: `padDevice` for a DualSense, a DualShock, an Xbox pad and another pad.
+
+check green (890 and the checks); the new e2e, `hire-click`, `padmenus` and `bag-pocket` green.
+
+**Learned**
+
+- An Xbox pad's id is "Xbox Wireless Controller", so "wireless controller" alone cannot name Sony's; its vendor does.
+- A click in a test only reaches a menu once the pointer is let go: a menu opened directly while the pointer is locked sends the click to the canvas as an attack. The test opens the menus the way a keeper's card does.
+
+**Next**
+
+- Menus 1, the rest: the strip on the village map, the hero screen, the pause card and the death card in place of their key sentences, the talk prompt's glyph, and `tests/menus-touch.e2e.ts` covering every menu at 390x844 (this session's e2e covers four).
+
 ## 2026-12-05: Session 357, menus 1 (part): the prompt strip, on the keeper card
 
 **What changed**

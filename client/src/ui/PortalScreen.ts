@@ -1,3 +1,4 @@
+import { PromptStrip } from './prompts';
 import { DIFFICULTIES, MAX_FLOORS, MODIFIERS, MODIFIER_IDS, SIZES, SIZE_IDS, STORY, maxDifficulty, randomOpen, type ModifierId, type PortalChoice, type SizeId, type StoryDungeon } from '@hearthgate/shared/game/portalChoice';
 import { BODY_SLOT_NAMES, CATALOGUE, type BodySlot } from '@hearthgate/shared/sim/catalogue';
 import { tuning } from '@hearthgate/shared/config/tuning';
@@ -52,6 +53,8 @@ export class PortalScreen {
   private shrineTier = 1;
   private own: HandDungeon[] = [];
   visible = false;
+  /** Back on the prompt strip (a click or a tap): Game closes the screen as Esc would. */
+  onBack: () => void = () => {};
 
   constructor(
     private onChoose: (choice: PortalChoice) => void,
@@ -63,7 +66,14 @@ export class PortalScreen {
     const keeper = document.createElement('div');
     keeper.className = 'portal-keeper';
     keeper.innerHTML = '<h2>The Portal Keeper</h2><p>“Every gate leads somewhere. Tell me where you seek to go.”</p>';
-    card.append(keeper, this.body);
+    // The prompt strip (menus 1) in place of the tabs' sentence of keys.
+    const strip = new PromptStrip([
+      { actions: ['ability1', 'ability2'], word: 'Story or random', run: () => this.switchTab() },
+      { actions: ['menuUp', 'menuDown'], word: 'Choose' },
+      { actions: ['interact'], word: 'Open', run: () => this.choose() },
+      { actions: ['menuBack'], word: 'Back', run: () => this.onBack() },
+    ]);
+    card.append(keeper, this.body, strip.el);
     this.root.appendChild(card);
     this.root.addEventListener('click', (e) => this.onClick(e));
     document.body.appendChild(this.root);
@@ -98,11 +108,7 @@ export class PortalScreen {
 
   handle(actions: ActionFrame, dt: number): void {
     if (!this.visible) return;
-    if (actions.pressed.has('ability1') || actions.pressed.has('ability2')) {
-      this.tab = this.tab === 'story' ? 'random' : 'story';
-      this.render();
-      return;
-    }
+    if (actions.pressed.has('ability1') || actions.pressed.has('ability2')) return this.switchTab();
     const x = actions.move.x + (Math.abs(actions.look.x) > 0.001 ? Math.sign(actions.look.x) : 0);
     const y = actions.move.y + (Math.abs(actions.look.y) > 0.001 ? Math.sign(actions.look.y) : 0);
     const dir = Math.abs(x) > 0.5 ? (x > 0 ? 'right' : 'left') : Math.abs(y) > 0.5 ? (y > 0 ? 'up' : 'down') : actions.tapY ? (actions.tapY > 0 ? 'up' : 'down') : '';
@@ -114,6 +120,11 @@ export class PortalScreen {
     this.repeat -= dt;
     this.lastDir = dir;
     if (actions.pressed.has('interact')) this.choose();
+  }
+
+  private switchTab(): void {
+    this.tab = this.tab === 'story' ? 'random' : 'story';
+    this.render();
   }
 
   private step(dir: string): void {
@@ -236,7 +247,6 @@ export class PortalScreen {
     const tabs = `<div class="portal-tabs">
         <button class="portal-tab${this.tab === 'story' ? ' on' : ''}" data-act="tab" data-tab="story">Story dungeons</button>
         <button class="portal-tab${this.tab === 'random' ? ' on' : ''}${randomOpen(this.shrineTier) ? '' : ' locked'}" data-act="tab" data-tab="random">Random dungeon</button>
-        <span class="muted">Q / E to switch · Esc to leave</span>
       </div>`;
     if (this.tab === 'random') {
       // Locked until the Portal's third tier (Michael, 31 Oct, A): the tab says when, the story list stays open.

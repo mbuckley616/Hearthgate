@@ -1,3 +1,4 @@
+import { PromptStrip } from './prompts';
 import { stashSpaces } from '@hearthgate/shared/game/villageSave';
 import { entryOf, type GearItem } from '@hearthgate/shared/sim/catalogue';
 import type { ActionFrame } from '../input/actions';
@@ -33,6 +34,8 @@ export class BankScreen {
   private lastClick = { key: '', at: 0 };
   private readonly ghost: HeldGhost;
   visible = false;
+  /** Back on the prompt strip (a click or a tap): Game closes the screen as Esc would. */
+  onBack: () => void = () => {};
 
   constructor(
     private profile: Profile,
@@ -46,8 +49,16 @@ export class BankScreen {
     card.className = 'equip-card';
     const head = document.createElement('div');
     head.className = 'equip-head';
-    head.innerHTML = '<h2>Marta’s Storehouse</h2><span>Esc, Tab or B to leave</span>';
-    card.append(head, this.body);
+    head.innerHTML = '<h2>Marta’s Storehouse</h2>';
+    // The prompt strip (menus 1) in place of the head's and foot's sentences of keys.
+    const strip = new PromptStrip([
+      { actions: ['menuUp', 'menuDown', 'menuLeft', 'menuRight'], word: 'Choose' },
+      { actions: ['interact'], word: 'Lift or put', run: () => this.pickOrPut() },
+      { actions: ['attack'], word: 'Wear', run: () => this.wear() },
+      { actions: ['ability1'], word: 'Send across', run: () => this.quick() },
+      { actions: ['menuBack'], word: 'Back', run: () => this.onBack() },
+    ]);
+    card.append(head, this.body, strip.el);
     this.root.appendChild(card);
     this.root.addEventListener('click', (e) => this.onClick(e));
     this.root.addEventListener('contextmenu', (e) => {
@@ -231,7 +242,7 @@ export class BankScreen {
     const bagCells = `${pocket > 0 ? `<div class="pocket-box">${POCKET_HEAD}<div class="bank-grid bag-grid">${bag.slice(0, pocket).join('')}</div></div>` : ''}<div class="bank-grid bag-grid">${bag.slice(pocket).join('')}</div>`;
     const shown = this.profile.itemIn(this.held ?? this.at);
     const detail = shown
-      ? `<div class="item-name ${shown.rarity}">${nameOf(shown)}${this.held ? ' <span class="muted">(held: put it down with F or A)</span>' : ''}</div><div class="muted">${gearLine(shown)}</div>`
+      ? `<div class="item-name ${shown.rarity}">${nameOf(shown)}${this.held ? ' <span class="muted">(held)</span>' : ''}</div><div class="muted">${gearLine(shown)}</div>`
       : '<div class="muted">An empty space.</div>';
     this.body.innerHTML = `
       <div class="bank-cols">
@@ -240,7 +251,7 @@ export class BankScreen {
       </div>
       <div class="bank-detail">${detail}</div>
       <div class="store-note">${this.note}</div>
-      <div class="muted talent-note">Move to choose · F or A: pick up, put down · J or RT: wear · X or Q: send straight across · on a run a wipe takes the bag, all but its pocket; the stash and what you wear are safe</div>`;
+      <div class="muted talent-note">On a run a wipe takes the bag, all but its pocket; the stash and what you wear are safe</div>`;
     this.ghost.update();
   }
 }

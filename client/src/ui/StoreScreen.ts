@@ -1,3 +1,4 @@
+import { PromptStrip } from './prompts';
 import { buyPrice, sellPrice } from '@hearthgate/shared/game/store';
 import { entryOf, type GearItem } from '@hearthgate/shared/sim/catalogue';
 import type { ActionFrame } from '../input/actions';
@@ -25,6 +26,8 @@ export class StoreScreen {
   private stock: GearItem[] = [];
   private note = '';
   visible = false;
+  /** Back on the prompt strip (a click or a tap): Game closes the screen as Esc would. */
+  onBack: () => void = () => {};
 
   constructor(
     private profile: Profile,
@@ -36,8 +39,15 @@ export class StoreScreen {
     card.className = 'equip-card';
     const head = document.createElement('div');
     head.className = 'equip-head';
-    head.innerHTML = '<h2>Aldous’s General Store</h2><span>Esc, Tab or B to leave</span>';
-    card.append(head, this.body);
+    head.innerHTML = '<h2>Aldous’s General Store</h2>';
+    // The prompt strip (menus 1) in place of the head's sentence of keys.
+    const strip = new PromptStrip([
+      { actions: ['menuUp', 'menuDown'], word: 'Choose' },
+      { actions: ['menuLeft', 'menuRight'], word: 'Shelf or bag' },
+      { actions: ['interact'], word: 'Buy or sell', run: () => this.act() },
+      { actions: ['menuBack'], word: 'Back', run: () => this.onBack() },
+    ]);
+    card.append(head, this.body, strip.el);
     this.root.appendChild(card);
     this.root.addEventListener('click', (e) => this.onClick(e));
     document.body.appendChild(this.root);
@@ -150,7 +160,7 @@ export class StoreScreen {
         <section><h3>Your bag</h3>${mine}</section>
       </div>
       <div class="store-note">${this.note}</div>
-      <div class="muted talent-note">Up and down to choose · left and right to change side · F or A: buy or sell · new stock each day, more as the store grows</div>`;
+      <div class="muted talent-note">New stock each day, more as the store grows</div>`;
     this.body.querySelector('.store-row.chosen')?.scrollIntoView({ block: 'nearest' });
   }
 }

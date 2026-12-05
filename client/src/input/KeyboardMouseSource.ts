@@ -2,6 +2,7 @@ import { tuning } from '@hearthgate/shared/config/tuning';
 import { BUTTON_ACTIONS, type ActionFrame, type InputSource } from './actions';
 import { keyboardBindings, keyboardLook, keyboardMove } from './bindings';
 import { SprintToggle } from './sprintToggle';
+import { setPromptDevice } from '../ui/prompts';
 
 const DEG = Math.PI / 180;
 
@@ -86,6 +87,7 @@ export class KeyboardMouseSource implements InputSource {
 
   private onKeyDown = (e: KeyboardEvent) => {
     if (this.isTypingInField(e)) return;
+    setPromptDevice('keyboard');
     if (e.code === 'Tab' || e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
     // Ctrl dodges: while playing, stop the Ctrl shortcuts a page is allowed to stop (save, bookmark, find...).
     // Ctrl+W / T / N reach a page only in full screen with the keys locked; windowed, Game asks before leaving.
@@ -109,6 +111,7 @@ export class KeyboardMouseSource implements InputSource {
   };
 
   private onMouseDown = (e: MouseEvent) => {
+    setPromptDevice('keyboard');
     if (!this.pointerLocked) return;
     const code = `Mouse${e.button}`;
     if (e.button === 1) e.preventDefault();

@@ -361,6 +361,11 @@ export class Game {
       (item) => this.session.request({ k: 'buy', uid: item.uid, coin: this.profile.data.coin }),
       (item) => this.session.request({ k: 'sell', item }),
     );
+    // Back on each menu's prompt strip (menus 1): a click or a tap closes it as Esc, Tab or B does.
+    this.store.onBack = () => this.closeStore();
+    this.portalMenu.onBack = () => this.closeMenu();
+    this.hire.onBack = () => this.closeHire();
+    this.bank.onBack = () => this.backBank();
     // Every player may invite: the room is the server's, not one player's.
     this.party = new PartyUi(this.profile.data.name, {
       invite: () => (this.session.code ? Promise.resolve(this.session.code) : Promise.reject(new Error('not connected yet'))),
@@ -1520,9 +1525,7 @@ export class Game {
       return;
     }
     if (this.hire.visible && (actions.pressed.has('inventory') || actions.pressed.has('menuBack'))) {
-      this.hire.setVisible(false);
-      this.kbm.requestPointerLock();
-      this.updateOverlay();
+      this.closeHire();
       return;
     }
     if (this.portalMenu.visible && (actions.pressed.has('inventory') || actions.pressed.has('menuBack'))) {
@@ -1530,12 +1533,7 @@ export class Game {
       return;
     }
     if (this.bank.visible && (actions.pressed.has('inventory') || actions.pressed.has('menuBack'))) {
-      if (this.bank.back()) {
-        this.bank.setVisible(false);
-        this.kbm.requestPointerLock();
-        this.updateOverlay();
-        this.applyProfile(false);
-      }
+      this.backBank();
       return;
     }
     // With the test switch on (combo.swapInFight, Michael 15 Nov) a weapon can change mid-fight, so the screen opens there too.
@@ -1566,6 +1564,21 @@ export class Game {
       this.updateOverlay();
     }
     if (!between && this.equip.visible) this.equip.setVisible(false);
+  }
+
+  private closeHire(): void {
+    this.hire.setVisible(false);
+    this.kbm.requestPointerLock();
+    this.updateOverlay();
+  }
+
+  /** Back at Marta's: a lifted item goes back first, then the stash closes. */
+  private backBank(): void {
+    if (!this.bank.back()) return;
+    this.bank.setVisible(false);
+    this.kbm.requestPointerLock();
+    this.updateOverlay();
+    this.applyProfile(false);
   }
 
   /** The pause menu: resume, settings, controls, the party panel and quitting to the title. */

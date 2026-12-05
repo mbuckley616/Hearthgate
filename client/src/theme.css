@@ -1835,8 +1835,29 @@ body.on-title .run-banner {
   padding: 24px 3vw 20px;
   background: linear-gradient(180deg, rgba(6, 4, 2, 0.55) 0%, rgba(6, 4, 2, 0) 22%, rgba(6, 4, 2, 0) 55%, rgba(6, 4, 2, 0.75) 100%);
   z-index: 15;
+  overflow-y: auto;
   font: 13px/1.4 system-ui, sans-serif;
   color: #e8dcc8;
+}
+
+/* A card's strip keeps to its foot while the card scrolls (menus 1: Back always in reach on a phone). */
+.equip-card > .prompt-strip {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  justify-content: center;
+  margin-top: 8px;
+  background: rgba(10, 8, 14, 0.92);
+}
+
+/* The Stag's strip keeps to the screen's foot while a phone scrolls the cards (menus 1: Back always in reach). */
+.hire-strip {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  justify-content: center;
+  margin-top: 8px;
+  background: rgba(6, 4, 2, 0.85);
 }
 
 /* Below the village panel, which keeps the top-left corner. */

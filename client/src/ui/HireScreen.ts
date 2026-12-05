@@ -1,3 +1,4 @@
+import { PromptStrip } from './prompts';
 import { STYLES, tuning, type Style } from '@hearthgate/shared/config/tuning';
 import { tavernHenchmen } from '@hearthgate/shared/game/villageSave';
 import { HIRES } from '@hearthgate/shared/sim/henchman';
@@ -43,6 +44,8 @@ export class HireScreen {
   private repeat = 0;
   private lastDir = '';
   visible = false;
+  /** Back on the prompt strip (a click or a tap): Game closes the screen as Esc would. */
+  onBack: () => void = () => {};
 
   constructor(
     private onHire: (kit: Style) => void,
@@ -52,7 +55,18 @@ export class HireScreen {
     const head = document.createElement('div');
     head.className = 'hire-head';
     head.innerHTML = '<h2>The Rusted Stag</h2><span>Hire companions</span>';
-    this.root.append(head, this.body);
+    // The prompt strip (menus 1) in place of the foot's sentence of keys.
+    const strip = new PromptStrip([
+      { actions: ['menuLeft', 'menuRight'], word: 'Choose' },
+      { actions: ['interact'], word: 'Hire', run: () => this.hire(STYLES[this.at]) },
+      { actions: ['ability1'], word: 'Let go', run: () => this.dismiss(STYLES[this.at]) },
+      { actions: ['menuBack'], word: 'Back', run: () => this.onBack() },
+    ]);
+    strip.el.classList.add('hire-strip');
+    // The board keeps to the foot (the root spaces its children apart), the strip under its cards.
+    const low = document.createElement('div');
+    low.append(this.body, strip.el);
+    this.root.append(head, low);
     this.root.addEventListener('click', (e) => this.onClick(e));
     document.body.appendChild(this.root);
     this.setVisible(false);
@@ -99,7 +113,7 @@ export class HireScreen {
   }
 
   private hire(kit: Style): void {
-    if (this.hired.has(kit)) return this.say(`${HIRES[kit].name} is with you already. X or Q lets them go.`);
+    if (this.hired.has(kit)) return this.say(`${HIRES[kit].name} is with you already.`);
     const room = tavernHenchmen(this.tier);
     if (room === 0) return this.say(`A tier I tavern has no one to send yet. Raise it to tier II with Old Fenn.`);
     if (this.hired.size >= room) return this.say(`A tier ${roman(this.tier)} tavern sends ${room} at a time. Raise it with Old Fenn for more.`);
@@ -142,7 +156,7 @@ export class HireScreen {
       <div class="hire-foot">
         <span>Tavern tier ${roman(this.tier)}: ${room} at a time · ${this.hired.size} with you · you have <b>${this.coin}</b> coin</span>
         <span class="store-note">${this.note}</span>
-        <span class="muted">Left and right to choose · F or A: hire · X or Q: let go · Esc to leave · they follow you through every ring and take no loot</span>
+        <span class="muted">They follow you through every ring and take no loot</span>
       </div>`;
     // Game updates the board every frame: rebuilt each time, a button pressed in one frame was gone by
     // the release, so a click never landed (3 Dec playtest: "You cannot click with the mouse to hire").
