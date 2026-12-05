@@ -151,7 +151,10 @@ ok('the slice\'s three heroes cost well under what they did apart', () => {
 // face with its hat) stand at least six and a half of their heads; before, under five.
 ok('the knight and the mage stand about seven heads tall', () => {
   for (const style of ['sword', 'staff'] as const) {
+    // Apart, so each of the hair's masses is measured on its own.
+    tuning.look.mergeFigures = false;
     const view = build({ name: style, steps: [{ style }] });
+    tuning.look.mergeFigures = true;
     view.root.updateMatrixWorld(true);
     const all = new THREE.Box3();
     const head = new THREE.Box3();
@@ -159,6 +162,9 @@ ok('the knight and the mage stand about seven heads tall', () => {
     view.root.traverse((o) => {
       if (!(o instanceof THREE.Mesh) || !shown(o)) return;
       all.expandByObject(o);
+      // Hair falling past the shoulders (its masses hang well under the head's joint) is not the head.
+      const centre = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()).y;
+      if (centre < headJoint.getWorldPosition(new THREE.Vector3()).y - 0.1) return;
       for (let a: THREE.Object3D | null = o; a; a = a.parent) if (a === headJoint) head.expandByObject(o);
     });
     const tall = (all.max.y - all.min.y) / (head.max.y - head.min.y);
@@ -225,4 +231,22 @@ ok("a face's pixels: eyes either side of the front, a mouth, a beard when asked"
   assert.equal(pixelAt(bearded, FACE_MID, FACE_ROWS.mouth), 0x993333, 'the mouth over the beard');
   // The back of the head is skin alone (hair and hoods cover it).
   assert.equal(pixelAt(plain, FACE_MID + FACE_W / 2, FACE_ROWS.eye), skin, 'the back of the head');
+});
+
+// Look 2: hair as masses that fall past the shoulders (the ranger's fall and braid, the sorceress's
+// curls), in the hair's own material, so the merged figure draws no more than before (the bars above).
+ok('hair falls past the shoulders', () => {
+  for (const [style, hair] of [['bow', palette.hairCopper], ['staff', palette.hairWhite]] as const) {
+    tuning.look.mergeFigures = false;
+    const view = build({ name: style, steps: [{ style }] });
+    tuning.look.mergeFigures = true;
+    view.root.updateMatrixWorld(true);
+    const chest = (view as unknown as { chest: THREE.Object3D }).chest;
+    const shoulder = chest.localToWorld(new THREE.Vector3(0, BODY.shoulder.y, 0)).y;
+    const box = new THREE.Box3();
+    view.root.traverse((o) => {
+      if (o instanceof THREE.Mesh && shown(o) && o.material === hair) box.expandByObject(o);
+    });
+    assert.ok(box.min.y < shoulder - 0.08, `${style}: hair to ${box.min.y.toFixed(2)}, shoulders at ${shoulder.toFixed(2)}`);
+  }
 });

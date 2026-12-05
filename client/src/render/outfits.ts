@@ -197,8 +197,23 @@ export function buildArcher(p: Palette): Outfit {
   if (drawn) hair.rotation.x = -0.5;
   const back = mesh(new THREE.SphereGeometry(0.11, 12, 8), p.hairCopper, 0, -0.04, -0.045);
   back.scale.set(0.95, 1.1, 0.8);
-  const braid = mesh(new THREE.CylinderGeometry(0.035, 0.02, 0.32, 8), p.hairCopper, 0, -0.2, -0.1);
+  const long = tuning.look.hairMasses;
+  // Look 2: hair as masses that fall past the shoulders, in the hair's one material, so the merged
+  // figure draws no more: a fall down the back, the braid longer over it, a lock either side of the face.
+  const braid = long
+    ? mesh(new THREE.CylinderGeometry(0.04, 0.022, 0.46, 8), p.hairCopper, 0, -0.27, -0.21)
+    : mesh(new THREE.CylinderGeometry(0.035, 0.02, 0.32, 8), p.hairCopper, 0, -0.2, -0.1);
   braid.rotation.x = 0.25;
+  if (long) {
+    const fall = mesh(new THREE.SphereGeometry(0.1, 12, 8), p.hairCopper, 0, -0.17, -0.15);
+    fall.scale.set(1, 2.1, 0.5);
+    head.add(fall);
+    for (const side of [-1, 1]) {
+      const lock = mesh(new THREE.SphereGeometry(0.07, 8, 6), p.hairCopper, side * 0.098, -0.08, 0.0);
+      lock.scale.set(0.38, 1.4, 0.55);
+      head.add(lock);
+    }
+  }
   const eyes = new THREE.Group();
   for (const side of [-1, 1]) {
     if (!drawn) eyes.add(mesh(new THREE.SphereGeometry(0.012, 6, 4), p.slit, side * 0.035, 0.015, 0.105));
@@ -277,6 +292,8 @@ export function buildMage(p: Palette): Outfit {
     [-0.07, -0.13, -0.09, 0.09],
     [0, 0.12, 0.03, 0.085],
   ];
+  // Look 2: the curls fall past the shoulders, behind them and either side (one material, so no new draw).
+  if (tuning.look.hairMasses) curls.push([0.13, -0.29, -0.08, 0.085], [-0.13, -0.29, -0.08, 0.085], [0, -0.19, -0.17, 0.11], [0, -0.3, -0.19, 0.1]);
   for (const [x, y, z, r] of curls) hair.add(mesh(new THREE.IcosahedronGeometry(r, 1), p.hairWhite, x, y, z));
   const diadem = mesh(new THREE.OctahedronGeometry(0.022), glowMaterial(0x7fd8ff), 0, 0.07, 0.1);
   head.add(face, eyes, hair, diadem);

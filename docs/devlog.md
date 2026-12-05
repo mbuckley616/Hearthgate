@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 334, the look 2 (part): hair past the shoulders
+
+**What changed**
+
+- The look note's item 2, hair as masses: the ranger's copper hair falls down her back over the cloak (one stretched mass), her braid is longer (0.46 m against 0.32) and lies over it, and a lock hangs either side of her face; the sorceress's white curls gain four more, behind her and either side, falling past her shoulders over the shawl. Each in the hair's own material, so the merged figure draws what it did (ranger 75, sorceress 49, scene plus shadow). Behind `look.hairMasses` (on; read when a figure is built).
+- `tests/hero-draws.ts`: both heroes' hair reaches at least 8 cm below the shoulders' line; the heads-tall check now measures apart and leaves out what hangs well under the head's joint (falling hair is not the head).
+
+check green (890 and the checks). Headless shots (software GL) front and back: the falls show over the capes from behind, the faces unchanged from the front.
+
+**Learned**
+
+- Hair past the shoulders has to sit outside the cape's card (z beyond -0.16 in the chest's space) or the cape hides it from behind, where the camera mostly sees a hero.
+
+**Next**
+
+- The look 2, the rest: the knight's visor with the face's shadow behind it, the class emblems, materials that read apart. (local) `00-party` beside the cover.
+
 ## 2026-12-05: Session 333, the look 2 (part): faces drawn on the head
 
 **What changed**

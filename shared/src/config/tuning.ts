@@ -3595,6 +3595,8 @@ export const tuning = {
      * mouth drawn on the face, in place of the two eye spheres. Off: the plain faces and their eyes. Read when a figure is built.
      */
     faceTextures: true,
+    /** Hair that falls past the shoulders in two or three masses (look 2): the ranger's fall and braid, the sorceress's curls. Read when a figure is built. */
+    hairMasses: true,
   },
 
   /**
