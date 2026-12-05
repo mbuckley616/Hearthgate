@@ -5,7 +5,7 @@ import { KIT, OPPOSITE, SIDE_DIR, rotSide, rotSize, rotSocket, type PieceKind, t
 import { deleteDungeon, saveDungeon, savedDungeons } from './store';
 
 /** The palette, in the order Q and E step through it (and 1 to 9, 0 pick directly). */
-const PALETTE: PieceKind[] = ['entrance', 'hall', 'hallLong', 'corner', 'tee', 'cross', 'stair', 'small', 'medium', 'large', 'arena', 'guard', 'pillared', 'greatHall', 'cavern', 'round', 'ell', 'rest', 'boss'];
+const PALETTE: PieceKind[] = ['entrance', 'hall', 'hallLong', 'corner', 'tee', 'cross', 'stair', 'small', 'medium', 'large', 'arena', 'guard', 'pillared', 'greatHall', 'cavern', 'round', 'ell', 'crossHall', 'octagon', 'rest', 'boss'];
 const NAMES: Record<PieceKind, string> = {
   entrance: 'Entrance',
   hall: 'Hall',
@@ -24,6 +24,8 @@ const NAMES: Record<PieceKind, string> = {
   cavern: 'The pit (for four)',
   round: 'Round chamber (for four)',
   ell: 'L-room (for four)',
+  crossHall: 'Cross hall (for four)',
+  octagon: 'Octagon (for four)',
   rest: 'Rest room',
   boss: 'Warden’s hall',
 };

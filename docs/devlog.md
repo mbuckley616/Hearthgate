@@ -2,6 +2,27 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 320, rooms that are not boxes: the cross hall, the octagon, the kit by type
+
+**What changed**
+
+- Dungeon scale 3 (`docs/dungeon-scale.md`, Michael, 4 Dec, A), its first part. Two new fight rooms, made as the round chamber and the L-room are, masonry inside a 5 x 5 square with a doorway mid-wall on each side: **the cross hall** (`crossHall`, its four corners solid 9 m from each wall, so four arms 12 m wide come in on a middle to hold; the middle is its `elbow`, where an enemy heads when a corner stands between it and its goal) and **the octagon** (`octagon`, corners cut on the diagonal with an 8.5 m leg, in 0.8 m slices that stay outside the line). Four fires each. Both in the editor's palette.
+- The kit weighted by dungeon type (`fromHallFor` in `generate.ts`): the Crypt takes today's rooms plus the cross hall (1.6) and the octagon (0.9); the Warrens takes no square room at all (no guard room, pillared hall or great hall): round chambers, crooked halls, octagons, crosses and the pit, and more corners than straight halls; its dead-end caps (`tidy`) are a round chamber, an octagon or a crooked hall where the others take a guard room or a small one. **A spec with no type keeps the kit and caps it always had**, so every pinned seed in the tests and `?floor&seed=N` build the same floor; every run Wren makes carries its type, so random runs and the five story dungeons' floors are new layouts from the same seeds. CLAUDE.md's E1a line and `dungeonTypes.ts` say so (a type no longer leaves the layout alone).
+- `shapedRooms.test.ts` (7 tests): the octagon's masonry outside its diagonal and every doorway clear; no new shape on 40 typeless floors; 40 Crypt floors with crosses and octagons and 40 Warrens floors with no square room and fight rooms on each; typed floors of 10, 14, 28 and 50 pieces on 20 seeds each, every piece joined to the way in; spots, props and torches clear of the masonry, each doorway in sight of the middle, the bots' route past the stone; a hero in the sim walking from the way in to every shaped room and on to the exit on 16 floors; a grunt going round by the cross hall's middle to a hero down another arm.
+- Three older tests that compared a Crypt and a Warrens floor from one seed (`roles.test.ts`, the Cutter's and the Slinger's) now dress the same floor in the other roster, since the two seeds' floors differ now.
+
+check (866) green, parity hashes unchanged (the arena is untouched); test:net green.
+
+**Learned**
+
+- The 4 Dec run's octagon broke six pinned tests because every floor drew from one pick list; keeping the typeless list as it was and giving the types their own lists leaves the tests' floors alone and still changes every real run.
+- A Warrens floor got its square rooms back through `tidy`, which caps a hall leading nowhere with a guard room or a small one; the type's own caps were needed for the gate's "no square fight room".
+
+**Next**
+
+- Dungeon scale 3's rest: the nave (3 x 7, two rows of tall columns), the cave (outcrops placed from the seed) and the T-hall (6 x 3 with a 2 x 2 bay).
+- (local) how the cross hall and the octagon look on the desktop under their vaults (the vault spans the whole square, over the corners' masonry too).
+
 ## 2026-12-04: Session 319, the room rules lifted into shared/ (Solo first 1)
 
 **What changed**

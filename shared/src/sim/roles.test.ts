@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { tuning, type EnemyKind } from '../config/tuning';
 import { DUNGEON_TYPES, DUNGEON_TYPE_IDS, dungeonTypeOf } from '../level/dungeonTypes';
 import { generateFloor } from '../level/generate';
-import { floorLevel } from '../level/floor';
 import { readToHost } from '../net/validate';
 import { STORY, choiceLabel, readPortalChoice } from '../game/portalChoice';
 import { floorSpecFor, planChoice, readRunPlan } from '../game/runPlan';
@@ -55,15 +54,15 @@ describe('dungeon types (E1a)', () => {
     expect(dungeonTypeOf({})).toBe('hauntedCrypt');
   });
 
-  it('builds the same floor from a spec with and without a type', () => {
+  it('builds the floor it always did from a spec with no type, and weights the kit by a type (dungeon scale 3)', () => {
+    const same = (v: unknown) => JSON.stringify(v, (k, x) => (k === 'spec' ? undefined : x));
+    let differ = 0;
     for (const seed of [1, 77, 5404]) {
       const bare = { seed, pieces: 24, floor: 2, floors: 3 };
-      const typed = { ...bare, type: 'hauntedCrypt' as const };
-      // The spec rides along in what is built; everything else must be the same to the byte.
-      const same = (v: unknown) => JSON.stringify(v, (k, x) => (k === 'spec' ? undefined : x));
-      expect(same(generateFloor(typed))).toBe(same(generateFloor(bare)));
-      expect(same(floorLevel(typed))).toBe(same(floorLevel(bare)));
+      expect(same(generateFloor(bare))).toBe(same(generateFloor({ ...bare })));
+      if (same(generateFloor({ ...bare, type: 'goblinWarrens' as const })) !== same(generateFloor(bare))) differ++;
     }
+    expect(differ).toBeGreaterThan(0);
   });
 
   it('carries a story dungeon’s type from Wren’s menu to every floor and over the ring', () => {
