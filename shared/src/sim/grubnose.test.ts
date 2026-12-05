@@ -128,18 +128,21 @@ describe('Chief Grubnose and his Pig (G1b)', () => {
   });
 
   it('cornered past a brazier, with the hero in sight, it still charges (Session 277)', () => {
-    // Saltmarsh's boss hall, its north-west corner: the hero pinned between the walls and a brazier at
-    // (140.6, 27.4), and the Pig 1.3 m off. The way to them bends round the brazier, which once counted
-    // as being routed elsewhere and held him in `chase` for six minutes on the bench (seeds 2 and 4).
+    // Saltmarsh's boss hall, its north-west corner: the hero pinned between the walls and the brazier
+    // 2.1 m in from each, and the Pig 1.3 m off. The way to them bends round the brazier, which once
+    // counted as being routed elsewhere and held him in `chase` for six minutes on the bench (seeds 2
+    // and 4). Placed from the hall's own corner, since dungeon scale 3 moves the hall with the kit.
     const plan = planChoice([], 1, { kind: 'story', id: 'saltmarsh' });
     const level = floorLevel(floorSpecFor(plan, plan.floors));
     const w = buildWorld(level);
     const hall = level.dungeon!.pieces[level.dungeon!.def.exit];
+    const { minX: x0, minZ: z0 } = hall.inner;
+    expect(hall.braziers.some((b) => Math.hypot(b.x - (x0 + 2.1), b.z - (z0 + 2.1)) < 0.01)).toBe(true);
     const s = createSimState(level, [], w);
     const p = addPlayer(s, w, 'p1', loadout, false);
-    Object.assign(p, { x: 138.9, z: 27.9, y: hall.y, invulnerable: false, invulnTime: 0, lagGrace: 0, hp: 1e4, maxHp: 1e4 });
-    const boss = createEnemy(s, w, 'grubnose', 139.4, 26.7, 0);
-    Object.assign(boss, { x: 139.4, z: 26.7, y: hall.y, yaw: 0, ai: 'chase', aiTime: 0, cooldown: 0, phase: 3 });
+    Object.assign(p, { x: x0 + 0.4, z: z0 + 2.6, y: hall.y, invulnerable: false, invulnTime: 0, lagGrace: 0, hp: 1e4, maxHp: 1e4 });
+    const boss = createEnemy(s, w, 'grubnose', x0 + 0.9, z0 + 1.4, 0);
+    Object.assign(boss, { x: x0 + 0.9, z: z0 + 1.4, y: hall.y, yaw: 0, ai: 'chase', aiTime: 0, cooldown: 0, phase: 3 });
     const at = { x: p.x, z: p.z };
     let ticks = -1;
     for (let i = 0; i < 600 && ticks < 0; i++) {
