@@ -34,7 +34,7 @@ Michael tests from links, not by playing through: "It's just the tedium of grind
 
 - **A jump point** is a named setup, `?jump=<id>` on the hosted build, that puts a player in one moment within about fifteen seconds, on a throwaway profile that never touches the real save. The presets are one table in `shared/`, built by the server from the id alone.
 - **Every session** that leaves something only a person can judge names its jump point in the devlog entry (`jump: <id>`), adding one when none fits. This starts once the mechanism is on main.
-- **The producer** sends one batch of at most five playtest cards a week (Saturday morning, Central): `Playtest — <what>`, a `Jump in` link, a `Clip` link when there is one, one question, and A good, B off, C broken. One Slack message a batch. Playtest cards are never nudged and never count as stalls.
+- **The producer** adds one batch of at most five playtests a week (Saturday morning, Central) to the control room's **Playtests** tab (the collection `jumpins`, apart from decisions): a jump link, a clip when there is one, one question, and good, off or broken. One Slack message a batch. Playtests are never decisions, never nudged and never count as stalls.
 - **The desktop runner** records a 45 to 60 second clip of each card's jump on Michael's PC and posts it in the batch's Slack thread. Clips never go in the repository.
 - Never ask Michael to play through, reach or find something. A request for his eyes carries a link.
 

@@ -38,16 +38,17 @@ A session whose devlog entry leaves something only a person can judge (its **Nex
 
 A jump link shows `main`. Work Michael is asked to look at has to be on `main` first.
 
-## Playtest cards (the producer)
+## The playtest list (the producer)
 
-Once a week, for the first run after 08:00 Central on Saturday, the producer makes a batch of at most five playtest cards: the changes since the last batch that most alter how the game plays or looks, not the newest. Each is a `decisions` card:
+Playtests are their own list, apart from decisions (Michael, chat, 5 Dec: "Could we also have a tab logging needed playtests in the control rooms … I want to differentiate it from the 'decisions' lists a bit."). The control room's **Playtests** tab shows the collection `jumpins`, one document a playtest, never a `decisions` card:
 
-- `title`: `Playtest — <what>`; `from`: `playtest`.
-- `links`: `Jump in` (the hosted link) and, when one exists, `Clip`.
-- `question`: one sentence a player can answer after two minutes ("Does the Gravehand's grab give you time to dodge?").
-- `options`: A, good; B, off (his note says what); C, broken. None recommended.
+`{title, question, jump, jump_url, clip_url, refs, status: needed|played|dropped, asked, batch, answer: {key: good|off|broken, note, at}, frames: {median, worst}, slack_ts}`
 
-The batch is one Slack message listing the cards, not one message a card. An answer of B or C is filed as his note in the backlog in his words; A closes the item's wait for eyes. Playtest cards are not stalls: they are never nudged and never raised as blockers, and one still unanswered when the next batch goes out is dropped (its item still waits for eyes). A merge card that waits for his look carries a `Jump in` link the same way.
+- `title`: what to look at, in a few plain words. `question`: one sentence a player can answer after two minutes ("Does the Gravehand's grab give you time to dodge?").
+- `jump` and `jump_url`: the jump id and its hosted link. `clip_url`: the clip, when one exists. `refs`: the sessions it covers.
+- The tab lists what is `needed` first, each with **Jump in** and **Clip** buttons, three answers (good, off, broken) and a note box; under it, the log of what was `played`, newest first, with his answer.
+
+Once a week, for the first run after 08:00 Central on Saturday, the producer adds a batch of at most five: the changes since the last batch that most alter how the game plays or looks, not the newest. The batch is one Slack message listing them with their links, not one message each; he may answer there or on the tab. An answer of off or broken is filed as his note in the backlog in his words; good closes the item's wait for eyes. Playtests are not decisions and not stalls: they are not counted among the decisions waiting on him, never nudged and never raised as blockers, and one still `needed` when the next batch goes out is set `dropped` (its item still waits for eyes). A merge card that waits for his look carries a jump link the same way. Until the tab is on the control room's page, the producer writes the documents all the same and the Slack batch carries the links.
 
 ## Clips (the desktop runner)
 
