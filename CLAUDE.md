@@ -36,6 +36,7 @@ Michael tests from links, not by playing through: "It's just the tedium of grind
 - **Every session** that leaves something only a person can judge names its jump point in the devlog entry (`jump: <id>`), adding one when none fits. This starts once the mechanism is on main.
 - **The producer** adds one batch of at most five playtests a week (Saturday morning, Central) to the control room's **Playtests** tab (the collection `jumpins`, apart from decisions): a jump link, a clip when there is one, one question, and good, off or broken. One Slack message a batch. Playtests are never decisions, never nudged and never count as stalls.
 - **The desktop runner** records a 45 to 60 second clip of each card's jump on Michael's PC and posts it in the batch's Slack thread. Clips never go in the repository.
+- **A one-time backfill** (Michael, 5 Dec 2026: "Do a one time backfill, all at once please"): the producer sweeps once what was already waiting for his eyes into the tab's **Backlog** section (`batch: "backfill"`, ranked), apart from the week's five, and records it as done in `docs/jump-ins.md`; the builders add the jump points those need.
 - Never ask Michael to play through, reach or find something. A request for his eyes carries a link.
 
 ## The files that are not code

@@ -31,6 +31,24 @@ The lag lab on the server path, here, 30 s a row (the pump's arithmetic moved in
 - Solo first 3: Invite moves the game to the server in place (in the village at once, at the next ring in a run).
 - jump: none yet (the jump-in mechanism is not on main). For Michael's eyes: `https://hearthgate-client.onrender.com/?play` with the server asleep. Esc should stop the world, and the ring should still lead to a floor.
 
+## 2026-12-05: Session 379, tick timing on Render for a day
+
+**What changed**
+
+- `render.yaml`: the server service takes `HEARTHGATE_TIMING: "1"` (Michael, 4 Dec, A on "Crowd lag on the hosted server"), with a comment saying it is for a day and how to take it out. Once merged, every hosted room prints one `timing {json}` line every 5 s into Render's logs (`server/src/rooms/timing.ts`: tick, `toWire` packing, broadcast, the gap between sends, catch-up bursts). `render.yaml` is in the server's deploy filter, so the merge redeploys the server once and drops whoever is playing at that moment; removing it later does the same.
+- No game code. Checked: the YAML parses with the three env vars; `npm run bench:crowd` locally (which sets the same variable) prints the server's lines: crowd tick p50 1.4 to 1.6 ms, p99 3.2 to 4.8, sends 33.3 ms apart, no catch-up bursts.
+
+check green; test:net green.
+
+**Learned**
+
+- The timing code was already in place since Session 290; the hosted measurement was waiting only on the env var and Michael's call.
+
+**Next**
+
+- **(local)** or the producer, after the merge: rerun `npm run bench:crowd -- --server wss://hearthgate-8lrq.onrender.com` with a crowd, copy a few `timing` lines from Render's logs into the crowd item, then delete the two `HEARTHGATE_TIMING` lines from `render.yaml` (a day at most). The fix is chosen from those numbers.
+- The builder's other items wait on the parity retirement (Michael, 5 Dec, A: deep work takes it next).
+
 ## 2026-12-05: Session 378, the grave-rat swarm
 
 **What changed**
