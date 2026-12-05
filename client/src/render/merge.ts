@@ -33,6 +33,24 @@ export function mergeRigidParts(root: THREE.Object3D, keep: Set<THREE.Object3D>)
   }
 }
 
+/**
+ * Joins the loose meshes straight under `parent` a material at a time, in two holders by `near` (the
+ * village's square and its far-off interiors), so a join never spans both. Groups, meshes with children,
+ * hidden meshes and those in `keep` (shown, hidden or moved on their own) stay where they are.
+ */
+export function joinLoose(parent: THREE.Object3D, keep: Set<THREE.Object3D>, near: (o: THREE.Object3D) => boolean): THREE.Group[] {
+  const holders = [new THREE.Group(), new THREE.Group()];
+  for (const o of [...parent.children]) {
+    if (!(o instanceof THREE.Mesh) || o.type !== 'Mesh' || keep.has(o) || o.children.length > 0 || !o.visible) continue;
+    holders[near(o) ? 0 : 1].add(o);
+  }
+  for (const g of holders) {
+    mergeRigidParts(g, new Set());
+    parent.add(g);
+  }
+  return holders;
+}
+
 function joinable(o: THREE.Object3D, keep: Set<THREE.Object3D>): boolean {
   if (!(o instanceof THREE.Mesh) || o.type !== 'Mesh') return false;
   if (keep.has(o) || o.children.length > 0 || !o.visible || Array.isArray(o.material)) return false;

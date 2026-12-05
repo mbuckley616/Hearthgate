@@ -2,6 +2,8 @@
 // studs, not a numeral; lamp posts that stand off the paths. Run by `npm run check`.
 import assert from 'node:assert/strict';
 import { village } from '@hearthgate/shared/level/village';
+import * as THREE from 'three';
+import { joinLoose } from '../client/src/render/merge';
 import { CROWD, beatAt, crowdGeometry, crowdMaterial } from '../client/src/render/crowd';
 import { FOUNTAIN, GATEHOUSE, ICON_COLOUR, SQUARE_FILL, WALL_TIER, stoneWallUp, LAMP_RIM, daisBraziers, lampPosts, SIGN_EDGE, SIGN_SIZE, SIGN_STUD, STUD_ROW, signAt, signPixels, type SignIcon } from '../client/src/render/signs';
 
@@ -209,4 +211,33 @@ console.log('ok    the tier is a gold stud a tier along the sign\'s foot');
   const still = CROWD.find((b) => b.from.x === b.to.x && b.from.z === b.to.z)!;
   assert.equal(beatAt(still, 12.3).yaw, still.yaw, 'one standing still keeps its facing');
   console.log(`ok    ${CROWD.length} villagers, one mesh and one material each, on beats clear of the square's furniture`);
+}
+
+// The village's still meshes joined (look 5): two loose boxes of one material on the square become one draw; a
+// kept one (the palisade, a shell, a tier mark) and a group's parts stay apart; one far off in an interior is
+// never joined with the square's.
+{
+  const root = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial();
+  const box = (x: number) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat);
+    m.position.set(x, 0, 0);
+    root.add(m);
+    return m;
+  };
+  box(0);
+  box(3);
+  const kept = box(5);
+  const farA = box(100);
+  box(104);
+  const group = new THREE.Group();
+  group.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat), new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat));
+  root.add(group);
+  const [square, far] = joinLoose(root, new Set([kept]), (o) => Math.abs(o.position.x) < 50);
+  assert.equal(square.children.length, 1, "the square's two boxes are one mesh");
+  assert.equal(far.children.length, 1, "the interior's two are one mesh, apart from the square's");
+  assert.equal(kept.parent, root, 'a kept mesh stays where it was');
+  assert.equal(group.children.length, 2, "a group's parts are its own");
+  assert.notEqual(farA.parent, square, 'nothing far joins the square');
+  console.log("ok    the village's loose still meshes joined a material at a time, the square's and the interiors' apart");
 }

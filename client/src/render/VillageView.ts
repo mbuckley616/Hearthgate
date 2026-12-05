@@ -13,7 +13,7 @@ import { glowMaterial, type Palette } from './props';
 import type { Trade } from './outfits';
 import { FOUNTAIN, GATEHOUSE, SQUARE_FILL, daisBraziers, lampPosts, signTextureFor, stoneWallUp, type SignIcon } from './signs';
 import { capeTexture } from './faces';
-import { mergeRigidParts } from './merge';
+import { joinLoose, mergeRigidParts } from './merge';
 import { buildBrazier } from './decor';
 import { CROWD, beatAt, crowdGeometry, crowdMaterial, type CrowdBeat } from './crowd';
 import { BLOB_LIFT, blobGeometry, blobMaterial } from './EnemyView';
@@ -140,6 +140,7 @@ export class VillageView {
     this.buildProps();
     for (const r of v.interiors) this.buildInterior(r);
     this.buildDust();
+    if (tuning.look.villageMerge) this.mergeStill(h);
 
     // The Rusted Stag's three for hire, in a row before the bar (Michael's mockup: the companions in the room).
     const tavern = v.interiors.find((r) => r.building === 'tavern');
@@ -446,6 +447,23 @@ export class VillageView {
     wall.visible = false;
     this.group.add(wall);
     this.stoneWall = wall;
+  }
+
+  /**
+   * The village's still meshes joined a material at a time (the look note's item 5: "the village's static
+   * props merged", to pay for the crowd). Only the loose meshes straight under the village's group are
+   * taken: groups (buildings, figures, the furniture by tier) keep their own parts, and anything shown,
+   * hidden or moved on its own (the palisade, the interiors' shells, the fountain's water, a building's
+   * tier marks) is left as it is. The square's and the interiors' are joined apart, so a join never spans
+   * the square and a room far off it and the camera still culls each.
+   */
+  private mergeStill(h: number): void {
+    const keep = new Set<THREE.Object3D>([...this.palisade, ...this.shells.map((s) => s.mesh), ...this.jets]);
+    for (const m of this.tierMarks.values()) {
+      for (const o of [...m.flags, ...m.low, ...m.high, m.sign, m.body]) keep.add(o);
+      if (m.plot) keep.add(m.plot);
+    }
+    joinLoose(this.group, keep, (o) => Math.abs(o.position.x) < h + 2 && Math.abs(o.position.z) < h + 2);
   }
 
   /** Every building at IV: the stone wall stands and the palisade's posts go. */

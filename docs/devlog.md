@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 355, the look 5 (part): the village's loose still meshes joined
+
+**What changed**
+
+- The look note's item 5, "the village's static props merged": `joinLoose` (`render/merge.ts`) takes the loose meshes straight under the village's group and joins them a material at a time, the square's and the far-off interiors' in two holders so a join never spans both and the camera still culls each. Groups (buildings, figures, the furniture by tier) keep their parts; anything shown, hidden or moved on its own (the palisade, the interiors' shells, the fountain's water, every tier mark and plot) is kept out. Under `look.villageMerge`.
+- `tests/village-signs.ts`: two loose boxes of one material become one; a kept mesh and a group's parts stay; a far one never joins the square's.
+
+check green (890 and the checks). Measured headless (software GL, the camera at the hero's start, both passes, a 30-frame mean): the bare village 741 draw calls a frame unjoined, 694 joined; the full village (tier IV everywhere, the furniture, the wall and the crowd) 943 unjoined, 897 joined; visible meshes 959 to 849 bare. A shot before and after is the same picture.
+
+**Learned**
+
+- The loose meshes are few wins: most of the village's ~700 calls are its own materials, one made per piece (a new `MeshStandardMaterial` for a colour), so a join by material finds little to join. The built village still costs about 200 calls over the bare one, the gate's bar (no slower than bare) not yet met on calls.
+
+**Next**
+
+- The look 5's cost, if the desktop's `look-cost` shows the built village slower than the bare one: share the village's materials by colour (one per colour, as `IRON()` might be), and join the furniture of a building's tier into one group a tier rather than one a piece. Then `04-square-new` and `04-square-built` beside `04` and `look-cost` on the desktop's GPU (local).
+
 ## 2026-12-05: Session 354, the look 5 (part): the cheap villager figure and the square's people
 
 **What changed**

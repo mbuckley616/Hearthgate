@@ -3633,6 +3633,8 @@ export const tuning = {
     villageFills: true,
     /** The village's people as cheap figures (one mesh, one material, a blob each): sellers, drinkers, a hired hand, an acolyte and a child, each from its building's tier, walking a short beat (look 5). Read when the village is built. */
     villageCrowd: true,
+    /** The village's loose static meshes joined a material at a time, the square's and the interiors' apart (look 5, to pay for the crowd). Read when the village is built. */
+    villageMerge: true,
   },
 
   /**
