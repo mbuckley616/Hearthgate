@@ -13,6 +13,7 @@ import { createPlayer } from '@hearthgate/shared/sim/player';
 import type { PlayerState } from '@hearthgate/shared/sim/types';
 import { HeroView } from '../client/src/render/HeroView';
 import { BODY, torso } from '../client/src/render/outfits';
+import { FACE_MID, FACE_ROWS, FACE_W, facePixels, pixelAt } from '../client/src/render/faces';
 import { Palette } from '../client/src/render/props';
 
 const palette = new Palette(new THREE.Texture());
@@ -186,4 +187,42 @@ ok('shoulders are narrower, arms and torso alike', () => {
   const top = (torso(new THREE.MeshBasicMaterial()).geometry as THREE.CylinderGeometry).parameters.radiusTop;
   assert.ok(top <= 0.19 + 1e-9, `torso top ${top}`);
   assert.ok(BODY.shoulder.x <= 0.19 && BODY.shoulder.x >= top - 0.01, `shoulder ${BODY.shoulder.x} against the torso's ${top}`);
+});
+
+// Look 2: faces as a pixel texture on the head's front, not parts. The face's sphere carries its eyes,
+// brows, nose and mouth; the two eye spheres are gone, so a face costs no more than the plain one did.
+ok('faces are drawn on the head, with no eye parts', () => {
+  for (const style of ['bow', 'staff'] as const) {
+    tuning.look.mergeFigures = false;
+    const view = build({ name: style, steps: [{ style }] });
+    const headJoint = (view as unknown as { head: THREE.Object3D }).head;
+    let faces = 0;
+    let eyes = 0;
+    headJoint.traverse((o) => {
+      if (!(o instanceof THREE.Mesh) || !shown(o)) return;
+      if ((o.material as THREE.MeshStandardMaterial).map instanceof THREE.DataTexture) faces++;
+      if (o.material === palette.slit) eyes++;
+    });
+    tuning.look.mergeFigures = true;
+    assert.equal(faces, 1, `${style}: one drawn face`);
+    assert.equal(eyes, 0, `${style}: no eye spheres`);
+  }
+});
+
+ok("a face's pixels: eyes either side of the front, a mouth, a beard when asked", () => {
+  const skin = 0xe0b48f;
+  const plain = facePixels({ skin, eye: 0x223344, brow: 0x111111, lip: 0x993333 });
+  const bearded = facePixels({ skin, eye: 0x223344, brow: 0x111111, lip: 0x993333, beard: 0xdedad2 });
+  // Three's sphere faces +Z at u = 0.25: the columns FACE_MID - 1 - k and FACE_MID + k mirror each other.
+  for (let k = 0; k < 8; k++) for (const r of [FACE_ROWS.brow, FACE_ROWS.eye, FACE_ROWS.mouth]) {
+    assert.equal(pixelAt(plain, FACE_MID - 1 - k, r), pixelAt(plain, FACE_MID + k, r), `row ${r}, ${k} out`);
+  }
+  assert.equal(pixelAt(plain, FACE_MID + 3, FACE_ROWS.eye), 0x223344, 'an iris');
+  assert.equal(pixelAt(plain, FACE_MID - 4, FACE_ROWS.eye), 0x223344, 'its pair');
+  assert.equal(pixelAt(plain, FACE_MID, FACE_ROWS.mouth), 0x993333, 'a mouth');
+  assert.equal(pixelAt(plain, FACE_MID, FACE_ROWS.mouth + 2), skin, 'a bare chin');
+  assert.equal(pixelAt(bearded, FACE_MID, FACE_ROWS.mouth + 2), 0xdedad2, 'a bearded one');
+  assert.equal(pixelAt(bearded, FACE_MID, FACE_ROWS.mouth), 0x993333, 'the mouth over the beard');
+  // The back of the head is skin alone (hair and hoods cover it).
+  assert.equal(pixelAt(plain, FACE_MID + FACE_W / 2, FACE_ROWS.eye), skin, 'the back of the head');
 });

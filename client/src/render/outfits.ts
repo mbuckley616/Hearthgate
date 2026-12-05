@@ -188,17 +188,20 @@ export function buildArcher(p: Palette): Outfit {
 
   const head = new THREE.Group();
   // Face, swept copper hair with a braid down the back, long pointed ears; the hood rests on the shoulders.
-  const face = mesh(new THREE.SphereGeometry(0.105, 14, 10), p.skin, 0, -0.005, 0.012);
+  const drawn = tuning.look.faceTextures;
+  const face = mesh(new THREE.SphereGeometry(0.105, 14, 10), drawn ? p.faceElf : p.skin, 0, -0.005, 0.012);
   face.scale.set(0.92, 1.08, 0.95);
   const hair = mesh(new THREE.SphereGeometry(0.118, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), p.hairCopper, 0, 0.012, -0.012);
   hair.scale.set(1, 1.1, 1.08);
+  // Swept back off the brow, so the drawn eyes show under it (the old eye spheres poked through).
+  if (drawn) hair.rotation.x = -0.5;
   const back = mesh(new THREE.SphereGeometry(0.11, 12, 8), p.hairCopper, 0, -0.04, -0.045);
   back.scale.set(0.95, 1.1, 0.8);
   const braid = mesh(new THREE.CylinderGeometry(0.035, 0.02, 0.32, 8), p.hairCopper, 0, -0.2, -0.1);
   braid.rotation.x = 0.25;
   const eyes = new THREE.Group();
   for (const side of [-1, 1]) {
-    eyes.add(mesh(new THREE.SphereGeometry(0.012, 6, 4), p.slit, side * 0.035, 0.015, 0.105));
+    if (!drawn) eyes.add(mesh(new THREE.SphereGeometry(0.012, 6, 4), p.slit, side * 0.035, 0.015, 0.105));
     const ear = mesh(new THREE.ConeGeometry(0.022, 0.13, 6), p.skin, side * 0.11, 0.03, -0.005);
     ear.rotation.set(0, 0, -side * 1.1);
     eyes.add(ear);
@@ -252,11 +255,12 @@ export function buildMage(p: Palette): Outfit {
   chest.add(cape);
 
   const head = new THREE.Group();
-  const face = mesh(new THREE.SphereGeometry(0.1, 14, 10), p.skinDeep, 0, -0.01, 0.015);
+  const drawn = tuning.look.faceTextures;
+  const face = mesh(new THREE.SphereGeometry(0.1, 14, 10), drawn ? p.faceDeep : p.skinDeep, 0, -0.01, 0.015);
   face.scale.set(0.92, 1.1, 0.95);
   const eyes = new THREE.Group();
   for (const side of [-1, 1]) {
-    eyes.add(mesh(new THREE.SphereGeometry(0.012, 6, 4), p.slit, side * 0.034, 0.008, 0.1));
+    if (!drawn) eyes.add(mesh(new THREE.SphereGeometry(0.012, 6, 4), p.slit, side * 0.034, 0.008, 0.1));
     // Gold hoop earrings.
     eyes.add(mesh(new THREE.TorusGeometry(0.025, 0.006, 6, 12), p.gold, side * 0.098, -0.06, 0.01));
   }

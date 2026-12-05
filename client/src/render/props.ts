@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { faceTexture } from './faces';
 import { activeLook } from './look';
 import { tuning } from '@hearthgate/shared/config/tuning';
 
@@ -67,6 +68,10 @@ export class Palette {
   readonly robeDark: THREE.MeshStandardMaterial;
   readonly skin: THREE.MeshStandardMaterial;
   readonly beard: THREE.MeshStandardMaterial;
+  /** Faces as pixel textures on the head (look 2, `faces.ts`): the elf's, the sorceress's, a plain hero's. */
+  readonly faceElf: THREE.MeshStandardMaterial;
+  readonly faceDeep: THREE.MeshStandardMaterial;
+  readonly facePlain: THREE.MeshStandardMaterial;
   /** M6 concept colours: the knight's royal blue (cape, shield, helm), the elf's copper hair, the sorceress's skin and white hair. */
   readonly royal: THREE.MeshStandardMaterial;
   readonly helm: THREE.MeshStandardMaterial;
@@ -107,6 +112,10 @@ export class Palette {
     this.robeDark = this.make({ color: 0xd9a032, roughness: 0.85, side: THREE.DoubleSide }, false, false);
     this.skin = this.make({ color: 0xe0b48f, roughness: 0.7 });
     this.beard = this.make({ color: 0xdedad2, roughness: 0.95 });
+    // Each face's skin is its texture's; the material's colour stays white so the map is the colour.
+    this.faceElf = this.make({ map: faceTexture({ skin: 0xe0b48f, eye: 0x1d4a26, brow: 0x7a2c18, lip: 0xa8604f }), roughness: 0.7 });
+    this.faceDeep = this.make({ map: faceTexture({ skin: 0x6e4630, eye: 0x1c120c, brow: 0xd8d4dc, lip: 0x4a2a20 }), roughness: 0.65 });
+    this.facePlain = this.make({ map: faceTexture({ skin: 0xe0b48f, eye: 0x3a2a20, brow: 0x5a3a22, lip: 0xa8604f }), roughness: 0.7 });
     this.bone = this.make({ color: 0xd9d0b4, roughness: 0.85 });
     this.boneDark = this.make({ color: 0x8c8268, roughness: 0.9 });
   }

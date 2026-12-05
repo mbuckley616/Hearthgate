@@ -3590,6 +3590,11 @@ export const tuning = {
     figureHeadScale: 0.78,
     /** Capes and cloaks at this size, width and length (look 2: half the figure). Read when a figure is built. */
     capeScale: 1.25,
+    /**
+     * Faces as a pixel texture on the head's front (look 2): eyes, brows, the nose's shadow and the
+     * mouth drawn on the face, in place of the two eye spheres. Off: the plain faces and their eyes. Read when a figure is built.
+     */
+    faceTextures: true,
   },
 
   /**

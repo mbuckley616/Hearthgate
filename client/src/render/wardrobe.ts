@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { tuning } from '@hearthgate/shared/config/tuning';
 import type { BodySlot, CatalogueEntry, Material } from '@hearthgate/shared/sim/catalogue';
 import { BODY, arms, capeCard, legs, mesh, shoulderCaps, torso, type Outfit } from './outfits';
 import { Palette, segmentGeo } from './props';
@@ -89,13 +90,16 @@ export function weaponMaterial(p: Palette, m: Material, part: 'base' | 'trim'): 
 }
 
 function face(head: THREE.Group, p: Palette, hair: THREE.Material | null): void {
-  const f = mesh(new THREE.SphereGeometry(0.1, 14, 10), p.skin, 0, -0.01, 0.012);
+  const drawn = tuning.look.faceTextures;
+  const f = mesh(new THREE.SphereGeometry(0.1, 14, 10), drawn ? p.facePlain : p.skin, 0, -0.01, 0.012);
   f.scale.set(0.92, 1.08, 0.95);
   head.add(f);
-  for (const side of [-1, 1]) head.add(mesh(new THREE.SphereGeometry(0.012, 6, 4), p.slit, side * 0.034, 0.012, 0.1));
+  if (!drawn) for (const side of [-1, 1]) head.add(mesh(new THREE.SphereGeometry(0.012, 6, 4), p.slit, side * 0.034, 0.012, 0.1));
   if (!hair) return;
   const cap = mesh(new THREE.SphereGeometry(0.112, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), hair, 0, 0.015, -0.01);
   cap.scale.set(1, 1.05, 1.08);
+  // Swept back off the brow, so the drawn eyes show under it.
+  if (drawn) cap.rotation.x = -0.4;
   const back = mesh(new THREE.SphereGeometry(0.1, 12, 8), hair, 0, -0.03, -0.04);
   back.scale.set(0.95, 1, 0.8);
   head.add(cap, back);

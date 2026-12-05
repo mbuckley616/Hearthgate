@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 333, the look 2 (part): faces drawn on the head
+
+**What changed**
+
+- The look note's item 2, faces: eyes (iris and white, two pixels tall), brows, the nose's shadow and a mouth drawn as a 64 by 32 pixel texture on the face's own sphere (`client/src/render/faces.ts`, a `DataTexture` with nearest filtering, so it builds the same in node checks), in place of the two eye spheres. Three faces in the palette: the elf's (green eyes, copper brows), the sorceress's (deep skin, white brows) and a plain hero's (the mannequin and any worn look); `facePixels` takes a beard for the keepers to come. The ranger's hair and a plain hero's hair cap tilt back off the brow so the drawn eyes show under them (the old spheres poked through). Behind `look.faceTextures` (on; read when a figure is built).
+- No new parts: the face's draw stands in for the eyes', so the ranger, the sorceress and a robed hero each draw one fewer (75, 49 and 52, scene plus shadow, merged).
+- `tests/hero-draws.ts`: the ranger and the sorceress each have one drawn face and no eye spheres; a face's pixels mirror about the front column, with a mouth, a bare chin, a bearded one and plain skin at the back of the head.
+
+check green (890 and the checks). A headless close-up (software GL) of a plain hero, the ranger and the sorceress shows each face reading at a glance.
+
+**Learned**
+
+- Three's sphere faces +Z at u = 0.25, the boundary between two pixel columns of a 64-wide texture, so a symmetric face pairs columns 15 - k and 16 + k; the nose's shadow is the one thing allowed to sit off the middle.
+
+**Next**
+
+- The look 2, the rest: hair as two or three masses (the sorceress's curls, the ranger's braid), the knight's visor with the face's shadow behind it, the class emblems, materials that read apart. (local) `00-party` beside the cover.
+
 ## 2026-12-05: Session 332, the look 2 (part): narrower shoulders
 
 **What changed**
