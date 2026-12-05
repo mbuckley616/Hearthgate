@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 330, the look 2 (part): figures about seven heads tall
+
+**What changed**
+
+- The look note's item 2, its first part, the proportions every hero, henchman and keeper shares: longer thighs (0.44 to 0.48 m) and shins (0.42 to 0.46) under a higher hip (0.95 to 1.03), the head joint set 2 cm higher on a neck and scaled to `look.figureHeadScale` (0.78), which takes every outfit's head, hair and any helm together. The rig's IK, the gait, the robe's reach to the floor and every leg piece in `wardrobe.ts` take their lengths from `BODY`, so poses and armour carry over. The knight now stands 6.5 of his helmed heads (4.9 before), 1.92 m; the mage 6.5 with her hat.
+- `tests/hero-draws.ts`: the knight and the mage at least 6.3 heads tall; draws, merged against apart, unchanged.
+
+check green.
+
+**Learned**
+
+- The archer's "head" box takes in the hood hanging down her back and the braid, so heads-tall reads 4.8 for her; the faces and hair pass (this item's next part) is where her head shrinks.
+
+**Next**
+
+- The look 2, the rest: faces as a pixel texture on the head's front, hair as two or three masses, the knight's visor; capes half the figure with the class's emblem; materials that read apart; shoulders narrower with the torso. Then (local) `00-party` beside the cover.
+
 ## 2026-12-05: Session 329, the look 1 (rest): violet-grey stone, lava under the bloom
 
 **What changed**

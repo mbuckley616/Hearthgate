@@ -144,3 +144,22 @@ ok('the slice\'s three heroes cost well under what they did apart', () => {
     assert.ok(c.draws + c.shadows <= bars[style], `${style} ${c.draws} + ${c.shadows}`);
   }
 });
+
+// The look note's item 2: about seven heads tall. The knight and the mage (whose heads are a helm and a
+// face with its hat) stand at least six and a half of their heads; before, under five.
+ok('the knight and the mage stand about seven heads tall', () => {
+  for (const style of ['sword', 'staff'] as const) {
+    const view = build({ name: style, steps: [{ style }] });
+    view.root.updateMatrixWorld(true);
+    const all = new THREE.Box3();
+    const head = new THREE.Box3();
+    const headJoint = (view as unknown as { head: THREE.Object3D }).head;
+    view.root.traverse((o) => {
+      if (!(o instanceof THREE.Mesh) || !shown(o)) return;
+      all.expandByObject(o);
+      for (let a: THREE.Object3D | null = o; a; a = a.parent) if (a === headJoint) head.expandByObject(o);
+    });
+    const tall = (all.max.y - all.min.y) / (head.max.y - head.min.y);
+    assert.ok(tall >= 6.3, `${style}: ${tall.toFixed(1)} heads`);
+  }
+});

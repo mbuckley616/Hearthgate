@@ -393,6 +393,8 @@ export class HeroView {
     this.chest.position.y = BODY.chestOffset;
     this.chest.add(this.head);
     this.head.position.y = BODY.headHeight;
+    // Every head, hair and helm smaller together (look 2), so the figure stands about seven heads tall.
+    this.head.scale.setScalar(tuning.look.figureHeadScale);
 
     // Every outfit hangs on the same joints; only the active one is visible.
     this.outfits = { sword: buildKnight(p), bow: buildArcher(p), staff: buildMage(p) };

@@ -6,16 +6,18 @@ import { Palette, buildQuiver, glowMaterial, segmentGeo } from './props';
  * procedural animations; each style dresses it differently. Built from
  * primitives until real models land in assets/.
  */
+// About seven heads tall (the look note's item 2): longer thighs and shins under a higher hip, and the
+// head (scaled down at its joint, `look.figureHeadScale`) set a little higher, on a neck.
 export const BODY: Dims = {
-  hipHeight: 0.95,
+  hipHeight: 1.03,
   chestOffset: 0.12,
-  headHeight: 0.58,
+  headHeight: 0.6,
   shoulder: { x: 0.21, y: 0.4 },
   upperArm: 0.31,
   forearm: 0.29,
   hipJoint: { x: 0.11, y: -0.04 },
-  thigh: 0.44,
-  shin: 0.42,
+  thigh: 0.48,
+  shin: 0.46,
   ankleHeight: 0.08,
   footSpacing: 0.13,
 };
