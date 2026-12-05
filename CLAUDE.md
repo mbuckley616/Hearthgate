@@ -28,6 +28,16 @@ A browser co-op dungeon crawler with a host-owned village, portals into short ru
 - **Opus** (the builder) for contained features and bug hunts: a new enemy, a HUD element, a dungeon room type, a failing test.
 - While an open GitHub issue's title begins `FREEZE:`, the builder ends its run at once: a deep-work session is rewriting shared files. The producer closes it when that PR merges.
 
+## Jump-ins and clips (Michael, 5 Dec 2026)
+
+Michael tests from links, not by playing through: "It's just the tedium of grinding to get to certain areas in each game to even begin testing them. If I can immediately test them, this pain point vanishes." `docs/jump-ins.md` is the spec.
+
+- **A jump point** is a named setup, `?jump=<id>` on the hosted build, that puts a player in one moment within about fifteen seconds, on a throwaway profile that never touches the real save. The presets are one table in `shared/`, built by the server from the id alone.
+- **Every session** that leaves something only a person can judge names its jump point in the devlog entry (`jump: <id>`), adding one when none fits. This starts once the mechanism is on main.
+- **The producer** adds one batch of at most five playtests a week (Saturday morning, Central) to the control room's **Playtests** tab (the collection `jumpins`, apart from decisions): a jump link, a clip when there is one, one question, and good, off or broken. One Slack message a batch. Playtests are never decisions, never nudged and never count as stalls.
+- **The desktop runner** records a 45 to 60 second clip of each card's jump on Michael's PC and posts it in the batch's Slack thread. Clips never go in the repository.
+- Never ask Michael to play through, reach or find something. A request for his eyes carries a link.
+
 ## The files that are not code
 
 - `docs/backlog.md` — the open work by phase; marks: **(Fable)**, **(Michael)** (a human playtest), **(design)** (needs an answer first). `## Found in play (the critic)` holds confirmed bugs.
