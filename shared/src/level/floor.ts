@@ -9,7 +9,7 @@ import { processionalFor, type Processional } from './processional';
 import { chasmColliders, chasmFor, nearChasm, type ChasmHall } from './chasm';
 import { bladesFor, crumbleCollider, crumbleFor, CRUMBLE_SIZE, spikesFor, SPIKE_SIZE, type BladeTrap, type CrumbleTile, type SpikeTile } from './traps';
 import type { BoxCollider } from './geometry';
-import { daisesFor, daisRect, daisSurfaces, rectDistance, sarcCollider, sarcophagiFor, sarcRect, type Dais, type Sarcophagus } from './setPieces';
+import { daisesFor, daisRect, daisSurfaces, galleryFor, rectDistance, sarcCollider, sarcophagiFor, sarcRect, type Dais, type Sarcophagus } from './setPieces';
 import { secretsFor, secretWalls, treasureFor, type SecretRoom, type TreasureRoom } from './secrets';
 import { CELL, DOOR_H, DOOR_W, KIT, LANDING, OPPOSITE, SIDE_DIR, STEP_H, WALL_H, WALL_T, rotPoint, rotSide, type PieceKind, type Side } from './kit';
 
@@ -217,6 +217,12 @@ export function levelFromFloor(def: FloorDef): LevelDef {
     const room = pieces[d.piece];
     room.title = DAIS_TITLE;
     room.spots = room.spots.filter((sp) => rectDistance(daisRect(d), sp.x, sp.z) > 0.6);
+  }
+  // The Warden's gallery of tombs (dungeon scale 4), after the dais so the boss's hall is still bare to it.
+  for (const t of galleryFor(def, pieces, tuning.dungeon.bossHalls)) {
+    sarcophagi.push(t);
+    const room = pieces[t.piece];
+    room.spots = room.spots.filter((sp) => rectDistance(sarcRect(t), sp.x, sp.z) > 0.9);
   }
   // The chasm hall takes a room none of the others did.
   const chasm = chasmFor(

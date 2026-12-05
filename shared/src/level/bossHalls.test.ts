@@ -1,0 +1,136 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { tuning } from '../config/tuning';
+import { HostSession } from '../game/HostSession';
+import { PROTOCOL_VERSION } from '../net/protocol';
+import type { Loadout } from '../sim/coop';
+import { emptyMods } from '../sim/gear';
+import { createPlayer, stepPlayer } from '../sim/player';
+import { emptyTalents } from '../sim/talents';
+import { idleCommand, type SimState } from '../sim/types';
+import { createSimState } from '../sim/world';
+import { buildWorld, groundHeight } from './arena';
+import type { DungeonType } from './dungeonTypes';
+import { floorLevel, openMiddle, type PieceInfo } from './floor';
+import type { FloorSpec } from './generate';
+import { rectDistance, sarcRect } from './setPieces';
+
+// Dungeon scale 4's bosses' halls by type (`docs/dungeon-scale.md`, Michael, 4 Dec, A): the Warden's
+// hall on a Crypt run is a tall crypt with a gallery of tombs.
+
+const DT = 1 / 60;
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const kept = { halls: tuning.dungeon.bossHalls, god: tuning.debug.godMode };
+afterEach(() => {
+  tuning.dungeon.bossHalls = kept.halls;
+  tuning.debug.godMode = kept.god;
+});
+
+/** The last floor of a run, where the boss's hall is. */
+const spec = (seed: number, type?: DungeonType): FloorSpec => ({ seed, pieces: 20, floor: 3, floors: 3, ...(type ? { type } : {}) });
+const bossOf = (level: ReturnType<typeof floorLevel>) => level.dungeon!.pieces.find((p) => p.kind === 'boss')!;
+const gallery = (level: ReturnType<typeof floorLevel>, room: PieceInfo) => level.dungeon!.sarcophagi.filter((t) => t.piece === room.id);
+const INWARD = { n: { x: 0, z: 1 }, s: { x: 0, z: -1 }, e: { x: -1, z: 0 }, w: { x: 1, z: 0 } };
+
+describe("the bosses' halls by type (dungeon scale 4)", () => {
+  it("lines a Crypt Warden's hall with tombs, and no other type's, a typeless floor's or with the switch off", () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const level = floorLevel(spec(seed, 'hauntedCrypt'));
+      const room = bossOf(level);
+      const tombs = gallery(level, room);
+      expect(tombs.length, `seed ${seed}`).toBe(10);
+      expect(room.title).toBe('The Warden');
+      // Built the same from the same spec, after every other tomb.
+      expect(gallery(floorLevel(spec(seed, 'hauntedCrypt')), room)).toEqual(tombs);
+      const all = level.dungeon!.sarcophagi;
+      expect(all.slice(all.length - tombs.length)).toEqual(tombs);
+      for (const type of ['goblinWarrens', undefined] as const) {
+        const other = floorLevel(spec(seed, type));
+        expect(gallery(other, bossOf(other))).toEqual([]);
+      }
+    }
+    tuning.dungeon.bossHalls = false;
+    const off = floorLevel(spec(1, 'hauntedCrypt'));
+    expect(gallery(off, bossOf(off))).toEqual([]);
+  });
+
+  it('keeps the tombs to the side walls: off the doorway, the pillars, the fires and the middle, with no gap behind for a body', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const level = floorLevel(spec(seed, 'hauntedCrypt'));
+      const room = bossOf(level);
+      const door = room.doors.find((d) => d.open)!;
+      const m = openMiddle(room);
+      for (const t of gallery(level, room)) {
+        const r = sarcRect(t);
+        expect(rectDistance(r, door.x, door.z)).toBeGreaterThan(4);
+        expect(rectDistance(r, m.x, m.z)).toBeGreaterThan(8);
+        for (const pl of room.pillars) expect(rectDistance(r, pl.x, pl.z)).toBeGreaterThan(pl.radius + 1.4);
+        for (const b of room.braziers) expect(rectDistance(r, b.x, b.z)).toBeGreaterThan(1.8);
+        const i = room.inner;
+        const behind = Math.min(r.minX - i.minX, i.maxX - r.maxX, r.minZ - i.minZ, i.maxZ - r.maxZ);
+        expect(behind).toBeLessThan(2 * tuning.movement.radius);
+      }
+      for (const s of room.spots) for (const t of gallery(level, room)) expect(rectDistance(sarcRect(t), s.x, s.z)).toBeGreaterThan(0.9);
+    }
+  });
+
+  it('lets a hero walk in by the doorway to the middle and to every alcove between the tombs', () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const level = floorLevel(spec(seed, 'hauntedCrypt'));
+      const room = bossOf(level);
+      const world = buildWorld(level);
+      const state: SimState = createSimState(level, [], world);
+      const door = room.doors.find((d) => d.open)!;
+      const hero = createPlayer('p1', 0, 0, 0);
+      state.players.push(hero);
+      const tombs = gallery(level, room);
+      const m = openMiddle(room);
+      // Each alcove's mouth, between two tombs a side, then into it.
+      const alcoves = tombs.slice(0, -1).flatMap((t, k) => {
+        const u = tombs[k + 1];
+        if (Math.abs((t.alongX ? t.x : t.z) - (u.alongX ? u.x : u.z)) > 0.1) return [];
+        const mid = { x: (t.x + u.x) / 2, z: (t.z + u.z) / 2 };
+        const toward = { x: Math.sign(m.x - mid.x) * (t.alongX ? 1 : 0), z: Math.sign(m.z - mid.z) * (t.alongX ? 0 : 1) };
+        return [{ mouth: { x: mid.x + toward.x * 2.5, z: mid.z + toward.z * 2.5 }, in: mid }];
+      });
+      expect(alcoves.length).toBe(8);
+      const start = { x: door.x + INWARD[door.side].x * 1.2, z: door.z + INWARD[door.side].z * 1.2 };
+      for (const a of alcoves) {
+        Object.assign(hero, { x: start.x, z: start.z, y: groundHeight(world, start.x, start.z) });
+        for (const pt of [m, a.mouth, a.in]) {
+          let t = 0;
+          while (Math.hypot(pt.x - hero.x, pt.z - hero.z) > 0.5) {
+            const dx = pt.x - hero.x;
+            const dz = pt.z - hero.z;
+            const len = Math.hypot(dx, dz);
+            stepPlayer(hero, { ...idleCommand(), moveX: dx / len, moveZ: dz / len, aimX: dx / len, aimZ: dz / len }, DT, world, state);
+            if (++t > 60 * 15) throw new Error(`seed ${seed}: stuck at (${hero.x.toFixed(1)}, ${hero.z.toFixed(1)}) going to (${pt.x.toFixed(1)}, ${pt.z.toFixed(1)})`);
+          }
+        }
+      }
+    }
+  });
+
+  it("is cleared by a bot party: the Warden falls in a gallery hall to a hero and three henchmen", () => {
+    tuning.debug.godMode = true;
+    for (const seed of [1, 2]) {
+      const level = floorLevel(spec(seed, 'hauntedCrypt'));
+      const room = bossOf(level);
+      const host = new HostSession(buildWorld(level), () => {}, true, () => {});
+      host.onMessage('a', { k: 'hello', version: PROTOCOL_VERSION, loadout });
+      const me = host.sim.players[0];
+      for (const kit of ['sword', 'bow', 'staff'] as const) host.addHenchman(me, kit);
+      const door = room.doors.find((d) => d.open)!;
+      const at = { x: door.x + INWARD[door.side].x * 3, z: door.z + INWARD[door.side].z * 3 };
+      for (const p of host.sim.players) Object.assign(p, { x: at.x + (p === me ? 0 : 0.8), z: at.z, y: room.y });
+      let i = 0;
+      let warden = false;
+      for (; i < 60 * 900 && !host.sim.floor!.cleared.includes(room.id); i++) {
+        host.tick();
+        warden ||= host.sim.enemies.some((e) => e.kind === 'warden' && e.hp > 0);
+      }
+      expect(warden).toBe(true);
+      expect(host.sim.enemies.some((e) => e.kind === 'warden' && e.hp > 0)).toBe(false);
+      expect(host.sim.floor!.cleared, `seed ${seed} after ${(i / 60).toFixed(0)} s`).toContain(room.id);
+    }
+  }, 120_000);
+});

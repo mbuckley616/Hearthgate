@@ -2992,6 +2992,11 @@ export const tuning = {
     emberLake: true,
     emberLakeShare: 0.7,
     /**
+     * The bosses' halls by type (dungeon scale 4): a Crypt run's Warden's hall lines the walls beside
+     * its way in with a gallery of tombs (`level/setPieces.ts` `galleryFor`). Built with the floor.
+     */
+    bossHalls: true,
+    /**
      * A portal's difficulty (portalChoice.ts DIFFICULTIES) also multiplies every enemy's health and
      * the damage it deals by the difficulty's own mult, set where the enemy is made (Michael, 2 Nov:
      * the story dungeons were "very very easy"). Floors only; off in the parity test.

@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 326, the bosses' halls: the Warden's gallery of tombs
+
+**What changed**
+
+- Dungeon scale 4's bosses' halls by type, the Crypt's half: on a Crypt run the Warden's hall (already a great room's 10 m walls) is lined with a gallery of tombs, five end-on to each wall beside the way in, their feet 0.6 m off the wall (less than a body, so nobody hides behind) and alcoves 3.4 m wide between them; the middle, the pillars, the corner fires and the doorway are left to the fight (`galleryFor` in `level/setPieces.ts`, `tuning.dungeon.bossHalls`). They are the floor's sarcophagi, appended after every other tomb so earlier tombs keep their collider ids, so collision, cover from shots, the view and the map need nothing new; the boss's spawn spots keep off them.
+- Only a spec that names the Crypt gets it: a typeless floor, which every pinned seed is, keeps its bare hall, as dungeon scale 3 kept the old kit.
+- `bossHalls.test.ts`: ten tombs in every Crypt boss hall over 20 seeds, none on the Warrens, a typeless floor or with the switch off, the same from the same spec; each clear of the doorway, the middle, the pillars and the fires with no body's gap behind; a hero walks in to the middle and into all eight alcoves; a bot party (a hero in god mode, three henchmen) fights the Warden down in a gallery hall on two seeds (77 and 92 s of sim time).
+
+check (887) green; parity unchanged.
+
+**Learned**
+
+- The boss's piece has one doorway, so "the walls beside the way in" is a fixed pair whatever the hall's turn; the gallery needs no seed of its own.
+
+**Next**
+
+- The bosses' halls, the Warrens' half: Grubnose's hall as a cave round a loot heap (kept off his brazier charge's line: `grubnose.test.ts`).
+- (local) screenshots of the nave, the chasm hall, the ember lake and the Warden's gallery beside `03`.
+
 ## 2026-12-05: Session 325, set pieces: the ember lake
 
 **What changed**
