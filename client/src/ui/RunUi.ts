@@ -1,5 +1,6 @@
 import { promptDevice, promptGlyph } from './prompts';
 import { masonBound } from '@hearthgate/shared/sim/mason';
+import { bossPhaseMarks, wardstonesStanding } from './bossBar';
 import { MODIFIERS } from '@hearthgate/shared/game/portalChoice';
 import { tuning } from '@hearthgate/shared/config/tuning';
 import { DUNGEON_TYPES, dungeonTypeOf } from '@hearthgate/shared/level/dungeonTypes';
@@ -33,6 +34,12 @@ export class RunUi {
   private boss = document.createElement('div');
   private bossFill = document.createElement('div');
   private bossName = document.createElement('div');
+  /** A notch for each phase still to come (menus 8), rebuilt when the boss changes. */
+  private bossNotches = document.createElement('div');
+  private notchesFor = '';
+  /** The Wardstones' icon and how many stand, beside the bar while the Mason is Bound (menus 8). */
+  private bossWards = document.createElement('div');
+  private bossWardCount = document.createElement('span');
   private timer = document.createElement('div');
   private prompt = document.createElement('div');
   /** "Dungeon cleared" in the corner after the Warden's fall on a floor, with the ring's count (Michael, 31 Oct). */
@@ -62,10 +69,19 @@ export class RunUi {
     const track = document.createElement('div');
     track.className = 'boss-track';
     this.bossFill.className = 'boss-fill';
-    const mark = document.createElement('div');
-    mark.className = 'boss-mark';
-    track.append(this.bossFill, mark);
-    this.boss.append(this.bossName, track);
+    this.bossNotches.className = 'boss-notches';
+    track.append(this.bossFill, this.bossNotches);
+    this.bossWards.className = 'boss-wards';
+    const stone = document.createElement('span');
+    stone.className = 'boss-ward-icon';
+    stone.setAttribute('aria-hidden', 'true');
+    this.bossWardCount.className = 'boss-ward-count';
+    this.bossWards.append(stone, this.bossWardCount);
+    this.bossWards.setAttribute('aria-label', 'Wardstones standing');
+    const row = document.createElement('div');
+    row.className = 'boss-row';
+    row.append(track, this.bossWards);
+    this.boss.append(this.bossName, row);
 
     this.timer.className = 'run-timer';
     this.prompt.className = 'run-prompt';
@@ -86,6 +102,29 @@ export class RunUi {
 
     this.cleared.className = 'run-cleared';
     document.body.append(this.banner, this.boss, this.timer, this.prompt, this.end, this.cleared);
+  }
+
+  /** The phase notches, each lit until the bar passes it, and the Wardstones standing (menus 8). */
+  private drawBossMarks(sim: SimState, boss: SimState['enemies'][number]): void {
+    const marks = bossPhaseMarks(boss.kind);
+    const key = `${boss.id}:${marks.join(',')}`;
+    if (key !== this.notchesFor) {
+      this.notchesFor = key;
+      this.bossNotches.replaceChildren(
+        ...marks.map((at) => {
+          const n = document.createElement('div');
+          n.className = 'boss-notch';
+          n.style.left = `${at * 100}%`;
+          n.dataset.at = String(at);
+          return n;
+        }),
+      );
+    }
+    const frac = boss.hp / boss.maxHp;
+    for (const n of this.bossNotches.children as HTMLCollectionOf<HTMLElement>) n.classList.toggle('passed', frac <= Number(n.dataset.at));
+    const wards = boss.kind === 'mason' ? wardstonesStanding(sim) : 0;
+    this.bossWards.style.display = wards > 0 ? '' : 'none';
+    this.bossWardCount.textContent = `×${wards}`;
   }
 
   /** In the village (T3) there is no run: no banner, timer, prompt or end card. */
@@ -125,6 +164,7 @@ export class RunUi {
       this.bossFill.style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
       this.bossFill.classList.toggle('staggered', boss.ai === 'stagger');
       this.bossName.textContent = boss.phase >= 2 ? 'The Warden — enraged' : 'The Warden';
+      this.drawBossMarks(sim, boss);
     }
 
     const running = r.phase === 'intro' || r.phase === 'wave' || r.phase === 'rest';
@@ -161,7 +201,10 @@ export class RunUi {
     if (boss) {
       this.bossFill.style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
       this.bossFill.classList.toggle('staggered', boss.ai === 'stagger');
-      this.bossName.textContent = boss.named ?? (boss.kind === 'king' ? 'The Hollow King' : boss.kind === 'gravehand' ? 'The Gravehand' : boss.kind === 'grubnose' ? 'Chief Grubnose and his Pig' : boss.kind === 'mason' ? (masonBound(sim) ? 'The Ossuary Mason — Bound: break the Wardstones' : 'The Ossuary Mason') : boss.phase >= 2 ? 'The Warden — enraged' : 'The Warden');
+      // Bound, the Mason's bar shows the stones' icon and count in place of the words (menus 8).
+      const boundWords = masonBound(sim) && !tuning.look.bossBarIcons;
+      this.bossName.textContent = boss.named ?? (boss.kind === 'king' ? 'The Hollow King' : boss.kind === 'gravehand' ? 'The Gravehand' : boss.kind === 'grubnose' ? 'Chief Grubnose and his Pig' : boss.kind === 'mason' ? (boundWords ? 'The Ossuary Mason — Bound: break the Wardstones' : 'The Ossuary Mason') : boss.phase >= 2 ? 'The Warden — enraged' : 'The Warden');
+      this.drawBossMarks(sim, boss);
     }
     const where = `floor ${spec.floor} of ${spec.floors}${spec.modifier ? `  ·  ${MODIFIERS[spec.modifier].name}` : ''}`;
     this.timer.style.display = 'block';

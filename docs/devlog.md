@@ -2,6 +2,27 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 373, menus 8: the boss bar's phase notches and the Wardstones' count
+
+**What changed**
+
+- Item 8's last part. The boss bar has a notch at each share of health where its boss turns to its next phase, bright ahead and dimmed once the bar has passed it, so a player sees how many phases are left: two on the Warden, the Hollow King, the Gravehand, Grubnose and the Mason (0.6 and 0.3 today), one at half on the slice's Warden (`warden.threePhases` off), none on a crowned guard's bar. The old fixed mark at 50%, the slice's single roar, is gone (it sat in the wrong place for every three-phase boss).
+- While the Mason is Bound, its bar reads "The Ossuary Mason" and beside the track stands the Wardstones' icon (a standing stone with a violet rune, drawn in CSS) and how many stand ("×2"), on a dark backing; it goes when the last stone falls. With `look.bossBarIcons` off on the panel, the notches go and the old "Bound: break the Wardstones" words come back.
+- `client/src/ui/bossBar.ts` (`bossPhaseMarks`, `wardstonesStanding`) from each boss's own tuning; `RunUi.drawBossMarks` builds the notches when the boss changes and toggles them each frame.
+- Gate: `tests/boss-bar.ts` in check (two notches a boss inside the bar, the slice's one, a guard's none, the stones standing counted, the switch); `tests/boss-bar.e2e.ts` draws the Mason's bar Bound with two stones at 1920x1080 and 390x844 (name without the sentence, two notches ahead, "×2"; past 60% the first notch dims), kept as `test-results/boss-bar-1920.png` and `-390.png`.
+
+check green; `boss-bar` green.
+
+Menus 8's builder part is built: the rest rings, telegraph edges, jump icons, weakness icons, the pile's spill, the notches and the stones' count. Not built: the wrong style's "clink with sparks" on an armoured add, which needs a sim event a blade on Iron does not send today.
+
+**Learned**
+
+- The count drawn straight over the scene failed the note's own contrast rule against a bright backdrop; the same dark backing as the track fixed it.
+
+**Next**
+
+- Menus 9: the title and the death card. (local) menus 8 in real fights: the jump icon on the Warden, the rings' icons, the pile's spill, the notches.
+
 ## 2026-12-05: Session 372, menus 8 (part): the loot pile's spill
 
 **What changed**

@@ -433,14 +433,65 @@ body {
   background: linear-gradient(#ffd27a, #c88a2a);
 }
 
-/* The 50% roar threshold. */
-.boss-mark {
+/* The boss row: the track, and beside it the Wardstones' count while the Mason is Bound (menus 8). */
+.boss-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.boss-row .boss-track {
+  flex: 1;
+}
+
+/* A notch at each phase's share of health (menus 8): bright ahead, dim once the bar has passed it. */
+.boss-notch {
   position: absolute;
-  left: 50%;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  background: rgba(255, 255, 255, 0.35);
+  top: -1px;
+  bottom: -1px;
+  width: 3px;
+  margin-left: -1px;
+  background: #fff4dc;
+  box-shadow: 0 0 4px rgba(255, 220, 160, 0.9);
+}
+
+.boss-notch.passed {
+  background: rgba(255, 255, 255, 0.25);
+  box-shadow: none;
+}
+
+.boss-wards {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px 2px 5px;
+  background: rgba(10, 6, 6, 0.75);
+  border: 1px solid rgba(176, 92, 255, 0.45);
+  border-radius: 4px;
+  font: 700 15px/1 Georgia, serif;
+  color: #e8d0ff;
+  text-shadow: 0 2px 6px #000;
+}
+
+/* A standing stone with a violet rune: the Wardstone, drawn in CSS so it needs no picture. */
+.boss-ward-icon {
+  position: relative;
+  width: 14px;
+  height: 20px;
+  background: linear-gradient(#8a8496, #4e4a58);
+  border-radius: 6px 6px 2px 2px;
+  box-shadow: 0 0 8px rgba(176, 92, 255, 0.8);
+}
+
+.boss-ward-icon::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 5px;
+  width: 4px;
+  height: 9px;
+  background: #c88cff;
+  border-radius: 2px;
 }
 
 .run-timer {

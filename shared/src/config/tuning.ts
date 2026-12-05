@@ -3637,6 +3637,8 @@ export const tuning = {
     weaknessIcons: true,
     /** Grubnose's loot pile flares gold and spills a stream of coins to each Nest Slinger it pays for, so the pile and the goblins are seen to be linked (menus 8). Read as the events are drawn. */
     pileSpill: true,
+    /** The boss bar tells its lessons without words: a notch at each phase's share of health (bright ahead, dim once passed), and while the Mason is Bound the Wardstones' icon with how many stand, in place of "Bound: break the Wardstones" (menus 8). Read each frame. */
+    bossBarIcons: true,
     /** The rest room's choice as pictures over its rings: a house with the bag over the gold ring home, stairs down with the bag and a plus over the violet ring deeper (menus 8). Read as a ring's words are drawn. */
     ringIcons: true,
     /** The village fills as it grows: what each building's tiers add out on the square, the store's stalls, awning and cart first (look 5). Read when the village is built. */
