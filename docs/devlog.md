@@ -2,6 +2,27 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 366, menus 6: Wren's menu to its concept art
+
+**What changed**
+
+- The menus note's builder item 6. Key enemies are portraits with their names under (`client/src/ui/enemyPortraits.ts`): a 16x16 head a role (a bare skull for fodder, a hood and bowstring for archers, a shield's rim, a hound's muzzle, a glowing hood for casters, a mitre for leaders, a great helm for elites, a crown for bosses), drawn as SVG in the dungeon type's flesh, bone in the Crypt and green in the Warrens, so the Hollow Crown's eight read as eight faces.
+- A locked dungeon shows what opens it: its row has the lock and the number of the dungeon before it struck through, its pane the lock, an arrow and that dungeon's number and name crossed out, in place of "Clear ... to open this one."; its Open Portal is drawn locked and disabled.
+- The Random tab is drawn locked before the Portal's third tier (a padlock and III on the tab) and E, RB or a click no longer choose it, so the old paragraph saying when it opens is gone. The tab keys are glyphs on the tabs themselves (Q on Story, E on Random, LB and RB on a pad), and the strip keeps only Choose and Back.
+- Open Portal (Reshape on the Random tab) moved out of the scrolling pane to the card's foot with the strip, sticky, so on a phone it is always on screen; its key glyph follows the device.
+- Two story blurbs cut to fit two lines at 1920x1080 (the Old Cellar, the Saltmarsh Warrens).
+- Gates: `tests/wren-menu.e2e.ts` (portraits for every key enemy, the locked row and pane, the locked tab neither E nor a click opens, no block over two lines on any story pane, the tab opening at tier III, Open Portal on screen at 390x844 for a first and a fourth dungeon); `tests/enemy-portraits.ts` in check.
+
+check green, test:net green; `wren-menu`, `menus-touch`, `keeper-words`, `menus-text`, `padmenus` and the smoke test's Wren menu green.
+
+**Learned**
+
+- Playwright will not click a button with `aria-disabled`, even to prove a click does nothing: the locked tab's test clicks with `force`.
+
+**Next**
+
+- Menus 7: phone layouts (the hero screen's bag and body full width, the Stag a card at a time, the HUD's map off the bars). (local) `05-portal-menu` beside `docs/art/look/01` with `tests/menus-shots.ts` on the desktop.
+
 ## 2026-12-05: Session 365, menus 5: keeper words to one line
 
 **What changed**

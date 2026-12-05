@@ -2093,3 +2093,117 @@ textarea:focus-visible,
 small {
   font-size: max(14px, 0.85em);
 }
+
+/* Wren's menu to its concept art (menus 6): key enemies as portraits, a locked dungeon shows what opens it,
+   the tab keys on the tabs, Random locked on its tab, and Open Portal at the card's foot, pinned in view. */
+.portal-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin: 8px -4px 0;
+  padding: 6px 4px 0;
+  background: rgba(10, 8, 14, 0.92);
+}
+
+.portal-foot .prompt-strip {
+  justify-content: center;
+}
+
+.portal-foot .portal-open {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0 auto 6px;
+  min-width: min(320px, 100%);
+}
+
+.portal-open.locked {
+  opacity: 0.55;
+  cursor: not-allowed;
+  filter: grayscale(0.6);
+}
+
+.portal-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.portal-tab.locked {
+  cursor: not-allowed;
+}
+
+.portal-tier {
+  font: 700 14px/1 Georgia, serif;
+  color: var(--gold, #e0b04a);
+}
+
+.portal-lock {
+  flex: none;
+  color: #c8b8e8;
+}
+
+.portal-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.portal-needs-num {
+  font: 700 14px/1 Georgia, serif;
+  color: #c8a8a8;
+  text-decoration: line-through;
+}
+
+.portal-locked {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 16px;
+}
+
+.portal-needs {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid #6a3030;
+  background: rgba(60, 16, 16, 0.5);
+}
+
+/* Crossed out until beaten: the dungeon that opens this one. */
+.portal-needs b {
+  text-decoration: line-through;
+  text-decoration-color: #c8372a;
+  text-decoration-thickness: 2px;
+}
+
+.portal-enemy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 96px;
+  padding: 4px 2px;
+  text-align: center;
+}
+
+.portal-enemy small {
+  font-size: 14px;
+  line-height: 1.15;
+}
+
+.enemy-portrait {
+  display: block;
+  width: 48px;
+  height: 48px;
+  background: rgba(10, 6, 20, 0.7);
+  border: 1px solid #4a3270;
+}
+
+@media (max-width: 760px) {
+  .portal-list {
+    max-height: calc(30 * var(--vh));
+  }
+}

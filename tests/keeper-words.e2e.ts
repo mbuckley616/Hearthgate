@@ -3,8 +3,8 @@ import { longText } from "./keeperWords";
 
 /**
  * Keeper words to one line (menus 5's gate): at 1920x1080 no keeper's card, its tier path or its menu has a
- * text block over two lines, and each card's choices carry a picture. Wren's portal menu is left to menus 6,
- * which draws it anew to its concept art (its story blurbs run three lines today).
+ * text block over two lines, and each card's choices carry a picture. Wren's portal menu has its own check,
+ * `wren-menu.e2e.ts` (menus 6), which walks every story dungeon's pane.
  */
 test.use({ viewport: { width: 1920, height: 1080 } });
 

@@ -78,7 +78,7 @@ export const STORY: readonly StoryDungeon[] = [
           id: 'old-cellar',
           name: 'The Old Cellar',
           levels: [1, 3] as [number, number],
-          blurb: 'Beneath the old inn, the cellar runs further than any cellar should, down to where the old dead were laid. They have found it first.',
+          blurb: 'The inn\'s cellar runs deeper than any cellar should, down to where the old dead were laid.',
           enemies: ['grunt', 'archer'] as EnemyKind[],
           type: 'hauntedCrypt' as DungeonType,
           rewards: ['weapon', 'body', 'feet'] as BodySlot[],
@@ -100,7 +100,7 @@ export const STORY: readonly StoryDungeon[] = [
     id: 'saltmarsh',
     name: 'The Saltmarsh Warrens',
     levels: [4, 8],
-    blurb: 'Tunnels under the marsh where a goblin chief rides a war pig and thinks himself a king. His court is large, loud and light-fingered.',
+    blurb: 'Tunnels under the marsh, where a goblin chief rides a war pig and calls himself king.',
     // The Warrens' (G3b): its rooms dressed in E1i's goblins, Grubnose and his Pig at the end.
     enemies: ['cutter', 'slinger', 'potlid', 'warPig', 'ogre', 'grubnose'],
     type: 'goblinWarrens',
