@@ -3629,6 +3629,8 @@ export const tuning = {
     ringDais: true,
     /** The square's well as a fountain: a stone basin on its footprint, a column, a warden's statue with a sword held up, water falling into the basin (look 4). Read when the village is built. */
     fountain: true,
+    /** The village fills as it grows: what each building's tiers add out on the square, the store's stalls, awning and cart first (look 5). Read when the village is built. */
+    villageFills: true,
   },
 
   /**

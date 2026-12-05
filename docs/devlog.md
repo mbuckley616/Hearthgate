@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 349, the look 5 (part): the store's square fills by tier
+
+**What changed**
+
+- The look note's item 5, its first row: "Store II to IV: a stall, then a second with an awning, then a cart and crates". At tier II a trestle stall under plain canvas stands on the square before the General Store, its counter heaped with apples, bread and gourds; at III a second under the store's red and cream stripes, a crate beside it; at IV a hand cart of sacks with its shafts down, and crates stacked by it. Where each stands and how big is `SQUARE_FILL` (`render/signs.ts`); `showTier` shows a piece from its tier up, so a build's reveal brings it with the pennant. Each piece joined a material at a time. Behind `look.villageFills` (on; read when the village is built). The row's sellers wait for the note's cheap villager figure.
+- The fountain's falling water darker and fainter: at dusk the paler sheet read as a white bell.
+- `tests/village-signs.ts`: every piece clear of the paths' earth, the buildings, the fountain, the ring's steps, the braziers and lamp posts, the trees, the palisade and each other; the store gains something at II, III and IV.
+
+check green (890 and the checks). A headless shot (software GL) of a tier IV store at dusk.
+
+**Learned**
+
+- The square's furniture is laid out from the village's def in a pure table, so one check walks every piece against everything else on the square as the rows grow.
+
+**Next**
+
+- The look 5, the rest, a row a session: the Tavern's tables and benches, its lit upper floor, the Storehouse's barrels and sacks and its cart, the shrine's braziers and violet lanterns, the stone wall at every IV; then the cheap villager figure and the people. `04-square-built` beside `04` and `look-cost` (local) at the end.
+
 ## 2026-12-05: Session 348, the look 4 (part): the fountain and its statue
 
 **What changed**

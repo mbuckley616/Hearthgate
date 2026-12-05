@@ -147,3 +147,29 @@ export function daisBraziers(portal: { x: number; z: number; radius: number }): 
  * ground: the basin's foot and its rim, which a hero walking round it must never stand inside.
  */
 export const FOUNTAIN = { basinFoot: 1.08, basinTop: 1.02, rimTube: 0.09 };
+
+/** What a tier adds to the square (look 5): a kind of furniture, where it stands and its footprint, w across and d deep. */
+export type FillKind = 'stall' | 'awningStall' | 'cart' | 'crates';
+export interface FillPiece {
+  building: 'store' | 'tavern' | 'storehouse' | 'shrine';
+  tier: number;
+  kind: FillKind;
+  x: number;
+  z: number;
+  /** The way its front faces (0 = +z). */
+  yaw: number;
+  w: number;
+  d: number;
+}
+
+/**
+ * The village that fills as it grows (the look note's item 5), building by building. The General Store: a
+ * stall at II, a second under a striped awning at III, a cart and crates at IV, out on the square before its
+ * door on either side of its path, facing the passer-by.
+ */
+export const SQUARE_FILL: readonly FillPiece[] = [
+  { building: 'store', tier: 2, kind: 'stall', x: 8.2, z: -9.2, yaw: -Math.PI / 2, w: 2.2, d: 1.2 },
+  { building: 'store', tier: 3, kind: 'awningStall', x: 8.4, z: -0.2, yaw: -Math.PI / 2, w: 2.2, d: 1.2 },
+  { building: 'store', tier: 4, kind: 'cart', x: 6.9, z: -12.6, yaw: -Math.PI * 0.6, w: 1.4, d: 2.6 },
+  { building: 'store', tier: 4, kind: 'crates', x: 9.6, z: -11.8, yaw: 0.3, w: 1.4, d: 1.0 },
+];

@@ -2,7 +2,7 @@
 // studs, not a numeral; lamp posts that stand off the paths. Run by `npm run check`.
 import assert from 'node:assert/strict';
 import { village } from '@hearthgate/shared/level/village';
-import { FOUNTAIN, ICON_COLOUR, LAMP_RIM, daisBraziers, lampPosts, SIGN_EDGE, SIGN_SIZE, SIGN_STUD, STUD_ROW, signAt, signPixels, type SignIcon } from '../client/src/render/signs';
+import { FOUNTAIN, ICON_COLOUR, SQUARE_FILL, LAMP_RIM, daisBraziers, lampPosts, SIGN_EDGE, SIGN_SIZE, SIGN_STUD, STUD_ROW, signAt, signPixels, type SignIcon } from '../client/src/render/signs';
 
 const ICONS: SignIcon[] = ['sack', 'mug', 'chest', 'ring'];
 const count = (data: Uint8Array, colour: number, rows: [number, number] = [0, SIGN_SIZE - 1]) => {
@@ -95,4 +95,40 @@ console.log('ok    the tier is a gold stud a tier along the sign\'s foot');
   assert.ok(outer - (r + body) < 0.1, `the basin reaches ${outer.toFixed(2)} m, the collider stops a hero at ${(r + body).toFixed(2)}`);
   assert.ok(outer >= r, 'and covers the collider');
   console.log('ok    the fountain stands on the well\'s footprint');
+}
+
+// The village that fills (look 5): each tier's furniture stands on the square clear of every path's earth,
+// the buildings, the fountain, the ring and its braziers, the lamp posts, the trees and the palisade, and a
+// building's pieces come one tier at a time from II.
+{
+  const v = village.village!;
+  const h = village.floorSize / 2;
+  const segDist = (px: number, pz: number, x0: number, z0: number, x1: number, z1: number) => {
+    const dx = x1 - x0;
+    const dz = z1 - z0;
+    const t = Math.max(0, Math.min(1, ((px - x0) * dx + (pz - z0) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(px - (x0 + dx * t), pz - (z0 + dz * t));
+  };
+  const paths = v.buildings.map((b) => {
+    const a = (b.door.facingYawDeg * Math.PI) / 180;
+    return { x1: b.door.x + Math.sin(a) * 1.5, z1: b.door.z + Math.cos(a) * 1.5, w: b.id === 'shrine' ? 5 : 2.6 };
+  });
+  paths.push({ x1: 0, z1: h - 1, w: 3.2 });
+  const posts = lampPosts(h, v.buildings, v.well);
+  const fires = daisBraziers(v.portal);
+  for (const f of SQUARE_FILL) {
+    const r = Math.hypot(f.w, f.d) / 2;
+    const at = `${f.building} ${f.kind} at ${f.x}, ${f.z}`;
+    for (const q of paths) assert.ok(segDist(f.x, f.z, v.well.x, v.well.z, q.x1, q.z1) > q.w / 2 + r * 0.8, `${at}: on a path`);
+    for (const b of v.buildings) assert.ok(f.x + r < b.minX || f.x - r > b.maxX || f.z + r < b.minZ || f.z - r > b.maxZ, `${at}: in the ${b.id}`);
+    assert.ok(Math.hypot(f.x - v.well.x, f.z - v.well.z) > v.well.radius + r + 0.5, `${at}: in the fountain`);
+    assert.ok(Math.hypot(f.x - v.portal.x, f.z - v.portal.z) > v.portal.radius + 1 + r, `${at}: on the ring's steps`);
+    for (const p of [...posts, ...fires]) assert.ok(Math.hypot(f.x - p.x, f.z - p.z) > r + 0.5, `${at}: by a lamp or a brazier`);
+    for (const t of v.trees) assert.ok(Math.hypot(f.x - t.x, f.z - t.z) > r + t.radius, `${at}: in a tree`);
+    assert.ok(Math.abs(f.x) + r < h - 1 && Math.abs(f.z) + r < h - 1, `${at}: through the palisade`);
+    for (const g of SQUARE_FILL) if (g !== f) assert.ok(Math.hypot(f.x - g.x, f.z - g.z) > (r + Math.hypot(g.w, g.d) / 2) * 0.7, `${at}: on another piece`);
+  }
+  const store = SQUARE_FILL.filter((f) => f.building === 'store').map((f) => f.tier);
+  assert.deepEqual([...new Set(store)].sort(), [2, 3, 4], 'the store gains something at II, III and IV');
+  console.log(`ok    ${SQUARE_FILL.length} pieces of a growing village, each clear of the paths, the buildings and the square's furniture`);
 }

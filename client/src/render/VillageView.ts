@@ -11,7 +11,7 @@ import { HeroView } from './HeroView';
 import { Nameplate } from './Nameplate';
 import { glowMaterial, type Palette } from './props';
 import type { Trade } from './outfits';
-import { FOUNTAIN, daisBraziers, lampPosts, signTextureFor, type SignIcon } from './signs';
+import { FOUNTAIN, SQUARE_FILL, daisBraziers, lampPosts, signTextureFor, type SignIcon } from './signs';
 import { capeTexture } from './faces';
 import { mergeRigidParts } from './merge';
 import { buildBrazier } from './decor';
@@ -61,6 +61,8 @@ interface TierMarks {
   /** The building itself, and the marked plot shown instead at tier 0 (the shrine has none). */
   body: THREE.Group;
   plot: THREE.Group | null;
+  /** What each tier adds out on the square (look 5), shown from its tier up. */
+  fill: { tier: number; obj: THREE.Object3D }[];
   /** The look's parts before and after its step at tier III (Michael, 1 Nov, A). */
   low: THREE.Object3D[];
   high: THREE.Object3D[];
@@ -119,6 +121,7 @@ export class VillageView {
     this.buildPalisade(h, level.wallHeight);
     this.buildings = v.buildings;
     for (const b of v.buildings) this.buildBuilding(b);
+    if (tuning.look.villageFills) this.buildFill();
     if (tuning.look.fountain) this.buildFountain(v.well.x, v.well.z, v.well.radius);
     else this.buildWell(v.well.x, v.well.z, v.well.radius);
     if (tuning.look.squareLamps) this.buildLamps(h, v.buildings, v.well);
@@ -444,7 +447,7 @@ export class VillageView {
     body.add(sign);
     if (!shrine) this.buildTrade(b, body, look, { cx, cz, alongX, span, length, rise, out, side, face, doorW, doorH });
     const hanging = tuning.look.hangingSigns ? this.hangSign(b, body, out, side, face, doorW, doorH) : null;
-    this.tierMarks.set(b.id, { flags: this.buildPennants(b, cx, cz, alongX, length, rise, colour[b.id]), sign, hanging, name: b.name, tier: 1, wanted: 1, body, plot: shrine ? null : this.buildPlot(b), ...look });
+    this.tierMarks.set(b.id, { flags: this.buildPennants(b, cx, cz, alongX, length, rise, colour[b.id]), sign, hanging, fill: [], name: b.name, tier: 1, wanted: 1, body, plot: shrine ? null : this.buildPlot(b), ...look });
     for (const o of look.high) o.visible = false;
     this.buildScaffold(b);
 
@@ -1026,6 +1029,7 @@ export class VillageView {
       v.state.z = at.z;
     }
     m.flags.forEach((f, i) => (f.visible = i < tier));
+    for (const f of m.fill) f.obj.visible = tier >= f.tier;
     const up = tier >= tuning.villageLook.stepTier;
     for (const o of m.low) o.visible = !up;
     for (const o of m.high) o.visible = up;
@@ -1393,7 +1397,7 @@ export class VillageView {
     stone.side = THREE.DoubleSide;
     const carved = new THREE.MeshStandardMaterial({ color: 0xb8b0a2, roughness: 0.8 });
     const water = new THREE.MeshStandardMaterial({ color: 0x2e5a6a, roughness: 0.1, metalness: 0.1 });
-    const falling = new THREE.MeshStandardMaterial({ color: 0x9cc8d8, emissive: 0x1a3440, roughness: 0.1, transparent: true, opacity: 0.35, depthWrite: false });
+    const falling = new THREE.MeshStandardMaterial({ color: 0x5a8898, emissive: 0x0a1a22, roughness: 0.1, transparent: true, opacity: 0.3, depthWrite: false });
     const still = new THREE.Group();
     const add = (m: THREE.Mesh, px: number, py: number, pz: number, parent: THREE.Object3D = still) => {
       m.position.set(px, py, pz);
@@ -1433,6 +1437,72 @@ export class VillageView {
     this.jets.push(sheet);
     // The statue and the column fade between the camera and the hero, as the well's roof did.
     this.trees.set('well', { mats: [carved], opacity: 1 });
+  }
+
+  /**
+   * The village that fills as it grows (the look note's item 5): what each tier adds out on the square
+   * (`SQUARE_FILL`), shown from its tier up by showTier. Each piece is built plainly and joined a material
+   * at a time; dressing only, the sim never knows it.
+   */
+  private buildFill(): void {
+    const wood = new THREE.MeshStandardMaterial({ color: 0x6a4428, roughness: 0.9 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x3e2a1a, roughness: 0.9 });
+    const canvas = new THREE.MeshStandardMaterial({ color: 0xe6dcc0, roughness: 0.95, side: THREE.DoubleSide });
+    const stripes = new THREE.MeshStandardMaterial({ map: stripeTexture(), roughness: 0.85, side: THREE.DoubleSide });
+    const plank = standard(plankTextures(1, 1), 1);
+    const sack = new THREE.MeshStandardMaterial({ color: 0xc8a070, roughness: 0.95 });
+    const goods = [0xb83a2a, 0xd8a038, 0x6a9a3a, 0xc87a3a].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7 }));
+    for (const f of SQUARE_FILL) {
+      const m = this.tierMarks.get(f.building);
+      if (!m) continue;
+      const g = new THREE.Group();
+      const add = (mesh: THREE.Mesh, x: number, y: number, z: number) => {
+        mesh.position.set(x, y, z);
+        mesh.castShadow = true;
+        g.add(mesh);
+        return mesh;
+      };
+      const { w, d } = f;
+      if (f.kind === 'stall' || f.kind === 'awningStall') {
+        // A trestle counter with its goods heaped on it, four posts, and a canopy over: plain canvas, or the store's stripes.
+        add(new THREE.Mesh(new THREE.BoxGeometry(w, 0.12, d * 0.7), plank), 0, 0.9, d * 0.1);
+        add(new THREE.Mesh(new THREE.BoxGeometry(w - 0.1, 0.8, 0.06), dark), 0, 0.45, d * 0.1 + d * 0.33);
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(new THREE.Mesh(new THREE.BoxGeometry(0.09, 2.2, 0.09), wood), (sx * w) / 2, 1.1, (sz * d) / 2);
+        const canopy = add(new THREE.Mesh(new THREE.PlaneGeometry(w + 0.3, d + 0.5), f.kind === 'awningStall' ? stripes : canvas), 0, 2.25, 0.1);
+        canopy.rotation.x = -Math.PI / 2 + 0.25;
+        for (let i = 0; i < 6; i++) {
+          const k = i % goods.length;
+          const heap = add(new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), goods[k]), -w / 2 + 0.3 + i * ((w - 0.6) / 5), 1.04, d * 0.1 + (i % 2 ? 0.1 : -0.1));
+          heap.scale.y = 0.7;
+        }
+        if (f.kind === 'awningStall') add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.4, 0.4), plank), w / 2 + 0.35, 0.2, d * 0.2);
+      } else if (f.kind === 'cart') {
+        // A hand cart: its bed on two wheels, the shafts down on the ground, sacks aboard.
+        add(new THREE.Mesh(new THREE.BoxGeometry(w, 0.12, d * 0.7), plank), 0, 0.62, -d * 0.1);
+        for (const sx of [-1, 1]) {
+          add(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.35, d * 0.7), wood), (sx * w) / 2, 0.82, -d * 0.1);
+          const wheel = add(new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.08, 12).rotateZ(Math.PI / 2), dark), sx * (w / 2 + 0.07), 0.48, -d * 0.15);
+          wheel.receiveShadow = true;
+          const shaft = add(new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, d * 0.55), wood), sx * (w / 2 - 0.15), 0.36, d * 0.42);
+          shaft.rotation.x = 0.45;
+        }
+        for (let i = 0; i < 3; i++) {
+          const bag = add(new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6), sack), -0.3 + i * 0.3, 0.86, -d * 0.25 + (i % 2) * 0.45);
+          bag.scale.set(1, 0.8, 1.15);
+        }
+      } else {
+        // Crates stacked by the cart.
+        add(new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), plank), -0.35, 0.3, 0);
+        add(new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), plank), 0.35, 0.3, 0.05).rotation.y = 0.2;
+        add(new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), plank), 0, 0.88, 0).rotation.y = -0.3;
+      }
+      g.position.set(f.x, 0, f.z);
+      g.rotation.y = f.yaw;
+      mergeRigidParts(g, new Set());
+      g.visible = false;
+      this.group.add(g);
+      m.fill.push({ tier: f.tier, obj: g });
+    }
   }
 
   /** A wood beyond the fence, so the square sits in a clearing rather than on a plate. */
