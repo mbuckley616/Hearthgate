@@ -3601,6 +3601,11 @@ export const tuning = {
     visorPlate: true,
     /** Capes as cloth (look 2): folds, a torn hem and the class's emblem (the ranger's leaf, the sorceress's star) in a texture. Read when a figure is built. */
     capeCloth: true,
+    /**
+     * Materials that read apart (look 2): plate with a bright rim and dents, cloth a matte weave,
+     * leather a dark grain, as small pixel maps on the shared materials (heroes and worn gear). Read when a palette is built.
+     */
+    materialFinish: true,
   },
 
   /**

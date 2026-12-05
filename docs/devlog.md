@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 337, the look 2 (part): plate, cloth and leather read apart
+
+**What changed**
+
+- The look note's item 2, "materials that read apart: plate with a bright edge, cloth matte, leather dark; each drawn in pixel clusters in the textures rather than by more geometry". Three 16 by 16 grey maps (`client/src/render/finish.ts`) multiply a material's own colour, so one serves every steel, every cloth and every hide whatever its colour: plate's outer rows at full and the face a quarter down with two-pixel dents, a matte weave for cloth (roughness 1), a dark grain of 2x2 patches and a stitch line for leather. Each material's colour is lifted by its map's mean, so a part keeps its brightness on average and only the pattern is new.
+- On the palette's steel, dark steel and helm (plate), tabard, royal, trousers, robe and the ranger's green (cloth), leather and light leather; and on worn gear by family (a metal's plate but not mail's rings, cloth and dye, hide), the plain tunic and trousers and the shoes. A material with its own map (faces, capes, mail) keeps it. Behind `look.materialFinish` (on; read when a palette is built).
+- Plate's bright edge runs along the rows only: a cylinder's UVs go once round it, so a bright column would be a stripe down its seam, while the rows light every rim (a pauldron's lip, a greave's top, the breastplate's collar) and every box's top and bottom.
+- Only maps are added, never a material or a part: the knight 53, ranger 75, sorceress 49 and a plated hero 60 draws, as before.
+- `tests/hero-draws.ts`: the palette's plate, cloth and leather carry their maps and a face keeps its own; plate's rims at full and over 1.25 times its face; leather and cloth patterned; each mean between 0.6 and 0.95; every finished part of every figure has the UVs to read it.
+
+check green (890 and the checks). A headless shot (software GL) of the three heroes and a plated one, finish on and off: the rims catch on the greaves and pauldrons, the ranger's jerkin and the boots read as leather, the robe and tabard as woven cloth.
+
+**Learned**
+
+- A grey map read as linear numbers (`NoColorSpace`) with the colour divided by its mean keeps every tuned colour honest: the pattern moves light around a part without darkening it.
+
+**Next**
+
+- The look 2, the rest: henchmen and keepers checked against the same finishes. Then (local) `00-party` beside the cover and the style board, frame cost. Then the look 3, the four class looks.
+
 ## 2026-12-05: Session 336, the look 2 (part): capes as cloth, with the class's emblem
 
 **What changed**

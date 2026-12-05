@@ -14,6 +14,7 @@ import type { PlayerState } from '@hearthgate/shared/sim/types';
 import { HeroView } from '../client/src/render/HeroView';
 import { BODY, torso } from '../client/src/render/outfits';
 import { CAPE_H, CAPE_W, FACE_MID, FACE_ROWS, FACE_W, capeAt, capePixels, facePixels, pixelAt } from '../client/src/render/faces';
+import { FINISH_SIZE, finishMean, finishPixels, finishTexture } from '../client/src/render/finish';
 import { Palette } from '../client/src/render/props';
 
 const palette = new Palette(new THREE.Texture());
@@ -297,4 +298,45 @@ ok('capes are cloth: folds, a torn hem, the emblem', () => {
   const shades = new Set<number>();
   for (let x = 0; x < CAPE_W; x++) shades.add(capeAt(plain, x, 40).colour);
   assert.ok(shades.size >= 4, `${shades.size} shades across the folds`);
+});
+
+// Look 2: materials that read apart, as small maps on the shared materials, so no figure gains a draw
+// (the bars above). Plate's rims are brighter than its face, cloth is matte and woven, leather grained
+// darker than plate's face; each part keeps its brightness on average (the colour lifted by the mean).
+ok('plate, cloth and leather read apart', () => {
+  assert.equal(palette.steel.map, finishTexture('plate'), 'steel is plate');
+  assert.equal(palette.helm.map, finishTexture('plate'), 'the helm is plate');
+  assert.equal(palette.tabard.map, finishTexture('cloth'), 'the tabard is cloth');
+  assert.equal(palette.tabard.roughness, 1, 'cloth is matte');
+  assert.equal(palette.leather.map, finishTexture('leather'), 'leather is grained');
+  assert.equal(palette.faceElf.map instanceof THREE.DataTexture && palette.faceElf.map !== finishTexture('cloth'), true, 'a face keeps its own');
+  const at = (d: Uint8Array, x: number, y: number) => d[(y * FINISH_SIZE + x) * 4];
+  const plate = finishPixels('plate');
+  const leather = finishPixels('leather');
+  const cloth = finishPixels('cloth');
+  for (let x = 0; x < FINISH_SIZE; x++) {
+    assert.equal(at(plate, x, 0), 255, 'the rim at full');
+    assert.equal(at(plate, x, FINISH_SIZE - 1), 255, 'both rims');
+  }
+  const mid = (d: Uint8Array) => {
+    let s = 0;
+    for (let y = 2; y < FINISH_SIZE - 2; y++) for (let x = 0; x < FINISH_SIZE; x++) s += at(d, x, y);
+    return s / ((FINISH_SIZE - 4) * FINISH_SIZE);
+  };
+  assert.ok(255 / mid(plate) > 1.25, `the rim ${(255 / mid(plate)).toFixed(2)}x the face`);
+  assert.ok(mid(leather) < 205 && new Set(Array.from(leather).filter((_, i) => i % 4 === 0)).size >= 3, 'leather grained');
+  assert.ok(new Set(Array.from(cloth).filter((_, i) => i % 4 === 0)).size >= 3, 'cloth woven');
+  for (const k of ['plate', 'cloth', 'leather'] as const) assert.ok(finishMean(k) > 0.6 && finishMean(k) < 0.95, `${k}'s mean ${finishMean(k).toFixed(2)}`);
+  // Every part drawn in a finish has the UVs to read it, merged or not.
+  const finished = new Set([finishTexture('plate'), finishTexture('cloth'), finishTexture('leather')]);
+  for (const f of FIGURES) {
+    const view = build(f);
+    let parts = 0;
+    view.root.traverse((o) => {
+      if (!(o instanceof THREE.Mesh) || !finished.has((o.material as THREE.MeshStandardMaterial).map as THREE.DataTexture)) return;
+      parts++;
+      assert.ok((o.geometry as THREE.BufferGeometry).attributes.uv, `${f.name}: a finished part without UVs`);
+    });
+    if (f.name !== 'skeleton') assert.ok(parts > 0, `${f.name} wears a finish`);
+  }
 });

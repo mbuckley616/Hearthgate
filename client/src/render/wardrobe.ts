@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { tuning } from '@hearthgate/shared/config/tuning';
 import type { BodySlot, CatalogueEntry, Material } from '@hearthgate/shared/sim/catalogue';
 import { BODY, arms, capeCard, legs, mesh, shoulderCaps, torso, visor, type Outfit } from './outfits';
+import { applyFinish } from './finish';
 import { Palette, segmentGeo } from './props';
 import type { Arm, Leg } from './rig';
 
@@ -36,6 +37,12 @@ class Swatches {
     } else {
       mat = this.p.make({ color, roughness: m.family === 'wood' ? 0.7 : m.family === 'hide' ? 0.8 : 0.9, side }, false, finish !== 'card');
     }
+    // Look 2's finishes on worn gear as on the heroes' own: a metal's plate (not mail, not a trinket's
+    // polish), a cloth's or dye's weave, a hide's grain.
+    if (tuning.look.materialFinish) {
+      const kind = m.family === 'metal' && finish !== 'mail' ? 'plate' : m.family === 'cloth' || m.family === 'dye' ? 'cloth' : m.family === 'hide' ? 'leather' : null;
+      if (kind) applyFinish(mat, kind);
+    }
     this.cache.set(key, mat);
     return mat;
   }
@@ -47,6 +54,7 @@ class Swatches {
     if (!mat) {
       const color = { tunic: 0x7d6b50, trousers: 0x4e3e2e, shoe: 0x3a2818, hair: 0x4a3020 }[name];
       mat = this.p.make({ color, roughness: 0.9 });
+      if (tuning.look.materialFinish && name !== 'hair') applyFinish(mat, name === 'shoe' ? 'leather' : 'cloth');
       this.cache.set(key, mat);
     }
     return mat;

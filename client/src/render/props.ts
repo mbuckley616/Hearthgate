@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { capeTexture, faceTexture, type Emblem } from './faces';
+import { applyFinish } from './finish';
 import { activeLook } from './look';
 import { tuning } from '@hearthgate/shared/config/tuning';
 
@@ -128,6 +129,11 @@ export class Palette {
     this.facePlain = this.make({ map: faceTexture({ skin: 0xe0b48f, eye: 0x3a2a20, brow: 0x5a3a22, lip: 0xa8604f }), roughness: 0.7 });
     this.bone = this.make({ color: 0xd9d0b4, roughness: 0.85 });
     this.boneDark = this.make({ color: 0x8c8268, roughness: 0.9 });
+    if (tuning.look.materialFinish) {
+      for (const m of [this.steel, this.darkSteel, this.helm]) applyFinish(m, 'plate');
+      for (const m of [this.tabard, this.royal, this.trousers, this.robe, this.forest]) applyFinish(m, 'cloth');
+      for (const m of [this.leather, this.leatherLight]) applyFinish(m, 'leather');
+    }
   }
 
   /** MeshStandardMaterial with optional reflections (metal) and the character rim light. */
