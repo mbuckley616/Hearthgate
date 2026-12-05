@@ -16,6 +16,7 @@ import { BODY, torso } from '../client/src/render/outfits';
 import { CAPE_H, CAPE_W, FACE_MID, FACE_ROWS, FACE_W, capeAt, capePixels, facePixels, pixelAt } from '../client/src/render/faces';
 import { FINISH_SIZE, finishMean, finishPixels, finishTexture } from '../client/src/render/finish';
 import { ORB_FIRE, Palette } from '../client/src/render/props';
+import { sourceMaterial } from '../client/src/render/merge';
 
 const palette = new Palette(new THREE.Texture());
 const FULL = ['steel-fullHelm', 'steel-platebody', 'steel-platelegs', 'steel-gauntlets', 'steel-boots', 'steel-kiteshield', 'green-cape', 'gold-amulet', 'gold-ring', 'steel-sword'];
@@ -36,6 +37,9 @@ const FIGURES: Figure[] = [
   { name: 'bow and shield', steps: [{ style: 'bow', look: ['ash-shortbow', 'steel-kiteshield'] }] },
   { name: 'rogue', steps: [{ style: 'sword', look: ['steel-daggers'] }] },
   { name: 'rogue with knives', steps: [{ style: 'bow', look: ['iron-knives', 'gold-ring'] }] },
+  { name: 'platebody alone', steps: [{ style: 'sword', look: ['steel-platebody', 'steel-sword'] }] },
+  { name: 'jerkin and daggers', steps: [{ style: 'sword', look: ['leather-jerkin', 'steel-daggers'] }] },
+  { name: 'platebody, sword then staff', steps: [{ style: 'sword', look: ['steel-platebody'] }, { style: 'staff' }] },
   { name: 'skeleton', steps: [{ style: 'sword', henchman: true, summon: { owner: 'p1', until: 12 } }] },
 ];
 
@@ -490,4 +494,32 @@ ok('the keepers are dressed for their trades', () => {
     if (o instanceof THREE.Mesh && shown(o) && o.material === palette.blade) blade = true;
   });
   assert.ok(blade, 'off: the knight with his sword, as before');
+});
+
+// Look 3: armour over the class figure slot by slot; an empty slot is the class figure's, not plain clothes.
+ok('armour is drawn over the class figure slot by slot', () => {
+  // The plain clothes' tell: the plain face under plain hair (the tunic, trousers and shoes are finished, so tinted).
+  const plain = new Set([0x4a3020]);
+  const shownMats = (v: HeroView) => {
+    const mats = new Set<THREE.Material>();
+    v.root.traverse((o) => {
+      if (o instanceof THREE.Mesh && shown(o)) for (const m of [o.material].flat()) mats.add(sourceMaterial(m as THREE.Material));
+    });
+    return mats;
+  };
+  const noPlain = (mats: Set<THREE.Material>) =>
+    !mats.has(palette.facePlain) && ![...mats].some((m) => m instanceof THREE.MeshStandardMaterial && !m.map && plain.has(m.color.getHex()));
+  const plate = shownMats(build({ name: 'platebody alone', steps: [{ style: 'sword', look: ['steel-platebody', 'steel-sword'] }] }));
+  assert.ok(plate.has(palette.helm) && plate.has(palette.capeKnight) && plate.has(palette.darkSteel), 'the knight\'s helm, cape and greaves round the platebody');
+  assert.ok(noPlain(plate), 'no plain head');
+  const rogue = shownMats(build({ name: 'jerkin and daggers', steps: [{ style: 'sword', look: ['leather-jerkin', 'steel-daggers'] }] }));
+  assert.ok(rogue.has(palette.crimson) && rogue.has(palette.capeRogue) && rogue.has(palette.faceRogue), 'the rogue\'s hood, cape and face over the jerkin');
+  const swapped = shownMats(build({ name: 'platebody, sword then staff', steps: [{ style: 'sword', look: ['steel-platebody'] }, { style: 'staff' }] }));
+  assert.ok(swapped.has(palette.capeSorceress) && swapped.has(palette.hairWhite) && !swapped.has(palette.helm), 'the staff in hand: the sorceress round it');
+  const full = shownMats(build({ name: 'plate', steps: [{ style: 'sword', look: FULL }] }));
+  assert.ok(!full.has(palette.helm) && !full.has(palette.capeKnight), 'every slot worn: none of the figure shows');
+  tuning.look.armourOverClass = false;
+  const old = shownMats(build({ name: 'platebody alone', steps: [{ style: 'sword', look: ['steel-platebody', 'steel-sword'] }] }));
+  tuning.look.armourOverClass = true;
+  assert.ok(!old.has(palette.helm) && !noPlain(old), 'off: the plain clothes as before');
 });

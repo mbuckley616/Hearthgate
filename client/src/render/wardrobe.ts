@@ -485,9 +485,76 @@ export function buildFamilyWeapon(p: Palette, e: CatalogueEntry): THREE.Group {
   return g;
 }
 
-/** The hero in what they wear: body, legs, hands, feet, head, cape and neck. The weapon and shield are the hero view's. */
-export function dress(p: Palette, look: Look): Outfit {
+/**
+ * The hero in what they wear: body, legs, hands, feet, head, cape and neck. The weapon and shield are the hero view's.
+ * With `base` (a class figure, built fresh for this; look 3, "armour drawn over the class figure slot by slot"), a
+ * slot with nothing in it shows the class figure's part instead of the plain clothes: a knight in a platebody alone
+ * keeps his great helm, his cape and his greaves. What of `base` goes unused is freed here.
+ */
+export function dress(p: Palette, look: Look, base: Outfit | null = null): Outfit {
   const s = swatches(p);
+  if (!base) return dressPlain(s, look);
+  const unused: THREE.Object3D[] = [];
+  const head = look.head ? new THREE.Group() : base.head;
+  if (look.head) {
+    dressHead(head, look.head, s);
+    unused.push(base.head);
+  }
+  const chest = look.body ? new THREE.Group() : base.chest;
+  const bodyArm = look.body ? dressBody(chest, look.body, s) : null;
+  if (look.body) unused.push(base.chest);
+  // The cape is a slot of its own: the class's stays over a worn body, a worn cape replaces it.
+  let cape = base.cape;
+  if (look.cape) {
+    if (base.cape) {
+      base.cape.removeFromParent();
+      unused.push(base.cape);
+    }
+    cape = dressCape(chest, look.cape, s);
+  } else if (base.cape && look.body) chest.add(base.cape);
+  if (look.neck) dressNeck(chest, look.neck, s);
+  const outfitArms = arms(() => null as unknown as Arm);
+  for (const side of ['R', 'L'] as const) {
+    const b = base.arms[side];
+    const own: ArmParts = { upper: () => b.upper, elbow: () => b.elbow, fore: () => b.fore, hand: () => b.hand };
+    const arm = dressHands(bodyArm ?? own, look.hands, s);
+    outfitArms[side] = { upper: arm.upper(), fore: arm.fore(), elbow: arm.elbow(), hand: arm.hand() };
+    for (const part of ['upper', 'fore', 'elbow', 'hand'] as const) if (outfitArms[side][part] !== b[part]) unused.push(b[part]);
+  }
+  if (look.ring) outfitArms.R.hand.add(mesh(new THREE.TorusGeometry(0.03, 0.008, 6, 14), s.of(look.ring.material, 'base'), 0.03, 0, 0));
+  let pelvis = base.pelvis;
+  let skirt = base.skirt;
+  let leg: LegParts | null = null;
+  if (look.legs) {
+    unused.push(base.pelvis);
+    pelvis = new THREE.Group();
+    ({ legs: leg, skirt } = dressLegs(pelvis, look.legs, s));
+  }
+  const outfitLegs = legs(() => null as unknown as Leg);
+  for (const side of ['R', 'L'] as const) {
+    const b = base.legs[side];
+    outfitLegs[side] = {
+      thigh: leg ? leg.thigh() : b.thigh,
+      shin: leg ? leg.shin() : b.shin,
+      knee: leg ? leg.knee() : b.knee,
+      foot: look.feet ? foot(look.feet, s) : b.foot,
+    };
+    if (leg) unused.push(b.thigh, b.shin, b.knee);
+    if (look.feet) unused.push(b.foot);
+  }
+  for (const o of unused)
+    o.traverse((x) => {
+      if (x instanceof THREE.Mesh) x.geometry.dispose();
+    });
+  const outfit: Outfit = { pelvis, chest, head, cape, skirt, accent: 0xffffff, arms: outfitArms, legs: outfitLegs, helm: look.head ? undefined : base.helm };
+  for (const root of outfitParts(outfit))
+    root.traverse((o) => {
+      if (o instanceof THREE.Mesh) o.castShadow = true;
+    });
+  return outfit;
+}
+
+function dressPlain(s: Swatches, look: Look): Outfit {
   const pelvis = new THREE.Group();
   const chest = new THREE.Group();
   const head = new THREE.Group();

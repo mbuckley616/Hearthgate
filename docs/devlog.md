@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 344, the look 3 (part): armour over the class figure, slot by slot
+
+**What changed**
+
+- The look note's item 3, the rest of its builder part: armour is drawn over the hero's class figure slot by slot, not over the plain tunic, trousers and shoes. `dress(p, look, base)` takes a class figure built fresh for it (the knight, ranger or sorceress by the style in hand, the rogue for daggers or knives) and keeps its part wherever a slot is empty: its head (the knight's great helm, still off in the village), its chest and sleeves, its cape (over a worn body too; a worn cape replaces it), its legs and robe, its feet; what goes unused is freed. A knight in a steel platebody alone keeps his helm, blue cape and greaves; a jerkin over daggers is the rogue's hood and cape round it; a robe top on a staff is the sorceress's hair and cape. A style swapped with the same look worn rebuilds round the new class. Every slot worn draws as before. Behind `look.armourOverClass` (on; read when a hero's look changes); off, the plain clothes.
+- Draws, scene plus shadow: a platebody alone 39, a jerkin and daggers 31, a platebody on a staff 28; a robed hero with no cape gains the sorceress's (52 to 54); everything else unchanged.
+- `tests/hero-draws.ts`: three new figures through the merged-and-apart checks; the knight's helm, cape and greaves round a platebody and no plain head; the rogue round a jerkin; the sorceress after a swap to the staff; nothing of the figure under a full set; the switch off keeps the plain clothes.
+
+check green (890 and the checks). A headless shot (software GL) of five partly armoured heroes.
+
+**Learned**
+
+- A skinned limb draws with a material of its own (`merge.ts`, `sourceMaterial`), and finished materials have their colour scaled: a check of what a figure shows asks for the source material, never a colour.
+
+**Next**
+
+- The look 3's builder part is done; left **(local)**: the gate's four side by side beside the cover. Then the look 4, the square's furniture.
+
 ## 2026-12-05: Session 343, the look 3 (part): the keepers dressed for their trades
 
 **What changed**

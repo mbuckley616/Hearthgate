@@ -3619,6 +3619,8 @@ export const tuning = {
     seerWren: true,
     /** Aldous, Old Fenn and Marta dressed for their trades: shirt, waistcoat and apron, the innkeeper's white beard, the warden's dress and keys; no weapons (look 3). Read when a figure is built. */
     keeperTrades: true,
+    /** Armour drawn over the class figure slot by slot: a slot with nothing in it shows the class figure's part (the knight's helm, cape, greaves), not plain clothes (look 3). Read when a hero's look changes. */
+    armourOverClass: true,
   },
 
   /**

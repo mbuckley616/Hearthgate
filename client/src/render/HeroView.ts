@@ -327,6 +327,8 @@ export class HeroView {
   bareHeaded = false;
   /** The rogue's figure (look 3), built the first time this hero holds daggers or knives in no armour. */
   private rogue: Outfit | null = null;
+  /** The class figure the dressed outfit is drawn over (look 3), or null for the plain clothes. */
+  private dressedFor: Style | 'rogue' | null = null;
   /** A keeper's trade clothes (look 3), shown in place of every style's figure; no weapon with them. */
   private trade: Outfit | null = null;
   /** A Necromancer's skeleton's figure (sim/summons.ts), built the first time this hero is one. */
@@ -547,7 +549,7 @@ export class HeroView {
    * Dress the hero in what they wear (T5c), or back in the slice's figures with no look. Rare (a
    * change in the bag, a join), so it builds and frees meshes here rather than in the frame.
    */
-  private setLook(look: readonly string[] | undefined, key: string | null): void {
+  private setLook(look: readonly string[] | undefined, key: string | null, style: Style): void {
     this.lookKey = key;
     if (this.dressed) {
       this.unskin(this.dressed);
@@ -558,7 +560,11 @@ export class HeroView {
     // No mannequins (look 3): with nothing worn but a weapon, a shield or a trinket, the hero is their
     // weapon's class figure (sword the knight, bow the ranger, staff the sorceress) holding what they wear.
     const armoured = ARMOUR.some((slot) => this.worn[slot]);
-    this.dressed = look && (armoured || !tuning.look.classFigures) ? dress(this.palette, this.worn) : null;
+    const dressing = look && (armoured || !tuning.look.classFigures);
+    // Look 3: the armour over the class figure slot by slot, a slot with nothing in it the figure's own part.
+    const over = dressing && armoured && tuning.look.classFigures && tuning.look.armourOverClass ? this.classOf(style) : null;
+    this.dressedFor = over;
+    this.dressed = dressing ? dress(this.palette, this.worn, over ? this.buildClass(over) : null) : null;
     if (this.rogueShown() && !this.rogue) {
       this.rogue = buildRogue(this.palette);
       this.attach(this.rogue);
@@ -598,6 +604,17 @@ export class HeroView {
 
     const weapon = this.clothed ? this.worn.weapon : undefined;
     for (const t of this.tintable) t.mesh.material = weapon && weapon.shape.style === t.style ? weaponMaterial(this.palette, weapon.material, t.part) : t.slice;
+  }
+
+  /** The class figure a hero's armour is drawn over (look 3): the rogue for daggers or knives, else the style's. */
+  private classOf(style: Style): Style | 'rogue' {
+    const family = this.clothed ? this.worn.weapon?.shape.family : undefined;
+    return family === 'daggers' || family === 'knives' ? 'rogue' : style;
+  }
+
+  private buildClass(c: Style | 'rogue'): Outfit {
+    const p = this.palette;
+    return c === 'rogue' ? buildRogue(p) : c === 'bow' ? buildArcher(p) : c === 'staff' ? buildMage(p) : buildKnight(p);
   }
 
   /** Daggers or knives in hand and no armour: the rogue's figure (look 3). */
@@ -646,15 +663,16 @@ export class HeroView {
   update(prev: PlayerState, curr: PlayerState, alpha: number, dt: number): void {
     const anim = tuning.heroAnim;
     this.time += dt;
-    const helm = this.outfits.sword.helm;
-    if (helm) {
+    for (const helm of [this.outfits.sword.helm, this.dressed?.helm]) {
+      if (!helm) continue;
       const off = this.bareHeaded && tuning.look.helmOffInVillage;
       helm.on.visible = !off;
       helm.off.visible = off;
     }
     const lookKey = curr.look ? curr.look.join(',') : null;
-    const relook = lookKey !== this.lookKey;
-    if (relook) this.setLook(curr.look, lookKey);
+    // A dressed hero's class follows the style in hand (a weapon set swapped with the same look worn).
+    const relook = lookKey !== this.lookKey || (this.dressedFor !== null && this.classOf(curr.style) !== this.dressedFor);
+    if (relook) this.setLook(curr.look, lookKey, curr.style);
     const summoned = !!curr.summon;
     if (summoned && !this.bones) {
       this.bones = buildSkeleton(this.palette);
