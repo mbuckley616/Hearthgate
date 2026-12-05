@@ -1342,6 +1342,42 @@ export const tuning = {
   },
 
   /**
+   * A Crypt Ghoul (Michael, 4 Dec, B on "More varied enemies"): the Crypt's first resident that is not
+   * bones, a dressing of the fodder role on the Skeleton Warrior's brain with numbers of its own. It
+   * comes on quicker and hits a little lighter than the skeleton beside it, with more flesh to cut
+   * through, so a mixed pack has two rhythms to read. `share` is how many of a Crypt room's Skeleton
+   * Warriors it takes the place of (the composer's draws unchanged, so a seed's room keeps its shape);
+   * 0 puts the skeletons back.
+   */
+  ghoul: {
+    share: 0.4,
+    maxHp: 70,
+    maxPoise: 5,
+    radius: 0.42,
+    height: 1.45,
+    moveSpeed: 3.9,
+    turnRateDeg: 460,
+    windupTurnRateDeg: 120,
+    holdDistance: 4,
+    attackRange: 1.6,
+    maxAttackers: 2,
+    telegraphMs: 540,
+    slashActiveMs: 130,
+    betweenSlashesMs: 280,
+    recoveryMs: 700,
+    attackCooldownMs: 850,
+    damage: 9,
+    reach: 1.9,
+    arcDeg: 110,
+    spawnMs: 700,
+    deathMs: 1600,
+    groupMin: 3,
+    groupMax: 5,
+    respawnDelayMs: 2500,
+    knockbackTaken: 1.1,
+  },
+
+  /**
    * A Goblin Cutter (E1i, the Goblin Warrens' fodder; Michael's A, 19 Nov): a Skeleton Warrior's
    * dressing for the Warrens, on the same brain with its own numbers. Lighter and quicker than a
    * skeleton: less health and poise, a shorter wind-up and a lighter cut, so it comes in packs.
@@ -4706,6 +4742,11 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'cutter.moveSpeed': [0, 8, 0.1],
   'cutter.telegraphMs': [100, 1500, 10],
   'cutter.damage': [0, 60, 1],
+  'ghoul.share': [0, 1, 0.05],
+  'ghoul.maxHp': [10, 500, 2],
+  'ghoul.moveSpeed': [0, 8, 0.1],
+  'ghoul.telegraphMs': [100, 1500, 10],
+  'ghoul.damage': [0, 60, 1],
   'cantor.chantMs': [500, 10000, 100],
   'cantor.raiseEveryMs': [500, 15000, 100],
   'warden.adds': [0, 3, 1],
@@ -5314,7 +5355,7 @@ export function abilityTiming(kind: AbilityKind): { windup: number; active: numb
   return { windup: ms('WindupMs'), active, recovery: ms('RecoveryMs'), cooldown: ms('CooldownMs') };
 }
 
-export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile';
+export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul';
 
 /** Stats every enemy kind has, read from its tuning section. */
 export interface EnemyStats {

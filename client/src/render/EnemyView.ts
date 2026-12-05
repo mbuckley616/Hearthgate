@@ -40,7 +40,7 @@ const DIMS: Dims = {
 };
 
 /** Model scale per kind: the rig is goblin-sized, so heights match the sim's body heights. */
-const SCALE: Record<EnemyKind, number> = { grunt: 1, archer: 1, brute: 1.45, warden: 1.95, shieldbearer: 1.05, hound: 1, priest: 1.05, knight: 1.2, wraith: 1.05, king: 1.6, gravehand: 1.5, ironRing: 1, silverRing: 1, boneRing: 1, mason: 2.15, wardstone: 1, mortarGuard: 1.15, chanter: 1.05, crownbearer: 1.05, cantor: 1.1, skirmisher: 0.95, cutter: 0.78, slinger: 0.78, potlid: 0.82, warPig: 1.15, shaman: 0.8, ogre: 1.6, packLeader: 0.86, chieftain: 1, grubnose: 1.7, nestSlinger: 0.78, potlidCrew: 0.82, lootPile: 1 };
+const SCALE: Record<EnemyKind, number> = { grunt: 1, archer: 1, brute: 1.45, warden: 1.95, shieldbearer: 1.05, hound: 1, priest: 1.05, knight: 1.2, wraith: 1.05, king: 1.6, gravehand: 1.5, ironRing: 1, silverRing: 1, boneRing: 1, mason: 2.15, wardstone: 1, mortarGuard: 1.15, chanter: 1.05, crownbearer: 1.05, cantor: 1.1, skirmisher: 0.95, cutter: 0.78, slinger: 0.78, potlid: 0.82, warPig: 1.15, shaman: 0.8, ogre: 1.6, packLeader: 0.86, chieftain: 1, grubnose: 1.7, nestSlinger: 0.78, potlidCrew: 0.82, lootPile: 1, ghoul: 0.98 };
 
 const BASE: UpperPose = {
   handYaw: -35,
@@ -186,8 +186,11 @@ const POSES: Record<EnemyKind, Record<string, UpperPose>> = {
   packLeader: {},
   // A Goblin Chieftain (E1i) holds and bashes as a Shieldbearer does, its lid up as it cries; filled in below.
   chieftain: {},
+  // A Crypt Ghoul claws as a Skeleton Warrior swings; filled in below.
+  ghoul: {},
 };
 POSES.cutter = POSES.grunt;
+POSES.ghoul = POSES.grunt;
 POSES.slinger = POSES.archer;
 POSES.potlid = POSES.shieldbearer;
 POSES.potlidCrew = POSES.shieldbearer;
@@ -301,6 +304,7 @@ export class EnemyView {
     if (kind === 'ironRing' || kind === 'silverRing' || kind === 'boneRing') this.buildRing(kind, mat, mesh);
     if (kind === 'priest' || kind === 'wraith' || kind === 'chanter' || kind === 'crownbearer' || kind === 'cantor') this.dressPriest(mat, mesh);
     if (kind === 'cutter' || kind === 'slinger' || kind === 'nestSlinger' || kind === 'potlid' || kind === 'potlidCrew' || kind === 'shaman' || kind === 'packLeader' || kind === 'chieftain') this.dressGoblin(mat, mesh, kind === 'slinger' || kind === 'nestSlinger', kind === 'shaman');
+    if (kind === 'ghoul') this.dressGhoul(mat, mesh);
     if (kind === 'packLeader') {
       // The Pack Leader: a cap with two curling horns and a red war-paint band, so it is the one to find in a pack.
       const horn = mat(0xd8ccb0, { roughness: 0.7 });
@@ -662,6 +666,36 @@ export class EnemyView {
     sack.visible = false;
     this.head.add(sack);
     this.sack = sack;
+  }
+
+  /**
+   * A Crypt Ghoul (Michael, 4 Dec, B on "More varied enemies"): the skeleton's frame fleshed out in
+   * grave-green skin, no sword or shield but three long claws on each hand, a torn grey rag and two
+   * yellow eyes, so beside a Skeleton Warrior it reads as something else at a glance.
+   */
+  private dressGhoul(mat: (c: number, p?: THREE.MeshStandardMaterialParameters) => THREE.MeshStandardMaterial, mesh: Mesh): void {
+    const skin: Record<number, number> = { 0xd6c9a8: 0x8a9a6c, 0x8f8266: 0x55623e, 0x5a2620: 0x3e2a26 };
+    for (const m of this.materials) {
+      const to = skin[m.color.getHex()];
+      if (to !== undefined) m.color.setHex(to);
+    }
+    if (this.shield) this.shield.visible = false;
+    for (const c of [...this.weapon.children]) if (c !== this.glint) this.weapon.remove(c);
+    const claw = mat(0x2e2a22, { roughness: 0.5 });
+    for (const a of [-0.3, 0, 0.3]) {
+      const c = mesh(new THREE.ConeGeometry(0.014, 0.22, 4), claw, Math.sin(a) * 0.05, 0.12, 0);
+      c.rotation.z = -a * 0.5;
+      this.weapon.add(c);
+    }
+    for (const a of [-0.3, 0, 0.3]) {
+      const c = mesh(new THREE.ConeGeometry(0.014, 0.18, 4), claw, Math.sin(a) * 0.05, -0.1, 0.02);
+      c.rotation.x = Math.PI;
+      this.arms.L.hand.add(c);
+    }
+    // The rag round its hips, and the eyes a dull yellow where a skeleton's sockets are dark.
+    this.pelvis.add(mesh(new THREE.CylinderGeometry(0.17, 0.22, 0.28, 8, 1, true), mat(0x4e4a44, { roughness: 1, side: THREE.DoubleSide }), 0, -0.1, 0));
+    const eye = glowMaterial(0xe8d050, 0.9);
+    for (const side of [-1, 1]) this.head.add(mesh(new THREE.SphereGeometry(0.022, 6, 4), eye, side * 0.05, 0.02, 0.12));
   }
 
   /** The Bone Priest (E1e): a Skeleton Warrior's bones in a long robe and hood, a staff topped with a skull for its sword and shield. */
@@ -1276,7 +1310,7 @@ export class EnemyView {
       lean: guard.lean + run * 8,
     });
     const out = { ...guard };
-    const g = e.kind === 'cutter' ? tuning.cutter : tuning.grunt;
+    const g = e.kind === 'cutter' ? tuning.cutter : e.kind === 'ghoul' ? tuning.ghoul : tuning.grunt;
     const into = (a: UpperPose, b: UpperPose, u: number, ease = easeInOut) => lerpPose(a, b, ease(clamp01(u)), out);
     switch (e.ai) {
       case 'stagger':
@@ -1289,6 +1323,7 @@ export class EnemyView {
     switch (e.kind) {
       case 'grunt':
       case 'cutter':
+      case 'ghoul':
         switch (e.ai) {
           case 'windup': {
             // Rise into the raised pose over the first 60%, then hold with a tremble.

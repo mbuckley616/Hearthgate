@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 376, the Crypt Ghoul
+
+**What changed**
+
+- The first of the Crypt's residents that are not bones (Michael, 4 Dec, B on "More varied enemies"): the Crypt Ghoul, a new kind `ghoul` on the fodder role and the Skeleton Warrior's brain, with numbers of its own in `tuning.ghoul` (70 health to the skeleton's 60, 3.9 m/s to 3.4, a 540 ms wind-up to 600, 9 damage to 10; panel ranges on share, health, speed, wind-up and damage). Its claws cut (edge), it flinches as light enemies do, and no Bone Priest raises it.
+- Where it stands: `roomKindAt` in `roles.ts` gives a Crypt room's nth Skeleton Warrior to a ghoul when the running `ghoul.share` (0.4) crosses a whole number (of five warriors the third and fifth), counted in `floorRun.ts`'s placement loop, so it takes no draw from the seeded stream and a seed's room keeps its shape and spots; `share` 0 is the old room. Generated Crypt floors (a spec with no type is the Crypt) and the Crypt story dungeons alike; the arena, the Warrens and the mini-boss's escort are untouched.
+- Its look (`EnemyView.dressGhoul`): the skeleton's frame in grave-green skin, no sword or shield but three long claws on each hand, a grey rag at the hips and two dull yellow eyes; on the colourful list (`enemyColour.ts`), so it lifts off the stone as goblins do. Wren's menu names it among the Crypt story dungeons' residents, its portrait the fodder's head in its own flesh (`KIND_FLESH`).
+- Gate: `shared/src/sim/cryptGhoul.test.ts` (role, type, name, the numbers against the skeleton's, no raise; the share's placement; three seeds' guard rooms the same to the spot with and without ghouls, each ghoul in a warrior's place; its wind-up and its blow; Wren's lists); `tests/enemy-draws.ts` builds it, `tests/enemy-portraits.ts` tells it from bone.
+
+check green (898); test:net green.
+
+**Learned**
+
+- Two older tests read a Crypt room as all composer kinds (the cutter's side-by-side and the D1 budget sum); they now set the share to 0 or price a ghoul as the warrior it stands in for.
+
+**Next**
+
+- The cultist (the Crypt's archer that is not bones), then the grave-rat swarm. Not seen on a GPU: the ghoul's figure wants a look in a real fight (local).
+
 ## 2026-12-05: Session 375, menus 10: controls as a picture
 
 **What changed**

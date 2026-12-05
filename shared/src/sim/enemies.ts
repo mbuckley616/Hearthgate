@@ -361,7 +361,7 @@ export function gruntNumbers(e: EnemyState): typeof tuning.grunt {
       attackRange: g.stringRange,
     };
   }
-  return e.kind === 'cutter' ? tuning.cutter : tuning.grunt;
+  return e.kind === 'cutter' ? tuning.cutter : e.kind === 'ghoul' ? tuning.ghoul : tuning.grunt;
 }
 
 /** Grunt slash: light, in front. */
@@ -2459,6 +2459,8 @@ function attackCooldown(e: EnemyState): number {
       return tuning.skirmisher.cooldownMs / 1000;
     case 'cutter':
       return tuning.cutter.attackCooldownMs / 1000;
+    case 'ghoul':
+      return tuning.ghoul.attackCooldownMs / 1000;
     case 'slinger':
       return tuning.slinger.cooldownMs / 1000;
     case 'potlid':
@@ -2530,8 +2532,8 @@ export function raisable(state: SimState, e: EnemyState): boolean {
   if (e.ai !== 'dead' || willRise(state, e)) return false;
   const role = roleOf(e.kind);
   if (role !== 'fodder' && role !== 'archer' && role !== 'shield') return false;
-  // A Bone Priest raises bones: a goblin (E1i) stays down.
-  if (GOBLINS.has(e.kind)) return false;
+  // A Bone Priest raises bones: a goblin (E1i) or a ghoul stays down.
+  if (GOBLINS.has(e.kind) || e.kind === 'ghoul') return false;
   return state.enemies.some((o) => roleOf(o.kind) === 'leader' && o.ai !== 'dead');
 }
 

@@ -8,7 +8,7 @@ import { enemyDrops, spawnDrop, unbanked } from './drops';
 import { createEnemy, willRise } from './enemies';
 import { stepLoot, stepPotions } from './smash';
 import { composeRoom, roomTier, type Place } from './roomMix';
-import { minibossNames, roleOf, roomKindIn } from './roles';
+import { minibossNames, roleOf, roomKindAt, roomKindIn } from './roles';
 import { earnFocus } from './focus';
 import { SIGNATURES, offerFor, signatureItem, type JobScores } from './signatures';
 import { dungeonTypeOf, type DungeonType } from '../level/dungeonTypes';
@@ -489,6 +489,8 @@ function spawnRoomGroup(state: SimState, world: World, room: PieceInfo, part: 'f
   // Farthest first for the far end and the back line; the front line from the nearest of the far spots.
   const order: Place[] = ['far', 'back', 'front'];
   const used = new Map<number, number>();
+  // How many of each kind the room has placed so far, for the Crypt's residents (`roomKindAt`).
+  const placed = new Map<EnemyKind, number>();
   let fromFar = 0;
   let fromNear = far.length - 1;
   for (const place of order) {
@@ -509,8 +511,11 @@ function spawnRoomGroup(state: SimState, world: World, room: PieceInfo, part: 'f
       const ring = n === 0 ? 0 : 1.2;
       const x = pt.x + Math.cos(a) * ring;
       const z = pt.z + Math.sin(a) * ring;
-      // A Warrens room (E1i) spawns its goblin for each role it has built, from the same draws.
-      createEnemy(state, world, roomKindIn(g.kind, dungeonTypeOf(spec)), x, z, Math.atan2(avgX - x, avgZ - z));
+      // A Warrens room (E1i) spawns its goblin for each role it has built, a Crypt room its ghouls
+      // among the skeletons, from the same draws.
+      const nth = placed.get(g.kind) ?? 0;
+      placed.set(g.kind, nth + 1);
+      createEnemy(state, world, roomKindAt(g.kind, nth, dungeonTypeOf(spec)), x, z, Math.atan2(avgX - x, avgZ - z));
     }
   }
   return group.length;

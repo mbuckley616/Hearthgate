@@ -1,4 +1,4 @@
-import type { EnemyKind, Style } from '../config/tuning';
+import { tuning, type EnemyKind, type Style } from '../config/tuning';
 import { DEFAULT_DUNGEON_TYPE, type DungeonType } from '../level/dungeonTypes';
 import type { DamageType } from './types';
 
@@ -73,6 +73,8 @@ export const KIND_ROLE: Record<EnemyKind, EnemyRole> = {
   potlidCrew: 'shield',
   // His loot pile: a heavy that only stands, as a Wardstone does.
   lootPile: 'heavy',
+  // The Crypt's first resident that is not bones (Michael, 4 Dec, B): the Skeleton Warrior's brain, its own numbers.
+  ghoul: 'fodder',
 };
 
 export const roleOf = (kind: EnemyKind): EnemyRole => KIND_ROLE[kind];
@@ -123,6 +125,7 @@ export function attackType(e: { kind: EnemyKind; attack: string }): DamageType {
     case 'grunt':
     case 'hound':
     case 'cutter':
+    case 'ghoul':
       return 'edge';
     case 'archer':
     case 'skirmisher':
@@ -250,6 +253,7 @@ const CRYPT_NAMES: Record<EnemyKind, Dressing> = {
   nestSlinger: { name: 'Nest Slinger', plural: 'Nest Slingers' },
   potlidCrew: { name: 'Pot-lid Crew', plural: 'Pot-lid Crew' },
   lootPile: { name: 'Loot Pile', plural: 'Loot Piles' },
+  ghoul: { name: 'Crypt Ghoul', plural: 'Crypt Ghouls' },
 };
 
 /**
@@ -277,6 +281,28 @@ export const GOBLINS: ReadonlySet<EnemyKind> = new Set<EnemyKind>(['cutter', 'sl
 /** What a room of `type` spawns for the composer's `kind`. */
 export function roomKindIn(kind: EnemyKind, type: DungeonType = DEFAULT_DUNGEON_TYPE): EnemyKind {
   return ROOM_KINDS[type]?.[kind] ?? kind;
+}
+
+/**
+ * The Crypt's residents that are not bones (Michael, 4 Dec, B on "More varied enemies"): each takes a
+ * share of one Crypt kind's places in a generated room, counted through the room's group in order (the
+ * nth of that kind is the resident when the running share crosses a whole number), so it costs no
+ * draw from the seeded stream and a seed's room keeps its shape and spots. `share` 0 is the old room.
+ */
+export const CRYPT_RESIDENTS: Partial<Record<EnemyKind, { kind: EnemyKind; share: () => number }>> = {
+  grunt: { kind: 'ghoul', share: () => tuning.ghoul.share },
+};
+
+/** The kind the `nth` (from 0) of a room's `kind` spawns as in a `type` room, residents counted in. */
+export function roomKindAt(kind: EnemyKind, nth: number, type: DungeonType = DEFAULT_DUNGEON_TYPE): EnemyKind {
+  if (type === 'hauntedCrypt') {
+    const r = CRYPT_RESIDENTS[kind];
+    if (r) {
+      const share = Math.max(0, Math.min(1, r.share()));
+      if (Math.floor((nth + 1) * share + 1e-9) > Math.floor(nth * share + 1e-9)) return r.kind;
+    }
+  }
+  return roomKindIn(kind, type);
 }
 
 export function dressing(kind: EnemyKind, type: DungeonType = DEFAULT_DUNGEON_TYPE): Dressing {

@@ -56,6 +56,9 @@ describe('the Goblin Cutter (E1i)', () => {
 
   it('takes the Skeleton Warrior’s place in a Warrens room, the room otherwise the Crypt’s to the spot', () => {
     let cutters = 0;
+    // The Crypt's side without its ghouls, so each of its warriors is the composer's.
+    const share = tuning.ghoul.share;
+    tuning.ghoul.share = 0;
     for (const seed of [3, 7, 11]) {
       const spec: FloorSpec = { seed, pieces: 20, floor: 2, floors: 3 };
       const crypt = fightIn(spec).sim.enemies;
@@ -73,6 +76,7 @@ describe('the Goblin Cutter (E1i)', () => {
       expect(crypt.some((e) => e.kind === 'cutter')).toBe(false);
       expect(warrens.some((e) => e.kind === 'grunt')).toBe(false);
     }
+    tuning.ghoul.share = share;
     expect(cutters).toBeGreaterThan(0);
   });
 

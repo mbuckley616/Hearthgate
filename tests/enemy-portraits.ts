@@ -13,5 +13,6 @@ for (const s of STORY) {
   for (const k of s.enemies) assert.match(enemyPortrait(k, s.type), /^<svg class="enemy-portrait"[^>]*>(<rect [^>]+\/>)+<\/svg>$/, `${s.name}: ${k} has a portrait`);
 }
 assert.notEqual(enemyPortrait('cutter', 'goblinWarrens'), enemyPortrait('grunt', 'hauntedCrypt'), 'a goblin is not bone');
+assert.notEqual(enemyPortrait('ghoul', 'hauntedCrypt'), enemyPortrait('grunt', 'hauntedCrypt'), 'a ghoul is not bone');
 assert.equal(enemyPortrait('grunt'), enemyPortrait('grunt', 'hauntedCrypt'), 'no type is the Crypt');
 console.log('ok    key enemies as portraits: a head a role, in its dungeon type\'s flesh');
