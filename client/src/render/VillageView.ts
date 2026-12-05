@@ -132,7 +132,7 @@ export class VillageView {
       const state = createPlayer(def.id, def.x, def.z, def.facingYawDeg * DEG);
       state.style = def.look;
       state.name = def.name;
-      const view = new HeroView(palette);
+      const view = new HeroView(palette, { seer: def.id === 'keeper' });
       view.bareHeaded = true;
       const plate = new Nameplate();
       view.root.add(plate.sprite);

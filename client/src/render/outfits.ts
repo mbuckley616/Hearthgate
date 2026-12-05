@@ -363,10 +363,16 @@ export function buildRogue(p: Palette): Outfit {
 }
 
 /** Staff: the sorceress from the concept art: white and gold robes, a golden shawl, a cloud of white hair, gold jewellery. */
-export function buildMage(p: Palette): Outfit {
+export function buildMage(p: Palette, seer = false): Outfit {
+  // Keeper Wren as the art's seer (look 3): the sorceress's figure in a violet robe and cape with a
+  // gold star, her own pale face under the same white hair.
+  const robe = seer && tuning.look.seerWren ? p.robeViolet : p.robe;
+  const faceMat = seer && tuning.look.seerWren ? p.faceSeer : p.faceDeep;
+  const capeMat = seer && tuning.look.seerWren ? p.capeSeer : p.capeSorceress;
+  const skin = seer && tuning.look.seerWren ? p.skin : p.skinDeep;
   const pelvis = new THREE.Group();
   // Long robe skirt; the hero view stretches it to reach the floor.
-  const skirt = mesh(new THREE.CylinderGeometry(0.19, 0.34, 1, 16, 1, true).translate(0, -0.5, 0), p.robe, 0, 0.02, 0);
+  const skirt = mesh(new THREE.CylinderGeometry(0.19, 0.34, 1, 16, 1, true).translate(0, -0.5, 0), robe, 0, 0.02, 0);
   const hem = mesh(new THREE.TorusGeometry(0.34, 0.018, 6, 24).rotateX(Math.PI / 2).translate(0, -1, 0), p.gold);
   skirt.add(hem);
   const sashTail = mesh(new THREE.BoxGeometry(0.07, 0.34, 0.015), p.gold, 0.08, -0.15, 0.19);
@@ -378,14 +384,14 @@ export function buildMage(p: Palette): Outfit {
   trim.rotation.x = -0.05;
   const collar = mesh(new THREE.TorusGeometry(0.1, 0.025, 8, 18).rotateX(Math.PI / 2), p.gold, 0, 0.44, 0);
   const amulet = mesh(new THREE.OctahedronGeometry(0.03), glowMaterial(0x7fd8ff), 0, 0.33, 0.165);
-  chest.add(torso(p.robe, 0.2, 0.18), trim, collar, amulet);
+  chest.add(torso(robe, 0.2, 0.18), trim, collar, amulet);
   shoulderCaps(chest, p.robeDark, 0.12, 0.6);
-  const cape = capeCard(tuning.look.capeCloth ? p.capeSorceress : p.robeDark, 0.38, 1.0, -0.15);
+  const cape = capeCard(tuning.look.capeCloth ? capeMat : p.robeDark, 0.38, 1.0, -0.15);
   chest.add(cape);
 
   const head = new THREE.Group();
   const drawn = tuning.look.faceTextures;
-  const face = mesh(new THREE.SphereGeometry(0.1, 14, 10), drawn ? p.faceDeep : p.skinDeep, 0, -0.01, 0.015);
+  const face = mesh(new THREE.SphereGeometry(0.1, 14, 10), drawn ? faceMat : skin, 0, -0.01, 0.015);
   face.scale.set(0.92, 1.1, 0.95);
   const eyes = new THREE.Group();
   for (const side of [-1, 1]) {
@@ -421,16 +427,16 @@ export function buildMage(p: Palette): Outfit {
     accent: 0xffd27a,
     arms: arms(() => ({
       // Wide sleeves that flare toward the wrist.
-      upper: mesh(segmentGeo(0.06, 0.06, BODY.upperArm), p.robe),
-      fore: mesh(segmentGeo(0.1, 0.06, BODY.forearm, 12), p.robe),
-      elbow: mesh(new THREE.SphereGeometry(0.062, 10, 8), p.robe),
-      hand: mesh(new THREE.SphereGeometry(0.045, 8, 6), p.skinDeep),
+      upper: mesh(segmentGeo(0.06, 0.06, BODY.upperArm), robe),
+      fore: mesh(segmentGeo(0.1, 0.06, BODY.forearm, 12), robe),
+      elbow: mesh(new THREE.SphereGeometry(0.062, 10, 8), robe),
+      hand: mesh(new THREE.SphereGeometry(0.045, 8, 6), skin),
     })),
     // Legs stay under the robe (robe-coloured where a stride pokes through); only the shoes show.
     legs: legs(() => ({
-      thigh: mesh(segmentGeo(0.05, 0.06, BODY.thigh), p.robe),
-      shin: mesh(segmentGeo(0.045, 0.05, BODY.shin), p.robe),
-      knee: mesh(new THREE.SphereGeometry(0.05, 8, 6), p.robe),
+      thigh: mesh(segmentGeo(0.05, 0.06, BODY.thigh), robe),
+      shin: mesh(segmentGeo(0.045, 0.05, BODY.shin), robe),
+      knee: mesh(new THREE.SphereGeometry(0.05, 8, 6), robe),
       foot: mesh(new THREE.BoxGeometry(0.1, 0.07, 0.24).translate(0, -0.035, 0.06), p.darkWood),
     })),
   };

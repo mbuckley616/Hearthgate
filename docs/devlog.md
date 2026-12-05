@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 342, the look 3 (part): Keeper Wren as the seer
+
+**What changed**
+
+- The look note's item 3: "Wren as the art's seer (white hair, violet robe, gold)". Her figure is the sorceress's (`buildMage(p, seer)`) in a violet robe and sleeves (`robeViolet`, cloth finish), a deep violet cape with a gold star (`capeSeer`), gold at her shoulders and hem, and her own pale face with violet eyes (`faceSeer`) and pale hands under the white curls. `HeroView` takes `{ seer }`, and the village builds Wren with it; the player's sorceress is unchanged. Behind `look.seerWren` (on; read when a figure is built).
+- The same parts in other materials, so she draws as the sorceress does.
+- `tests/hero-draws.ts`: Wren wears the violet robe, the seer's cape and face, none of the sorceress's, within the mage's bar; the cape's star is gold.
+
+check green (890 and the checks). A headless shot (software GL), front and back, beside the sorceress.
+
+**Learned**
+
+- An outfit's builder taking a dressing (a few materials swapped) is all a keeper needs while the keepers share the heroes' bodies.
+
+**Next**
+
+- The look 3, the rest: armour drawn over the class figure slot by slot (instead of over the plain body); Aldous, Fenn and Marta dressed for their trades. Then the gate's four side by side (local).
+
 ## 2026-12-05: Session 341, the look 3 (part): the burning orb
 
 **What changed**

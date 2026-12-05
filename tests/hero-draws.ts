@@ -435,3 +435,19 @@ ok('the staff is topped with a burning orb', () => {
   tuning.look.burningOrb = true;
   assert.ok(!old.staff.burning && old.staff.crystal.emissive.getHex() !== ORB_FIRE, 'off: the frost crystal');
 });
+
+// Look 3: Keeper Wren as the art's seer, the sorceress's figure in violet with a gold star, her own face.
+ok('Keeper Wren is the seer', () => {
+  type Inside = { outfits: Record<Style, { chest: THREE.Group; head: THREE.Group }> };
+  const p = { ...createPlayer('keeper', 0, 0, 0), style: 'staff' as const };
+  const view = new HeroView(palette, { seer: true });
+  for (let i = 0; i < 3; i++) view.update(p, p, 1, 1 / 60);
+  const mats = new Set<THREE.Material>();
+  const staff = (view as unknown as Inside).outfits.staff;
+  for (const g of [staff.chest, staff.head]) g.traverse((o) => o instanceof THREE.Mesh && mats.add(o.material as THREE.Material));
+  assert.ok(mats.has(palette.robeViolet) && mats.has(palette.capeSeer) && mats.has(palette.faceSeer), 'violet robe and cape, her face');
+  assert.ok(!mats.has(palette.robe) && !mats.has(palette.faceDeep), 'not the sorceress');
+  const c = count(view);
+  assert.ok(c.draws + c.shadows <= 58, `${c.draws} + ${c.shadows}`);
+  assert.equal(capeAt(capePixels(0x4a2d78, 'star', 0xe8c868), CAPE_W / 2, 20).colour, 0xe8c868, 'a gold star');
+});

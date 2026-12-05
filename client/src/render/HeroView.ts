@@ -391,7 +391,8 @@ export class HeroView {
   private arrowGlow = 0;
   private time = 0;
 
-  constructor(palette: Palette) {
+  /** `seer`: Keeper Wren, the sorceress's figure dressed as the art's seer (look 3). */
+  constructor(palette: Palette, opts: { seer?: boolean } = {}) {
     const p = palette;
     this.palette = palette;
 
@@ -410,7 +411,7 @@ export class HeroView {
     this.head.scale.setScalar(tuning.look.figureHeadScale);
 
     // Every outfit hangs on the same joints; only the active one is visible.
-    this.outfits = { sword: buildKnight(p), bow: buildArcher(p), staff: buildMage(p) };
+    this.outfits = { sword: buildKnight(p), bow: buildArcher(p), staff: buildMage(p, opts.seer) };
     for (const o of Object.values(this.outfits)) this.attach(o);
     this.outfit = this.outfits.sword;
 

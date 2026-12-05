@@ -3615,6 +3615,8 @@ export const tuning = {
     helmOffInVillage: true,
     /** The staff topped with a burning orb that flickers, as the cover's sorceress holds it (look 3); off, the slice's frost crystal. Read when a figure is built. */
     burningOrb: true,
+    /** Keeper Wren as the art's seer: a violet robe, a violet cape with a gold star, her own face (look 3). Read when a figure is built. */
+    seerWren: true,
   },
 
   /**

@@ -84,6 +84,10 @@ export class Palette {
   readonly faceRogue: THREE.MeshStandardMaterial;
   /** The knight's bare head in the village (look 3): his face with its dark beard, and his hair. */
   readonly faceKnight: THREE.MeshStandardMaterial;
+  /** Keeper Wren as the seer (look 3): a violet robe, a violet cape with a gold star, her own face. */
+  readonly robeViolet: THREE.MeshStandardMaterial;
+  readonly capeSeer: THREE.MeshStandardMaterial;
+  readonly faceSeer: THREE.MeshStandardMaterial;
   readonly hairDark: THREE.MeshStandardMaterial;
   /** M6 concept colours: the knight's royal blue (cape, shield, helm), the elf's copper hair, the sorceress's skin and white hair. */
   readonly royal: THREE.MeshStandardMaterial;
@@ -137,6 +141,9 @@ export class Palette {
     this.capeRogue = cloth(0x8e1b22, null);
     this.crimson = this.make({ color: 0x8e1b22, roughness: 0.95, side: THREE.DoubleSide });
     this.leatherDark = this.make({ color: 0x2e2119, roughness: 0.8 });
+    this.capeSeer = cloth(0x4a2d78, 'star', 0xe8c868);
+    this.robeViolet = this.make({ color: 0x5b3a8c, roughness: 0.85, side: THREE.DoubleSide });
+    this.faceSeer = this.make({ map: faceTexture({ skin: 0xe6c2a4, eye: 0x6a4ab0, brow: 0xe8e6ee, lip: 0xa86a5a }), roughness: 0.7 });
     this.faceKnight = this.make({ map: faceTexture({ skin: 0xdcae88, eye: 0x2a4a7a, brow: 0x2e1e14, lip: 0x9a5848, beard: 0x2e1e14 }), roughness: 0.7 });
     this.hairDark = this.make({ color: 0x2e1e14, roughness: 0.95 });
     this.faceRogue = this.make({ map: faceTexture({ skin: 0xd9a582, eye: 0x2f3a22, brow: 0x2a1a12, lip: 0x9a5848 }), roughness: 0.7 });
@@ -145,7 +152,7 @@ export class Palette {
     this.boneDark = this.make({ color: 0x8c8268, roughness: 0.9 });
     if (tuning.look.materialFinish) {
       for (const m of [this.steel, this.darkSteel, this.helm]) applyFinish(m, 'plate');
-      for (const m of [this.tabard, this.royal, this.trousers, this.robe, this.forest, this.crimson]) applyFinish(m, 'cloth');
+      for (const m of [this.tabard, this.royal, this.trousers, this.robe, this.forest, this.crimson, this.robeViolet]) applyFinish(m, 'cloth');
       for (const m of [this.leather, this.leatherLight, this.leatherDark]) applyFinish(m, 'leather');
     }
   }
