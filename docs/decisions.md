@@ -7,13 +7,21 @@ answer here. Answered entries override the backlog.
 
 ## Pending
 
+## Answered
+
 ### 2026-12-05: Where does the Dungeon editor live now it is off the title? (builder)
 Menus 9 (Session 374) took the Dungeon editor off the title, as the menus note asks ("the pause menu or `?editor`"). Today it shows on the title only when the address has `?editor` (for example https://hearthgate-client.onrender.com/?editor); players never see it.
 - **A.** Leave it behind `?editor` alone (recommended: it is a maker's tool, and nothing else changes).
 - **B.** Also a button on the pause card, so it is a click away from any game.
 - **C.** Put it back on the title as a small corner icon beside Settings and Controls.
+Michael: **A. Leave it behind ?editor only** (control room). (2026-12-05)
 
-## Answered
+### 2026-12-05: Blocker — the builder has run out of work (producer)
+After Sessions 376–378 every open item is a Deep Work card waiting on a Start, behind the parity retirement, or needs the desktop or Render's logs; the ten progression items wait on the parity retirement.
+- **A.** Start the parity retirement now; the builder then works the progression cut, stamina first. *(recommended)*
+- **B.** Start Solo first 2 (the worker host) instead.
+- **C.** Let the builder start stamina before parity goes, re-recording the hashes with each change.
+Michael: **A. Start the parity retirement now** (control room). (2026-12-05)
 
 ### 2026-12-04: Dungeons that look different: now, or with the concept-art note? (builder)
 Michael, 4 Dec: "Dungeons themselves are also pretty monochromatic, and uniform. Same colors and shapes of rooms, not enough variance. They all have stone, no unique features to distinguish them from each other." The backlog ties this to the (Fable) concept-art note, which has no card yet, so the item has sat idle since Session 313. Four of the five story dungeons are Haunted Crypts and every floor draws the same grey stone and light.
