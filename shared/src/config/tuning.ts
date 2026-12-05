@@ -2985,6 +2985,13 @@ export const tuning = {
     chasmHall: true,
     chasmShare: 0.7,
     /**
+     * The ember lake (dungeon scale 4, the Forge-Depths'): on this share of Forge floors one fight room is
+     * a lake of lava with a causeway from every doorway to its middle and islands a running hop off it
+     * (`level/emberLake.ts`). Built with the floor.
+     */
+    emberLake: true,
+    emberLakeShare: 0.7,
+    /**
      * A portal's difficulty (portalChoice.ts DIFFICULTIES) also multiplies every enemy's health and
      * the damage it deals by the difficulty's own mult, set where the enemy is made (Michael, 2 Nov:
      * the story dungeons were "very very easy"). Floors only; off in the parity test.
@@ -4917,6 +4924,7 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'dungeonLook.dressingPerRoom': [0, 4, 1],
   'dungeonLook.processionalGlowOpacity': [0, 1, 0.05],
   'dungeon.chasmShare': [0, 1, 0.05],
+  'dungeon.emberLakeShare': [0, 1, 0.05],
   'dungeonLook.hauntedCryptFogDensity': [0, 0.1, 0.001],
   'dungeonLook.goblinWarrensFogDensity': [0, 0.1, 0.001],
   'dungeonLook.oldCellarFogDensity': [0, 0.1, 0.001],

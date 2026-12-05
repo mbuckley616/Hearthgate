@@ -326,19 +326,30 @@ export class FloorView {
       const tex = lavaTexture();
       this.lava = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(1.6, 1.25, 1.1), toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
       const spark = new THREE.Mesh();
+      // One mesh for all of it: an ember lake is up to a hundred rects (`level/emberLake.ts`).
+      const pos: number[] = [];
+      const uvs: number[] = [];
+      const index: number[] = [];
       for (const l of layout.lava) {
-        const w = l.maxX - l.minX;
-        const d = l.maxZ - l.minZ;
-        const geo = new THREE.PlaneGeometry(w, d);
-        // A metre of texture to every two metres of strip, whatever its size.
-        const uv = geo.attributes.uv as THREE.BufferAttribute;
-        for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * w) / 2, (uv.getY(i) * d) / 2);
-        const mesh = new THREE.Mesh(geo, this.lava);
-        mesh.rotation.x = -Math.PI / 2;
-        mesh.position.set((l.minX + l.maxX) / 2, l.y + 0.03, (l.minZ + l.maxZ) / 2);
-        this.group.add(mesh);
-        this.addFire(new THREE.Vector3(mesh.position.x, l.y + 0.6, mesh.position.z), spark, 1.3);
+        const base = pos.length / 3;
+        const y = l.y + 0.03;
+        for (const [x, z] of [[l.minX, l.minZ], [l.maxX, l.minZ], [l.maxX, l.maxZ], [l.minX, l.maxZ]]) {
+          pos.push(x, y, z);
+          // A metre of texture to every two metres of lava, laid by the world so rects meet seamlessly.
+          uvs.push(x / 2, -z / 2);
+        }
+        index.push(base, base + 2, base + 1, base, base + 3, base + 2);
       }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(index);
+      geo.computeVertexNormals();
+      this.group.add(new THREE.Mesh(geo, this.lava));
+      // A light from each strip; a lake's from its five widest stretches, not a hundred.
+      const area = (l: (typeof layout.lava)[number]) => (l.maxX - l.minX) * (l.maxZ - l.minZ);
+      const lit = layout.emberLake ? [...layout.lava].sort((a, b) => area(b) - area(a)).slice(0, 5) : layout.lava;
+      for (const l of lit) this.addFire(new THREE.Vector3((l.minX + l.maxX) / 2, l.y + 0.6, (l.minZ + l.maxZ) / 2), spark, 1.3);
     }
 
     this.colliderDebug = buildColliderDebug([...world.colliders, ...[...(world.roomColliders ?? [])].flat().filter((c) => c.id.startsWith('gate-'))]);

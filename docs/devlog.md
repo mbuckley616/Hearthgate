@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 325, set pieces: the ember lake
+
+**What changed**
+
+- Dungeon scale 4's third set piece, the Forge-Depths' ember lake (`level/emberLake.ts`): on `dungeon.emberLakeShare` (0.7, panel) of Forge floors (the type has no open runs yet, so it is ready for them) one flat fight room of three cells or more a side, not the boss's and with no masonry, is a lake of lava. Stone is a causeway 3.5 m wide from every open doorway to the room's middle, 3 m round the middle, a collar round each pillar and brazier, and two to four islands (2.5 to 4 m a side, on the lake's 0.5 m grid) each placed 1 to 2.5 m of lava from the stone beside it, so a running hop reaches it; everything else in the room is lava. A room is taken only when at least 35% of its floor is lava (51 to 83% over 60 seeds; 47 of 60 Forge floors have one). Its own hash stream; `FloorLayout.emberLake`, room title "The ember lake".
+- The lake is the floor's `lava`, as rects merged from the grid (23 to 106 a lake), in place of D6's strips on that floor, so the burn (`sim/lava.ts`), the minimap, the spots and the props take it with no new code. Every other type's floors are unchanged.
+- `FloorView` draws all of a floor's lava as one mesh with world-laid texture (a lake was up to a hundred meshes), and lights a lake from its five widest stretches instead of one fire a strip.
+- `emberLake.test.ts`: found on a share of Forge floors and never the Crypt, the Warrens or a typeless floor, nor with the switch off; the same from the same spec; every doorway's line to the middle, the islands' middles, spots, props and pillars clear of lava; every island 0.75 to 2.8 m of lava from other stone; a hero walking door to door through the middle never burns and one put in the lake does; a bot party (a hero in god mode, three henchmen) clears four lakes.
+
+check (883) green; parity unchanged (the arena has no lava).
+
+**Learned**
+
+- An island's rect off the lake's grid leaves its stone a cell past its edge, so a measured gap to it can read 3 cm; islands are snapped to the grid, which makes the rect exactly its stone.
+
+**Next**
+
+- Dungeon scale 4's last: the bosses' halls by type (the Warden's tall crypt with a gallery of tombs, Grubnose's cave round a loot heap).
+- (local) screenshots of the processional nave, the chasm hall and the ember lake (`?floor&seed=N` with a Forge type) beside `03`.
+
 ## 2026-12-05: Session 324, set pieces: the chasm hall
 
 **What changed**

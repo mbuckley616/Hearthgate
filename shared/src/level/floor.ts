@@ -3,6 +3,7 @@ import type { LevelDef, Surface, World } from './arena';
 import type { Collider } from './geometry';
 import { generateFloor, pieceBounds, type FloorDef, type FloorSpec, type Piece } from './generate';
 import { checkDungeon } from './handmade';
+import { emberLakeFor, type EmberLake } from './emberLake';
 import { lavaFor, type LavaStrip } from './lava';
 import { processionalFor, type Processional } from './processional';
 import { chasmColliders, chasmFor, nearChasm, type ChasmHall } from './chasm';
@@ -122,6 +123,8 @@ export interface FloorLayout {
   processional?: Processional | null;
   /** The Warrens' chasm hall (dungeon scale 4): a drop across one fight room, and its bridges. */
   chasm?: ChasmHall | null;
+  /** The Forge-Depths' ember lake (dungeon scale 4): its islands; its lava is the floor's `lava`. */
+  emberLake?: EmberLake | null;
 }
 
 /** The floor's own props, and a secret room's crack and chest (G5's C, `secrets.ts`). */
@@ -162,6 +165,8 @@ function inLavaBand(l: LavaStrip, x: number, z: number, margin: number): boolean
 
 /** A lava room's banner when its doors close. */
 export const LAVA_TITLE = 'A hall of embers';
+/** The ember lake's room. */
+export const EMBER_LAKE_TITLE = 'The ember lake';
 /** A room with tomb rows (G5's B). */
 export const TOMBS_TITLE = 'A hall of tombs';
 /** A room with a dais (G5's B). */
@@ -174,10 +179,12 @@ export function levelFromFloor(def: FloorDef): LevelDef {
   const pieces = def.pieces.map((p) => pieceInfo(p, def.spec.seed));
   const torches: FloorLayout['torches'] = [];
   for (const info of pieces) torches.push(...torchesFor(info, def.pieces[info.id]));
-  const lava = lavaFor(def, pieces);
+  // A Forge floor's ember lake is its lava; every other floor keeps D6's strips.
+  const emberLake = emberLakeFor(def, pieces, openMiddle);
+  const lava = emberLake ? emberLake.lava : lavaFor(def, pieces);
   if (lava.length) {
     const room = pieces[lava[0].piece];
-    room.title = LAVA_TITLE;
+    room.title = emberLake ? EMBER_LAKE_TITLE : LAVA_TITLE;
     // Nobody wakes standing in it.
     room.spots = room.spots.filter((sp) => !lava.some((l) => sp.x > l.minX - 1 && sp.x < l.maxX + 1 && sp.z > l.minZ - 1 && sp.z < l.maxZ + 1));
   }
@@ -261,7 +268,7 @@ export function levelFromFloor(def: FloorDef): LevelDef {
     braziers: [],
     banners: [],
     spawn: { x: mid.x - ahead.x * 3, z: mid.z - ahead.z * 3, yawDeg: (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI },
-    dungeon: { def, pieces, torches, bounds, props, lava, spikes, blades, crumble, crumbleWalls, sarcophagi, daises, secrets, treasure, smashable, processional, chasm },
+    dungeon: { def, pieces, torches, bounds, props, lava, spikes, blades, crumble, crumbleWalls, sarcophagi, daises, secrets, treasure, smashable, processional, chasm, emberLake },
   };
 }
 
