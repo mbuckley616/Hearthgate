@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 328, the look 1 (part): the village's day turns
+
+**What changed**
+
+- The look note's item 1, the village half, as Michael's B on "The village's time of day": the village turns from today's golden afternoon to dusk to night and back over real time. `tuning.villageLook`'s own values are the afternoon; `dusk*` and `night*` are the two other keys (sky, fog, fill, the one shadow-casting light's colour, strength and place, rim, grade tints, bloom threshold, exposure, and a new `windowGlow`). Dusk is the boards': night violet overhead (`#1E1430`), blood-moon orange at the horizon (`#E0582A`), a low warm moon, violet fog and shadow. Night is a high pale moon, deep blue sky and fog.
+- `look.ts`: `dayAt` maps a point in the day to its time (afternoon 30% of it, a tenth turning to dusk, dusk 15%, a tenth darkening, night a quarter, a tenth of dawn), `villageDayTime` reads it off the wall clock (`dayMinutes`, 40; every browser on the same clock sees the same sky), `villageLight` blends the keys channel by channel, and `activeLook()` lays it over the village's look, so the sky, fog, light, grade and bloom all follow with no other change. `dayHold` on the panel holds any time (0 afternoon, 0.5 dusk, 1 night) for tuning and shots; `dayCycle` off keeps the afternoon. Browser only (`villageLook` is a local tuning section); the sim never reads it.
+- `SceneRenderer` places the sun or moon and paints the sky from the blended look; `VillageView` keeps every building's window glass and sets its glow each frame (0.35 by day, 1.4 at dusk, 2.2 at night, so the bloom catches lit windows).
+- `tests/village-day.ts` (in check): the cycle's anchors, the three keys (afternoon unchanged, dusk the boards' colours, night darker with the windows brightest), colours blended within their keys, the wall clock turning the same for everyone, the hold and the switch, the village's look following and the arena's not.
+
+check (890 and the checks) green. Looked at headless (software GL, so for colour only): the afternoon is today's, the turn reads as late sun, night reads clearly; dusk's first grade bathed the square red, so its fog, fill and moon were pulled toward violet.
+
+**Learned**
+
+- The village's camera looks low, so the sky it shows is mostly the horizon's colour: a dusk sky reads orange however violet the zenith, and the scene's warmth has to come from the moon and the tints, not the fog.
+
+**Next**
+
+- The look 1, the rest: the dungeon's stone violet-grey under the torches, and lava's glow by its own colour with the bloom's threshold above it and the telegraphs drawn clear of the bloom.
+- (local) `tests/look-shots.ts` `04-square` and `06-portal` at a held dusk (`villageLook.dayHold` 0.5) beside `04` and `06`, and `tests/look-cost.ts`; dusk's grade is a first pass for Michael's eye.
+
 ## 2026-12-05: Session 327, the bosses' halls: Grubnose's cave round a loot heap
 
 **What changed**

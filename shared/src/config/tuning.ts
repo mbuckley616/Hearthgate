@@ -3609,6 +3609,55 @@ export const tuning = {
     bloomThreshold: 0.82,
     embers: 0,
     dust: 160,
+    /** Window glass's glow in the afternoon; dusk and night below raise it, so the bloom catches lit windows. */
+    windowGlow: 0.35,
+    /**
+     * The day turning (Michael, 4 Dec, B on "The village's time of day"; `docs/look.md` 1): the values
+     * above are the afternoon, and the village turns through dusk (the boards' sky: blood-moon orange
+     * under night violet, a low warm moon) to night and back over real time. Every browser reads the
+     * same wall clock, so a party sees the same sky. Only the browser reads these.
+     */
+    dayCycle: true,
+    /** A whole day, afternoon round to afternoon, in real minutes. */
+    dayMinutes: 40,
+    /** Hold the day here, for tuning and screenshots: 0 afternoon, 0.5 dusk, 1 night; below 0 the clock runs. */
+    dayHold: -1,
+    duskExposure: 1.05,
+    duskFogColor: 0x3e2c4e,
+    duskFogDensity: 0.009,
+    duskSkyTopColor: 0x1e1430,
+    duskSkyHorizonColor: 0xe0582a,
+    duskHemiSkyColor: 0x7a6aa8,
+    duskHemiGroundColor: 0x2e2436,
+    duskHemiIntensity: 1.1,
+    duskMoonColor: 0xffa070,
+    duskMoonIntensity: 1.8,
+    duskSunHeightDeg: 10,
+    duskSunBearingDeg: 255,
+    duskRimColor: 0xff9a6a,
+    duskRimIntensity: 0.6,
+    duskShadowTint: 0x40347a,
+    duskHighlightTint: 0xffb488,
+    duskBloomThreshold: 0.78,
+    duskWindowGlow: 1.4,
+    nightExposure: 0.95,
+    nightFogColor: 0x1c1a30,
+    nightFogDensity: 0.011,
+    nightSkyTopColor: 0x07081a,
+    nightSkyHorizonColor: 0x2a2450,
+    nightHemiSkyColor: 0x46508a,
+    nightHemiGroundColor: 0x1a1622,
+    nightHemiIntensity: 0.7,
+    nightMoonColor: 0xa8b8ff,
+    nightMoonIntensity: 1.4,
+    nightSunHeightDeg: 38,
+    nightSunBearingDeg: 140,
+    nightRimColor: 0x9aaaff,
+    nightRimIntensity: 0.5,
+    nightShadowTint: 0x2a3060,
+    nightHighlightTint: 0xc8d0ff,
+    nightBloomThreshold: 0.74,
+    nightWindowGlow: 2.2,
     /**
      * Each building's look steps up once at this tier (Michael, 1 Nov, A: within the four tiers, one
      * step at III): the Storehouse to dressed stone, the Store and the Tavern a lived-in upper floor.
@@ -4966,6 +5015,27 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'villageLook.bloomThreshold': [0, 1.5, 0.01],
   'villageLook.embers': [0, 600, 10],
   'villageLook.dust': [0, 800, 10],
+  'villageLook.windowGlow': [0, 5, 0.05],
+  'villageLook.dayMinutes': [2, 240, 1],
+  'villageLook.dayHold': [-1, 1, 0.01],
+  'villageLook.duskExposure': [0.2, 3, 0.01],
+  'villageLook.duskFogDensity': [0, 0.1, 0.001],
+  'villageLook.duskHemiIntensity': [0, 3, 0.01],
+  'villageLook.duskMoonIntensity': [0, 6, 0.01],
+  'villageLook.duskSunHeightDeg': [5, 85, 1],
+  'villageLook.duskSunBearingDeg': [0, 360, 1],
+  'villageLook.duskRimIntensity': [0, 5, 0.01],
+  'villageLook.duskBloomThreshold': [0, 1.5, 0.01],
+  'villageLook.duskWindowGlow': [0, 5, 0.05],
+  'villageLook.nightExposure': [0.2, 3, 0.01],
+  'villageLook.nightFogDensity': [0, 0.1, 0.001],
+  'villageLook.nightHemiIntensity': [0, 3, 0.01],
+  'villageLook.nightMoonIntensity': [0, 6, 0.01],
+  'villageLook.nightSunHeightDeg': [5, 85, 1],
+  'villageLook.nightSunBearingDeg': [0, 360, 1],
+  'villageLook.nightRimIntensity': [0, 5, 0.01],
+  'villageLook.nightBloomThreshold': [0, 1.5, 0.01],
+  'villageLook.nightWindowGlow': [0, 5, 0.05],
 
   'debug.slowMoScale': [0.05, 1, 0.05],
 };

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { villageDayTime, villageLight } from './look';
 import { tuning, type Style } from '@hearthgate/shared/config/tuning';
 import { HIRES } from '@hearthgate/shared/sim/henchman';
 import type { World } from '@hearthgate/shared/level/arena';
@@ -69,6 +70,8 @@ export class VillageView {
   /** Candle and hearth light in the interiors, wobbling a little each frame. */
   private flickers: { light: THREE.PointLight; base: number; amount: number; seed: number }[] = [];
   private clock = 0;
+  /** Every building's window glass, lit as the day turns. */
+  private readonly windows: THREE.MeshStandardMaterial[] = [];
   /**
    * Each building's tier, shown (P4): a pennant on its roof for every tier, and the numeral on its
    * sign. Built once at the top tier the save allows; setTiers shows as many as the village has.
@@ -220,6 +223,9 @@ export class VillageView {
     for (const h of this.hires) if (h.view.root.visible) h.view.update(h.state, h.state, 1, dt);
     this.clock += dt;
     this.stepCeremony(dt);
+    // Windows light up as the day turns (the look note's item 1): one number for every pane.
+    const glow = villageLight(villageDayTime()).windowGlow;
+    for (const m of this.windows) m.emissiveIntensity = glow;
     for (const f of this.flickers) {
       const t = this.clock * 9 + f.seed;
       f.light.intensity = f.base * (1 + f.amount * (Math.sin(t) * 0.5 + Math.sin(t * 2.3 + 1.7) * 0.3 + Math.sin(t * 5.1) * 0.2));
@@ -804,7 +810,8 @@ export class VillageView {
       return mesh;
     };
     const wood = new THREE.MeshStandardMaterial({ color: 0x4a3020, roughness: 0.9 });
-    const glass = new THREE.MeshStandardMaterial({ color: 0x2a2a30, emissive: 0xffb860, emissiveIntensity: 0.35, roughness: 0.4 });
+    const glass = new THREE.MeshStandardMaterial({ color: 0x2a2a30, emissive: 0xffb860, emissiveIntensity: tuning.villageLook.windowGlow, roughness: 0.4 });
+    this.windows.push(glass);
     const pane = (a: number, y: number, bars: boolean) => {
       put(new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.8, 0.06), glass), at(a, y, 0.04));
       put(new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.12, 0.16), wood), at(a, y - 0.46, 0.08));
