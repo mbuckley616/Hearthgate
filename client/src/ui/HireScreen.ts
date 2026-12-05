@@ -10,9 +10,9 @@ import { roman } from './villageWords';
 /** Each kit's colour on its card, as the mockup's: a sellsword's red, an archer's green, a mage's violet. */
 const KIT_COLOUR: Record<Style, string> = { sword: '#e05a4a', bow: '#7ac860', staff: '#a07aff' };
 const KIT_WORDS: Record<Style, string> = {
-  sword: 'Closes in and keeps at it; guards when a blow is coming.',
-  bow: 'Shoots from ten paces and steps back from anything close.',
-  staff: 'Casts from eight paces; sets enemies up for combos.',
+  sword: 'Closes in and guards.',
+  bow: 'Shoots from range, steps back.',
+  staff: 'Casts from range, sets up combos.',
 };
 
 /** A weapon of the kit's for the card's picture, as the bag draws it. */

@@ -323,7 +323,7 @@ test("the village: talk to the keeper, take the ring onto a generated floor, wal
   await page.keyboard.press("KeyF");
   await expect(page.locator(".keeper-tier")).toHaveCount(4);
   await expect(page.locator(".keeper-tier.current")).toContainText("Tier I");
-  await expect(page.locator(".keeper-choice.chosen")).toContainText("Confirm: build tier II");
+  await expect(page.locator(".keeper-choice.chosen")).toContainText("Build tier II");
   // Menus 4's gate: with no lumber the price is icons, the short ones in ember, a lock and no sentence; F does nothing but say no.
   const confirm = page.locator(".keeper-choice.chosen");
   await expect(confirm.locator(".lock-icon")).toHaveCount(1);
@@ -402,7 +402,7 @@ test("a building raised: Confirm plays the ceremony at the shrine, and a key cut
     await expect(page.locator(".keeper-card")).toBeVisible();
     await page.keyboard.press("KeyS");
     await page.keyboard.press("KeyF");
-    await expect(page.locator(".keeper-choice.chosen")).toContainText("Confirm: build tier II");
+    await expect(page.locator(".keeper-choice.chosen")).toContainText("Build tier II");
     await expect(page.locator(".keeper-choice.chosen.blocked")).toHaveCount(0, { timeout: 5_000 });
     await page.keyboard.press("KeyF");
     // The ceremony: the card stands aside and the camera leaves the shrine's inside for its front.
@@ -422,7 +422,7 @@ test("a building raised: Confirm plays the ceremony at the shrine, and a key cut
     await expect(page.locator(".keeper-tier.current")).toContainText("Tier II");
 
     // Tier III, and Esc cuts the ceremony short: the building at its new tier at once, the card still up.
-    await expect(page.locator(".keeper-choice.chosen")).toContainText("Confirm: build tier III");
+    await expect(page.locator(".keeper-choice.chosen")).toContainText("Build tier III");
     await page.keyboard.press("KeyF");
     await expect.poll(rite, { timeout: 5_000 }).toBe("shrine");
     await page.keyboard.press("Escape");
@@ -481,7 +481,7 @@ test("Keeper Wren's menu turns the village's ring to the first story dungeon, a 
   await intoShrine(page);
   // Her card says where it opens; its first button, chosen as it opens, is her menu, on the first story dungeon (P7), which ships hand-built.
   await page.keyboard.press("KeyF");
-  await expect(page.locator(".keeper-line")).toContainText("a new dungeon");
+  await expect(page.locator(".keeper-choice.chosen")).toContainText("a new dungeon");
   await page.keyboard.press("KeyF");
   await expect(page.locator(".portal-menu")).toBeVisible();
   await expect(page.locator(".portal-detail h3")).toContainText("The Old Cellar");

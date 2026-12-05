@@ -1,4 +1,5 @@
 import type { ActionFrame } from '../input/actions';
+import { choiceIcon, type ChoiceIcon } from './choiceIcons';
 import { costRow, LOCK_ICON, type Amounts } from './costIcons';
 import { PromptStrip } from './prompts';
 
@@ -21,8 +22,10 @@ export interface KeeperChoice {
   detail?: string;
   /** Shown greyed with this reason instead of acting. */
   blocked?: string;
-  /** A price as icons (menus 4): have over need, each short one in ember. */
-  cost?: { need: Amounts; have: Amounts };
+  /** A price as icons (menus 4): have over need, each short one in ember; the need alone without `have`. */
+  cost?: { need: Amounts; have?: Amounts };
+  /** Its picture beside the two or three words (menus 5). */
+  icon?: ChoiceIcon;
   /** Locked with no words: the cost row says why (menus 4). A press plays the "no" sound and does nothing. */
   locked?: boolean;
 }
@@ -128,7 +131,7 @@ export class KeeperCard {
     this.list.innerHTML = choices
       .map(
         (c, i) => `<button class="keeper-choice${i === this.at ? ' chosen' : ''}${c.blocked || c.locked ? ' blocked' : ''}" data-at="${i}"${c.locked ? ' aria-disabled="true"' : ''}>
-          <b>${c.blocked || c.locked ? LOCK_ICON : ''}${c.label}</b>${c.cost ? costRow(c.cost.need, c.cost.have) : ''}${c.detail ? `<small>${c.detail}</small>` : ''}${c.blocked ? `<small class="why">${c.blocked}</small>` : ''}
+          ${c.icon ? choiceIcon(c.icon) : ''}<span class="choice-words"><b>${c.blocked || c.locked ? LOCK_ICON : ''}${c.label}</b>${c.cost ? costRow(c.cost.need, c.cost.have) : ''}${c.detail ? `<small>${c.detail}</small>` : ''}${c.blocked ? `<small class="why">${c.blocked}</small>` : ''}</span>
         </button>`,
       )
       .join('');

@@ -1,3 +1,4 @@
+import { championPointsSpent } from '@hearthgate/shared/sim/champion';
 import * as THREE from 'three';
 import { Music, type Mood } from '../audio/Music';
 import { Sfx } from '../audio/Sfx';
@@ -626,64 +627,55 @@ export class Game {
 
   /** A keeper's words on their card: their line, their building's tier and what it gives, any news. */
   private keeperLine(near: Villager): string {
-    const v = this.session.village!;
+    // One line in the keeper's voice at most (menus 5): a note from just now (a tier built) takes its place;
+    // the tier, the price and where the portal opens are on the choices under it.
+    if (this.keeperNote) return this.keeperNote;
     const building = near.building!;
-    const tier = v.view.tiers[building];
-    // An empty plot (Michael, 31 Oct, A): the keeper waits on it, and offers only its first build.
-    if (tier < 1) {
-      const c = upgradeCost(1);
-      const line = `This is where the ${BUILDING_NAMES[building]} will stand. Raise it for ${c.lumber} lumber and ${c.stone} stone${c.coin ? ` and ${c.coin} coin` : ''}, and I'll open: ${tierGives(building, 1)}.`;
-      return this.keeperNote ? `${line} ${this.keeperNote}` : line;
-    }
-    let line = `${near.line} The ${BUILDING_NAMES[building]} stands at tier ${roman(tier)}: ${tierGives(building, tier)}.`;
-    if (building === 'shrine') {
-      const NEW = 'A new dungeon';
-      const now = this.session.portals[0]?.label ?? NEW;
-      line += ` Just now the ring opens on ${now === NEW ? 'a new dungeon, never walked before' : now}. Champion points come back here for ${tuning.village.respecCoinPerPoint} coin each: open your hero (Tab) beside me.`;
-    }
-    return this.keeperNote ? `${line} ${this.keeperNote}` : line;
+    if (this.session.village!.view.tiers[building] < 1) return `The ${BUILDING_NAMES[building]} will stand here.`;
+    if (building === 'shrine' && championPointsSpent(this.profile.champion.ranks) > 0) return `${near.line} Champion points back: ${tuning.village.respecCoinPerPoint} coin each.`;
+    return near.line;
   }
 
-  /** A keeper's buttons: their menu, the next tier with its price and whether it can be paid, leaving. */
+  /** A keeper's buttons, each a picture and two or three words (menus 5): their menu, Build, Leave. */
   private keeperChoices(near: Villager): KeeperChoice[] {
     const v = this.session.village!;
     const building = near.building!;
     if (this.keeperPath) return this.pathChoices(building);
+    const NEW = 'A new dungeon';
+    const opens = this.session.portals[0]?.label ?? NEW;
     const menu: KeeperChoice =
       building === 'shrine'
-        ? { id: 'menu', label: 'Choose where the portal leads', detail: 'Story dungeons, or a random one' }
+        ? { id: 'menu', icon: 'portal', label: 'Portal', detail: opens === NEW ? 'Now: a new dungeon' : `Now: ${opens}` }
         : building === 'store'
-          ? { id: 'menu', label: 'Browse the shelves', detail: 'Buy, and sell from your bag' }
+          ? { id: 'menu', icon: 'shop', label: 'Shop' }
           : building === 'tavern'
             ? v.view.tiers.tavern >= 2
-              ? { id: 'menu', label: 'Hire companions', detail: `${tuning.village.hireCoin} coin each` }
-              : { id: 'menu', label: 'Hire companions', blocked: 'Hire from tier II' }
-            : { id: 'menu', label: 'Open the stash', ...(v.yours ? { detail: 'What your bag cannot carry' } : { blocked: 'Your own things are kept in your own village' }) };
+              ? { id: 'menu', icon: 'hire', label: 'Hire', cost: { need: { lumber: 0, stone: 0, coin: tuning.village.hireCoin } } }
+              : { id: 'menu', icon: 'hire', label: 'Hire', blocked: 'From tier II' }
+            : { id: 'menu', icon: 'stash', label: 'Stash', ...(v.yours ? {} : { blocked: 'In your own village' }) };
+    const leave: KeeperChoice = { id: 'leave', icon: 'leave', label: 'Leave' };
     const tier = v.view.tiers[building];
-    if (tier < 1) return [{ id: 'path', label: `Build the ${BUILDING_NAMES[building]}`, detail: `On this plot; then ${tierGives(building, 1)}` }, { id: 'leave', label: 'Leave' }];
+    if (tier < 1) return [{ id: 'path', icon: 'build', label: 'Build', cost: { need: upgradeCost(1), have: this.villageHave() } }, leave];
     const top = tuning.village.maxTier;
-    const build: KeeperChoice = {
-      id: 'path',
-      label: `Build: the ${BUILDING_NAMES[building]}'s tiers`,
-      detail: tier >= top ? `Tier ${roman(tier)}, as high as it goes for now` : `Tier ${roman(tier)} of ${roman(top)}; next, ${tierGives(building, tier + 1)}`,
-    };
-    return [menu, build, { id: 'leave', label: 'Leave' }];
+    const build: KeeperChoice = { id: 'path', icon: 'build', label: 'Build', detail: tier >= top ? `Tier ${roman(tier)}, the top` : `Tier ${roman(tier)} of ${roman(top)}` };
+    return [menu, build, leave];
   }
 
   /** The tier path's buttons: build the next tier (greyed with why it cannot be), or back to the keeper. */
   private pathChoices(building: BuildingId): KeeperChoice[] {
     const v = this.session.village!;
     const tier = v.view.tiers[building];
-    const back: KeeperChoice = { id: 'back', label: 'Back', detail: 'Esc or B' };
-    if (tier >= tuning.village.maxTier) return [{ id: 'confirm', label: `Tier ${roman(tier)}`, blocked: 'As high as it goes for now' }, back];
+    const back: KeeperChoice = { id: 'back', icon: 'back', label: 'Back' };
+    if (tier >= tuning.village.maxTier) return [{ id: 'confirm', icon: 'build', label: `Tier ${roman(tier)}`, blocked: 'The top, for now' }, back];
     const need = upgradeCost(tier + 1);
     const have = this.villageHave();
     // Short of the price, the cost row's ember icons say so (menus 4): the choice is locked, with no sentence.
     const confirm: KeeperChoice = {
       id: 'confirm',
-      label: tier < 1 ? `Confirm: build the ${BUILDING_NAMES[building]}` : `Confirm: build tier ${roman(tier + 1)}`,
+      icon: 'build',
+      label: tier < 1 ? `Build the ${BUILDING_NAMES[building]}` : `Build tier ${roman(tier + 1)}`,
       cost: { need, have },
-      ...(!v.yours ? { blocked: `Only ${v.host || 'the host'} can build here` } : upgradeProblem(v.view, building, have.coin) ? { locked: true } : {}),
+      ...(!v.yours ? { blocked: `${v.host || 'The host'} builds here` } : upgradeProblem(v.view, building, have.coin) ? { locked: true } : {}),
     };
     return [confirm, back];
   }

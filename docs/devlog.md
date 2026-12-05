@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 365, menus 5: keeper words to one line
+
+**What changed**
+
+- The menus note's builder item 5. A keeper's card opens with one line in their voice: the four villagers' lines cut to one short sentence each (`village.ts`: "The ring opens on the deep places. Stand in it together.", Aldous, Marta and Fenn alike), a plot's "The Tavern will stand here.", and a note from just now (a tier built) in its place. The tier sentence, the price sentence and "the ring opens on ..." are gone from the line; where the portal opens is now the Portal choice's "Now: ...". The champion-refund sentence stays only while the player has champion points spent, as five words after Wren's line, until the progression removal takes the points.
+- Each choice is a picture (`client/src/ui/choiceIcons.ts`: the portal's ring, coins, a companion, a chest, a hammer, a door, an arrow back) and a word or three: Portal, Shop, Hire (its coin as an icon), Stash, Build (Tier I of IV), Leave; on the path, Build tier II and Back. A blocked choice keeps its lock and a two- or three-word reason ("From tier II", "In your own village").
+- The tier path is a row a tier (tier, what it gives, its price as icons), so what a tier gives reads on one or two lines where the 110 px columns wrapped it to five.
+- The Stag's kit lines cut to a few words ("Closes in and guards."); the store's rows show an item's first two parts (kind and tier, then its armour or damage), the whole line staying on the hero screen, and their price as a coin icon and the number.
+- Gate: `tests/keeper-words.e2e.ts` at 1920x1080 opens each keeper's card, its tier path and its menu (the store, the Stag, the stash) and `longText` (`tests/keeperWords.ts`) finds no block of words over two lines; every card choice has its picture. Wren's portal menu is left out of the check: its story blurbs run three lines, and menus 6 redraws that menu to its concept art. `smoke.e2e.ts` reads "Build tier II" and the Portal choice's "a new dungeon".
+
+check green; `keeper-words`, the smoke tests, `menus-text`, `menus-touch`, `padmenus`, `hire-click`, `menus-costs`, `gear-arrows` and `menus-focus` green (24 in all).
+
+**Learned**
+
+- Counting a block's lines from its text's boxes needs only block-level elements: a flex column of short words (the store's Sell, 6, coin) read as three lines, and a coin icon made it one.
+
+**Next**
+
+- Menus 6: Wren's menu to its concept art (portraits of key enemies, a locked dungeon showing what opens it, Random locked until tier III, Open Portal pinned on a phone), and her story blurbs to two lines. The card's short icon does not shake on a refused press yet (the note's menus 4 wording); small, for a later pass.
+
 ## 2026-12-05: Session 364, menus 4: better or worse as an arrow, rarity as a gem
 
 **What changed**

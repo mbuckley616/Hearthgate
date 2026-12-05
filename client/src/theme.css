@@ -1058,15 +1058,28 @@ body.on-title .run-banner {
   min-height: 48px;
   padding: 6px 12px;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
+  align-items: center;
+  gap: 10px;
   text-align: left;
   background: rgba(255, 255, 255, 0.04);
   border: 2px solid var(--frame-inner);
   color: var(--ink);
   font: 600 15px/1.3 system-ui, sans-serif;
   cursor: pointer;
+}
+/* Menus 5: a choice is a picture and two or three words, its price or tier under them. */
+.keeper-choice .choice-icon {
+  flex: none;
+  color: var(--ink);
+}
+.keeper-choice.blocked .choice-icon {
+  opacity: 0.45;
+}
+.choice-words {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
 }
 .keeper-choice small {
   font-weight: 400;
@@ -1126,15 +1139,17 @@ body.on-title .run-banner {
 }
 /* A building's tier path (the upgrade ceremony): I to IV in a row, where the village stands marked. */
 .keeper-path {
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  /* One row a tier (menus 5): what it gives reads on a line, its price beside it. */
+  grid-template-columns: 1fr;
   gap: 6px;
   margin-bottom: 12px;
 }
 .keeper-tier {
-  padding: 6px 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  padding: 4px 8px;
+  display: grid;
+  grid-template-columns: 84px 1fr auto;
+  align-items: center;
+  gap: 8px;
   border: 2px solid var(--frame-inner);
   font-size: 14px;
   color: var(--muted);
@@ -1414,14 +1429,14 @@ body.on-title .run-banner {
 }
 
 .store-price b {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
   color: var(--gold);
   font-size: 17px;
 }
 
-.store-price small {
-  display: block;
-}
 
 .store-note {
   min-height: 20px;
