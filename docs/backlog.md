@@ -40,7 +40,7 @@ The deep-work design notes, continued:
 
 The approved notes' build cuts (Michael, 4 Dec), each item as its note writes it, with its gate there. The builder takes unmarked items top down; **(Fable)** items go to deep work one card at a time.
 
-- [ ] **(Fable)** Solo first 1: lift the room rules into `shared/` (`docs/solo-first.md`, "The order of work" 1). No behaviour change; a `FREEZE:` holds the builder off the rooms. Before the towns' rooms (towns 4).
+- [x] **(Fable)** Solo first 1: lift the room rules into `shared/` (`docs/solo-first.md`, "The order of work" 1). No behaviour change; a `FREEZE:` holds the builder off the rooms. Before the towns' rooms (towns 4). (Session 319: `shared/src/game/room/`: `RoomRules` and its hand-offs, `VillageRules`, `FloorRules`, `ArenaRules`, behind `RoomLink` and `Lobby`; the server's rooms are their Colyseus adapters; 13 fake-lobby tests in check; the lab within noise of the run before.)
 - [ ] **(Fable)** Solo first 2: the worker host and `WorkerLink`, with CLAUDE.md's rules 1 and 3 rewritten from Michael's answers (`docs/solo-first.md` 2). After solo first 1.
 - [ ] **(Fable)** Solo first 3: Invite moves the game to the server (`docs/solo-first.md` 3). After solo first 2.
 - [ ] Solo first 4 and 5: a party's server going away lands each player in a village in the browser; saves with export and import (`docs/solo-first.md` 4, 5). After solo first 3.

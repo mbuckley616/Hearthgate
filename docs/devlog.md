@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-04: Session 319, the room rules lifted into shared/ (Solo first 1)
+
+**What changed**
+
+- Solo first's first item (`docs/solo-first.md`, "The order of work" 1; Michael, 4 Dec, A): the rules the server's Colyseus rooms held now live in `shared/src/game/room/`, so the worker host (item 2) runs the same copy. `RoomRules` owns the room's `HostSession` and its callbacks, a message after the session takes it, henchmen arriving in the create options, the party's hand-off on a ring (henchmen into the next room, the hirer's session renamed, focus and health down a run) and one player's walk home from the end card. `VillageRules` holds the village save, owners, tiers and upgrades, plots, the store's shelves, buy and sell, Wren's menu, hire and dismiss, hires kept, banks credited and the wait for a party that is out. `FloorRules` the run plan, the purse to the next floor, the bank paid home and the rings home; `ArenaRules` the slice's antechamber. A comment block at the top of `RoomRules.ts` maps what moved.
+- Where they run is two interfaces: `RoomLink` (send to one or all, who is here, a log, the wall clock for the store's day, a random number for a run's seed, a timer, stay open or close) and `Lobby` (make a room, find one by code, reserve a seat, the purses between floors). `shared/` reads no clock, no `Math.random` and no timer of its own. `VillageRoom.byCode` is `villageByCode`; `FloorRoom.purses` is the lobby's `purses`.
+- `server/src/rooms/` is the adapters: `HostRoom` keeps the matchmaker (the `Lobby`), codes, the input flood guard, the tick pump, the tuning broadcast and the timing; `VillageRoom`, `FloorRoom` and `DungeonRoom` are a dozen lines each. Messages, validation (`readToHost` before the rules see anything) and timings unchanged. CLAUDE.md's netcode section names the new homes.
+- `rooms.test.ts` in check, 13 tests on a fake lobby: the first save kept and its owner told; an upgrade paid, refused to a visitor and to too little coin; a buy, a second buy of the same item refused, a sell; the store's day on the link's clock; hires capped by the Tavern, remembered and dismissed; hires welcomed back at their banked XP; a random run refused below the third tier; the village staying open while a run is out and closing after the wait; the ring planning a floor and handing the party on with a seat each and the henchman; a bank paid to its own village and no other; the purse carried through the lobby; home on the gold ring with the henchman banked.
+
+check (859, parity hashes unchanged) and test:net green.
+
+**Learned**
+
+- With standard class fields a subclass's fields are set after `super()` returns, so a level that depends on a floor's options cannot be read in a method the base constructor calls: `FloorRules` works out its plan before `super(link, level)` and assigns it after.
+- The local lab is noisy at this machine's 21 to 32 fps. Corrections a minute, 60 s a row: before (main) 0 ms 17, 50 ms 57, 150 ms 62, lossy 72; after 37, 71, 70, 43, and again 39, 33, 101, 49. Since 0 ms moved most, it was run twice more on each: main 51 and 21, the lift 56 and 61. Corrections over 10 cm, the ones a player sees: main 7, 13, 9; the lift 10, 12, 11 at 0 ms. Snaps 0 and errors 0 in every row. Nothing in the lift runs per tick (the pump, the send and the snapshot are as they were), so I read it as noise, but the critic's next morning on the hosted build is the cleaner comparison.
+
+**Next**
+
+- Solo first 2 (Fable): the worker host and `WorkerLink`, a second `RoomLink` and `Lobby` over `postMessage`.
+
 ## 2026-12-04: Session 318, doorways that say what is behind them
 
 **What changed**
