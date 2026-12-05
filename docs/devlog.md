@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 336, the look 2 (part): capes as cloth, with the class's emblem
+
+**What changed**
+
+- The look note's item 2, "the class's emblem on it, its folds and a ragged hem in its texture": each hero's cape is drawn from a 32 by 64 pixel texture of its own colour (`capePixels` in `faces.ts`): four folds as columns of shade that deepen toward the hem, the top gathered darker at the shoulders, a torn hem cut by alpha (0 to 4 pixels a column from a fixed hash, alpha-tested, so the shadow tears too), and an emblem on its back: a pale gold leaf on the ranger's green cloak, a white eight-point star on the sorceress's gold. The knight keeps his gold cross. Behind `look.capeCloth` (on; read when a figure is built).
+- A cape is its own draw already (the view swings it, so it is never merged), so its new material costs nothing: the knight 53, ranger 75, sorceress 49, as before.
+- `tests/hero-draws.ts`: every hero's cape has its cloth; the top whole, more than half the hem's columns torn and not all, the leaf and the star where they belong and none on a plain cape, at least four shades across the folds.
+
+check green (890 and the checks). A headless shot from behind (software GL) shows the star, the leaf, the folds and the torn hems.
+
+**Learned**
+
+- Kept handles (the cape, the skirt) sit outside `merge.ts`, so a texture of their own is the one place a figure can gain a material for free.
+
+**Next**
+
+- The look 2, the rest: materials that read apart (plate with a bright edge, cloth matte, leather dark, as pixel clusters in textures). Then (local) `00-party` beside the cover and the style board, frame cost.
+
 ## 2026-12-05: Session 335, the look 2 (part): the knight's visor
 
 **What changed**

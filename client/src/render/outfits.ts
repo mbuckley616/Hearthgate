@@ -136,7 +136,7 @@ export function buildKnight(p: Palette): Outfit {
     mesh(new THREE.CylinderGeometry(0.08, 0.11, 0.1, 12), p.darkSteel, 0, 0.47, 0),
   );
   shoulderCaps(chest, p.steel);
-  const cape = capeCard(p.cape, 0.4, 0.82, -0.16);
+  const cape = capeCard(tuning.look.capeCloth ? p.capeKnight : p.cape, 0.4, 0.82, -0.16);
   // Gold cross on the back of the cape (the cape's outer face looks along -Z).
   cape.add(
     mesh(new THREE.BoxGeometry(0.045, 0.4, 0.004), p.gold, 0, -0.32, -0.006),
@@ -208,7 +208,7 @@ export function buildArcher(p: Palette): Outfit {
   quiver.position.set(-0.05, 0.02, -0.19);
   quiver.rotation.set(-0.2, 0, 0.45);
   chest.add(quiver);
-  const cape = capeCard(p.cloak, 0.42, 0.9, -0.17);
+  const cape = capeCard(tuning.look.capeCloth ? p.capeRanger : p.cloak, 0.42, 0.9, -0.17);
   chest.add(cape);
 
   const head = new THREE.Group();
@@ -291,7 +291,7 @@ export function buildMage(p: Palette): Outfit {
   const amulet = mesh(new THREE.OctahedronGeometry(0.03), glowMaterial(0x7fd8ff), 0, 0.33, 0.165);
   chest.add(torso(p.robe, 0.2, 0.18), trim, collar, amulet);
   shoulderCaps(chest, p.robeDark, 0.12, 0.6);
-  const cape = capeCard(p.robeDark, 0.38, 1.0, -0.15);
+  const cape = capeCard(tuning.look.capeCloth ? p.capeSorceress : p.robeDark, 0.38, 1.0, -0.15);
   chest.add(cape);
 
   const head = new THREE.Group();

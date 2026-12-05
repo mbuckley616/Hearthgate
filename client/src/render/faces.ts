@@ -94,3 +94,76 @@ export function pixelAt(data: Uint8Array, x: number, rowFromTop: number): number
 }
 
 export const FACE_ROWS = ROW;
+
+/**
+ * A cape's cloth (the look note's item 2: "the class's emblem on it, its folds and a ragged hem in its
+ * texture"): the cape card's own colour, folds as columns of shade, a ragged hem cut by alpha, and an
+ * emblem sewn on its back. A cape is its own draw already (the view swings it), so its texture costs
+ * no draw. Width across the card, height top to hem.
+ */
+export const CAPE_W = 32;
+export const CAPE_H = 64;
+export type Emblem = 'leaf' | 'star' | null;
+
+export function capePixels(base: number, emblem: Emblem, mark = 0xffffff): Uint8Array {
+  const data = new Uint8Array(CAPE_W * CAPE_H * 4);
+  const put = (x: number, rowFromTop: number, c: number, a = 255) => {
+    if (x < 0 || x >= CAPE_W || rowFromTop < 0 || rowFromTop >= CAPE_H) return;
+    const i = ((CAPE_H - 1 - rowFromTop) * CAPE_W + x) * 4;
+    data[i] = (c >> 16) & 255;
+    data[i + 1] = (c >> 8) & 255;
+    data[i + 2] = c & 255;
+    data[i + 3] = a;
+  };
+  for (let x = 0; x < CAPE_W; x++) {
+    // Four folds across, deepening toward the hem; the top gathered darker at the shoulders.
+    const fold = Math.cos((2 * Math.PI * 4 * (x + 0.5)) / CAPE_W);
+    // A torn hem: each column loses 0 to 4 pixels, from a fixed hash, so every cape tears the same.
+    const tear = ((x * 37 + 11) * 2654435761) >>> 0;
+    const lost = (tear >>> 13) % 5;
+    for (let r = 0; r < CAPE_H; r++) {
+      const depth = r / CAPE_H;
+      const k = 0.9 + fold * (0.04 + 0.1 * depth) - (r < 2 ? 0.12 : 0);
+      if (r >= CAPE_H - lost) put(x, r, base, 0);
+      else put(x, r, scale(base, k));
+    }
+  }
+  const mid = CAPE_W / 2;
+  if (emblem === 'leaf') {
+    // A leaf on its stem, point up, between rows 12 and 30.
+    for (let r = 12; r <= 28; r++) {
+      const t = (r - 12) / 16;
+      const half = Math.round(Math.sin(t * Math.PI) * 5);
+      for (let x = mid - half; x < mid + half; x++) put(x, r, mark);
+    }
+    for (let r = 14; r <= 31; r++) put(r < 29 ? mid - 1 : mid - 1 - (r - 28), r, scale(mark, 0.6));
+  } else if (emblem === 'star') {
+    // An eight-point star: a cross and a smaller saltire about one centre.
+    const cy = 20;
+    for (let d = -8; d <= 7; d++) {
+      put(mid + d, cy, mark);
+      put(mid + d, cy - 1, mark);
+      put(mid, cy + d, mark);
+      put(mid - 1, cy + d, mark);
+    }
+    for (let d = -4; d <= 4; d++) {
+      put(mid + d, cy + d, mark);
+      put(mid - 1 - d, cy + d, mark);
+    }
+  }
+  return data;
+}
+
+export function capeTexture(base: number, emblem: Emblem, mark?: number): THREE.DataTexture {
+  const tex = new THREE.DataTexture(capePixels(base, emblem, mark), CAPE_W, CAPE_H, THREE.RGBAFormat);
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+export function capeAt(data: Uint8Array, x: number, rowFromTop: number): { colour: number; alpha: number } {
+  const i = ((CAPE_H - 1 - rowFromTop) * CAPE_W + x) * 4;
+  return { colour: (data[i] << 16) | (data[i + 1] << 8) | data[i + 2], alpha: data[i + 3] };
+}

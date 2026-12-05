@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { faceTexture } from './faces';
+import { capeTexture, faceTexture, type Emblem } from './faces';
 import { activeLook } from './look';
 import { tuning } from '@hearthgate/shared/config/tuning';
 
@@ -72,6 +72,10 @@ export class Palette {
   readonly faceElf: THREE.MeshStandardMaterial;
   readonly faceDeep: THREE.MeshStandardMaterial;
   readonly facePlain: THREE.MeshStandardMaterial;
+  /** Capes as cloth (look 2, `faces.ts`): folds, a torn hem and the class's emblem in each one's texture. */
+  readonly capeKnight: THREE.MeshStandardMaterial;
+  readonly capeRanger: THREE.MeshStandardMaterial;
+  readonly capeSorceress: THREE.MeshStandardMaterial;
   /** M6 concept colours: the knight's royal blue (cape, shield, helm), the elf's copper hair, the sorceress's skin and white hair. */
   readonly royal: THREE.MeshStandardMaterial;
   readonly helm: THREE.MeshStandardMaterial;
@@ -115,6 +119,12 @@ export class Palette {
     // Each face's skin is its texture's; the material's colour stays white so the map is the colour.
     this.faceElf = this.make({ map: faceTexture({ skin: 0xe0b48f, eye: 0x1d4a26, brow: 0x7a2c18, lip: 0xa8604f }), roughness: 0.7 });
     this.faceDeep = this.make({ map: faceTexture({ skin: 0x6e4630, eye: 0x1c120c, brow: 0xd8d4dc, lip: 0x4a2a20 }), roughness: 0.65 });
+    // No rim on a cape (a flat card glows edge-on); alpha-tested, so the hem tears in the shadow too.
+    const cloth = (base: number, emblem: Emblem, mark?: number) =>
+      this.make({ map: capeTexture(base, emblem, mark), alphaTest: 0.5, roughness: 0.92, side: THREE.DoubleSide }, false, false);
+    this.capeKnight = cloth(0x1e3c9e, null);
+    this.capeRanger = cloth(0x3f6b34, 'leaf', 0xd9c77a);
+    this.capeSorceress = cloth(0xd9a032, 'star', 0xf6f0e0);
     this.facePlain = this.make({ map: faceTexture({ skin: 0xe0b48f, eye: 0x3a2a20, brow: 0x5a3a22, lip: 0xa8604f }), roughness: 0.7 });
     this.bone = this.make({ color: 0xd9d0b4, roughness: 0.85 });
     this.boneDark = this.make({ color: 0x8c8268, roughness: 0.9 });

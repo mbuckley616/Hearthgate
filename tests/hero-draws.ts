@@ -13,7 +13,7 @@ import { createPlayer } from '@hearthgate/shared/sim/player';
 import type { PlayerState } from '@hearthgate/shared/sim/types';
 import { HeroView } from '../client/src/render/HeroView';
 import { BODY, torso } from '../client/src/render/outfits';
-import { FACE_MID, FACE_ROWS, FACE_W, facePixels, pixelAt } from '../client/src/render/faces';
+import { CAPE_H, CAPE_W, FACE_MID, FACE_ROWS, FACE_W, capeAt, capePixels, facePixels, pixelAt } from '../client/src/render/faces';
 import { Palette } from '../client/src/render/props';
 
 const palette = new Palette(new THREE.Texture());
@@ -271,4 +271,30 @@ ok("the knight's helm has a visor", () => {
   });
   assert.ok(slits >= 5, `${slits} slits and breaths`);
   assert.ok(front > helm.max.z + 0.005, `the visor stands ${(front - helm.max.z).toFixed(3)} proud`);
+});
+
+// Look 2: capes as cloth, folds, a torn hem and the class's emblem in the cape's own texture. The cape
+// is its own draw already (the view swings it), so each figure's count is unchanged (the bars above).
+ok('capes are cloth: folds, a torn hem, the emblem', () => {
+  for (const style of ['sword', 'bow', 'staff'] as const) {
+    const view = build({ name: style, steps: [{ style }] });
+    const cape = (view as unknown as { outfit: { cape: THREE.Mesh } }).outfit.cape;
+    assert.ok((cape.material as THREE.MeshStandardMaterial).map instanceof THREE.DataTexture, `${style}: a cloth cape`);
+  }
+  const green = 0x3f6b34;
+  const leaf = capePixels(green, 'leaf', 0xd9c77a);
+  const plain = capePixels(green, null);
+  let torn = 0;
+  for (let x = 0; x < CAPE_W; x++) {
+    assert.equal(capeAt(plain, x, 0).alpha, 255, 'the top is whole');
+    if (capeAt(plain, x, CAPE_H - 1).alpha === 0) torn++;
+  }
+  assert.ok(torn > CAPE_W / 2 && torn < CAPE_W, `${torn} of ${CAPE_W} columns torn at the hem`);
+  assert.equal(capeAt(leaf, CAPE_W / 2, 20).colour, 0xd9c77a, 'the leaf');
+  assert.notEqual(capeAt(plain, CAPE_W / 2, 20).colour, 0xd9c77a, 'no emblem on a plain cape');
+  assert.equal(capeAt(capePixels(0xd9a032, 'star', 0xf6f0e0), CAPE_W / 2, 20).colour, 0xf6f0e0, 'the star');
+  // Folds: the cloth is shaded, not flat.
+  const shades = new Set<number>();
+  for (let x = 0; x < CAPE_W; x++) shades.add(capeAt(plain, x, 40).colour);
+  assert.ok(shades.size >= 4, `${shades.size} shades across the folds`);
 });

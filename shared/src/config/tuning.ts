@@ -3599,6 +3599,8 @@ export const tuning = {
     hairMasses: true,
     /** A great helm's visor plate, its slit either side of a bar and breaths below (look 2), in place of the slice's T. Read when a figure is built. */
     visorPlate: true,
+    /** Capes as cloth (look 2): folds, a torn hem and the class's emblem (the ranger's leaf, the sorceress's star) in a texture. Read when a figure is built. */
+    capeCloth: true,
   },
 
   /**
