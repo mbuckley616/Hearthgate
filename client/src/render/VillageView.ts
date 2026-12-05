@@ -11,9 +11,10 @@ import { HeroView } from './HeroView';
 import { Nameplate } from './Nameplate';
 import { glowMaterial, type Palette } from './props';
 import type { Trade } from './outfits';
-import { lampPosts, signTextureFor, type SignIcon } from './signs';
+import { daisBraziers, lampPosts, signTextureFor, type SignIcon } from './signs';
 import { capeTexture } from './faces';
 import { mergeRigidParts } from './merge';
+import { buildBrazier } from './decor';
 import { earthTextures, fieldstoneTextures, grassTextures, plankTextures, roofTextures, timberTextures, type TexturePair } from './villageTextures';
 
 const DEG = Math.PI / 180;
@@ -81,6 +82,8 @@ export class VillageView {
   private hires: { kit: Style; view: HeroView; state: PlayerState }[] = [];
   /** Candle and hearth light in the interiors, wobbling a little each frame. */
   private flickers: { light: THREE.PointLight; base: number; amount: number; seed: number }[] = [];
+  /** The ring's braziers' flames (look 4), swayed in update. */
+  private daisFlames: THREE.Mesh[] = [];
   private clock = 0;
   /** Every building's window glass, lit as the day turns. */
   private readonly windows: THREE.MeshStandardMaterial[] = [];
@@ -116,6 +119,7 @@ export class VillageView {
     for (const b of v.buildings) this.buildBuilding(b);
     this.buildWell(v.well.x, v.well.z, v.well.radius);
     if (tuning.look.squareLamps) this.buildLamps(h, v.buildings, v.well);
+    if (tuning.look.ringDais) this.buildDais(v.portal);
     this.buildWood(h);
     v.trees.forEach((t, i) => this.buildTree(t.x, t.z, 1, i, `tree-${i}`));
     this.buildProps();
@@ -241,6 +245,10 @@ export class VillageView {
     // Windows light up as the day turns (the look note's item 1): one number for every pane.
     const glow = villageLight(villageDayTime()).windowGlow;
     for (const m of this.windows) m.emissiveIntensity = glow;
+    this.daisFlames.forEach((f, i) => {
+      const t = this.clock * 7 + i * 2.1;
+      f.scale.set(1 + Math.sin(t * 1.3) * 0.08, 1 + Math.sin(t) * 0.14 + Math.sin(t * 2.7) * 0.06, 1 + Math.cos(t * 1.1) * 0.08);
+    });
     for (const f of this.flickers) {
       const t = this.clock * 9 + f.seed;
       f.light.intensity = f.base * (1 + f.amount * (Math.sin(t) * 0.5 + Math.sin(t * 2.3 + 1.7) * 0.3 + Math.sin(t * 5.1) * 0.2));
@@ -1295,6 +1303,45 @@ export class VillageView {
     }
     mergeRigidParts(lamps, new Set());
     this.group.add(lamps);
+  }
+
+  /**
+   * The ring on steps (the look note's item 4: "a standing stone ring on a stepped platform, braziers either
+   * side, as 06; the ring itself stays where it is and the same size, so nothing in the sim changes"). A
+   * round dais of fieldstone under the ring with a kerb at its edge and a lower step round it, a hand's
+   * height in all, so feet on it still meet the ground the sim walks; a brazier on a plinth either side,
+   * burning the portal's violet, its embers rising with the village's. Clear of the shrine's path.
+   */
+  private buildDais(portal: { x: number; z: number; radius: number }): void {
+    const stone = standard(fieldstoneTextures(6, 6), 2);
+    const kerbMat = new THREE.MeshStandardMaterial({ color: 0x8a8278, roughness: 0.85 });
+    const dais = new THREE.Group();
+    const r = portal.radius;
+    const disc = (radius: number, height: number, mat: THREE.Material) => {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius + 0.04, height, 40), mat);
+      m.position.set(portal.x, height / 2, portal.z);
+      m.receiveShadow = true;
+      dais.add(m);
+    };
+    disc(r + 1.0, 0.025, stone);
+    disc(r + 0.35, 0.05, stone);
+    const kerb = new THREE.Mesh(new THREE.TorusGeometry(r + 0.35, 0.05, 6, 48).rotateX(Math.PI / 2), kerbMat);
+    kerb.position.set(portal.x, 0.05, portal.z);
+    dais.add(kerb);
+    for (const { x } of daisBraziers(portal)) {
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.35, 0.8), stone);
+      plinth.position.set(x, 0.175, portal.z);
+      plinth.castShadow = plinth.receiveShadow = true;
+      dais.add(plinth);
+      const { group, flame } = buildBrazier(0x9a6cff);
+      group.position.set(x, 0.35, portal.z);
+      dais.add(group);
+      this.daisFlames.push(flame);
+      this.fireSources.push(new THREE.Vector3(x, 1.65, portal.z));
+    }
+    // The stone and the kerb are still: joined a material at a time. The braziers keep their own parts.
+    mergeRigidParts(dais, new Set(this.daisFlames));
+    this.group.add(dais);
   }
 
   private buildWell(x: number, z: number, radius: number): void {

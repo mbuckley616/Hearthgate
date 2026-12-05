@@ -136,3 +136,8 @@ export function lampPosts(h: number, buildings: readonly Door[], well: { x: numb
   }
   return out;
 }
+
+/** The ring's two braziers (look 4): either side of it across the square, past its dais's step. */
+export function daisBraziers(portal: { x: number; z: number; radius: number }): { x: number; z: number }[] {
+  return [-1, 1].map((s) => ({ x: portal.x + s * (portal.radius + 1.35), z: portal.z }));
+}

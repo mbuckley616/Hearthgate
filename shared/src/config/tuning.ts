@@ -3625,6 +3625,8 @@ export const tuning = {
     hangingSigns: true,
     /** Lanterns by the shop doors and on posts round the square and down the south path, lit with the windows; the order's banners on the shrine and by the wall (look 4). Read when the village is built. */
     squareLamps: true,
+    /** The village's ring on a fieldstone dais with a step and a kerb, a brazier burning violet either side (look 4). Read when the village is built. */
+    ringDais: true,
   },
 
   /**

@@ -2,7 +2,7 @@
 // studs, not a numeral; lamp posts that stand off the paths. Run by `npm run check`.
 import assert from 'node:assert/strict';
 import { village } from '@hearthgate/shared/level/village';
-import { ICON_COLOUR, LAMP_RIM, lampPosts, SIGN_EDGE, SIGN_SIZE, SIGN_STUD, STUD_ROW, signAt, signPixels, type SignIcon } from '../client/src/render/signs';
+import { ICON_COLOUR, LAMP_RIM, daisBraziers, lampPosts, SIGN_EDGE, SIGN_SIZE, SIGN_STUD, STUD_ROW, signAt, signPixels, type SignIcon } from '../client/src/render/signs';
 
 const ICONS: SignIcon[] = ['sack', 'mug', 'chest', 'ring'];
 const count = (data: Uint8Array, colour: number, rows: [number, number] = [0, SIGN_SIZE - 1]) => {
@@ -66,4 +66,21 @@ console.log('ok    the tier is a gold stud a tier along the sign\'s foot');
     assert.ok(Number.isFinite(p.yaw));
   }
   console.log(`ok    ${posts.length} lamp posts, ${rim.length} round the rim, none on a path, a building, the well or a tree`);
+}
+
+// The ring on steps (look 4): its braziers stand off the ring and its dais, clear of the shrine's path, the
+// shrine's standing stones and every collider the sim walks.
+{
+  const v = village.village!;
+  const p = v.portal;
+  const shrine = v.buildings.find((b) => b.id === 'shrine')!;
+  for (const b of daisBraziers(p)) {
+    assert.ok(Math.hypot(b.x - p.x, b.z - p.z) > p.radius + 1, 'off the dais');
+    // The shrine's path is 5 m of earth from the well to its door.
+    assert.ok(Math.abs(b.x - shrine.door.x) > 2.5 + 0.5, 'clear of the shrine path');
+    // The shrine's standing stones, 3.2 m either side of its door and 1.2 m out.
+    for (const s of [-1, 1]) assert.ok(Math.hypot(b.x - (shrine.door.x + s * 3.2), b.z - (shrine.door.z + 1.2)) > 1, 'clear of the standing stones');
+    for (const t of v.trees) assert.ok(Math.hypot(b.x - t.x, b.z - t.z) > t.radius + 0.6, 'clear of a tree');
+  }
+  console.log('ok    the ring\'s braziers stand either side of it, clear of its dais, the shrine\'s path and stones');
 }

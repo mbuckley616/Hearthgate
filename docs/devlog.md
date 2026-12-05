@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 347, the look 4 (part): the ring on steps between braziers
+
+**What changed**
+
+- The look note's item 4, its third line: "the portal on steps: a standing stone ring on a stepped platform, braziers either side, as 06; the ring itself stays where it is and the same size, so nothing in the sim changes". The village's ring now sits on a round fieldstone dais with a stone kerb at its edge and a lower step round it (a hand's height in all, so a hero standing on it still meets the ground the sim walks, and the ring's glow still lies on top), and a brazier on a stone plinth either side of it across the square, burning the portal's violet, its flame swaying and its embers rising with the village's (`fireSources`). The stone joined a material at a time; nothing casts a light of its own. Behind `look.ringDais` (on; read when the village is built). The standing stones themselves stay the shrine's two with their crystals: a ring of stones round the portal would stand where the party walks and the sim has no colliders for them.
+- `tests/village-signs.ts`: the braziers (`daisBraziers`, pure) stand off the dais, clear of the shrine's path, its two stones and the trees.
+
+check green (890 and the checks). A headless shot (software GL) of the ring from the store's side: the dais, the two violet fires, the shrine's banners and its ring sign behind.
+
+**Learned**
+
+- `mergeRigidParts` replaces any group of two or more like parts with a new mesh, so a part the view animates afterwards (a flame) goes in its keep set or its handle goes stale.
+
+**Next**
+
+- The look 4, the rest: the well as a fountain with a statue. Then `06-portal` beside `06` (local), and the playtest's question whether a new player finds the store, the Tavern and the ring without reading (Michael).
+
 ## 2026-12-05: Session 346, the look 4 (part): lanterns and banners
 
 **What changed**
