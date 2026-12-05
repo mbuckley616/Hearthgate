@@ -42,13 +42,24 @@ A jump link shows `main`. Work Michael is asked to look at has to be on `main` f
 
 Playtests are their own list, apart from decisions (Michael, chat, 5 Dec: "Could we also have a tab logging needed playtests in the control rooms … I want to differentiate it from the 'decisions' lists a bit."). The control room's **Playtests** tab shows the collection `jumpins`, one document a playtest, never a `decisions` card:
 
-`{title, question, jump, jump_url, clip_url, refs, status: needed|played|dropped, asked, batch, answer: {key: good|off|broken, note, at}, frames: {median, worst}, filed_at, filed_to, slack_ts}`
+`{title, question, jump, jump_url, clip_url, refs, status: needed|played|dropped, asked, batch, answer: {key: good|off|broken, note, at}, frames: {median, worst}, rank, filed_at, filed_to, slack_ts}`
 
 - `title`: what to look at, in a few plain words. `question`: one sentence a player can answer after two minutes ("Does the Gravehand's grab give you time to dodge?").
 - `jump` and `jump_url`: the jump id and its hosted link. `clip_url`: the clip, when one exists. `refs`: the sessions it covers.
 - The tab lists what is `needed` first, each with **Jump in** and **Clip** buttons, three answers (good, off, broken) and a note box; under it, the log of what was `played`, newest first, with his answer.
 
 Once a week, for the first run after 08:00 Central on Saturday, the producer adds a batch of at most five: the changes since the last batch that most alter how the game plays or looks, not the newest. The batch is one Slack message listing them with their links, not one message each; he may answer there or on the tab. An answer of off or broken is filed as his note in the backlog in his words; good closes the item's wait for eyes. Playtests are not decisions and not stalls: they are not counted among the decisions waiting on him, never nudged and never raised as blockers, and one still `needed` when the next batch goes out is set `dropped` (its item still waits for eyes). A merge card that waits for his look carries a jump link the same way. When the producer has filed an answer it sets `filed_at` and `filed_to` (where it went), which ends the page's Undo. The tab has been on the control room's page since 5 Dec 2026; it shows whatever is in `jumpins`.
+
+## The one-time backfill (Michael, 5 Dec 2026)
+
+Michael (chat, 5 Dec 2026), asked whether what was already waiting would reach the list: "Do a one time backfill, all at once please." The weekly batch only looks forward, so the producer sweeps once what is already waiting for his eyes and puts all of it on the Playtests tab at once, in the tab's **Backlog** section, apart from the week's five.
+
+- **What is swept:** the backlog items marked **(Michael)** or **(local)** that ask for a look or a feel; the bosses and halls Michael did not reach on 3 Dec; and the feel questions left in the **Next** lists of the devlog since Session 293.
+- **One playtest a thing, not a session.** Fold every entry about the same place, fight, screen or creature into one playtest; leave out anything since replaced, removed or already answered by him; leave out what a person cannot judge in a few minutes from a link.
+- **Each is a `jumpins` document** like any other, with `batch: "backfill"`, `status: "needed"`, and `rank` (1 first): the order he should take them in, what most changes how the game plays or looks first. `refs` names the sessions and backlog lines it covers. `jump` is the id it needs; `jump_url` stays empty until that jump point is on main, and the tab says so.
+- **It never crowds the week.** Backfill playtests are not part of the Saturday five, are never nudged and are never dropped when a new batch goes out. They leave the Backlog only when he answers them or the thing they ask about is gone (then `dropped`).
+- **Clips:** the desktop runner records them in rank order as it has time, the first ten before the rest.
+- **Done once.** When the sweep is written, the producer adds a line under this section, `Done: <date>, <N> playtests`, and never sweeps again; after that, new work reaches the list only through the weekly batch.
 
 ## Clips (the desktop runner)
 
