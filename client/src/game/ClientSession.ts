@@ -15,7 +15,7 @@ import { stepPlayer } from '@hearthgate/shared/sim/player';
 import type { PlayerCommand, PlayerState, SimEvent, SimState } from '@hearthgate/shared/sim/types';
 import { createSimState, worldNow } from '@hearthgate/shared/sim/world';
 import { addArrivalSample, createClockSync, remoteTimeAt, type ClockConfig, type ClockSync } from '@hearthgate/shared/net/clock';
-import { CLOSE_INPUT_FLOOD, ServerLink, type LinkEvent } from '../net/ServerLink';
+import { CLOSE_INPUT_FLOOD, ServerLink, type HostLink, type LinkEvent } from '../net/ServerLink';
 import { SNAP_M, isPredictedFor, placedBy, placedEaseM, swingEaseM, thrownBy, thrownEaseM, swingMispredicted, withoutPresses, type Blend, type Session } from '@hearthgate/shared/game/Session';
 
 /**
@@ -139,7 +139,9 @@ export class ClientSession implements Session {
   localId = '';
   /** The room's four-letter code once joined. */
   code: string;
-  private relay: ServerLink;
+  private relay: HostLink;
+  /** A solo game's clock stopped by Esc (Solo first 2): nothing is predicted and the drawn clock holds. */
+  private paused = false;
   private state: 'joining' | 'playing' | 'refused' | 'hostLeft' = 'joining';
   /** The room went away under us and a village of our own is on its way (`ServerLink.home`). */
   private homeward = false;
@@ -218,14 +220,17 @@ export class ClientSession implements Session {
     /** A friend's room code, or null to start a village of our own. */
     code: string | null,
     loadout: Loadout,
-    /** The server to play on (default: serverUrl(), from the page); the netcode test passes its own. */
-    url?: string,
+    /**
+     * The host to play on: a server's URL (default: serverUrl(), from the page; the netcode test passes
+     * its own), or a link of its own (a solo game's worker, WorkerLink).
+     */
+    url?: string | HostLink,
     /** With no code, the room to make: a village (Play), the slice's arena (?dungeon, the tests and the lab), or a generated floor (?floor). */
     create: 'village' | 'dungeon' | 'floor' = 'village',
     /** What to make it with: a floor's seed and size (?floor&seed=N&pieces=N). */
     createOptions: Record<string, unknown> = {},
   ) {
-    this.relay = new ServerLink(url);
+    this.relay = typeof url === 'object' ? url : new ServerLink(url);
     this.code = code ?? '';
     this.loadout = loadout;
     this.empty = createSimState(this.world.level, [], this.world);
@@ -242,6 +247,27 @@ export class ClientSession implements Session {
     return this.state === 'refused' || this.state === 'hostLeft';
   }
 
+  /** True when the host is this browser's own worker (a solo game), which Esc may pause. */
+  get local(): boolean {
+    return this.relay.local;
+  }
+
+  /**
+   * Stop a solo game's world, or start it again (Solo first 2): the worker's pump stops, and so does
+   * this page's fight clock, so neither prediction nor the drawn world runs on past the last snapshot
+   * and resuming is no correction. A party's game is never paused.
+   */
+  setPaused(on: boolean): void {
+    if (!this.relay.local || on === this.paused) return;
+    this.tickClock();
+    this.paused = on;
+    this.relay.pause(on);
+  }
+
+  get isPaused(): boolean {
+    return this.paused;
+  }
+
   /** The server's speed: Game scales its frame time by it, as the slice's host did with slow motion. */
   get timeScale(): number {
     return this.speed;
@@ -250,7 +276,7 @@ export class ClientSession implements Session {
   status(): string {
     switch (this.state) {
       case 'joining':
-        if (this.homeward) return 'The server restarted. Taking you home…';
+        if (this.homeward) return this.relay.local ? 'Taking you home…' : 'The server restarted. Taking you home…';
         return this.code ? `Joining game ${this.code}…` : 'Starting a game…';
       case 'playing': {
         if (!this.me) return `Joined ${this.code}, waiting for the fight…`;
@@ -301,6 +327,7 @@ export class ClientSession implements Session {
     this.err.y *= fade;
     this.err.z *= fade;
 
+    if (this.paused) return { ticks: 0, events: [] };
     if (!this.pred || !this.me) {
       // Nothing to steer yet; drop presses so they don't fire on arrival.
       return { ticks: 1, events: this.releaseInbox() };
@@ -387,7 +414,7 @@ export class ClientSession implements Session {
   /** The slice used performance.now(); this clock runs at the server's speed so slow motion slows the drawn world too. */
   private tickClock(): void {
     const wall = performance.now();
-    this.clock += ((wall - this.clockWall) / 1000) * this.speed;
+    if (!this.paused) this.clock += ((wall - this.clockWall) / 1000) * this.speed;
     this.clockWall = wall;
   }
 

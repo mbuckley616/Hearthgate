@@ -24,6 +24,25 @@ export type LinkEvent =
   | { t: 'closed'; code: number };
 
 /**
+ * What ClientSession plays through: the server's room (ServerLink) or a solo game's host in this
+ * browser's worker (WorkerLink, Solo first 2). Either raises the same events and carries the same
+ * packed messages, so prediction, the clock and the views cannot tell them apart.
+ */
+export interface HostLink {
+  onEvent(fn: (ev: LinkEvent) => void): void;
+  readonly open: boolean;
+  /** True when the host is this browser's own (a solo game), whose clock may stop. */
+  readonly local: boolean;
+  join(code: string | null, create?: 'village' | 'dungeon' | 'floor', options?: Record<string, unknown>): Promise<void>;
+  handoff(reservation: unknown): Promise<void>;
+  home(): Promise<void>;
+  send(d: unknown): void;
+  /** Stop the host's clock, or start it again: only a local host does. */
+  pause(on: boolean): void;
+  close(): void;
+}
+
+/**
  * A hosted client bakes its server in at build time (VITE_SERVER_URL); a dev client talks to the
  * same host on 2567. `?server=` overrides either.
  */
@@ -46,7 +65,8 @@ function kindOf(room: Room): LevelKind {
  * sends and every one it receives, so one tab sees the round trip the slice's two tabs made with
  * the setting on in both.
  */
-export class ServerLink {
+export class ServerLink implements HostLink {
+  readonly local = false;
   private room: Room | null = null;
   private handlers: ((ev: LinkEvent) => void)[] = [];
   private client: Client;
@@ -122,6 +142,9 @@ export class ServerLink {
       if (this.open) this.room!.send(MSG, d);
     });
   }
+
+  /** A party's game runs on for the others: Esc is a menu over it, never a pause. */
+  pause(_on: boolean): void {}
 
   /** Leave on purpose: not the room going away under us, so no `closed`. */
   close(): void {

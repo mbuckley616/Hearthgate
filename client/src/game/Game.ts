@@ -75,6 +75,7 @@ import { FINAL_WAVE } from '@hearthgate/shared/sim/run';
 import { isServerTuning } from '@hearthgate/shared/config/edits';
 import type { Cheat } from '@hearthgate/shared/net/protocol';
 import { ClientSession } from './ClientSession';
+import { WorkerLink } from '../net/WorkerLink';
 import { stepFrameClock } from './frameClock';
 import { findDungeon, playableDungeons } from '../editor/store';
 import { LockOn } from './LockOn';
@@ -103,6 +104,8 @@ export class Game {
   /** First, so saved settings are in tuning before anything reads it. */
   private readonly settings = new Settings();
   private readonly session: ClientSession;
+  /** The game's host is this browser's worker (Solo first 2). */
+  private readonly solo: boolean;
   private readonly music = new Music();
   private readonly title: TitleScreen;
   /** The controls list, shown from the title screen or the pause menu. */
@@ -246,7 +249,13 @@ export class Game {
     // ?hand=NAME plays a hand-built dungeon from this browser or the game's own (the editor's Play, T4b).
     const hand = params.has('hand') ? findDungeon(params.get('hand')!) : null;
     const floorOptions = { seed: num('seed') ?? Math.floor(Math.random() * 1e9), pieces: num('pieces'), floors: num('floors'), floor: num('at'), ...(hand ? { hand } : {}) };
-    this.session = new ClientSession(join ? join.toUpperCase() : null, this.profile.loadout(), undefined, create, create === 'floor' ? floorOptions : {});
+    // Solo Play runs its host in this browser's worker (Solo first 2): no server to sleep, deploy or lag.
+    // ?host=server (or a ?server= of its own) keeps a solo game on the server, for comparison and the tests;
+    // a join, Host and Invite, and the tests' ?dungeon and ?floor, play on the server.
+    // ?host=worker puts the tests' floors and arena in the worker too (the frame-cost comparison).
+    const host = params.get('host');
+    this.solo = !join && typeof Worker !== 'undefined' && (host === 'worker' || (create === 'village' && host !== 'server' && !params.has('server')));
+    this.session = new ClientSession(join ? join.toUpperCase() : null, this.profile.loadout(), this.solo ? new WorkerLink() : undefined, create, create === 'floor' ? floorOptions : {});
     this.session.setVillageSave(this.profile.village);
     this.builtWorld = this.world;
     setLookMood(this.session.kind, this.world.level.dungeon?.def.spec);
@@ -389,7 +398,9 @@ export class Game {
     };
     // Every player may invite: the room is the server's, not one player's.
     this.party = new PartyUi(this.profile.data.name, {
-      invite: () => (this.session.code ? Promise.resolve(this.session.code) : Promise.reject(new Error('not connected yet'))),
+      // A solo game's worker has no door for friends yet: Invite takes the village to the server (card 3 moves it in place).
+      // Mid-run the reload would cost the run, so it waits for the village (card 3 opens the next ring instead).
+      invite: () => (!this.solo ? this.whenCode() : this.session.kind === 'village' ? Game.toServer() : Promise.reject(new Error('invite from the village'))),
       rename: (name) => {
         this.profile.data.name = name;
         this.profile.save();
@@ -406,6 +417,10 @@ export class Game {
       {
         play: () => this.leaveTitle(),
         host: () => {
+          if (this.solo) {
+            void Game.toServer();
+            return;
+          }
           this.leaveTitle(false);
           this.party.inviteNow();
         },
@@ -418,6 +433,8 @@ export class Game {
     );
     // Following a join link skips the title; so does ?play (the tests and the lag lab).
     if (join || params.has('play')) this.title.setVisible(false);
+    // Host, or Invite from a solo game, lands here on the server with the invite open.
+    if (params.has('invite') && !this.solo) this.party.inviteNow();
     // Ctrl dodges, and a windowed page can never block Ctrl+W: ask before leaving mid-play. In full
     // screen the keys are locked (`GAME_KEYS`) and Ctrl+W is the game's.
     document.addEventListener('fullscreenchange', () => {
@@ -447,6 +464,22 @@ export class Game {
 
     // Handy for poking at state from the console; also proves it serializes.
     Object.assign(window, { game: this, tuning });
+  }
+
+  /** The room's code once the server answers (a sleeping server takes up to a minute to wake). */
+  private async whenCode(): Promise<string> {
+    const t0 = performance.now();
+    while (!this.session.code) {
+      if (this.session.ended || performance.now() - t0 > 90_000) throw new Error('not connected yet');
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    return this.session.code;
+  }
+
+  /** Start again as a party's game on the server, the invite open; the save carries the hero, the village and the hires. */
+  private static toServer(): Promise<string> {
+    location.href = `${location.origin}${location.pathname}?host=server&play&invite`;
+    return new Promise(() => {});
   }
 
   start(): void {
@@ -929,6 +962,8 @@ export class Game {
     const frameDt = clock.dt;
     const realDt = Math.min(0.1, frameDt);
     this.lastTime = clock.last;
+    // A solo game's host is this browser's own: the pause card stops its world (Solo first 2). A party's runs on.
+    this.session.setPaused(this.paused);
 
     let actions = this.input.poll(realDt);
     // Before the next room's level: arriving in a village forgets carried finds the old room never banked.

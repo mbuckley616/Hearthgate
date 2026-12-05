@@ -233,7 +233,7 @@ async function throughDoor(page: Page, x: number, z: number, there: (z: number) 
   }
 }
 
-test("solo: a village of our own on the server, the scene drawn, and the hero runs", async ({ page }) => {
+test("solo: a village of our own in the browser's worker, the scene drawn, and the hero runs", async ({ page }) => {
   const errors: string[] = [];
   await open(page, "play", errors);
   const s0 = await seen(page);
@@ -261,7 +261,8 @@ test("solo: a village of our own on the server, the scene drawn, and the hero ru
 
 test("two players: a friend joins by the code, and each sees the other move", async ({ page, baseURL }) => {
   const errors: string[] = [];
-  await open(page, "play", errors);
+  // A party's game is the server's (Solo first 2: Play alone runs in the worker).
+  await open(page, "play&host=server", errors);
   const code = (await seen(page)).code;
 
   const other = await chromium.launch(test.info().project.use.launchOptions);
@@ -370,6 +371,51 @@ test("the village: talk to the keeper, take the ring onto a generated floor, wal
     expect(errors).toEqual([]);
   } finally {
     await tune(page, { "dungeon.pieces": 0, "dungeon.seed": 0, "dungeon.clearsBeforeExit": 1 });
+  }
+});
+
+test("solo with the network off (Solo first 2): the village, the ring onto a floor, the rest room's ring home, and Esc stops the world", async ({ page, context }) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  await open(page, "play", errors);
+  expect(await page.evaluate(() => (window as unknown as { game: any }).game.session.local)).toBe(true);
+  const home = (await seen(page)).code;
+  // Everything the page needs is loaded; from here no server and no network.
+  await context.setOffline(true);
+  try {
+    await tune(page, { "dungeon.pieces": 10, "dungeon.seed": 4242, "dungeon.clearsBeforeExit": 0 });
+    await intoRing(page);
+    await expect.poll(async () => (await seen(page)).kind, { timeout: 10_000 }).toBe("floor");
+    expect((await seen(page)).code).not.toBe(home);
+
+    // Esc's pause stops the world: no snapshots and no fight time while the card is up.
+    const time = () => page.evaluate(() => (window as unknown as { game: any }).game.session.view().curr.time as number);
+    await page.evaluate(() => {
+      const g = (window as unknown as { game: any }).game;
+      g.paused = true;
+      g.updateOverlay();
+    });
+    await page.waitForTimeout(300);
+    const t0 = await time();
+    const n0 = (await seen(page)).snaps;
+    await page.waitForTimeout(1000);
+    expect((await seen(page)).snaps - n0).toBeLessThanOrEqual(1);
+    expect(await time()).toBe(t0);
+    await page.evaluate(() => (window as unknown as { game: any }).game.resume());
+    await expect.poll(time).toBeGreaterThan(t0);
+
+    await steer(page, "exit");
+    await expect.poll(async () => page.evaluate(() => (window as unknown as { game: any }).game.session.portals.map((p: any) => p.to).join(",")), { timeout: 5_000 }).toBe("deeper,village");
+    await steer(page, "home");
+    await expect.poll(async () => (await seen(page)).kind, { timeout: 10_000 }).toBe("village");
+    const back = await seen(page);
+    expect(back.code).toBe(home);
+    expect(back.stats.snaps).toBe(0);
+    // The village the run came home to is still this browser's own save.
+    expect(await page.evaluate(() => !!localStorage.getItem("hearthgate.village.v1"))).toBe(true);
+    expect(errors).toEqual([]);
+  } finally {
+    await context.setOffline(false);
   }
 });
 
