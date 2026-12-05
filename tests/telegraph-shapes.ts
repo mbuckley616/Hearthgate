@@ -1,7 +1,7 @@
 // Each telegraph colour its own edge (menus 8, the menus note's "Colour alone"): a strike solid, a heavy double,
 // a projectile dashed, magic runed, so the four read apart without colour. Run by `npm run check`.
 import assert from 'node:assert/strict';
-import { edgePieces } from '../client/src/render/telegraphEdges';
+import { edgePieces, jumpIconSpots } from '../client/src/render/telegraphEdges';
 import type { TelegraphColour } from '../shared/src/sim/roles';
 
 const KINDS: TelegraphColour[] = ['strike', 'heavy', 'projectile', 'magic'];
@@ -35,3 +35,14 @@ assert.ok(Math.abs(runed[0].length - TURN) < 1e-9 && runed[0].outer - runed[0].i
 assert.ok(runed.slice(1).every((p) => p.outer < runed[0].inner), 'magic: its runes inside the edge');
 assert.ok(runed.length > 8, 'magic: runes round the ring');
 console.log('ok    telegraph edges: a strike solid, a heavy double, a projectile dashed, magic runed');
+
+// The jump icon (menus 8) rides a low blow's front edge: out with the fill, inside the outline, never at the feet.
+const cone = jumpIconSpots('cone', 6, 0.5);
+assert.equal(cone.length, 1, 'a cone: one icon');
+assert.ok(Math.abs(cone[0].x - 3) < 1e-9 && cone[0].z === 0, 'a cone: on its front edge, along its line');
+const early = jumpIconSpots('circle', 3, 0);
+const late = jumpIconSpots('circle', 3, 1);
+assert.equal(late.length, 3, 'a circle: three icons round it');
+for (const p of early) assert.ok(Math.abs(Math.hypot(p.x, p.z) - 1) < 1e-9, 'a circle: never nearer than a third of the radius');
+for (const p of late) assert.ok(Math.abs(Math.hypot(p.x, p.z) - 3) < 1e-9, 'a circle: on the edge as it lands');
+console.log('ok    jump icons: on a low blow\'s front edge');

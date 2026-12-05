@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 370, menus 8 (part): the jump icon on low blows
+
+**What changed**
+
+- Item 8's third part (Michael's A on the lost tellings: show each without words). A blow a jump clears (M1) now carries a jump icon on its telegraph, an arrow up over a wave on a dark disc, riding the growing fill's front edge: one along a cone's line (the Warden's and the Gravehand's sweeps), three round a circle (a Brute's or an Ogre's slam, the Warden's slams, the Gravehand's knuckles, the Mason's enraged shockwave). Every other telegraph has none. The Mason's "jump it" and the Gravehand's "jump them" lines are told on the floor now.
+- `lowTelegraph` in `shared/src/sim/roles.ts` names the same blows `shove` tags with `HeroHit.low`; the sim never reads it. `TelegraphView` adds the icons as sprites when a marker is made (one shared texture and material) and moves them with `jumpIconAt` (`telegraphEdges.ts`), which writes into a kept vector, so the update allocates nothing. Shown only while `jump.clearsLow` is on; `look.jumpIcons` on the panel turns it off.
+- Gate: `lowTelegraph.test.ts` lists the low blows and the rest, and in the sim a hero in the air clears the Warden's sweep and a Brute's slam that it names; `tests/telegraph-shapes.ts` (in check) puts the icons on the front edge, never nearer the middle than a third of the radius; `tests/jump-icons.e2e.ts` feeds `TelegraphView` a Brute's slam, the Warden's sweep and a Skeleton Warrior's swing (3, 1 and 0 icons) and keeps the icon as `test-results/jump-icon.png`.
+
+check green; `jump-icons` green.
+
+**Learned**
+
+- The Mason's shockwave has no attack of its own: it is its string's last step, enraged, drawn as a circle instead of a cone, so `lowTelegraph` tells it by the shape.
+
+**Next**
+
+- Menus 8, the rest: the Gravehand's rings' style icons, the loot pile's spill, the boss bar's phase notches and the Wardstones' count. (local) the jump icon in a real fight with the Warden.
+
 ## 2026-12-05: Session 369, menus 8 (part): the rest room's rings as pictures
 
 **What changed**

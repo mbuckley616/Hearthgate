@@ -100,6 +100,21 @@ export function telegraphColour(e: { kind: EnemyKind; attack: string; armour?: n
 }
 
 /**
+ * Is the blow an enemy is winding up low (M1), along the ground, so a jump clears it? The same blows
+ * `shove` tags with `HeroHit.low`: a heavy's slam, the Warden's sweep and slams, the Gravehand's
+ * knuckles and sweep, and the Mason's enraged shockwave (its string's last step drawn as a circle).
+ * The views draw the jump icon on these (menus 8); the sim never reads it.
+ */
+export function lowTelegraph(e: { kind: EnemyKind; attack: string; ai: string; tele: { shape: string } }): boolean {
+  if (e.tele.shape === 'none') return false;
+  if (e.kind === 'warden') return e.ai === 'sweepWindup' || e.ai === 'slamWindup';
+  if (e.kind === 'gravehand') return e.attack === 'knuckles' || e.attack === 'sweep';
+  if (e.kind === 'mason') return e.attack === 'string' && e.tele.shape === 'circle';
+  if (e.kind === 'wardstone' || e.kind === 'lootPile') return false;
+  return roleOf(e.kind) === 'heavy' && e.ai === 'slamWindup';
+}
+
+/**
  * The damage type of the blow an enemy is winding up (B3's types, read before the hit lands), the same
  * as the `HeroHit.type` it will carry: `damageTypes.test.ts` lands each one.
  */

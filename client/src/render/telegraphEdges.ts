@@ -41,3 +41,30 @@ export function edgePieces(kind: TelegraphColour, arc = Math.PI * 2): EdgePiece[
   }
   return out;
 }
+
+/** How many jump icons ride a low circle's front: one on a cone, three round a circle. */
+export const JUMP_ICONS_ON_CIRCLE = 3;
+
+/**
+ * Where the jump icons (menus 8: a low blow a jump clears) ride on a telegraph, in the marker's own frame
+ * (a cone points along +X): on the growing fill's front edge, so the icon travels out with the wave. Never
+ * nearer the middle than a third of the radius, so it does not sit on the enemy's feet at the wind-up's start.
+ * Written into `out`, so the view's update allocates nothing.
+ */
+export function jumpIconAt(shape: 'circle' | 'cone', radius: number, progress: number, i: number, out: { x: number; z: number }): void {
+  const d = radius * Math.min(1, Math.max(1 / 3, progress));
+  const a = shape === 'cone' ? 0 : (i * Math.PI * 2) / JUMP_ICONS_ON_CIRCLE + Math.PI / 2;
+  out.x = d * Math.cos(a);
+  out.z = shape === 'cone' ? 0 : d * Math.sin(a);
+}
+
+export const jumpIconCount = (shape: 'circle' | 'cone'): number => (shape === 'cone' ? 1 : JUMP_ICONS_ON_CIRCLE);
+
+/** Every icon's spot at once, for the check. */
+export function jumpIconSpots(shape: 'circle' | 'cone', radius: number, progress: number): { x: number; z: number }[] {
+  return Array.from({ length: jumpIconCount(shape) }, (_, i) => {
+    const p = { x: 0, z: 0 };
+    jumpIconAt(shape, radius, progress, i, p);
+    return p;
+  });
+}
