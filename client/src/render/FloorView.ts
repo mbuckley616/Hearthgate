@@ -102,6 +102,31 @@ export class FloorView {
     // The dungeon's own dressing (skulls, candles, moss, puddles, embers or crystals), merged.
     this.group.add(buildDressing(layout, this.lookKey));
 
+    // The chasm hall's drop (dungeon scale 4): darkness where the floor falls away, a worn lip along its
+    // edges, so the bridges read as the only way over. Flat until height comes (step 2).
+    if (layout.chasm) {
+      const ch = layout.chasm;
+      const dark = new THREE.MeshBasicMaterial({ color: 0x020103 });
+      const lip = new THREE.MeshStandardMaterial({ map: wallTex.map, roughness: 0.95, color: new THREE.Color(wallTint).multiplyScalar(0.55) });
+      const lipW = 0.35;
+      for (const r of ch.drops) {
+        const pit = new THREE.Mesh(new THREE.PlaneGeometry(r.maxX - r.minX, r.maxZ - r.minZ), dark);
+        pit.rotation.x = -Math.PI / 2;
+        pit.position.set((r.minX + r.maxX) / 2, ch.y + 0.03, (r.minZ + r.maxZ) / 2);
+        this.group.add(pit);
+        // The lip on each long edge: the band's two sides.
+        for (const edge of [ch.lo, ch.hi]) {
+          const along = ch.alongX ? r.maxX - r.minX : r.maxZ - r.minZ;
+          const geo = boxGeometry(ch.alongX ? along : lipW, 0.08, ch.alongX ? lipW : along, WALL_TILE);
+          const m = new THREE.Mesh(geo, lip);
+          const mid = ch.alongX ? (r.minX + r.maxX) / 2 : (r.minZ + r.maxZ) / 2;
+          m.position.set(ch.alongX ? mid : edge, ch.y + 0.04, ch.alongX ? edge : mid);
+          m.receiveShadow = true;
+          this.group.add(m);
+        }
+      }
+    }
+
     // Walls and lintels: each a block with its own material, so it can fade on its own.
     for (const c of world.colliders) {
       if (c.kind !== 'box' || !/^(wall|lintel)-/.test(c.id)) continue;

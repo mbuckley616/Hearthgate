@@ -2979,6 +2979,12 @@ export const tuning = {
      */
     processional: true,
     /**
+     * The chasm hall (dungeon scale 4, the Warrens'): on this share of Warrens floors one fight room is
+     * split by a drop, crossed by one or two bridges (`level/chasm.ts`). Built with the floor.
+     */
+    chasmHall: true,
+    chasmShare: 0.7,
+    /**
      * A portal's difficulty (portalChoice.ts DIFFICULTIES) also multiplies every enemy's health and
      * the damage it deals by the difficulty's own mult, set where the enemy is made (Michael, 2 Nov:
      * the story dungeons were "very very easy"). Floors only; off in the parity test.
@@ -4910,6 +4916,7 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'dungeon.wallGreatH': [4.5, 14, 0.5],
   'dungeonLook.dressingPerRoom': [0, 4, 1],
   'dungeonLook.processionalGlowOpacity': [0, 1, 0.05],
+  'dungeon.chasmShare': [0, 1, 0.05],
   'dungeonLook.hauntedCryptFogDensity': [0, 0.1, 0.001],
   'dungeonLook.goblinWarrensFogDensity': [0, 0.1, 0.001],
   'dungeonLook.oldCellarFogDensity': [0, 0.1, 0.001],

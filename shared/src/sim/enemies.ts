@@ -2,6 +2,7 @@ import { enemyStats, tuning, type EnemyKind } from '../config/tuning';
 import { resolveCircle, sphereCast, sweptDistance } from '../level/geometry';
 import { groundHeight, rampPaths, type World } from '../level/arena';
 import { pieceAt, walkRoute, type PieceInfo } from '../level/floor';
+import { chasmWaypoint, type ChasmHall } from '../level/chasm';
 
 /** A floor's brazier as its collider stands (floor.ts). */
 const BRAZIER_RADIUS = 0.45;
@@ -248,14 +249,14 @@ function floorGoal(world: World, e: EnemyState, target: Pick<PlayerState, 'x' | 
   const from = pieceAt(layout, e.x, e.z);
   const to = pieceAt(layout, target.x, target.z);
   if (from < 0) return { x: target.x, z: target.z };
-  if (to < 0 || from === to) return around(layout.pieces[from], e, { x: target.x, z: target.z });
+  if (to < 0 || from === to) return around(layout.pieces[from], e, { x: target.x, z: target.z }, layout.chasm);
   const route = walkRoute(layout, from, to);
   // A point is passed once the enemy is nearer the one after it than the point itself is: the first
   // lies just inside the doorway, and turning back for it held enemies jittering in the door.
   let i = 0;
   const dist = (p: { x: number; z: number }, q: { x: number; z: number }) => Math.hypot(p.x - q.x, p.z - q.z);
   while (i + 1 < route.length && dist(e, route[i + 1]) < dist(route[i], route[i + 1])) i++;
-  return around(layout.pieces[from], e, route[i] ?? { x: target.x, z: target.z });
+  return around(layout.pieces[from], e, route[i] ?? { x: target.x, z: target.z }, layout.chasm);
 }
 
 /**
@@ -263,7 +264,7 @@ function floorGoal(world: World, e: EnemyState, target: Pick<PlayerState, 'x' | 
  * the line already passes. Head-on, the push out of it is straight back and an enemy stood there for
  * good (a brazier in front of a great hall's doorway, 29 Oct).
  */
-function around(piece: PieceInfo, e: EnemyState, goal: { x: number; z: number }): { x: number; z: number } {
+function around(piece: PieceInfo, e: EnemyState, goal: { x: number; z: number }, chasm?: ChasmHall | null): { x: number; z: number } {
   const dx = goal.x - e.x;
   const dz = goal.z - e.z;
   const len = Math.hypot(dx, dz);
@@ -275,6 +276,11 @@ function around(piece: PieceInfo, e: EnemyState, goal: { x: number; z: number })
   // the goal is in view down the other arm. Walking straight held an enemy against the stone.
   if (piece.elbow && Math.hypot(piece.elbow.x - e.x, piece.elbow.z - e.z) > 0.8 && piece.blocks.some((b) => segmentNearRect(b, e.x, e.z, goal.x, goal.z, r + 0.3))) {
     return piece.elbow;
+  }
+  // The chasm hall (dungeon scale 4): with the drop between, by the nearer way over a bridge.
+  if (chasm && chasm.piece === piece.id) {
+    const over = chasmWaypoint(chasm, e, goal, r);
+    if (over) return over;
   }
   let best: { x: number; z: number; along: number; side: number; clear: number } | null = null;
   const check = (x: number, z: number, radius: number) => {

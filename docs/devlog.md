@@ -2,6 +2,27 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 324, set pieces: the chasm hall
+
+**What changed**
+
+- Dungeon scale 4's second set piece, the Warrens' chasm hall (`level/chasm.ts`): on `dungeon.chasmShare` (0.7, panel) of Warrens floors one fight room (not the boss's, none with lava, spikes, falling tiles, tombs or a dais) is split by a drop 5 m across, wall to wall, with 4 m of floor or more either side, crossed by one or two 4 m bridges. Every open doorway's line to the room's middle, the way `walkRoute` takes a bot, crosses on a bridge, and no doorway opens onto the drop; a second bridge goes where the seed says when it stands 3 m clear of the first. Its own hash stream; `FloorLayout.chasm`. About 38% of Warrens floors over 60 seeds have one (caves and L-rooms most).
+- On the flat kit the drop is a low collider (`chasm-*`, the ground to 0.6 m over the floor): a walker or an enemy is held at its edge, a shot at a hero's height (y + 1) flies over, so the archers on the far side are worth something. Spots and props keep off it; props are renumbered after so ids stay their place in the list.
+- The bridges are named points: an enemy whose line to its goal crosses the drop heads for the bridge that makes the shorter way, steps straight back off the edge first if it is pressed against it beside a bridge (a drop's corner held a grunt for good otherwise), and goes across once at the foot (`chasmWaypoint` in `around`). Henchmen walk by the same rule (`henchmanCommand` takes the hall from `HostSession`); bows and staves still shoot across.
+- `FloorView` draws the drop dark with a worn stone lip along both its edges.
+- `chasm.test.ts`: found on a share of Warrens floors, never the Crypt, typeless or with the switch off, the same from the same spec; every door-to-middle line clear of it, spots and props off it; a hero walking at it is held and a shot passes over; a hero walks door to door through the middle; a grunt reaches a hero across the drop by a bridge without ever standing in it; a bot party (a hero in god mode, three henchmen) clears four chasm halls. `shapedRooms.test.ts`'s 30-spot floor count leaves the chasm room out (it gives the drop's floor up).
+
+check (878) and test:net green; parity unchanged.
+
+**Learned**
+
+- A 6 m drop with doorways anywhere found a room on about a quarter of Warrens floors; most refusals were lines from a doorway to the middle crossing at too sharp an angle for one 4 m bridge. 5 m across (still more than a sprinting hop's 4.6) and 4 m of floor a side took it to 38%.
+
+**Next**
+
+- Dungeon scale 4: the ember lake (the Forge-Depths', a type with no floors yet; build it on a Forge spec so it is ready) and the bosses' halls by type (the Warden's tall crypt with its tombs, Grubnose's cave round a loot heap).
+- (local) screenshots of the processional nave and the chasm hall on the desktop.
+
 ## 2026-12-05: Session 323, set pieces: the processional nave
 
 **What changed**

@@ -5,6 +5,7 @@ import { generateFloor, pieceBounds, type FloorDef, type FloorSpec, type Piece }
 import { checkDungeon } from './handmade';
 import { lavaFor, type LavaStrip } from './lava';
 import { processionalFor, type Processional } from './processional';
+import { chasmColliders, chasmFor, nearChasm, type ChasmHall } from './chasm';
 import { bladesFor, crumbleCollider, crumbleFor, CRUMBLE_SIZE, spikesFor, SPIKE_SIZE, type BladeTrap, type CrumbleTile, type SpikeTile } from './traps';
 import type { BoxCollider } from './geometry';
 import { daisesFor, daisRect, daisSurfaces, rectDistance, sarcCollider, sarcophagiFor, sarcRect, type Dais, type Sarcophagus } from './setPieces';
@@ -119,6 +120,8 @@ export interface FloorLayout {
   smashable: PropInfo[];
   /** The Crypt's nave as a set piece (dungeon scale 4): its far end's glowing portcullis, where its fight comes from. */
   processional?: Processional | null;
+  /** The Warrens' chasm hall (dungeon scale 4): a drop across one fight room, and its bridges. */
+  chasm?: ChasmHall | null;
 }
 
 /** The floor's own props, and a secret room's crack and chest (G5's C, `secrets.ts`). */
@@ -208,10 +211,21 @@ export function levelFromFloor(def: FloorDef): LevelDef {
     room.title = DAIS_TITLE;
     room.spots = room.spots.filter((sp) => rectDistance(daisRect(d), sp.x, sp.z) > 0.6);
   }
-  const props: PropInfo[] = [];
+  // The chasm hall takes a room none of the others did.
+  const chasm = chasmFor(
+    def,
+    pieces,
+    (p) => lava.some((l) => l.piece === p.id) || spikes.some((t) => t.piece === p.id) || crumble.some((t) => t.piece === p.id) || sarcophagi.some((t) => t.piece === p.id) || daises.some((d) => d.piece === p.id),
+    openMiddle,
+  );
+  // Nobody wakes over the drop.
+  if (chasm) pieces[chasm.piece].spots = pieces[chasm.piece].spots.filter((sp) => !nearChasm(chasm, sp.x, sp.z, 1));
+  let props: PropInfo[] = [];
   for (const info of pieces) propsFor(info, def.spec.seed, props, lava, spikes, sarcophagi);
   // Clusters out in the rooms (Michael, 4 Dec), after every wall prop so those keep their ids.
   for (const info of pieces) clustersFor(info, def.spec.seed, props, lava, spikes, sarcophagi, crumble, daises);
+  // Nothing stands over the drop; ids stay each prop's place in the list.
+  if (chasm) props = props.filter((pr) => pr.piece !== chasm.piece || !nearChasm(chasm, pr.x, pr.z, 0.8)).map((pr, id) => ({ ...pr, id }));
   // After everything else is placed, so a seed builds the same floor with a crack in it as without.
   const secrets = secretsFor(def, pieces, lava, spikes, crumble, sarcophagi, daises);
   const treasure = treasureFor(def, pieces, secrets);
@@ -247,7 +261,7 @@ export function levelFromFloor(def: FloorDef): LevelDef {
     braziers: [],
     banners: [],
     spawn: { x: mid.x - ahead.x * 3, z: mid.z - ahead.z * 3, yawDeg: (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI },
-    dungeon: { def, pieces, torches, bounds, props, lava, spikes, blades, crumble, crumbleWalls, sarcophagi, daises, secrets, treasure, smashable, processional },
+    dungeon: { def, pieces, torches, bounds, props, lava, spikes, blades, crumble, crumbleWalls, sarcophagi, daises, secrets, treasure, smashable, processional, chasm },
   };
 }
 
@@ -541,6 +555,7 @@ export function buildFloorWorld(level: LevelDef): World {
     colliders.push({ ...box(`floor-${name}-${sr.id}`, c.minX, c.maxX, -10, sr.y, c.minZ, c.maxZ), blocksMovement: false, blocksCamera: true, fadeable: false });
     colliders.push(...secretWalls(sr, name));
   }
+  if (layout.chasm) colliders.push(...chasmColliders(layout.chasm));
   const gatesOf: Collider[][] = [];
   const surfaces: Surface[] = [];
   for (const info of layout.pieces) {
