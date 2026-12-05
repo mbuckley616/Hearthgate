@@ -1,3 +1,4 @@
+import { tuning } from '@hearthgate/shared/config/tuning';
 import * as THREE from 'three';
 import { Palette, buildQuiver, glowMaterial, segmentGeo } from './props';
 
@@ -76,7 +77,12 @@ export function shoulderCaps(group: THREE.Group, m: THREE.Material, radius = 0.1
 }
 
 export function capeCard(m: THREE.Material, width: number, length: number, z: number): THREE.Mesh {
-  return mesh(new THREE.PlaneGeometry(width, length, 1, 4).translate(0, -length / 2, 0), m, 0, 0.44, z);
+  const card = mesh(new THREE.PlaneGeometry(width, length, 1, 4).translate(0, -length / 2, 0), m, 0, 0.44, z);
+  // Half the figure (the look note's item 2): grown from its top edge, so it still hangs from the
+  // shoulders and swings as before, and what is sewn on it (the knight's cross) grows with it.
+  const k = tuning.look.capeScale;
+  card.scale.set(k, k, 1);
+  return card;
 }
 
 /** Sword and shield: plate, cream tabard with a blue cross, blue cape with a gold cross, blue great helm (concept art). */

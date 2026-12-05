@@ -163,3 +163,19 @@ ok('the knight and the mage stand about seven heads tall', () => {
     assert.ok(tall >= 6.3, `${style}: ${tall.toFixed(1)} heads`);
   }
 });
+
+// Look 2: capes half the figure. The knight's, standing, falls at least 45% of his height.
+ok("the knight's cape is half his height", () => {
+  const view = build({ name: 'knight', steps: [{ style: 'sword' }] });
+  const still = createPlayer('p1', 0, 0, 0);
+  for (let i = 0; i < 30; i++) view.update(still, still, 1, 1 / 60);
+  view.root.updateMatrixWorld(true);
+  const all = new THREE.Box3();
+  view.root.traverse((o) => {
+    if (o instanceof THREE.Mesh && shown(o)) all.expandByObject(o);
+  });
+  const cape = (view as unknown as { outfit: { cape: THREE.Mesh } }).outfit.cape;
+  const box = new THREE.Box3().setFromObject(cape);
+  const share = (box.max.y - box.min.y) / (all.max.y - all.min.y);
+  assert.ok(share >= 0.45, `the cape is ${(share * 100).toFixed(0)}% of the knight`);
+});

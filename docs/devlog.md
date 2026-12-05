@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 331, the look 2 (part): capes half the figure
+
+**What changed**
+
+- The look note's item 2, capes and cloaks: every cape card (the knight's, the archer's cloak, the mage's, and a worn cape from `wardrobe.ts`) is built at `look.capeScale` (1.25) of its old width and length, grown from its top edge, so it still hangs from the shoulders and swings with speed as before, and the knight's cross on it grows with it. The knight's falls about half his height now. One scale on the card, so no new draws.
+- `tests/hero-draws.ts`: the knight's cape, standing, at least 45% of his height; draws and merged-against-apart unchanged.
+
+check green.
+
+**Learned**
+
+- A fresh save's hero is still the slice's figure under no catalogue gear, a mannequin; the four class looks (item 3) are what change that, so the capes show first on the henchmen and on a hero dressed in one.
+
+**Next**
+
+- The look 2, the rest: faces as a pixel texture, hair as masses, the knight's visor, the class emblems, materials that read apart, narrower shoulders with the torso. (local) `00-party` beside the cover.
+
 ## 2026-12-05: Session 330, the look 2 (part): figures about seven heads tall
 
 **What changed**

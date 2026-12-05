@@ -3588,6 +3588,8 @@ export const tuning = {
     lavaPulse: 0.08,
     /** Heroes', henchmen's and keepers' heads at this scale (look 2: about seven heads tall). Read when a figure is built. */
     figureHeadScale: 0.78,
+    /** Capes and cloaks at this size, width and length (look 2: half the figure). Read when a figure is built. */
+    capeScale: 1.25,
   },
 
   /**
@@ -5015,6 +5017,7 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'look.lavaGlow': [0.2, 2, 0.01],
   'look.lavaPulse': [0, 0.5, 0.01],
   'look.figureHeadScale': [0.5, 1.2, 0.01],
+  'look.capeScale': [0.5, 2, 0.01],
   'villageLook.exposure': [0.2, 3, 0.01],
   'villageLook.contrast': [0.5, 2, 0.01],
   'villageLook.saturation': [0, 2, 0.01],
