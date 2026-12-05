@@ -1,4 +1,4 @@
-import type { EnemyKind, Style } from '../config/tuning';
+import { tuning, type EnemyKind, type Style } from '../config/tuning';
 import { DEFAULT_DUNGEON_TYPE, type DungeonType } from '../level/dungeonTypes';
 import type { DamageType } from './types';
 
@@ -73,6 +73,12 @@ export const KIND_ROLE: Record<EnemyKind, EnemyRole> = {
   potlidCrew: 'shield',
   // His loot pile: a heavy that only stands, as a Wardstone does.
   lootPile: 'heavy',
+  // The Crypt's first resident that is not bones (Michael, 4 Dec, B): the Skeleton Warrior's brain, its own numbers.
+  ghoul: 'fodder',
+  // And the Crypt's second (Michael, 4 Dec, B): the Skeleton Archer's brain, a hex bolt for an arrow.
+  cultist: 'archer',
+  // And its third: the Crypt Hound's brain, a swarm of rats for a dog.
+  rats: 'charger',
 };
 
 export const roleOf = (kind: EnemyKind): EnemyRole => KIND_ROLE[kind];
@@ -100,6 +106,21 @@ export function telegraphColour(e: { kind: EnemyKind; attack: string; armour?: n
 }
 
 /**
+ * Is the blow an enemy is winding up low (M1), along the ground, so a jump clears it? The same blows
+ * `shove` tags with `HeroHit.low`: a heavy's slam, the Warden's sweep and slams, the Gravehand's
+ * knuckles and sweep, and the Mason's enraged shockwave (its string's last step drawn as a circle).
+ * The views draw the jump icon on these (menus 8); the sim never reads it.
+ */
+export function lowTelegraph(e: { kind: EnemyKind; attack: string; ai: string; tele: { shape: string } }): boolean {
+  if (e.tele.shape === 'none') return false;
+  if (e.kind === 'warden') return e.ai === 'sweepWindup' || e.ai === 'slamWindup';
+  if (e.kind === 'gravehand') return e.attack === 'knuckles' || e.attack === 'sweep';
+  if (e.kind === 'mason') return e.attack === 'string' && e.tele.shape === 'circle';
+  if (e.kind === 'wardstone' || e.kind === 'lootPile') return false;
+  return roleOf(e.kind) === 'heavy' && e.ai === 'slamWindup';
+}
+
+/**
  * The damage type of the blow an enemy is winding up (B3's types, read before the hit lands), the same
  * as the `HeroHit.type` it will carry: `damageTypes.test.ts` lands each one.
  */
@@ -107,7 +128,9 @@ export function attackType(e: { kind: EnemyKind; attack: string }): DamageType {
   switch (e.kind) {
     case 'grunt':
     case 'hound':
+    case 'rats':
     case 'cutter':
+    case 'ghoul':
       return 'edge';
     case 'archer':
     case 'skirmisher':
@@ -145,6 +168,7 @@ export function attackType(e: { kind: EnemyKind; attack: string }): DamageType {
       return 'blunt';
     case 'chanter':
     case 'crownbearer':
+    case 'cultist':
       return 'magic';
     case 'priest':
     case 'packLeader':
@@ -235,6 +259,9 @@ const CRYPT_NAMES: Record<EnemyKind, Dressing> = {
   nestSlinger: { name: 'Nest Slinger', plural: 'Nest Slingers' },
   potlidCrew: { name: 'Pot-lid Crew', plural: 'Pot-lid Crew' },
   lootPile: { name: 'Loot Pile', plural: 'Loot Piles' },
+  ghoul: { name: 'Crypt Ghoul', plural: 'Crypt Ghouls' },
+  cultist: { name: 'Crypt Cultist', plural: 'Crypt Cultists' },
+  rats: { name: 'Grave-rat Swarm', plural: 'Grave-rat Swarms' },
 };
 
 /**
@@ -262,6 +289,33 @@ export const GOBLINS: ReadonlySet<EnemyKind> = new Set<EnemyKind>(['cutter', 'sl
 /** What a room of `type` spawns for the composer's `kind`. */
 export function roomKindIn(kind: EnemyKind, type: DungeonType = DEFAULT_DUNGEON_TYPE): EnemyKind {
   return ROOM_KINDS[type]?.[kind] ?? kind;
+}
+
+/**
+ * The Crypt's residents that are not bones (Michael, 4 Dec, B on "More varied enemies"): each takes a
+ * share of one Crypt kind's places in a generated room, counted through the room's group in order (the
+ * nth of that kind is the resident when the running share crosses a whole number), so it costs no
+ * draw from the seeded stream and a seed's room keeps its shape and spots. `share` 0 is the old room.
+ */
+export const CRYPT_RESIDENTS: Partial<Record<EnemyKind, { kind: EnemyKind; share: () => number }>> = {
+  grunt: { kind: 'ghoul', share: () => tuning.ghoul.share },
+  archer: { kind: 'cultist', share: () => tuning.cultist.share },
+  hound: { kind: 'rats', share: () => tuning.rats.share },
+};
+
+/** The Crypt's residents that are not bones: no Bone Priest raises one. */
+export const NOT_BONES: ReadonlySet<EnemyKind> = new Set<EnemyKind>(['ghoul', 'cultist', 'rats']);
+
+/** The kind the `nth` (from 0) of a room's `kind` spawns as in a `type` room, residents counted in. */
+export function roomKindAt(kind: EnemyKind, nth: number, type: DungeonType = DEFAULT_DUNGEON_TYPE): EnemyKind {
+  if (type === 'hauntedCrypt') {
+    const r = CRYPT_RESIDENTS[kind];
+    if (r) {
+      const share = Math.max(0, Math.min(1, r.share()));
+      if (Math.floor((nth + 1) * share + 1e-9) > Math.floor(nth * share + 1e-9)) return r.kind;
+    }
+  }
+  return roomKindIn(kind, type);
 }
 
 export function dressing(kind: EnemyKind, type: DungeonType = DEFAULT_DUNGEON_TYPE): Dressing {

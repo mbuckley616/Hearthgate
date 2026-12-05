@@ -4,6 +4,7 @@ import type { EnemyState } from '@hearthgate/shared/sim/types';
 import { chargeWindupMs, heavyNumbers, kingPace, shieldNumbers } from '@hearthgate/shared/sim/enemies';
 import { gravehandLift } from '@hearthgate/shared/sim/gravehand';
 import { brighten } from './enemyColour';
+import { WEAKNESS_ICON_LIFT, WEAKNESS_ICON_SIZE, weaknessIconFor, weaknessIconTexture } from './weaknessIcon';
 import { handles, mergeRigidParts, shadowFromLargeParts, skinParts } from './merge';
 import { Bow, Palette, UP, buildQuiver, glowMaterial, segmentGeo } from './props';
 import {
@@ -39,7 +40,7 @@ const DIMS: Dims = {
 };
 
 /** Model scale per kind: the rig is goblin-sized, so heights match the sim's body heights. */
-const SCALE: Record<EnemyKind, number> = { grunt: 1, archer: 1, brute: 1.45, warden: 1.95, shieldbearer: 1.05, hound: 1, priest: 1.05, knight: 1.2, wraith: 1.05, king: 1.6, gravehand: 1.5, ironRing: 1, silverRing: 1, boneRing: 1, mason: 2.15, wardstone: 1, mortarGuard: 1.15, chanter: 1.05, crownbearer: 1.05, cantor: 1.1, skirmisher: 0.95, cutter: 0.78, slinger: 0.78, potlid: 0.82, warPig: 1.15, shaman: 0.8, ogre: 1.6, packLeader: 0.86, chieftain: 1, grubnose: 1.7, nestSlinger: 0.78, potlidCrew: 0.82, lootPile: 1 };
+const SCALE: Record<EnemyKind, number> = { grunt: 1, archer: 1, brute: 1.45, warden: 1.95, shieldbearer: 1.05, hound: 1, priest: 1.05, knight: 1.2, wraith: 1.05, king: 1.6, gravehand: 1.5, ironRing: 1, silverRing: 1, boneRing: 1, mason: 2.15, wardstone: 1, mortarGuard: 1.15, chanter: 1.05, crownbearer: 1.05, cantor: 1.1, skirmisher: 0.95, cutter: 0.78, slinger: 0.78, potlid: 0.82, warPig: 1.15, shaman: 0.8, ogre: 1.6, packLeader: 0.86, chieftain: 1, grubnose: 1.7, nestSlinger: 0.78, potlidCrew: 0.82, lootPile: 1, ghoul: 0.98, cultist: 1, rats: 1 };
 
 const BASE: UpperPose = {
   handYaw: -35,
@@ -103,6 +104,7 @@ const POSES: Record<EnemyKind, Record<string, UpperPose>> = {
   // Four-legged (E1c): its body is its own mesh, so the rig's arms are hidden and the poses idle.
   hound: { guard: BASE },
   warPig: { guard: BASE },
+  rats: { guard: BASE },
   // Chief Grubnose on his Pig (G1b): the Pig's frame, the rider built on its back.
   grubnose: { guard: BASE },
   // The Wraith (E1d) channels with the Priest's raised hands.
@@ -185,8 +187,14 @@ const POSES: Record<EnemyKind, Record<string, UpperPose>> = {
   packLeader: {},
   // A Goblin Chieftain (E1i) holds and bashes as a Shieldbearer does, its lid up as it cries; filled in below.
   chieftain: {},
+  // A Crypt Ghoul claws as a Skeleton Warrior swings; filled in below.
+  ghoul: {},
+  // A Crypt Cultist aims and hurls as a Skeleton Archer looses; filled in below.
+  cultist: {},
 };
 POSES.cutter = POSES.grunt;
+POSES.ghoul = POSES.grunt;
+POSES.cultist = POSES.archer;
 POSES.slinger = POSES.archer;
 POSES.potlid = POSES.shieldbearer;
 POSES.potlidCrew = POSES.shieldbearer;
@@ -250,6 +258,8 @@ export class EnemyView {
   private blobSize = 1;
   private hpBack: THREE.Sprite;
   private hpFill: THREE.Sprite;
+  /** The style this add is weak to, over its head (menus 8), if it has a weakness. */
+  readonly weakness: THREE.Sprite | null = null;
 
   private pose: UpperPose = { ...BASE };
   private from: UpperPose = { ...BASE };
@@ -290,6 +300,7 @@ export class EnemyView {
     if (kind === 'warden') this.buildWarden(mat, mesh);
     else if (kind === 'brute' || kind === 'mason' || kind === 'ogre') this.buildBrute(mat, mesh, kind === 'ogre');
     else if (kind === 'hound' || kind === 'warPig' || kind === 'grubnose') this.buildHound(mat, mesh);
+    else if (kind === 'rats') this.buildRats(mat, mesh);
     else this.buildSkeleton(mat, mesh, kind === 'archer' || kind === 'skirmisher', palette);
     if (kind === 'gravehand') this.buildGravehand(mat, mesh);
     if (kind === 'mason') this.dressMason(mat, mesh);
@@ -298,6 +309,8 @@ export class EnemyView {
     if (kind === 'ironRing' || kind === 'silverRing' || kind === 'boneRing') this.buildRing(kind, mat, mesh);
     if (kind === 'priest' || kind === 'wraith' || kind === 'chanter' || kind === 'crownbearer' || kind === 'cantor') this.dressPriest(mat, mesh);
     if (kind === 'cutter' || kind === 'slinger' || kind === 'nestSlinger' || kind === 'potlid' || kind === 'potlidCrew' || kind === 'shaman' || kind === 'packLeader' || kind === 'chieftain') this.dressGoblin(mat, mesh, kind === 'slinger' || kind === 'nestSlinger', kind === 'shaman');
+    if (kind === 'ghoul') this.dressGhoul(mat, mesh);
+    if (kind === 'cultist') this.dressCultist(mat, mesh);
     if (kind === 'packLeader') {
       // The Pack Leader: a cap with two curling horns and a red war-paint band, so it is the one to find in a pack.
       const horn = mat(0xd8ccb0, { roughness: 0.7 });
@@ -407,6 +420,11 @@ export class EnemyView {
       this.body.add(this.stars);
       this.stars.position.set(0, 1.0, 0.55);
     }
+    if (kind === 'rats') {
+      // Over the middle of the swarm, just above its backs.
+      this.body.add(this.stars);
+      this.stars.position.set(0, 0.45, 0.1);
+    }
 
     // Goblins, pigs, hounds and wraiths stand out from the stone; skeletons stay bone (Michael, 4 Dec).
     brighten(kind, this.materials);
@@ -446,6 +464,16 @@ export class EnemyView {
     this.hpFill.center.set(0, 0.5);
     this.hpBack.renderOrder = this.hpFill.renderOrder = 10;
     this.root.add(this.hpBack, this.hpFill);
+
+    // The style that hurts it (menus 8): read as it is built, as the other look switches are.
+    const weak = weaknessIconFor(kind);
+    if (weak) {
+      this.weakness = new THREE.Sprite(new THREE.SpriteMaterial({ map: weaknessIconTexture(weak), depthTest: false, transparent: true }));
+      this.weakness.scale.set(WEAKNESS_ICON_SIZE, WEAKNESS_ICON_SIZE, 1);
+      this.weakness.position.y = enemyStats(kind).height + 0.3 + WEAKNESS_ICON_LIFT;
+      this.weakness.renderOrder = 10;
+      this.root.add(this.weakness);
+    }
 
     // One draw a bone and material, not one a part (render/merge.ts): the crowd's cost was draw calls.
     if (tuning.look.mergeFigures) {
@@ -651,6 +679,59 @@ export class EnemyView {
     this.sack = sack;
   }
 
+  /**
+   * A Crypt Ghoul (Michael, 4 Dec, B on "More varied enemies"): the skeleton's frame fleshed out in
+   * grave-green skin, no sword or shield but three long claws on each hand, a torn grey rag and two
+   * yellow eyes, so beside a Skeleton Warrior it reads as something else at a glance.
+   */
+  private dressGhoul(mat: (c: number, p?: THREE.MeshStandardMaterialParameters) => THREE.MeshStandardMaterial, mesh: Mesh): void {
+    const skin: Record<number, number> = { 0xd6c9a8: 0x8a9a6c, 0x8f8266: 0x55623e, 0x5a2620: 0x3e2a26 };
+    for (const m of this.materials) {
+      const to = skin[m.color.getHex()];
+      if (to !== undefined) m.color.setHex(to);
+    }
+    if (this.shield) this.shield.visible = false;
+    for (const c of [...this.weapon.children]) if (c !== this.glint) this.weapon.remove(c);
+    const claw = mat(0x2e2a22, { roughness: 0.5 });
+    for (const a of [-0.3, 0, 0.3]) {
+      const c = mesh(new THREE.ConeGeometry(0.014, 0.22, 4), claw, Math.sin(a) * 0.05, 0.12, 0);
+      c.rotation.z = -a * 0.5;
+      this.weapon.add(c);
+    }
+    for (const a of [-0.3, 0, 0.3]) {
+      const c = mesh(new THREE.ConeGeometry(0.014, 0.18, 4), claw, Math.sin(a) * 0.05, -0.1, 0.02);
+      c.rotation.x = Math.PI;
+      this.arms.L.hand.add(c);
+    }
+    // The rag round its hips, and the eyes a dull yellow where a skeleton's sockets are dark.
+    this.pelvis.add(mesh(new THREE.CylinderGeometry(0.17, 0.22, 0.28, 8, 1, true), mat(0x4e4a44, { roughness: 1, side: THREE.DoubleSide }), 0, -0.1, 0));
+    const eye = glowMaterial(0xe8d050, 0.9);
+    for (const side of [-1, 1]) this.head.add(mesh(new THREE.SphereGeometry(0.022, 6, 4), eye, side * 0.05, 0.02, 0.12));
+  }
+
+  /**
+   * A Crypt Cultist (Michael, 4 Dec, B on "More varied enemies"): a living acolyte, not bones. Pale skin
+   * on the skeleton's frame, a blood-red robe and a deep hood, a black sash, and in its hand no bow but a
+   * violet glow (magic's hue, B4), the hex it hurls.
+   */
+  private dressCultist(mat: (c: number, p?: THREE.MeshStandardMaterialParameters) => THREE.MeshStandardMaterial, mesh: Mesh): void {
+    const skin: Record<number, number> = { 0xd6c9a8: 0xc9a88a, 0x8f8266: 0x8a6a56, 0x5a2620: 0x3a1a18 };
+    for (const m of this.materials) {
+      const to = skin[m.color.getHex()];
+      if (to !== undefined) m.color.setHex(to);
+    }
+    if (this.shield) this.shield.visible = false;
+    for (const c of [...this.weapon.children]) if (c !== this.glint) this.weapon.remove(c);
+    const robe = mat(0x8a1a1e, { roughness: 1, side: THREE.DoubleSide });
+    this.pelvis.add(mesh(new THREE.CylinderGeometry(0.16, 0.3, 0.75, 10, 1, true), robe, 0, -0.38, 0));
+    this.chest.add(mesh(new THREE.CylinderGeometry(0.14, 0.17, 0.45, 10, 1, true), robe, 0, 0.18, 0));
+    this.pelvis.add(mesh(new THREE.TorusGeometry(0.17, 0.025, 6, 16).rotateX(Math.PI / 2), mat(0x1a1416, { roughness: 1 }), 0, 0.02, 0));
+    const hood = mesh(new THREE.SphereGeometry(0.17, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), robe, 0, 0.02, -0.03);
+    hood.scale.set(1, 1.15, 1.2);
+    this.head.add(hood);
+    this.weapon.add(mesh(new THREE.SphereGeometry(0.06, 10, 8), new THREE.MeshBasicMaterial({ color: 0xb070ff, toneMapped: false }), 0, 0.1, 0));
+  }
+
   /** The Bone Priest (E1e): a Skeleton Warrior's bones in a long robe and hood, a staff topped with a skull for its sword and shield. */
   private dressPriest(mat: (c: number, p?: THREE.MeshStandardMaterialParameters) => THREE.MeshStandardMaterial, mesh: Mesh): void {
     if (this.shield) this.shield.visible = false;
@@ -838,6 +919,47 @@ export class EnemyView {
     // A tail of three bones.
     for (let i = 0; i < 3; i++) dog.add(mesh(new THREE.SphereGeometry(0.025 - i * 0.005, 6, 4), boneDark, 0, 0.62 - i * 0.03, -0.52 - i * 0.07));
     this.body.add(dog);
+  }
+
+  /**
+   * A grave-rat swarm (Michael, 4 Dec, B on "More varied enemies"): seven rats in a low pack, nose
+   * forward, the leader ahead, each a dark grey-brown body, a pointed head, two red eyes and a long bare
+   * tail. The rig is built and hidden, as the Hound's is, so the shared update has its parts.
+   */
+  private buildRats(mat: (c: number, p?: THREE.MeshStandardMaterialParameters) => THREE.MeshStandardMaterial, mesh: Mesh): void {
+    this.limbs(mat, mesh, 0x5a4a40, 0x3a2e28, 0x3a2e28, 0.6);
+    for (const part of [...Object.values(this.arms), ...Object.values(this.legs)]) for (const m of Object.values(part)) m.visible = false;
+    const fur = mat(0x5a4a40, { roughness: 1 });
+    const skin = mat(0xb08a80, { roughness: 0.8 });
+    const pack = new THREE.Group();
+    const spots: ReadonlyArray<readonly [number, number, number]> = [
+      [0, 0.38, 1],
+      [-0.26, 0.12, 0.9],
+      [0.24, 0.16, 0.95],
+      [-0.1, -0.18, 1.05],
+      [0.2, -0.2, 0.85],
+      [-0.32, -0.36, 0.8],
+      [0.06, -0.44, 0.9],
+    ];
+    for (const [x, z, s] of spots) {
+      const rat = new THREE.Group();
+      const body = mesh(new THREE.SphereGeometry(0.1, 8, 6), fur, 0, 0.08, 0);
+      body.scale.set(0.8, 0.7, 1.5);
+      const head = mesh(new THREE.ConeGeometry(0.06, 0.15, 6), fur, 0, 0.09, 0.2);
+      head.rotation.x = Math.PI / 2;
+      const tail = mesh(new THREE.CylinderGeometry(0.008, 0.014, 0.3, 4), skin, 0, 0.05, -0.27);
+      tail.rotation.x = Math.PI / 2 - 0.15;
+      rat.add(body, head, tail);
+      for (const side of [-1, 1]) {
+        rat.add(mesh(new THREE.SphereGeometry(0.014, 5, 4), this.eyes, side * 0.03, 0.12, 0.2));
+        rat.add(mesh(new THREE.SphereGeometry(0.025, 5, 4), skin, side * 0.04, 0.14, 0.15));
+      }
+      rat.position.set(x, 0, z);
+      rat.rotation.y = x * 0.6;
+      rat.scale.setScalar(s);
+      pack.add(rat);
+    }
+    this.body.add(pack);
   }
 
   /**
@@ -1063,7 +1185,7 @@ export class EnemyView {
     // Hit reaction: white flash, and a flinch on light enemies (a small rock on big ones).
     if (curr.lastHitAt !== this.lastHitAt) {
       this.lastHitAt = curr.lastHitAt;
-      this.flinch = curr.kind === 'grunt' || curr.kind === 'archer' || curr.kind === 'skirmisher' || curr.kind === 'cutter' || curr.kind === 'slinger' || curr.kind === 'nestSlinger' || curr.kind === 'shaman' ? 1 : 0.25;
+      this.flinch = curr.kind === 'grunt' || curr.kind === 'archer' || curr.kind === 'skirmisher' || curr.kind === 'cutter' || curr.kind === 'ghoul' || curr.kind === 'cultist' || curr.kind === 'slinger' || curr.kind === 'nestSlinger' || curr.kind === 'shaman' ? 1 : 0.25;
       this.flinchSide = Math.random() < 0.5 ? -1 : 1;
     }
     this.flinch *= Math.exp(-9 * dt);
@@ -1239,6 +1361,7 @@ export class EnemyView {
     // Health bar (not for the boss, nor a mini-boss: theirs is the boss bar; a treasure room's crowned guard has no boss bar, so it keeps its own).
     const hurt = curr.kind !== 'warden' && curr.kind !== 'gravehand' && (!curr.named || curr.guard !== undefined) && curr.hp < curr.maxHp && curr.ai !== 'dead' && curr.ai !== 'spawn';
     this.hpBack.visible = this.hpFill.visible = hurt;
+    if (this.weakness) this.weakness.visible = curr.ai !== 'dead' && curr.ai !== 'spawn';
     if (hurt) {
       const top = stats.height + 0.3;
       const frac = clamp01(curr.hp / curr.maxHp);
@@ -1262,7 +1385,7 @@ export class EnemyView {
       lean: guard.lean + run * 8,
     });
     const out = { ...guard };
-    const g = e.kind === 'cutter' ? tuning.cutter : tuning.grunt;
+    const g = e.kind === 'cutter' ? tuning.cutter : e.kind === 'ghoul' ? tuning.ghoul : tuning.grunt;
     const into = (a: UpperPose, b: UpperPose, u: number, ease = easeInOut) => lerpPose(a, b, ease(clamp01(u)), out);
     switch (e.ai) {
       case 'stagger':
@@ -1275,6 +1398,7 @@ export class EnemyView {
     switch (e.kind) {
       case 'grunt':
       case 'cutter':
+      case 'ghoul':
         switch (e.ai) {
           case 'windup': {
             // Rise into the raised pose over the first 60%, then hold with a tremble.
@@ -1350,6 +1474,7 @@ export class EnemyView {
       case 'skirmisher':
       case 'slinger':
       case 'nestSlinger':
+      case 'cultist':
         switch (e.ai) {
           case 'aim':
             return into(this.from, P.aim, t / 0.3);
@@ -1431,17 +1556,17 @@ export class EnemyView {
 }
 
 /** Over the floor and under the combo mark (0.05). */
-const BLOB_LIFT = 0.02;
+export const BLOB_LIFT = 0.02;
 let sharedBlobGeometry: THREE.BufferGeometry | null = null;
 let sharedBlobMaterial: THREE.MeshBasicMaterial | null = null;
 
 /** A unit disc on the floor; scaled to each kind's radius. */
-function blobGeometry(): THREE.BufferGeometry {
+export function blobGeometry(): THREE.BufferGeometry {
   return (sharedBlobGeometry ??= new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2));
 }
 
 /** One material for every blob, so the crowd's blobs share a program; a radial fall-off made in code (no canvas, so Node can build it). */
-function blobMaterial(): THREE.MeshBasicMaterial {
+export function blobMaterial(): THREE.MeshBasicMaterial {
   if (sharedBlobMaterial) return sharedBlobMaterial;
   const n = 32;
   const data = new Uint8Array(n * n * 4);
@@ -1483,14 +1608,14 @@ export function windupProgress(e: EnemyState): number {
   switch (e.ai) {
     case 'windup':
       if (e.kind === 'king') return clamp01(t / (((e.chain ? tuning.king.stringNextMs : tuning.king.stringTelegraphMs) * kingPace(e).teleScale) / 1000));
-      return clamp01(t / ((e.kind === 'shieldbearer' || e.kind === 'mortarGuard' || e.kind === 'potlid' || e.kind === 'potlidCrew' || e.kind === 'chieftain' ? shieldNumbers(e).telegraphMs : e.kind === 'knight' ? tuning.knight.telegraphMs : e.kind === 'cutter' ? tuning.cutter.telegraphMs : tuning.grunt.telegraphMs) / 1000));
+      return clamp01(t / ((e.kind === 'shieldbearer' || e.kind === 'mortarGuard' || e.kind === 'potlid' || e.kind === 'potlidCrew' || e.kind === 'chieftain' ? shieldNumbers(e).telegraphMs : e.kind === 'knight' ? tuning.knight.telegraphMs : e.kind === 'cutter' ? tuning.cutter.telegraphMs : e.kind === 'ghoul' ? tuning.ghoul.telegraphMs : tuning.grunt.telegraphMs) / 1000));
     case 'aim':
-      return clamp01(t / ((e.kind === 'skirmisher' ? tuning.skirmisher.aimMs : e.kind === 'slinger' ? tuning.slinger.aimMs : e.kind === 'nestSlinger' ? tuning.nestSlinger.aimMs : e.kind === 'grubnose' ? tuning.grubnose.aimMs : tuning.archer.aimMs) / 1000));
+      return clamp01(t / ((e.kind === 'skirmisher' ? tuning.skirmisher.aimMs : e.kind === 'slinger' ? tuning.slinger.aimMs : e.kind === 'nestSlinger' ? tuning.nestSlinger.aimMs : e.kind === 'cultist' ? tuning.cultist.aimMs : e.kind === 'grubnose' ? tuning.grubnose.aimMs : tuning.archer.aimMs) / 1000));
     case 'slamWindup':
       return e.kind === 'brute' || e.kind === 'ogre' ? clamp01(t / (heavyNumbers(e).telegraphMs / 1000)) : clamp01(t / ((tuning.warden.slamTelegraphMs / 1000) * wardenScale(e)));
     case 'chargeWindup':
       if (e.kind === 'king') return clamp01(t / ((tuning.king.crownTelegraphMs * kingPace(e).teleScale) / 1000));
-      return clamp01(t / ((e.kind === 'knight' ? tuning.knight.chargeTelegraphMs : e.kind === 'warPig' ? tuning.warPig.telegraphMs : e.kind === 'grubnose' ? chargeWindupMs(e) : tuning.hound.telegraphMs) / 1000));
+      return clamp01(t / ((e.kind === 'knight' ? tuning.knight.chargeTelegraphMs : e.kind === 'warPig' ? tuning.warPig.telegraphMs : e.kind === 'rats' ? tuning.rats.telegraphMs : e.kind === 'grubnose' ? chargeWindupMs(e) : tuning.hound.telegraphMs) / 1000));
     case 'chant':
       if (e.kind === 'king') return clamp01(t / (tuning.king.circlesChannelMs / 1000));
       if (e.kind === 'chanter') return clamp01(t / (tuning.chanter.rebuildMs / 1000));

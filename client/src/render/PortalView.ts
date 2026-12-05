@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { PORTAL_HOLD_S, type PortalState } from '@hearthgate/shared/game/portal';
+import { PORTAL_HOLD_S, type PortalState, type PortalTo } from '@hearthgate/shared/game/portal';
+import { tuning } from '@hearthgate/shared/config/tuning';
 
 const SEGMENTS = 64;
 const MOTES = 48;
@@ -85,11 +86,11 @@ export class PortalView {
       (this.motes.material as THREE.PointsMaterial).color.set(home ? 0xffe2a0 : 0xc4a4ff).multiplyScalar(2.5);
       (this.swirl.material as THREE.MeshBasicMaterial).color.set(home ? 0xffd890 : 0xffffff);
     }
-    if (portal.label !== this.shownLabel) {
-      this.shownLabel = portal.label;
+    if (`${portal.to}:${portal.label}` !== this.shownLabel) {
+      this.shownLabel = `${portal.to}:${portal.label}`;
       const mat = this.label.material;
       mat.map?.dispose();
-      const { texture, aspect } = labelTexture(portal.label);
+      const { texture, aspect } = labelTexture(portal.label, tuning.look.ringIcons ? ringIcon(portal.to) : null);
       mat.map = texture;
       mat.needsUpdate = true;
       this.labelAspect = aspect;
@@ -131,22 +132,89 @@ export class PortalView {
   }
 }
 
-/** The words over a ring, gold on a dark band, for a sprite. */
-export function labelTexture(text: string): { texture: THREE.CanvasTexture; aspect: number } {
+/**
+ * The rest room's choice without words (menus 8; Michael's A on the lost tellings): over the gold ring home a
+ * house with the bag ("home, keep it all"), over the violet ring deeper stairs down with the bag and a plus
+ * ("more, all of it at stake"). Any other ring (the village's own) carries its words alone.
+ */
+export type RingIcon = 'home' | 'deeper';
+
+export function ringIcon(to: PortalTo): RingIcon | null {
+  return to === 'village' ? 'home' : to === 'deeper' ? 'deeper' : null;
+}
+
+/** A 64 px icon at (x, 0): the house with the bag, or the stairs down with the bag and a plus. */
+function drawRingIcon(g: CanvasRenderingContext2D, icon: RingIcon, x: number): void {
+  g.save();
+  g.translate(x, 0);
+  g.lineJoin = 'round';
+  g.lineWidth = 3;
+  g.strokeStyle = '#1a0a24';
+  if (icon === 'home') {
+    g.fillStyle = '#ffcf6a';
+    g.beginPath();
+    g.moveTo(6, 30);
+    g.lineTo(28, 10);
+    g.lineTo(50, 30);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    g.fillRect(12, 30, 32, 26);
+    g.strokeRect(12, 30, 32, 26);
+    g.fillStyle = '#5a3a20';
+    g.fillRect(24, 40, 9, 16);
+  } else {
+    // Stairs down, left to right.
+    g.fillStyle = '#c4a4ff';
+    g.beginPath();
+    g.moveTo(4, 16);
+    g.lineTo(16, 16);
+    g.lineTo(16, 28);
+    g.lineTo(28, 28);
+    g.lineTo(28, 40);
+    g.lineTo(40, 40);
+    g.lineTo(40, 56);
+    g.lineTo(4, 56);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    // The plus: more for the deeper floor.
+    g.fillStyle = '#9cf07a';
+    g.beginPath();
+    for (const [px, py] of [[47, 3], [53, 3], [53, 9], [59, 9], [59, 15], [53, 15], [53, 21], [47, 21], [47, 15], [41, 15], [41, 9], [47, 9]]) g.lineTo(px, py);
+    g.closePath();
+    g.fill();
+    g.stroke();
+  }
+  // The bag, in either: the run's finds.
+  g.fillStyle = '#b07a3a';
+  g.beginPath();
+  g.ellipse(icon === 'home' ? 52 : 50, 48, 9, 9, 0, 0, Math.PI * 2);
+  g.fill();
+  g.stroke();
+  g.fillStyle = '#ffd27a';
+  g.fillRect(icon === 'home' ? 49 : 47, 36, 6, 5);
+  g.restore();
+}
+
+/** The words over a ring, gold on a dark band, for a sprite; an icon before them where the ring has one. */
+export function labelTexture(text: string, icon: RingIcon | null = null): { texture: THREE.CanvasTexture; aspect: number } {
   const c = document.createElement('canvas');
   const g = c.getContext('2d')!;
   const font = 'bold 44px Georgia, serif';
   g.font = font;
-  const w = Math.ceil(g.measureText(text).width) + 40;
+  const lead = icon ? 72 : 0;
+  const w = Math.ceil(g.measureText(text).width) + 40 + lead;
   c.width = w;
   c.height = 64;
   g.font = font;
   g.fillStyle = 'rgba(12, 6, 20, 0.6)';
   g.fillRect(0, 0, w, 64);
+  if (icon) drawRingIcon(g, icon, 10);
   g.fillStyle = '#ffcf6a';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText(text, w / 2, 34);
+  g.fillText(text, lead + (w - lead) / 2, 34);
   const texture = new THREE.CanvasTexture(c);
   texture.colorSpace = THREE.SRGBColorSpace;
   return { texture, aspect: w / 64 };

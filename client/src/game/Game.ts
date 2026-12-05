@@ -1,3 +1,4 @@
+import { championPointsSpent } from '@hearthgate/shared/sim/champion';
 import * as THREE from 'three';
 import { Music, type Mood } from '../audio/Music';
 import { Sfx } from '../audio/Sfx';
@@ -48,6 +49,9 @@ import { freeAimFrom, type FreeAim } from './aim';
 import { Minimap } from '../ui/Minimap';
 import { PartyUi } from '../ui/PartyUi';
 import { RunUi } from '../ui/RunUi';
+import { promptDevice } from '../ui/prompts';
+import { controlsPictureHtml } from '../ui/controlsPicture';
+import { emptyFall, type FallCost } from '../ui/fallCost';
 import { LoadingCard } from '../ui/LoadingCard';
 import { RunSummary, newTally, type RunTally } from '../ui/RunSummary';
 import { KeeperCard, type KeeperChoice, type TierStep } from '../ui/KeeperCard';
@@ -56,6 +60,8 @@ import { VillagePanel } from '../ui/VillagePanel';
 import { StoreScreen } from '../ui/StoreScreen';
 import { BankScreen } from '../ui/BankScreen';
 import { PortalScreen } from '../ui/PortalScreen';
+import { PromptStrip } from '../ui/prompts';
+import { MenuFocus, focusShown, reachable } from '../ui/menuFocus';
 import { HireScreen } from '../ui/HireScreen';
 import { HIRES } from '@hearthgate/shared/sim/henchman';
 import type { Style } from '@hearthgate/shared/config/tuning';
@@ -140,7 +146,10 @@ export class Game {
   private readonly villagePanel = new VillagePanel();
   private shownVillage = -1;
   /** A keeper's card (P11): their menu, building the next tier, leaving. */
-  private readonly keeperCard = new KeeperCard((id) => this.keeperChose(id));
+  private readonly keeperCard = new KeeperCard(
+    (id) => this.keeperChose(id),
+    () => this.sfx.refuse(),
+  );
   /** What the keeper last said on their card (a tier built, a word on it), under their usual line. */
   private keeperNote = '';
   /** The keeper card shows its building's tier path (the upgrade ceremony; Michael, 30 Oct, A). */
@@ -162,6 +171,8 @@ export class Game {
   private lastHeroAt: THREE.Vector3 | null = null;
   /** The run's tally so far; null outside a run. */
   private tally: RunTally | null = null;
+  /** What this floor's wipe took and kept, for the death card (menus 9). */
+  private fall: FallCost = emptyFall();
   private lastKind = '';
   private readonly drops = new DropView();
   /** A generated floor's crates, barrels and urns, and the potions out of them (D4); null elsewhere. */
@@ -215,6 +226,10 @@ export class Game {
    * never locked it, and the fight runs on regardless.
    */
   private paused = false;
+  private resumeBtn: HTMLButtonElement | null = null;
+  /** Keys and a pad on the title and the pause card (menus 2). */
+  private readonly titleFocus = new MenuFocus(() => (this.title?.visible ? this.title.root : null));
+  private readonly pauseFocus = new MenuFocus(() => (this.paused ? this.overlay : null));
   private pausedAt = 0;
   private shownTuning = 0;
   /** When the last animation frame ran (the worker takes over if they stop). */
@@ -361,6 +376,17 @@ export class Game {
       (item) => this.session.request({ k: 'buy', uid: item.uid, coin: this.profile.data.coin }),
       (item) => this.session.request({ k: 'sell', item }),
     );
+    // Back on each menu's prompt strip (menus 1): a click or a tap closes it as Esc, Tab or B does.
+    this.store.onBack = () => this.closeStore();
+    this.portalMenu.onBack = () => this.closeMenu();
+    this.hire.onBack = () => this.closeHire();
+    this.bank.onBack = () => this.backBank();
+    this.equip.onBack = () => {
+      if (!this.equip.back()) return;
+      this.equip.setVisible(false);
+      this.kbm.requestPointerLock();
+      this.updateOverlay();
+    };
     // Every player may invite: the room is the server's, not one player's.
     this.party = new PartyUi(this.profile.data.name, {
       invite: () => (this.session.code ? Promise.resolve(this.session.code) : Promise.reject(new Error('not connected yet'))),
@@ -511,6 +537,8 @@ export class Game {
     }
     this.minimap.setFloor(level.dungeon ?? null);
     this.runUi.setFloor(level.dungeon?.def.spec ?? null);
+    this.fall = emptyFall();
+    this.runUi.setFall(this.fall);
     this.runTally(kind);
     for (const [id, r] of this.remoteHeroes) {
       this.gfx.scene.remove(r.view.root, r.view.effects);
@@ -606,63 +634,55 @@ export class Game {
 
   /** A keeper's words on their card: their line, their building's tier and what it gives, any news. */
   private keeperLine(near: Villager): string {
-    const v = this.session.village!;
+    // One line in the keeper's voice at most (menus 5): a note from just now (a tier built) takes its place;
+    // the tier, the price and where the portal opens are on the choices under it.
+    if (this.keeperNote) return this.keeperNote;
     const building = near.building!;
-    const tier = v.view.tiers[building];
-    // An empty plot (Michael, 31 Oct, A): the keeper waits on it, and offers only its first build.
-    if (tier < 1) {
-      const c = upgradeCost(1);
-      const line = `This is where the ${BUILDING_NAMES[building]} will stand. Raise it for ${c.lumber} lumber and ${c.stone} stone${c.coin ? ` and ${c.coin} coin` : ''}, and I'll open: ${tierGives(building, 1)}.`;
-      return this.keeperNote ? `${line} ${this.keeperNote}` : line;
-    }
-    let line = `${near.line} The ${BUILDING_NAMES[building]} stands at tier ${roman(tier)}: ${tierGives(building, tier)}.`;
-    if (building === 'shrine') {
-      const NEW = 'A new dungeon';
-      const now = this.session.portals[0]?.label ?? NEW;
-      line += ` Just now the ring opens on ${now === NEW ? 'a new dungeon, never walked before' : now}. Champion points come back here for ${tuning.village.respecCoinPerPoint} coin each: open your hero (Tab) beside me.`;
-    }
-    return this.keeperNote ? `${line} ${this.keeperNote}` : line;
+    if (this.session.village!.view.tiers[building] < 1) return `The ${BUILDING_NAMES[building]} will stand here.`;
+    if (building === 'shrine' && championPointsSpent(this.profile.champion.ranks) > 0) return `${near.line} Champion points back: ${tuning.village.respecCoinPerPoint} coin each.`;
+    return near.line;
   }
 
-  /** A keeper's buttons: their menu, the next tier with its price and whether it can be paid, leaving. */
+  /** A keeper's buttons, each a picture and two or three words (menus 5): their menu, Build, Leave. */
   private keeperChoices(near: Villager): KeeperChoice[] {
     const v = this.session.village!;
     const building = near.building!;
     if (this.keeperPath) return this.pathChoices(building);
+    const NEW = 'A new dungeon';
+    const opens = this.session.portals[0]?.label ?? NEW;
     const menu: KeeperChoice =
       building === 'shrine'
-        ? { id: 'menu', label: 'Choose where the portal leads', detail: 'Story dungeons, or a random one' }
+        ? { id: 'menu', icon: 'portal', label: 'Portal', detail: opens === NEW ? 'Now: a new dungeon' : `Now: ${opens}` }
         : building === 'store'
-          ? { id: 'menu', label: 'Browse the shelves', detail: 'Buy, and sell from your bag' }
+          ? { id: 'menu', icon: 'shop', label: 'Shop' }
           : building === 'tavern'
             ? v.view.tiers.tavern >= 2
-              ? { id: 'menu', label: 'Hire companions', detail: `${tuning.village.hireCoin} coin each` }
-              : { id: 'menu', label: 'Hire companions', blocked: 'Hire from tier II' }
-            : { id: 'menu', label: 'Open the stash', ...(v.yours ? { detail: 'What your bag cannot carry' } : { blocked: 'Your own things are kept in your own village' }) };
+              ? { id: 'menu', icon: 'hire', label: 'Hire', cost: { need: { lumber: 0, stone: 0, coin: tuning.village.hireCoin } } }
+              : { id: 'menu', icon: 'hire', label: 'Hire', blocked: 'From tier II' }
+            : { id: 'menu', icon: 'stash', label: 'Stash', ...(v.yours ? {} : { blocked: 'In your own village' }) };
+    const leave: KeeperChoice = { id: 'leave', icon: 'leave', label: 'Leave' };
     const tier = v.view.tiers[building];
-    if (tier < 1) return [{ id: 'path', label: `Build the ${BUILDING_NAMES[building]}`, detail: `On this plot; then ${tierGives(building, 1)}` }, { id: 'leave', label: 'Leave' }];
+    if (tier < 1) return [{ id: 'path', icon: 'build', label: 'Build', cost: { need: upgradeCost(1), have: this.villageHave() } }, leave];
     const top = tuning.village.maxTier;
-    const build: KeeperChoice = {
-      id: 'path',
-      label: `Build: the ${BUILDING_NAMES[building]}'s tiers`,
-      detail: tier >= top ? `Tier ${roman(tier)}, as high as it goes for now` : `Tier ${roman(tier)} of ${roman(top)}; next, ${tierGives(building, tier + 1)}`,
-    };
-    return [menu, build, { id: 'leave', label: 'Leave' }];
+    const build: KeeperChoice = { id: 'path', icon: 'build', label: 'Build', detail: tier >= top ? `Tier ${roman(tier)}, the top` : `Tier ${roman(tier)} of ${roman(top)}` };
+    return [menu, build, leave];
   }
 
   /** The tier path's buttons: build the next tier (greyed with why it cannot be), or back to the keeper. */
   private pathChoices(building: BuildingId): KeeperChoice[] {
     const v = this.session.village!;
     const tier = v.view.tiers[building];
-    const back: KeeperChoice = { id: 'back', label: 'Back', detail: 'Esc or B' };
-    if (tier >= tuning.village.maxTier) return [{ id: 'confirm', label: `Tier ${roman(tier)}`, blocked: 'As high as it goes for now' }, back];
-    const c = upgradeCost(tier + 1);
-    const problem = upgradeProblem(v.view, building, this.profile.data.coin);
+    const back: KeeperChoice = { id: 'back', icon: 'back', label: 'Back' };
+    if (tier >= tuning.village.maxTier) return [{ id: 'confirm', icon: 'build', label: `Tier ${roman(tier)}`, blocked: 'The top, for now' }, back];
+    const need = upgradeCost(tier + 1);
+    const have = this.villageHave();
+    // Short of the price, the cost row's ember icons say so (menus 4): the choice is locked, with no sentence.
     const confirm: KeeperChoice = {
       id: 'confirm',
-      label: tier < 1 ? `Confirm: build the ${BUILDING_NAMES[building]}` : `Confirm: build tier ${roman(tier + 1)}`,
-      detail: `${c.lumber} lumber, ${c.stone} stone, ${c.coin} coin`,
-      ...(!v.yours ? { blocked: `Only ${v.host || 'the host'} can build here` } : problem ? { blocked: `You need ${problem}` } : {}),
+      icon: 'build',
+      label: tier < 1 ? `Build the ${BUILDING_NAMES[building]}` : `Build tier ${roman(tier + 1)}`,
+      cost: { need, have },
+      ...(!v.yours ? { blocked: `${v.host || 'The host'} builds here` } : upgradeProblem(v.view, building, have.coin) ? { locked: true } : {}),
     };
     return [confirm, back];
   }
@@ -677,16 +697,21 @@ export class Game {
     for (let t = 1; t <= tuning.village.maxTier; t++) {
       const c = t > 1 || tier < 1 ? upgradeCost(t) : null;
       const state = t < tier ? 'built' : t === tier ? 'current' : t === tier + 1 ? 'next' : 'later';
-      const short = state === 'next' ? upgradeProblem(v.view, building, this.profile.data.coin) : null;
       steps.push({
         tier: roman(t),
         gives: capital(tierGives(building, t)),
-        ...(c && t > tier ? { cost: `${c.lumber} lumber, ${c.stone} stone, ${c.coin} coin` } : {}),
+        ...(c && t > tier ? { cost: c } : {}),
         state,
-        ...(short ? { short } : {}),
+        ...(state === 'next' ? { have: this.villageHave() } : {}),
       });
     }
     return steps;
+  }
+
+  /** What the village holds and its owner carries, as a building's price reads it. */
+  private villageHave(): { lumber: number; stone: number; coin: number } {
+    const v = this.session.village!;
+    return { lumber: v.view.lumber, stone: v.view.stone, coin: this.profile.data.coin };
   }
 
   /** Turn the card to its tier path or back to the keeper's page. */
@@ -916,6 +941,7 @@ export class Game {
       this.hud.toast('<b>The run was cut short</b><span>The server restarted or the connection dropped, so you were brought home</span>', 'common');
     }
     if (this.title.visible) {
+      this.titleFocus.handle(actions, realDt);
       this.titleFrame(realDt, draw);
       return;
     }
@@ -1057,6 +1083,7 @@ export class Game {
 
     // Present.
     this.palette.update();
+    this.hero.bareHeaded = !!this.world.level.village;
     if (heroBlend) this.hero.update(heroBlend.prev, heroBlend.curr, heroBlend.alpha, dt);
     this.hero.root.visible = !!heroBlend;
     this.updateRemoteHeroes(view.prev, world, view.alpha, dt, localId);
@@ -1162,6 +1189,7 @@ export class Game {
     this.session.advance(idle, realDt);
     const view = this.session.view();
     const hero = this.session.hero();
+    this.hero.bareHeaded = !!this.world.level.village;
     if (hero) this.hero.update(hero.prev, hero.curr, hero.alpha, realDt);
     this.palette.update();
     this.enemies.update(view.prev.enemies, view.curr.enemies, view.alpha, realDt, view.curr.time);
@@ -1224,6 +1252,7 @@ export class Game {
         this.gfx.scene.add(r.view.root, r.view.effects);
         this.remoteHeroes.set(p.id, r);
       }
+      r.view.bareHeaded = !!this.world.level.village;
       r.view.update(prev.players.find((o) => o.id === p.id) ?? p, p, alpha, dt);
       r.plate.update(p, tuning.coop.reviveMs);
     }
@@ -1314,14 +1343,20 @@ export class Game {
       if (ev.kind === 'coinKept' && ev.playerId === localId) {
         this.profile.data.coin += ev.coin;
         if (this.tally) this.tally.coin += ev.coin;
+        this.fall.coin += ev.coin;
+        this.runUi.setFall(this.fall);
         dirty = true;
       }
       // A wipe takes the bag but its pocket (D5): the server says so, and the bag is this browser's to empty.
       if (ev.kind === 'bagLost' && ev.playerId === localId) {
         // Carried finds go wherever they are, worn or pocketed (D3; findsLost has counted them); then the bag.
+        // The death card shows what went and what the pocket kept (menus 9), read before it goes.
+        const preview = this.profile.fallPreview();
         const finds = this.profile.loseCarried();
         const bag = this.profile.loseBag();
-        this.profile.takeMaterials();
+        const mats = this.profile.takeMaterials();
+        Object.assign(this.fall, { lost: preview.lost, kept: preview.kept, lumber: mats.lumber, stone: mats.stone });
+        this.runUi.setFall(this.fall);
         if (this.tally) this.tally.lost += bag;
         const lost = finds + bag;
         this.applyProfile(false);
@@ -1476,8 +1511,10 @@ export class Game {
   }
 
   private handleMetaActions(actions: ActionFrame): void {
-    // Esc, Start or A closes the pause card; the press that opened it is not the one that closes it.
-    if (this.paused && performance.now() - this.pausedAt > 250 && (['menuBack', 'pause', 'interact'] as const).some((a) => actions.pressed.has(a))) {
+    // Keys and a pad walk the pause card (menus 2): F or A presses what is focused, Resume when it opens.
+    if (this.paused && performance.now() - this.pausedAt > 250 && this.pauseFocus.handle(actions, 1 / 60)) return;
+    // Esc or Start closes the pause card; the press that opened it is not the one that closes it.
+    if (this.paused && performance.now() - this.pausedAt > 250 && (['menuBack', 'pause'] as const).some((a) => actions.pressed.has(a))) {
       this.resume();
       return;
     }
@@ -1517,9 +1554,7 @@ export class Game {
       return;
     }
     if (this.hire.visible && (actions.pressed.has('inventory') || actions.pressed.has('menuBack'))) {
-      this.hire.setVisible(false);
-      this.kbm.requestPointerLock();
-      this.updateOverlay();
+      this.closeHire();
       return;
     }
     if (this.portalMenu.visible && (actions.pressed.has('inventory') || actions.pressed.has('menuBack'))) {
@@ -1527,12 +1562,7 @@ export class Game {
       return;
     }
     if (this.bank.visible && (actions.pressed.has('inventory') || actions.pressed.has('menuBack'))) {
-      if (this.bank.back()) {
-        this.bank.setVisible(false);
-        this.kbm.requestPointerLock();
-        this.updateOverlay();
-        this.applyProfile(false);
-      }
+      this.backBank();
       return;
     }
     // With the test switch on (combo.swapInFight, Michael 15 Nov) a weapon can change mid-fight, so the screen opens there too.
@@ -1565,6 +1595,21 @@ export class Game {
     if (!between && this.equip.visible) this.equip.setVisible(false);
   }
 
+  private closeHire(): void {
+    this.hire.setVisible(false);
+    this.kbm.requestPointerLock();
+    this.updateOverlay();
+  }
+
+  /** Back at Marta's: a lifted item goes back first, then the stash closes. */
+  private backBank(): void {
+    if (!this.bank.back()) return;
+    this.bank.setVisible(false);
+    this.kbm.requestPointerLock();
+    this.updateOverlay();
+    this.applyProfile(false);
+  }
+
   /** The pause menu: resume, settings, controls, the party panel and quitting to the title. */
   private buildOverlay(container: HTMLElement): HTMLElement {
     const el = document.createElement('div');
@@ -1572,7 +1617,7 @@ export class Game {
     const card = document.createElement('div');
     card.className = 'overlay-card';
     card.addEventListener('click', (e) => e.stopPropagation());
-    card.innerHTML = '<h1>Paused</h1><p class="cta">Click outside this box, press Resume, Esc, Start, A or B to play</p>';
+    card.innerHTML = '<h1>Paused</h1>';
     const buttons = document.createElement('div');
     buttons.className = 'pause-buttons';
     const drawer = document.createElement('div');
@@ -1583,13 +1628,17 @@ export class Game {
       b.textContent = label;
       b.addEventListener('click', fn);
       buttons.appendChild(b);
+      return b;
     };
     const toggle = (panel: HTMLElement) => {
       const same = drawer.firstChild === panel;
       drawer.innerHTML = '';
-      if (!same) drawer.appendChild(panel);
+      if (!same) {
+        drawer.appendChild(panel);
+        focusShown(reachable(panel)[0]);
+      }
     };
-    button('Resume', () => this.resume());
+    this.resumeBtn = button('Resume', () => this.resume());
     button('Settings', () => toggle(this.settings.panel));
     button('Controls', () => toggle(this.controlsEl));
     // Full screen also locks the keys, so Ctrl (the dodge) with W never closes the tab.
@@ -1600,42 +1649,20 @@ export class Game {
     button('Quit to title', () => {
       location.href = `${location.origin}${location.pathname}`;
     });
-    card.append(buttons, drawer, this.party.panel);
+    // The prompt strip (menus 1) in place of the card's sentence of keys: Esc on keys, Start on a pad.
+    const strip = new PromptStrip([{ actions: ['pause'], word: 'Resume', run: () => this.resume() }]);
+    card.append(strip.el, buttons, drawer, this.party.panel);
     el.appendChild(card);
     el.addEventListener('click', () => this.resume());
     container.appendChild(el);
     return el;
   }
 
-  /** Every control, keyboard and gamepad. */
+  /** Every control, keyboard and pad, as a picture from the bindings (menus 10). */
   private static buildControls(): HTMLElement {
     const el = document.createElement('div');
     el.className = 'controls-panel';
-    el.innerHTML = `
-        <table>
-          <tr><td>Move</td><td>WASD · left stick</td></tr>
-          <tr><td>Sprint</td><td>Hold Shift, or double-tap W (ends when you stop) · left stick click</td></tr>
-          <tr><td>Walk</td><td>light stick tilt</td></tr>
-          <tr><td>Camera</td><td>mouse · arrow keys · right stick</td></tr>
-          <tr><td>Attack</td><td>left click · J · RT / R2 (chains up to 5 hits); hold for a heavy, longer to charge it</td></tr>
-          <tr><td>Abilities</td><td>1, 2 (or Q, E) · LB, RB; the off-hand's: 3 (or R) · X / Square</td></tr>
-          <tr><td>Health potion</td><td>G (or 4) · d-pad left</td></tr>
-          <tr><td>Zoom</td><td>mouse wheel · - and = · d-pad up and down</td></tr>
-          <tr><td>Lock on</td><td>T · middle click · right stick click (flick to switch)</td></tr>
-          <tr><td>Weapon</td><td>one for the outing: X takes the next kind from the bag, or choose it under Tab, outside a fight</td></tr>
-          <tr><td>Dodge</td><td>Ctrl · B / Circle (no direction = backstep; interrupts attacks)</td></tr>
-          <tr><td>Guard</td><td>hold right click · hold L · LT / L2 (raise it just before a hit to parry)</td></tr>
-          <tr><td>Jump</td><td>Space · Y / Triangle</td></tr>
-          <tr><td>Talk, doors, take a ring home</td><td>F, or Space while the prompt shows · A / Cross</td></tr>
-          <tr><td>Revive an ally</td><td>hold F or Space · hold A / Cross</td></tr>
-          <tr><td>Debug panel</td><td>\` (backtick)</td></tr>
-          <tr><td>Slow motion</td><td>\\ (backslash)</td></tr>
-          <tr><td>Gear &amp; talents</td><td>Tab, or B for the bag · View (between runs); on a pad LB and RB change tab, the d-pad moves, X drops, Y twice resets</td></tr>
-          <tr><td>Map: the village, or the floor's corner or whole</td><td>M · d-pad right</td></tr>
-          <tr><td>Hitboxes</td><td>H</td></tr>
-          <tr><td>Release mouse / pause</td><td>Esc · Menu / Start</td></tr>
-          <tr><td>Close a menu</td><td>Esc · Tab · B</td></tr>
-        </table>`;
+    el.innerHTML = controlsPictureHtml(promptDevice() === 'playstation' ? 'playstation' : 'xbox');
     el.addEventListener('click', (e) => e.stopPropagation());
     return el;
   }
@@ -1687,7 +1714,11 @@ export class Game {
   private updateOverlay(): void {
     // A screen opened over the pause card replaces it; closing that screen goes back to play.
     if (this.panelOpen()) this.paused = false;
+    const opening = this.paused && this.overlay.style.display !== 'flex';
     this.overlay.style.display = this.paused ? 'flex' : 'none';
+    // The pause card opens on Resume (menus 2), its main action.
+    if (opening) focusShown(this.resumeBtn ?? undefined);
+    else if (!this.paused && this.overlay.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
   }
 }
 

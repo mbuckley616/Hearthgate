@@ -1,3 +1,5 @@
+import { canPay, costRow, LOCK_ICON, RESOURCES, resourceIcon } from './costIcons';
+import { PromptStrip } from './prompts';
 import { tuning } from '@hearthgate/shared/config/tuning';
 import { BUILDINGS, tierGives, upgradeCost, type BuildingId, type VillageView } from '@hearthgate/shared/game/villageSave';
 import type { VillageDef } from '@hearthgate/shared/level/village';
@@ -39,13 +41,18 @@ export class VillageMap {
     card.className = 'village-map-card';
     const head = document.createElement('div');
     head.className = 'village-map-head';
-    head.innerHTML = '<h2>The village</h2><span>Arrows or stick: choose a building  ·  M, d-pad right, Esc or B to close</span>';
+    head.innerHTML = '<h2>The village</h2>';
     const body = document.createElement('div');
     body.className = 'village-map-body';
     this.plan.className = 'village-map-plan';
     this.side.className = 'village-map-side';
     body.append(this.plan, this.side);
-    card.append(head, body);
+    // The prompt strip (menus 1) in place of the head's sentence of keys.
+    const strip = new PromptStrip([
+      { actions: ['menuLeft', 'menuRight'], word: 'Choose' },
+      { actions: ['menuBack'], word: 'Back', run: () => this.onClose() },
+    ]);
+    card.append(head, body, strip.el);
     this.root.appendChild(card);
     this.plan.addEventListener('click', (e) => {
       const el = (e.target as Element).closest<SVGElement>('[data-b]');
@@ -131,15 +138,16 @@ export class VillageMap {
     const tier = d.view.tiers[b];
     const keeper = d.def.villagers.find((v) => v.building === b)?.name ?? 'its keeper';
     const now = tier < 1 ? `<p>${capital(tierGives(b, tier))}.</p>` : `<p>Tier <b>${roman(tier)}</b>: ${tierGives(b, tier)}.</p>`;
-    const stock = `<p class="vm-stock">The village holds <b>${d.view.lumber}</b> lumber and <b>${d.view.stone}</b> stone; you carry <b>${d.coin}</b> coin.</p>`;
+    const have = { lumber: d.view.lumber, stone: d.view.stone, coin: d.coin };
+    // What the village holds and you carry, as icons (menus 4).
+    const stock = `<p class="vm-stock">${RESOURCES.map((r) => `<span class="cost-part">${resourceIcon(r)}<b>${have[r]}</b></span>`).join('')}</p>`;
     if (tier >= tuning.village.maxTier) return `<h3>${BUILDING_NAMES[b]}</h3>${now}<p>As high as it goes for now.</p>${stock}`;
     const c = upgradeCost(tier + 1);
-    const need = (have: number, cost: number, what: string) => `<li class="${have >= cost ? 'ok' : 'short'}">${cost} ${what}${have >= cost ? '' : ` <small>(${cost - have} more)</small>`}</li>`;
-    const ready = d.view.lumber >= c.lumber && d.view.stone >= c.stone && d.coin >= c.coin;
+    const ready = canPay(c, have);
     const who = !d.yours ? `Only ${d.host || 'the host'} can build here.` : ready ? `Ready: see ${keeper} to build it.` : `Built at ${keeper}, once there is enough.`;
     return `<h3>${BUILDING_NAMES[b]}</h3>${now}
       <p>Tier <b>${roman(tier + 1)}</b> brings ${tierGives(b, tier + 1)}.</p>
-      <ul class="vm-cost">${need(d.view.lumber, c.lumber, 'lumber')}${need(d.view.stone, c.stone, 'stone')}${need(d.coin, c.coin, 'coin')}</ul>
+      <p class="vm-cost${ready ? ' ready' : ' locked'}">${ready ? '' : LOCK_ICON}${costRow(c, have)}</p>
       <p class="vm-who${ready && d.yours ? ' ready' : ''}">${capital(who)}</p>${stock}`;
   }
 }

@@ -133,12 +133,13 @@ const villageDef: VillageDef = {
       facingYawDeg: 0,
       look: 'staff',
       building: 'shrine',
-      line: 'The shrine opens on the deep places below. Step into the ring together and hold still; down there, a ring in the place to rest brings you home.',
+      // One line in her voice (menus 5): the card and the map say the rest.
+      line: 'The ring opens on the deep places. Stand in it together.',
     },
     // Each keeper stands inside their building now (Michael, 28 Oct), behind their counter, facing the door.
-    { id: 'storekeeper', name: 'Aldous', x: 80, z: -2.9, facingYawDeg: 0, look: 'sword', building: 'store', line: "Fresh stock each morning, and I'll take anything off your hands for fair coin." },
-    { id: 'warden', name: 'Marta', x: -80, z: -0.9, facingYawDeg: 0, look: 'bow', building: 'storehouse', line: "What you leave with me is safe whatever happens down there. Your pack is not: only its pocket comes home from a wipe." },
-    { id: 'innkeeper', name: 'Old Fenn', x: 0, z: 75.1, facingYawDeg: 0, look: 'sword', building: 'tavern', line: 'Warm yourself by the fire. The three by the bar will go below with you, for coin; ask again to meet them.' },
+    { id: 'storekeeper', name: 'Aldous', x: 80, z: -2.9, facingYawDeg: 0, look: 'sword', building: 'store', line: 'Fresh stock each morning, and fair coin for your finds.' },
+    { id: 'warden', name: 'Marta', x: -80, z: -0.9, facingYawDeg: 0, look: 'bow', building: 'storehouse', line: 'What you leave with me is safe. Your pack is not.' },
+    { id: 'innkeeper', name: 'Old Fenn', x: 0, z: 75.1, facingYawDeg: 0, look: 'sword', building: 'tavern', line: 'Warm yourself. Those by the bar go below, for coin.' },
   ],
   portal: { x: 0, z: -10.5, radius: 2.4 },
   interiors: [

@@ -1,5 +1,6 @@
 import { enemyStats, tuning, type Style } from '../config/tuning';
 import { readHenchWorn } from '../net/validate';
+import { chasmWaypoint, type ChasmHall } from '../level/chasm';
 import { abilityReady } from './abilities';
 import { lookOf, wornMods, type Worn } from './catalogue';
 import type { Loadout } from './coop';
@@ -173,7 +174,7 @@ export function unstickHenchmen(state: SimState, commands: Record<string, Player
 }
 
 /** The command a henchman gives itself this tick. */
-export function henchmanCommand(state: SimState, h: PlayerState): PlayerCommand {
+export function henchmanCommand(state: SimState, h: PlayerState, chasm?: ChasmHall | null): PlayerCommand {
   const cmd = idleCommand();
   if (h.mode === 'down') return cmd;
   const c = tuning.hirelings;
@@ -183,6 +184,11 @@ export function henchmanCommand(state: SimState, h: PlayerState): PlayerCommand 
     const dz = z - h.z;
     const d = Math.hypot(dx, dz) || 1;
     return { x: dx / d, z: dz / d, d };
+  };
+  // Where to walk for (x, z): straight, or by a bridge when the chasm hall's drop is between (dungeon scale 4).
+  const walkTo = (x: number, z: number) => {
+    const over = chasm ? chasmWaypoint(chasm, h, { x, z }, tuning.movement.radius) : null;
+    return over ? toward(over.x, over.z) : toward(x, z);
   };
 
   // A telegraph it stands in: noticed late, answered once, by a dodge out of it or a raised guard.
@@ -224,8 +230,9 @@ export function henchmanCommand(state: SimState, h: PlayerState): PlayerCommand 
       cmd.aimX = at.x;
       cmd.aimZ = at.z;
       if (at.d > tuning.coop.reviveRadius - 0.3) {
-        cmd.moveX = at.x;
-        cmd.moveZ = at.z;
+        const go = walkTo(down.x, down.z);
+        cmd.moveX = go.x;
+        cmd.moveZ = go.z;
         cmd.sprint = at.d > 4;
       } else cmd.interact = true;
       return cmd;
@@ -257,8 +264,9 @@ export function henchmanCommand(state: SimState, h: PlayerState): PlayerCommand 
       cmd.moveX = -at.x;
       cmd.moveZ = -at.z;
     } else if (at.d > range) {
-      cmd.moveX = at.x;
-      cmd.moveZ = at.z;
+      const go = walkTo(target.x, target.z);
+      cmd.moveX = go.x;
+      cmd.moveZ = go.z;
       cmd.sprint = at.d > range + 6;
     }
     spread(state, h, cmd);
@@ -280,8 +288,9 @@ export function henchmanCommand(state: SimState, h: PlayerState): PlayerCommand 
   if (leader) {
     const at = toward(leader.x, leader.z);
     if (at.d > c.followDistance) {
-      cmd.moveX = at.x;
-      cmd.moveZ = at.z;
+      const go = walkTo(leader.x, leader.z);
+      cmd.moveX = go.x;
+      cmd.moveZ = go.z;
       cmd.aimX = at.x;
       cmd.aimZ = at.z;
       cmd.sprint = at.d > 8;

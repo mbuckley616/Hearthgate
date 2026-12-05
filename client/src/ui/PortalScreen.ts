@@ -1,3 +1,6 @@
+import { PromptStrip, promptDevice, promptGlyph } from './prompts';
+import { enemyPortrait } from './enemyPortraits';
+import type { ButtonAction } from '../input/actions';
 import { DIFFICULTIES, MAX_FLOORS, MODIFIERS, MODIFIER_IDS, SIZES, SIZE_IDS, STORY, maxDifficulty, randomOpen, type ModifierId, type PortalChoice, type SizeId, type StoryDungeon } from '@hearthgate/shared/game/portalChoice';
 import { BODY_SLOT_NAMES, CATALOGUE, type BodySlot } from '@hearthgate/shared/sim/catalogue';
 import { tuning } from '@hearthgate/shared/config/tuning';
@@ -9,6 +12,8 @@ import { gearIconUrl } from './gearIcons';
 import { roman } from './villageWords';
 
 type Tab = 'story' | 'random';
+/** A padlock, drawn in the card's ink: a locked dungeon and the locked Random tab. */
+const LOCK = '<svg class="portal-lock" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M6 9 V6 a4 4 0 0 1 8 0 V9" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="9" width="12" height="9" rx="1.5" fill="currentColor"/></svg>';
 /** The Random tab's rows, in order. */
 const ROWS = ['floors', 'size', 'type', 'difficulty', 'modifier'] as const;
 /** The modifier row's choices (P8): none, then each twist. */
@@ -51,7 +56,11 @@ export class PortalScreen {
   private cleared = new Set<string>();
   private shrineTier = 1;
   private own: HandDungeon[] = [];
+  /** The one main action, kept at the card's foot (menus 6: pinned in view on a phone). */
+  private foot = document.createElement('div');
   visible = false;
+  /** Back on the prompt strip (a click or a tap): Game closes the screen as Esc would. */
+  onBack: () => void = () => {};
 
   constructor(
     private onChoose: (choice: PortalChoice) => void,
@@ -63,7 +72,17 @@ export class PortalScreen {
     const keeper = document.createElement('div');
     keeper.className = 'portal-keeper';
     keeper.innerHTML = '<h2>The Portal Keeper</h2><p>“Every gate leads somewhere. Tell me where you seek to go.”</p>';
-    card.append(keeper, this.body);
+    // The prompt strip (menus 1) in place of the tabs' sentence of keys; the tab keys sit on the tabs (menus 6)
+    // and Open's on the Open button, so the strip keeps only what has no button of its own.
+    const strip = new PromptStrip([
+      { actions: ['menuUp', 'menuDown'], word: 'Choose' },
+      { actions: ['menuBack'], word: 'Back', run: () => this.onBack() },
+    ]);
+    this.foot.className = 'portal-foot';
+    const open = document.createElement('div');
+    open.className = 'portal-foot-action';
+    this.foot.append(open, strip.el);
+    card.append(keeper, this.body, this.foot);
     this.root.appendChild(card);
     this.root.addEventListener('click', (e) => this.onClick(e));
     document.body.appendChild(this.root);
@@ -76,6 +95,7 @@ export class PortalScreen {
     this.shrineTier = shrineTier;
     this.own = own.filter((d) => !STORY.some((s) => 'hand' in s.run && s.run.hand.name === d.name));
     this.difficulty = Math.min(this.difficulty, maxDifficulty(shrineTier));
+    if (!randomOpen(shrineTier)) this.tab = 'story';
     // Start on the first story dungeon not yet cleared.
     const next = STORY.findIndex((s) => !this.cleared.has(s.id));
     this.storyAt = next < 0 ? 0 : next;
@@ -98,11 +118,7 @@ export class PortalScreen {
 
   handle(actions: ActionFrame, dt: number): void {
     if (!this.visible) return;
-    if (actions.pressed.has('ability1') || actions.pressed.has('ability2')) {
-      this.tab = this.tab === 'story' ? 'random' : 'story';
-      this.render();
-      return;
-    }
+    if (actions.pressed.has('ability1') || actions.pressed.has('ability2')) return this.switchTab();
     const x = actions.move.x + (Math.abs(actions.look.x) > 0.001 ? Math.sign(actions.look.x) : 0);
     const y = actions.move.y + (Math.abs(actions.look.y) > 0.001 ? Math.sign(actions.look.y) : 0);
     const dir = Math.abs(x) > 0.5 ? (x > 0 ? 'right' : 'left') : Math.abs(y) > 0.5 ? (y > 0 ? 'up' : 'down') : actions.tapY ? (actions.tapY > 0 ? 'up' : 'down') : '';
@@ -114,6 +130,13 @@ export class PortalScreen {
     this.repeat -= dt;
     this.lastDir = dir;
     if (actions.pressed.has('interact')) this.choose();
+  }
+
+  /** The Random tab is drawn locked until the Portal's third tier and cannot be chosen (menus 6). */
+  private switchTab(): void {
+    if (this.tab === 'story' && !randomOpen(this.shrineTier)) return;
+    this.tab = this.tab === 'story' ? 'random' : 'story';
+    this.render();
   }
 
   private step(dir: string): void {
@@ -153,7 +176,7 @@ export class PortalScreen {
     const el = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
     if (!el) return;
     const act = el.dataset.act!;
-    if (act === 'tab') this.tab = el.dataset.tab as Tab;
+    if (act === 'tab' && (el.dataset.tab === 'story' || randomOpen(this.shrineTier))) this.tab = el.dataset.tab as Tab;
     if (act === 'story') this.storyAt = Number(el.dataset.i);
     if (act === 'set') {
       this.row = ROWS.indexOf(el.dataset.row as (typeof ROWS)[number]);
@@ -171,7 +194,8 @@ export class PortalScreen {
   private storyRow(s: StoryDungeon, i: number): string {
     const open = this.isOpen(i);
     const done = this.cleared.has(s.id);
-    const mark = done ? '✓' : open ? '' : '🔒';
+    // A locked row shows what opens it: the lock, and the number of the dungeon before it (menus 6).
+    const mark = done ? '✓' : open ? '' : `${LOCK}<span class="portal-needs-num">${String(i).padStart(2, '0')}</span>`;
     return `<button class="portal-entry${i === this.storyAt ? ' chosen' : ''}${open ? '' : ' locked'}" data-act="story" data-i="${i}">
         <span class="portal-num">${String(i + 1).padStart(2, '0')}</span>
         <span class="portal-entry-name"><b>${s.name}</b><small>Lv. ${s.levels[0]}–${s.levels[1]}</small></span>
@@ -183,17 +207,19 @@ export class PortalScreen {
     if (this.storyAt >= STORY.length) {
       const d = this.own[this.storyAt - STORY.length];
       return `<h3>${d.name}</h3><div class="muted">Your own dungeon, from the editor · ${d.floors.length} floor${d.floors.length === 1 ? '' : 's'}</div>
-        <p>Laid out by your hand. Every floor as you left it.</p>
-        <button class="portal-open" data-act="open">Open portal <kbd>F</kbd></button>`;
+        <p>Laid out by your hand. Every floor as you left it.</p>`;
     }
     const s = STORY[this.storyAt];
     const open = this.isOpen(this.storyAt);
     const floors = 'hand' in s.run ? s.run.hand.floors.length : s.run.floors;
     const rewards = s.rewards.map((slot) => `<span class="portal-reward" title="${BODY_SLOT_NAMES[slot]}">${slotIcon(slot)}<small>${BODY_SLOT_NAMES[slot]}</small></span>`).join('');
-    const enemies = s.enemies.map((k) => `<span class="portal-enemy">${dressing(k, s.type).plural}</span>`).join('');
+    // Key enemies as portraits with their names under (menus 6), the concept art's row of faces.
+    const enemies = s.enemies.map((k) => `<span class="portal-enemy">${enemyPortrait(k, s.type)}<small>${dressing(k, s.type).name}</small></span>`).join('');
+    // Locked: what opens it, as a picture (the lock, the dungeon before it crossed out until beaten), no sentence.
+    const before = STORY[this.storyAt - 1];
     const action = open
-      ? `<button class="portal-open" data-act="open">Open portal <kbd>F</kbd></button>`
-      : `<div class="portal-locked">Clear ${STORY[this.storyAt - 1].name} to open this one.</div>`;
+      ? ''
+      : `<div class="portal-locked">${LOCK}<span class="portal-arrow">←</span><span class="portal-needs"><span class="portal-num">${String(this.storyAt).padStart(2, '0')}</span><b>${before.name}</b></span></div>`;
     const twist = s.run.modifier ? ` · <span class="portal-twist">${MODIFIERS[s.run.modifier].name}: ${MODIFIERS[s.run.modifier].words}</span>` : '';
     return `<h3>${s.name}</h3><div class="muted">${DUNGEON_TYPES[s.type].name} · Lv. ${s.levels[0]}–${s.levels[1]} · ${floors} floor${floors === 1 ? '' : 's'} · ${DIFFICULTIES[s.run.difficulty].name}${twist}</div>
       <p>${s.blurb}</p>
@@ -229,19 +255,35 @@ export class PortalScreen {
       <div class="portal-row${chosen('type')}"><h4>3. Dungeon type</h4><div class="portal-opts portal-types">${types}</div></div>
       <div class="portal-row${chosen('difficulty')}"><h4>4. Difficulty <span class="muted">stronger enemies, better rewards</span></h4><div class="portal-opts">${diffs}</div></div>
       <div class="portal-row${chosen('modifier')}"><h4>5. Modifier <span class="muted">a twist on the run</span></h4><div class="portal-opts">${mods}</div></div>
-      <button class="portal-open" data-act="open">Reshape portal <kbd>F</kbd></button>`;
+`;
+  }
+
+  /** The foot's Open button: Reshape on the Random tab, Open on a story or own dungeon, locked on a shut one. */
+  private footHtml(): string {
+    const key = `<kbd class="glyph glyph-${promptDevice()}">${promptGlyph('interact', promptDevice())}</kbd>`;
+    if (this.tab === 'random') return `<button class="portal-open" data-act="open">${key}Reshape portal</button>`;
+    if (this.storyAt < STORY.length && !this.isOpen(this.storyAt)) return `<button class="portal-open locked" data-act="open" disabled>${LOCK}Open portal</button>`;
+    return `<button class="portal-open" data-act="open">${key}Open portal</button>`;
   }
 
   private render(): void {
+    // The tab keys as glyphs on the tabs themselves (menus 6); Random locked until the Portal's third tier
+    // (Michael, 31 Oct, A), its padlock and the tier on the tab, not chosen until then.
+    const glyph = (a: ButtonAction) => `<kbd class="glyph glyph-${promptDevice()}">${promptGlyph(a, promptDevice())}</kbd>`;
+    const shut = !randomOpen(this.shrineTier);
     const tabs = `<div class="portal-tabs">
-        <button class="portal-tab${this.tab === 'story' ? ' on' : ''}" data-act="tab" data-tab="story">Story dungeons</button>
-        <button class="portal-tab${this.tab === 'random' ? ' on' : ''}${randomOpen(this.shrineTier) ? '' : ' locked'}" data-act="tab" data-tab="random">Random dungeon</button>
-        <span class="muted">Q / E to switch · Esc to leave</span>
+        <button class="portal-tab${this.tab === 'story' ? ' on' : ''}" data-act="tab" data-tab="story">${glyph('ability1')}Story dungeons</button>
+        <button class="portal-tab${this.tab === 'random' ? ' on' : ''}${shut ? ' locked' : ''}" data-act="tab" data-tab="random"${shut ? ' aria-disabled="true"' : ''}>${shut ? `${LOCK}<span class="portal-tier">${roman(tuning.village.randomFromTier)}</span>` : ''}Random dungeon${glyph('ability2')}</button>
       </div>`;
+    // Unchanged, the button stays, so a press and its release land on the same one.
+    const footEl = this.foot.firstElementChild as HTMLElement;
+    const foot = this.footHtml();
+    if (footEl.dataset.shown !== foot) {
+      footEl.dataset.shown = foot;
+      footEl.innerHTML = foot;
+    }
     if (this.tab === 'random') {
-      // Locked until the Portal's third tier (Michael, 31 Oct, A): the tab says when, the story list stays open.
-      const shut = `<div class="portal-random portal-shut"><p><b>Opens at Portal tier ${roman(tuning.village.randomFromTier)}</b></p><p class="muted">Raise the Portal Shrine at Keeper Wren's to let the portal reshape itself. Until then, the story dungeons.</p></div>`;
-      this.body.innerHTML = `${tabs}${randomOpen(this.shrineTier) ? `<div class="portal-random">${this.randomHtml()}</div>` : shut}`;
+      this.body.innerHTML = `${tabs}<div class="portal-random">${this.randomHtml()}</div>`;
       return;
     }
     const list = STORY.map((s, i) => this.storyRow(s, i)).join('');

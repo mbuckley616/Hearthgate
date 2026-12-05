@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { capeTexture, faceTexture, type Emblem } from './faces';
+import { applyFinish } from './finish';
 import { activeLook } from './look';
 import { tuning } from '@hearthgate/shared/config/tuning';
 
@@ -67,6 +69,37 @@ export class Palette {
   readonly robeDark: THREE.MeshStandardMaterial;
   readonly skin: THREE.MeshStandardMaterial;
   readonly beard: THREE.MeshStandardMaterial;
+  /** Faces as pixel textures on the head (look 2, `faces.ts`): the elf's, the sorceress's, a plain hero's. */
+  readonly faceElf: THREE.MeshStandardMaterial;
+  readonly faceDeep: THREE.MeshStandardMaterial;
+  readonly facePlain: THREE.MeshStandardMaterial;
+  /** Capes as cloth (look 2, `faces.ts`): folds, a torn hem and the class's emblem in each one's texture. */
+  readonly capeKnight: THREE.MeshStandardMaterial;
+  readonly capeRanger: THREE.MeshStandardMaterial;
+  readonly capeSorceress: THREE.MeshStandardMaterial;
+  /** The rogue's (look 3): a crimson hood, mantle and scarf, dark leather, her cape and face. */
+  readonly crimson: THREE.MeshStandardMaterial;
+  readonly leatherDark: THREE.MeshStandardMaterial;
+  readonly capeRogue: THREE.MeshStandardMaterial;
+  readonly faceRogue: THREE.MeshStandardMaterial;
+  /** The knight's bare head in the village (look 3): his face with its dark beard, and his hair. */
+  readonly faceKnight: THREE.MeshStandardMaterial;
+  /** Keeper Wren as the seer (look 3): a violet robe, a violet cape with a gold star, her own face. */
+  readonly robeViolet: THREE.MeshStandardMaterial;
+  readonly capeSeer: THREE.MeshStandardMaterial;
+  readonly faceSeer: THREE.MeshStandardMaterial;
+  readonly hairDark: THREE.MeshStandardMaterial;
+  /** The keepers dressed for their trades (look 3): linen shirts, aprons, waistcoats, Marta's dress and kerchief, their faces. */
+  readonly linen: THREE.MeshStandardMaterial;
+  readonly apron: THREE.MeshStandardMaterial;
+  readonly waistcoatGreen: THREE.MeshStandardMaterial;
+  readonly waistcoatRed: THREE.MeshStandardMaterial;
+  readonly dressBlue: THREE.MeshStandardMaterial;
+  readonly kerchief: THREE.MeshStandardMaterial;
+  readonly hairGrey: THREE.MeshStandardMaterial;
+  readonly faceMerchant: THREE.MeshStandardMaterial;
+  readonly faceInnkeeper: THREE.MeshStandardMaterial;
+  readonly faceWarden: THREE.MeshStandardMaterial;
   /** M6 concept colours: the knight's royal blue (cape, shield, helm), the elf's copper hair, the sorceress's skin and white hair. */
   readonly royal: THREE.MeshStandardMaterial;
   readonly helm: THREE.MeshStandardMaterial;
@@ -107,8 +140,42 @@ export class Palette {
     this.robeDark = this.make({ color: 0xd9a032, roughness: 0.85, side: THREE.DoubleSide }, false, false);
     this.skin = this.make({ color: 0xe0b48f, roughness: 0.7 });
     this.beard = this.make({ color: 0xdedad2, roughness: 0.95 });
+    // Each face's skin is its texture's; the material's colour stays white so the map is the colour.
+    this.faceElf = this.make({ map: faceTexture({ skin: 0xe0b48f, eye: 0x1d4a26, brow: 0x7a2c18, lip: 0xa8604f }), roughness: 0.7 });
+    this.faceDeep = this.make({ map: faceTexture({ skin: 0x6e4630, eye: 0x1c120c, brow: 0xd8d4dc, lip: 0x4a2a20 }), roughness: 0.65 });
+    // No rim on a cape (a flat card glows edge-on); alpha-tested, so the hem tears in the shadow too.
+    const cloth = (base: number, emblem: Emblem, mark?: number) =>
+      this.make({ map: capeTexture(base, emblem, mark), alphaTest: 0.5, roughness: 0.92, side: THREE.DoubleSide }, false, false);
+    this.capeKnight = cloth(0x1e3c9e, null);
+    this.capeRanger = cloth(0x3f6b34, 'leaf', 0xd9c77a);
+    this.capeSorceress = cloth(0xd9a032, 'star', 0xf6f0e0);
+    this.capeRogue = cloth(0x8e1b22, null);
+    this.crimson = this.make({ color: 0x8e1b22, roughness: 0.95, side: THREE.DoubleSide });
+    this.leatherDark = this.make({ color: 0x2e2119, roughness: 0.8 });
+    this.capeSeer = cloth(0x4a2d78, 'star', 0xe8c868);
+    this.robeViolet = this.make({ color: 0x5b3a8c, roughness: 0.85, side: THREE.DoubleSide });
+    this.faceSeer = this.make({ map: faceTexture({ skin: 0xe6c2a4, eye: 0x6a4ab0, brow: 0xe8e6ee, lip: 0xa86a5a }), roughness: 0.7 });
+    this.faceKnight = this.make({ map: faceTexture({ skin: 0xdcae88, eye: 0x2a4a7a, brow: 0x2e1e14, lip: 0x9a5848, beard: 0x2e1e14 }), roughness: 0.7 });
+    this.hairDark = this.make({ color: 0x2e1e14, roughness: 0.95 });
+    this.linen = this.make({ color: 0xe8dfca, roughness: 0.9 });
+    this.apron = this.make({ color: 0xf0ead8, roughness: 0.92, side: THREE.DoubleSide });
+    this.waistcoatGreen = this.make({ color: 0x2f5a3a, roughness: 0.85 });
+    this.waistcoatRed = this.make({ color: 0x7a2228, roughness: 0.85 });
+    this.dressBlue = this.make({ color: 0x3a4f78, roughness: 0.9, side: THREE.DoubleSide });
+    this.kerchief = this.make({ color: 0xc0883a, roughness: 0.92, side: THREE.DoubleSide });
+    this.hairGrey = this.make({ color: 0x8e877c, roughness: 0.95 });
+    this.faceMerchant = this.make({ map: faceTexture({ skin: 0xe2b692, eye: 0x4a3222, brow: 0x6e665c, lip: 0xa8604f, beard: 0x8e877c }), roughness: 0.7 });
+    this.faceInnkeeper = this.make({ map: faceTexture({ skin: 0xd8a080, eye: 0x3a4a6a, brow: 0xdedad2, lip: 0xa05a4a, beard: 0xdedad2 }), roughness: 0.7 });
+    this.faceWarden = this.make({ map: faceTexture({ skin: 0xdcae8c, eye: 0x3a5a3a, brow: 0x8e877c, lip: 0xa05a50 }), roughness: 0.7 });
+    this.faceRogue = this.make({ map: faceTexture({ skin: 0xd9a582, eye: 0x2f3a22, brow: 0x2a1a12, lip: 0x9a5848 }), roughness: 0.7 });
+    this.facePlain = this.make({ map: faceTexture({ skin: 0xe0b48f, eye: 0x3a2a20, brow: 0x5a3a22, lip: 0xa8604f }), roughness: 0.7 });
     this.bone = this.make({ color: 0xd9d0b4, roughness: 0.85 });
     this.boneDark = this.make({ color: 0x8c8268, roughness: 0.9 });
+    if (tuning.look.materialFinish) {
+      for (const m of [this.steel, this.darkSteel, this.helm]) applyFinish(m, 'plate');
+      for (const m of [this.tabard, this.royal, this.trousers, this.robe, this.forest, this.crimson, this.robeViolet, this.linen, this.waistcoatGreen, this.waistcoatRed, this.dressBlue]) applyFinish(m, 'cloth');
+      for (const m of [this.leather, this.leatherLight, this.leatherDark]) applyFinish(m, 'leather');
+    }
   }
 
   /** MeshStandardMaterial with optional reflections (metal) and the character rim light. */
@@ -268,18 +335,23 @@ export class Bow {
 }
 
 /** Mage staff: grip at the origin, shaft along ±Y, frost crystal at the top. */
+/** The burning orb's fire (look 3). */
+export const ORB_FIRE = 0xff6a1a;
+
 export class Staff {
   readonly group = new THREE.Group();
   readonly crystal: THREE.MeshStandardMaterial;
   readonly topY = 0.98;
+  /** The cover's sorceress holds a staff topped with a burning orb (look 3); off, the slice's frost crystal. */
+  readonly burning = tuning.look.burningOrb;
   /** The shaft, and the gold fittings round the crystal: a catalogue staff's wood and trim (T5c). */
   readonly shaft: THREE.Mesh;
   readonly fittings: THREE.Mesh[] = [];
 
   constructor(p: Palette) {
     this.crystal = new THREE.MeshStandardMaterial({
-      color: 0x1a3a50,
-      emissive: FROST,
+      color: this.burning ? 0x5a1a08 : 0x1a3a50,
+      emissive: this.burning ? ORB_FIRE : FROST,
       emissiveIntensity: 2.2,
       roughness: 0.2,
       metalness: 0.1,
@@ -290,9 +362,11 @@ export class Staff {
     ferrule.rotation.x = Math.PI;
     const wrap = mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.16, 8), p.leather);
     const collar = mesh(new THREE.CylinderGeometry(0.04, 0.03, 0.06, 8), p.gold, 0, 0.9, 0);
-    const gem = mesh(new THREE.OctahedronGeometry(0.075, 0), this.crystal, 0, this.topY, 0);
-    gem.scale.y = 1.5;
-    const halo = mesh(new THREE.SphereGeometry(0.13, 12, 8), glowMaterial(FROST, 0.18), 0, this.topY, 0);
+    const gem = this.burning
+      ? mesh(new THREE.SphereGeometry(0.075, 12, 8), this.crystal, 0, this.topY, 0)
+      : mesh(new THREE.OctahedronGeometry(0.075, 0), this.crystal, 0, this.topY, 0);
+    if (!this.burning) gem.scale.y = 1.5;
+    const halo = mesh(new THREE.SphereGeometry(0.13, 12, 8), glowMaterial(this.burning ? ORB_FIRE : FROST, this.burning ? 0.24 : 0.18), 0, this.topY, 0);
     this.group.add(shaft, ferrule, wrap, collar, gem, halo);
     this.fittings.push(collar);
     // Gold claw prongs around the crystal.

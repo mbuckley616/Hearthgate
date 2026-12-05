@@ -1,6 +1,7 @@
 import { tuning } from '@hearthgate/shared/config/tuning';
 import type { ActionFrame, ButtonAction, InputSource } from './actions';
 import { gamepadAxes, gamepadBindings } from './bindings';
+import { padDevice, setPromptDevice } from '../ui/prompts';
 
 const DEG = Math.PI / 180;
 
@@ -37,6 +38,8 @@ export class GamepadSource implements InputSource {
     }
 
     const down = pad.buttons.map((b) => b.pressed);
+    // A press (not a held button, a stick or a resting trigger) makes the pad the device the prompt strips name.
+    if (down.some((d, i) => d && !this.prev[i])) setPromptDevice(padDevice(pad.id));
     for (const [action, indices] of Object.entries(gamepadBindings) as [ButtonAction, number[]][]) {
       for (const i of indices) {
         if (down[i]) {

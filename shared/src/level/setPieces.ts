@@ -143,6 +143,46 @@ export function sarcophagiFor(
   return out;
 }
 
+/** The Warden's gallery: tombs a side, their foot this far off the wall (m), less than a body's width so nobody hides behind. */
+const GALLERY_TOMBS = 5;
+const GALLERY_WALL_GAP = 0.6;
+
+/**
+ * The bosses' halls by type (dungeon scale 4): the Crypt's boss hall is a tall crypt with a gallery
+ * of tombs, end on to the two walls either side of the way in, alcoves between them, the middle left
+ * to the fight. Only a spec that names the Crypt, so a typeless floor (every pinned seed) keeps its
+ * bare hall. Appended after every other tomb, so their colliders keep their ids.
+ */
+export function galleryFor(def: FloorDef, pieces: readonly PieceInfo[], enabled: boolean): Sarcophagus[] {
+  const spec = def.spec;
+  if (!enabled || spec.hand || spec.type !== 'hauntedCrypt') return [];
+  const out: Sarcophagus[] = [];
+  for (const p of pieces) {
+    if (p.kind !== 'boss' || p.y !== p.top) continue;
+    const doors = p.doors.filter((d) => d.open);
+    if (!doors.length) continue;
+    const i = p.inner;
+    // The walls beside the way in: west and east for a door on the north or south wall.
+    const alongX = doors[0].side === 'n' || doors[0].side === 's';
+    const lo = alongX ? i.minZ : i.minX;
+    const hi = alongX ? i.maxZ : i.maxX;
+    const foot = GALLERY_WALL_GAP + SARC_LONG / 2;
+    for (const wall of alongX ? [i.minX + foot, i.maxX - foot] : [i.minZ + foot, i.maxZ - foot]) {
+      for (let k = 0; k < GALLERY_TOMBS; k++) {
+        const along = lo + 6 + ((hi - lo - 12) * k) / (GALLERY_TOMBS - 1);
+        const t: Sarcophagus = alongX ? { x: wall, z: along, y: p.y, piece: p.id, alongX: true } : { x: along, z: wall, y: p.y, piece: p.id, alongX: false };
+        const r = sarcRect(t);
+        if (doors.some((d) => rectDistance(r, d.x, d.z) < DOOR_CLEAR)) continue;
+        if (p.pillars.some((pl) => rectDistance(r, pl.x, pl.z) < pl.radius + 1.4)) continue;
+        if (p.braziers.some((b) => rectDistance(r, b.x, b.z) < 1.8)) continue;
+        if (p.blocks.some((b) => overlaps(r, b, WALL_CLEAR))) continue;
+        out.push(t);
+      }
+    }
+  }
+  return out;
+}
+
 /** A tomb as a wall: chest high, so nothing walks or shoots through it and a jump does not clear it. */
 export function sarcCollider(s: Sarcophagus, i: number): BoxCollider {
   const r = sarcRect(s);

@@ -187,7 +187,7 @@ function brain(host: HostSession, m: Mind, tick: number): PlayerCommand {
     const weak = weakTo(e.kind);
     return !weak || weak === m.style || !partners.has(weak);
   });
-  // The Mason's bar says "Bound: break the Wardstones" (M1), and a player reads it: while it is Bound
+  // The Mason's bar shows the Wardstones standing (M1; an icon and a count since menus 8), and a player reads it: while it is Bound
   // the heroes go for the stones, and a channel rebuilding one is broken by whoever's job it is (the
   // archer's, or anyone's with no archer standing), since a Bound Mason takes a quarter (Session 235).
   const nearest = (list: EnemyState[]) => list.sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z) || a.id - b.id)[0];

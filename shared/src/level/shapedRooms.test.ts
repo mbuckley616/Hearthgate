@@ -169,7 +169,8 @@ describe('rooms that are not boxes (dungeon scale 3)', () => {
       const world = buildWorld(level);
       const mid = openMiddle(p);
       expect(insidePiece(p, mid.x, mid.z, 5)).toBe(true);
-      expect(p.spots.length).toBeGreaterThan(30);
+      // A chasm hall (dungeon scale 4) gives the drop's floor up; it has its own count in chasm.test.ts.
+      if (layout.chasm?.piece !== p.id) expect(p.spots.length).toBeGreaterThan(30);
       for (const sp of p.spots) expect(nearBlock(p, sp.x, sp.z, 1.39)).toBe(false);
       for (const pr of layout.props.filter((pp) => pp.piece === p.id)) for (const pl of p.pillars) expect(Math.hypot(pl.x - pr.x, pl.z - pr.z)).toBeGreaterThan(pl.radius);
       for (const pr of layout.props.filter((pp) => pp.piece === p.id)) expect(nearBlock(p, pr.x, pr.z, 0.5)).toBe(false);
