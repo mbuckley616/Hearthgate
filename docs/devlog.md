@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-05: Session 361, menus 3 (part): the 14 px floor
+
+**What changed**
+
+- The menus note's builder item 3, its first half. Every CSS rule a player reads that set text under 14 px comes up to 14 (73 rules across `style.css` and `theme.css`: gear slot names and carried counts from 8, store cells and portal rewards from 9, the HUD's ability names, health numbers and party frames from 10 and 11, keeper tiers and feet, the title's foot, settings rows, the hero screen's tabs from 12 and 13), key glyphs' letters to 12. A bare `<small>` no longer shrinks under 14 (`max(14px, 0.85em)`), which took Wren's level ranges, the store's "coin", the Stag's kit lines and the map's "(40 more)" to 11.7. The village map's building names (SVG, in the map's units) up from 1.5 to 2.2, 14 px on a phone.
+- Left under on purpose: the debug panel, and the Talents and Champion tabs, Flow and Focus, which the progression note removes whole.
+- At 14 px a long item name is a bag cell wide: the cell's name is a little tighter and ends in an ellipsis past that (the full name is in the panel beside it); the store's item cell is 64 px wide, as the bag's is.
+- `tests/smallText.ts`: lists every visible piece of page text under the floor (14, or 12 inside a key glyph), sized on screen (an SVG's text by its scale, `zoom` counted for the Text size setting to come). `tests/menus-text.e2e.ts`, the gate: the title, the village HUD, the hero screen, each keeper's card and menu, the village map, the pause card, Settings, Controls and a floor's HUD list none, at 1920x1080 and 390x844.
+
+check green; `menus-text`, `menus-touch` and `bag-pocket` green. `menus-focus` fails at "title settings: down moves through the controls" (2 where it wants more than 3), with this change stashed too, so it is not this change; for the next run to look at.
+
+**Learned**
+
+- The 16 rules the note counted were the ones under 12; with everything under 14 it is 73, most of them 12 and 13.
+- A `<small>` with no rule of its own is the browser's `smaller`, 0.83 of its parent: 14 px text under it drew at 11.7, and no CSS search finds it.
+
+**Next**
+
+- Menus 3, the rest: the Text size setting (100, 125, 150%) scaling the menus and the HUD, the check run at 150% too, and no menu clipped at 150% on 1920x1080; `tests/menus-shots.ts` taking the same check on the desktop. Then why `menus-focus` walks only two of Settings' controls on the title.
+
 ## 2026-12-05: Session 360, menus 2: one focus style, and focus on open
 
 **What changed**
