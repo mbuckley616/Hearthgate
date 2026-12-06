@@ -7,13 +7,14 @@ answer here. Answered entries override the backlog.
 
 ## Pending
 
+## Answered
+
 ### 2026-12-06: Which pad button drinks a blue potion? (builder)
 Session 389 put blue (Magicka) potions on the belt: V or 5 on the keyboard drinks one, beside the red's G or 4. Every pad button is already taken (your 30 Oct layout), so for now d-pad up drinks a blue potion in play, and the pad's zoom in waits (d-pad down still zooms out; the menus keep d-pad up for moving up).
 - **A.** Keep d-pad up for the blue potion, and let d-pad down step the zoom through near, middle and far and back round, so the pad keeps both ways of zooming on one button. *(recommended: the two potions sit side by side on the d-pad, as on the concept art's action bar)*
 - **B.** Keep d-pad up for zoom; a blue potion is d-pad left held for half a second (a tap still drinks red).
 - **C.** Keep d-pad up for zoom; the pad gets the blue potion when the HUD's action bar item makes the pad's layout over.
-
-## Answered
+Michael: **A. Keep d-pad up for the blue potion; d-pad down cycles the zoom** (tapped on the control room). (2026-12-06)
 
 ### 2026-12-05: Where does the Dungeon editor live now it is off the title? (builder)
 Menus 9 (Session 374) took the Dungeon editor off the title, as the menus note asks ("the pause menu or `?editor`"). Today it shows on the title only when the address has `?editor` (for example https://hearthgate-client.onrender.com/?editor); players never see it.
