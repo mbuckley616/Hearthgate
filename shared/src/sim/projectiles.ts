@@ -164,7 +164,7 @@ export function spawnBolt(state: SimState, p: PlayerState, payload: Payload, yaw
  * Rune of Blades (the builds pass): a sword's light finisher looses `runes.blades` spectral blades,
  * fanned `runes.bladesSpreadDeg` apart about the hero's facing, flying level and straight for
  * `runes.bladesRangeM`, each through `runes.bladesPierce` enemies for `runes.bladesDamage` of the
- * finisher's hit. Sword damage, so the style's talents and the mismatch rule hold.
+ * finisher's hit. Sword damage, so the style's talents hold.
  */
 export function spawnRuneBlades(state: SimState, p: PlayerState, payload: Payload): void {
   const r = tuning.runes;

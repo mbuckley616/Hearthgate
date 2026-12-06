@@ -2,6 +2,162 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-06: Session 406, a joiner picks a class too (the classes item, part)
+
+**What changed**
+
+- A join link skips the title, so a hero with no class used to join classless. Now the title comes up on the class screen first (`Game`, beside the title's skip); the party's room is joined meanwhile and the pick reaches it with the loadout that follows (`loadout`, which the host takes anywhere). A hero with a class still joins straight in; `?play` and a jump are untouched, so the bots, the lab and the tests play as before.
+- `tests/class-screen.e2e.ts`: a join with no class shows the screen, a tap on the Rogue saves her and goes in, and the next join goes straight in.
+
+check green; the class screen's e2e green; the smoke e2e 12 of 12 (its offline walk to the ring home failed once in three, on the walk, and passed on rerun).
+
+**Learned**
+
+- The smoke test's join page joins classless and passes: the screen only covers the page, the room plays on behind it.
+
+**Next**
+
+- The class's look (each class's default figure and colours from the cover); then the classes item is done but for the design doc's Loadout paragraph, a **(local)** session's.
+- jump: none fits (a join link on a fresh browser shows it).
+
+## 2026-12-06: Session 405, the mismatch rule gone (the classes item, part)
+
+**What changed**
+
+- Armour of another kind than the weapon in hand no longer costs damage: the loop in `wornMods`, `tuning.gear.mismatchDamagePerPiece` and its panel slider, `Profile.mismatched` and the hero screen's "N worn pieces not melee: -X% damage" warning are gone (the progression note: with armour limited by class there is nothing left to mismatch). A Rogue in hide with daggers, which the old rule would have cut by 5% a piece, now hits at full.
+- `catalogue.test.ts`: plate with a sword costs the bow and staff nothing.
+
+check green (937); test:net green.
+
+**Learned**
+
+- The rule bit every hero, classed or not; it goes for all at once, as the note says, rather than waiting for every save to have a class.
+
+**Next**
+
+- The class's look and a joiner with no class; the design doc's Loadout paragraph stays a **(local)** session's.
+- jump: none (a damage number lost; nothing new to see).
+
+## 2026-12-06: Session 404, the crossed crest in the bag (the classes item, part)
+
+**What changed**
+
+- Another class's piece in your own bag carries a small crest of a class that may wear it, crossed, top right (under a rare's gem), in that class's cover colour (Knight blue, Sorceress gold, Ranger green, Rogue crimson), its picture dimmed (`client/src/ui/classCrest.ts`). Nothing is marked before a class is picked, and nothing a class may wear (capes, amulets and rings are anyone's).
+- The hero screen's detail for such a piece, and the note when you try to put it on, say whose it is: "A Ranger's: a Knight cannot wear it. Sell it, keep it in Marta's stash, or give it to a henchman who can." Moving or wearing it is refused by `Profile.mayWear` (Session 402).
+- `tests/class-crest.ts` (in check): a bow the Ranger's to a Knight, daggers the Rogue's, plate the Knight's to a Sorceress, a sword unmarked for a Knight, nothing before a class, and the line.
+
+check green.
+
+**Learned**
+
+- Bottom left put the crest over the piece's name; the top right is free except for a rare's gem, which it now sits under.
+
+**Next**
+
+- The class's look, the mismatch rule gone, a joiner with no class; then the store's crest with the store item.
+- jump: none fits yet (a class is picked on the real title); a jump with a classed hero and another class's pieces in the bag would show it, added with the class's look.
+
+## 2026-12-06: Session 403, the class screen (the classes item, part)
+
+**What changed**
+
+- Play and Host on the title open the class screen while the hero has no class (`Game.withClass`): the four two by two in the menu's place (Knight, Sorceress, Ranger, Rogue), each a card in its cover colour with one line of what it wields and wears, and Back. It opens on `suggestedClass()`: the Knight for a new hero, an old save's pick from its highest weapon (the Sorceress for a staff). S and W (or the stick) step, F, Enter, a click or a tap picks (rule 4); every card is at least 48 px (112) and nothing scrolls sideways at 390 px.
+- A pick saves the class through `chooseClass` (Session 402), sends the new loadout and goes on to play or host; the screen never opens again for that save. A join link, `?play` and a jump skip the title and so the screen, playing classless as before.
+- `tests/class-screen.e2e.ts`: a new hero at 1920x1080 and 390x844 (four cards, the Knight focused, 48 px, no sideways scroll, S then F takes the Sorceress), and an old save opening on the Sorceress with its staff put in hand, its staff XP kept, and Play going straight in after a reload. The title's other e2e tests still pass.
+
+check green; the e2e tests green.
+
+**Learned**
+
+- Four across did not fit the menu's column beside the cover at 1920 (Sorceress ran into Ranger's card); two by two fits both the desktop's column and a phone.
+
+**Next**
+
+- The crossed crest on what the class cannot wear in the bag, the class's look, the mismatch rule gone; a joiner with no class (a join link skips the title) is still classless.
+- jump: none fits (the screen opens on a real save's first Play); the hosted title at https://hearthgate-client.onrender.com/ in a private window shows it.
+
+## 2026-12-06: Session 402, the class on the browser's save (the classes item, part)
+
+**What changed**
+
+- `ProfileData.heroClass` (optional): absent until the class screen picks one. `Profile.needsClass()` says the screen still has to open; `suggestedClass()` is the hero's own class or an old save's pick from its kept weapon XP (`classFromSave`).
+- `Profile.chooseClass(cls)`: what the class may not wear comes off into the bag, then Marta's stash, past its end if both are full, so nothing is lost; a hand left empty takes the class's best weapon from the bag, or its plain one (bronze sword, ash staff, ash shortbow, bronze daggers). The level is unchanged.
+- With a class, the bag will not put on another class's piece (`mayWear`), and 1, 2, 3 and X pass its weapons by. The loadout carries `heroClass`, which the server's wear rule (Session 400) then binds.
+- A save loads its class only if it names one of the four; one wearing what its class may not is put right on load, and one with no room to do so loses the class so the screen opens and settles it with the stash.
+- `tests/class-save.ts` (in check): the old save's suggestion, the Sorceress taking her staff, the loadout read back by `readLoadout`, the sword refused, a reload, a Rogue with a full bag, an edited Knight with a bow, an unknown class.
+
+check green; test:net green.
+
+(Session 401 is the deep-work lane's Towns 1 on its own branch, so this entry skips it.)
+
+**Learned**
+
+- Nothing calls `chooseClass` yet, so no player's loadout changes until the class screen ships: the rule and its save land first, safely dark.
+
+**Next**
+
+- The class screen (a new hero, and once for an old save opening on `suggestedClass()`), the crossed crest in the bag, the class's look, the mismatch rule gone.
+- jump: none (nothing a player sees yet).
+
+## 2026-12-06: Session 400, the class on the loadout and the server's wear rule (the classes item, part)
+
+**What changed**
+
+- `Loadout.heroClass` (optional): `readLoadout` takes one of the four classes and refuses a loadout whose worn look holds anything the class cannot wear (`canWear`), so a Knight wearing a bow is refused by the server, not only greyed by the page. A loadout with no class (every save until the class screen ships) is read as before.
+- `validate.test.ts`: a Knight's sword, plate and cape pass; a Knight's bow, a Sorceress's platebody and an unknown class are refused; no class, no rule.
+
+check green (937); test:net green.
+
+**Learned**
+
+- The wear rule reads the loadout's `look`, the worn catalogue ids; the mods come from the browser as they always have (its numbers are the player's own until a ledger), so the rule binds what is worn, which is what the class is about.
+
+**Next**
+
+- The classes item's rest: the class on the browser's save and sent with the loadout, the class screen (a new hero, and once for an old save from `classFromSave`), the crossed crest in the bag and refusing to wear on the hero screen, the class's look, the mismatch rule gone.
+- jump: none (nothing a player sees yet).
+
+## 2026-12-06: Session 399, the classes' table and an old save's pick (the classes item, part)
+
+**What changed**
+
+- `shared/src/sim/classes.ts`: the four classes (Knight, Sorceress, Ranger, Rogue) and the progression note's Classes table as one rule, `classesFor(id)` and `canWear(cls, id)`: each class's weapons and off-hands by catalogue shape (arrows the Ranger's), armour by material (metal the Knight's, cloth the Sorceress's, hide the Ranger's and the Rogue's, boots included), a cape, amulet and ring anyone's. `classFromSave(weaponXp, worn)` is the old save's pick: the Rogue with daggers or knives worn, else the highest weapon's class, a tie to the worn weapon.
+- The browser's save keeps the three weapons' XP as they were before Session 398 (`ProfileData.weaponXp`, written once on the first load that finds them unequal, and by the slice-save migration), so the class screen can still pick from the highest weapon after one hero level has evened them out.
+- `classes.test.ts`: the table per class, the any-class slots, the pick rule.
+
+check green (939).
+
+**Learned**
+
+- Session 398 alone would have thrown the old save's highest weapon away on its first load (the three written back equal); keeping `weaponXp` before the classes item ships was the one thing that could not wait.
+- The classes item asks for the design doc's Loadout paragraph rewritten; the builder never edits the design doc, so that part is left for a local session (backlog).
+
+**Next**
+
+- The classes item's rest: `HeroClass` on the save and the loadout, `readLoadout` refusing what the class cannot wear, the class screen (new hero, and once for an old save from `classFromSave`), the crossed crest in the bag, the class's look, the mismatch rule gone.
+- jump: none (nothing a player sees yet).
+
+## 2026-12-06: Session 398, one hero level (the progression cut's item)
+
+**What changed**
+
+- The hero has one level. `heroXp` is the highest of the three weapons' XP, and every fight's XP goes to it whatever is in hand: `grantXp` adds to the hero's XP and holds all three weapons at it (`oneHeroXp`), so every `levelFor(p.xp[style])` already in the sim, the HUD and the talent and spec checks reads the hero's level. The save and the wire keep the three-weapon shape until the classes item.
+- An old save keeps its highest weapon level: `Profile.load` (and the slice-save migration and a jump's hero) sets all three to the highest, and the server does the same to every player's hello and loadout (`HostSession`), so a save that skips the page's step still plays at its highest. Henchmen (and summons) still earn to their kit alone, capped by the Tavern.
+- Every level grows the three bars: health +10 (`progression.healthPerLevel`, now from the hero's level, not the weapon in hand), Magicka +5 and stamina +2 (`progression.magickaPerLevel`, `staminaPerLevel`, with panel ranges) through `magickaMax` and `staminaMax`, which the host, prediction and the HUD all ask. A join or a refill between runs fills all three to the new lengths. The level-up toast lists all three gains over the existing chime.
+- `shared/src/sim/heroLevel.test.ts`: an old save at its highest, XP from any weapon to the one level with one `levelUp` a level, the three bars grown by 10, 5 and 2 a level, a henchman's kit XP alone. `levelHealth.test.ts` and `champion.test.ts` now pin the hero's level instead of the weapon's.
+
+check green (936); test:net green.
+
+**Learned**
+
+- Holding the three weapons equal instead of adding a fourth field keeps the save, the loadout, the wire and readLoadout unchanged; the cost is that each weapon's talent board now has the hero's points (three boards' worth), which ends with the Removal item.
+- A level now never changes with a weapon swap, so the old rule that a swap keeps health's share of the bar is moot for players (it still holds for any loadout change).
+
+**Next**
+
+- Classes (the progression cut's next item).
+- jump: crypt-first-room (kill until a level-up: does the toast read +10 health, +5 Magicka, +2 stamina, and do the blue and green bars visibly lengthen?).
+
 ## 2026-12-06: Session 397, the round map top right (the progression cut's HUD item, part)
 
 **What changed**

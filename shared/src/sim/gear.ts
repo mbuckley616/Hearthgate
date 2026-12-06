@@ -167,6 +167,27 @@ export function levelFor(xp: number): number {
   return level;
 }
 
+/**
+ * One hero level (`docs/progression.md`, "One level"): the hero's XP is the highest of the three
+ * weapons' (so an old save keeps its highest weapon level), and every fight's XP goes to it whatever
+ * is in hand. The save and the wire keep the three-weapon shape until the classes item, held equal:
+ * `oneHeroXp` makes them so, and every `levelFor(p.xp[style])` reads the hero's level.
+ */
+export function heroXp(xp: Record<Style, number> | undefined): number {
+  return Math.max(0, ...STYLES.map((s) => (xp && Number.isFinite(xp[s]) ? xp[s] : 0)));
+}
+
+/** The three weapons' XP set to the hero's one. */
+export function oneHeroXp(xp: Record<Style, number>): Record<Style, number> {
+  const h = heroXp(xp);
+  return Object.fromEntries(STYLES.map((s) => [s, h])) as Record<Style, number>;
+}
+
+/** A hero's one level (a henchman's is its kit's, the only weapon its XP is in). */
+export function heroLevel(p: { xp?: Record<Style, number> }): number {
+  return levelFor(heroXp(p.xp));
+}
+
 /** 0..1 progress from this level to the next (1 at max level). */
 export function levelProgress(xp: number): number {
   const t = thresholds();
