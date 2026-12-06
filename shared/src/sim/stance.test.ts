@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { tuning } from '../config/tuning';
 import { arena, buildWorld } from '../level/arena';
 import { addPlayer, type Loadout } from './coop';
@@ -17,10 +17,6 @@ import { createSimState } from './world';
 const world = buildWorld(arena);
 const DT = 1 / 60;
 const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
-const kept = { stance: tuning.guard.shieldStance };
-afterEach(() => {
-  tuning.guard.shieldStance = kept.stance;
-});
 
 /** A guarding hero at the arena's middle, facing +z, with `offhand` held (or nothing). */
 function guarding(offhand?: 'shield' | 'buckler' | 'tome'): { s: SimState; p: PlayerState } {
@@ -41,18 +37,14 @@ function walk(offhand?: 'shield' | 'buckler' | 'tome'): number {
 
 describe("the tank's stance (B8)", () => {
   it('walks at half speed behind a shield or a buckler, and at the old guard speed without one', () => {
-    tuning.guard.shieldStance = true;
     const bare = walk();
     const shield = walk('shield');
     expect(walk('buckler')).toBeCloseTo(shield, 5);
     expect(walk('tome')).toBeCloseTo(bare, 5);
     expect(shield / bare).toBeCloseTo(tuning.guard.stanceMoveFrac / tuning.guard.moveSpeedFrac, 1);
-    tuning.guard.shieldStance = false;
-    expect(walk('shield')).toBeCloseTo(bare, 5);
   });
 
   it('a heavy on the shield pushes the tank back at half damage, guard still up', () => {
-    tuning.guard.shieldStance = true;
     const { s, p } = guarding('shield');
     const r = hurtHero(s, p, { damage: 100, heavy: true, push: 3, fromX: 0, fromZ: -3 });
     expect(r).toBe('blocked');
@@ -65,15 +57,10 @@ describe("the tank's stance (B8)", () => {
     expect(z0 - p.z).toBeGreaterThan(0.3);
   });
 
-  it('without a shield, or with the switch off, a heavy still breaks the guard', () => {
-    tuning.guard.shieldStance = true;
+  it('without a shield, a heavy still breaks the guard', () => {
     const bare = guarding();
     hurtHero(bare.s, bare.p, { damage: 100, heavy: true, fromX: 0, fromZ: -3 });
     expect(bare.p.mode).toBe('hurt');
-    tuning.guard.shieldStance = false;
-    const off = guarding('shield');
-    hurtHero(off.s, off.p, { damage: 100, heavy: true, fromX: 0, fromZ: -3 });
-    expect(off.p.mode).toBe('hurt');
   });
 
   it("Bulwark's pulse gives the Paladin 30% less damage for 3 s, and nobody else", () => {

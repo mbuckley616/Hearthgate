@@ -391,18 +391,17 @@ export function riposteStrike(state: SimState, hero: PlayerState, hit: HitSpec):
 }
 
 /**
- * Shatter's payoff (the states, Michael's A, 8 Nov): the slice's is a sword heavy; with
- * `combos.elementStates` any style's heavy cashes a Chilled enemy in, the staff's and a charged
- * shot's too, since the setup can now come from a bow or a blade as well as a staff.
+ * Shatter's payoff (the states, Michael's A, 8 Nov): the slice's is a sword heavy; any style's heavy
+ * cashes a Chilled enemy in, the staff's and a charged shot's too, since the setup can come from a
+ * bow or a blade as well as a staff.
  */
 export function shatterPays(hit: HitSpec): boolean {
-  if (!hit.heavy || hit.dot || !hit.style) return false;
-  return tuning.combos.elementStates || hit.style === 'sword';
+  return !!hit.heavy && !hit.dot && !!hit.style;
 }
 
 /**
- * Whether a hit leaves an enemy Chilled, open to Shatter. The slice's setup is a staff hit that slows
- * or freezes; with `combos.elementStates` it is any hero's hit that slows or freezes (frost arrows,
+ * Whether a hit leaves an enemy Chilled, open to Shatter. The slice's setup was a staff hit that slows
+ * or freezes; here it is any hero's hit that slows or freezes (frost arrows,
  * the Hunter's charged shot, a Frost Sorcerer's bolts and Nova), and any hit in a hero's Frost
  * element that is ground rather than a swing (a Frost Spellblade's or Sorcerer's trail), so Frost
  * leaves the state wherever it lands. A Frost Spellblade's own chain does not chill: otherwise it
@@ -410,7 +409,6 @@ export function shatterPays(hit: HitSpec): boolean {
  */
 export function chills(hero: PlayerState | undefined, hit: HitSpec): boolean {
   if (!hit.style) return false;
-  if (!tuning.combos.elementStates) return hit.style === 'staff' && !!(hit.slowTime || hit.freezeTime);
   if (!hero) return false;
   if (hit.slowTime || hit.freezeTime) return true;
   return !!hit.dot && elementFor(hero, hit.style) === 'frost';
@@ -419,19 +417,19 @@ export function chills(hero: PlayerState | undefined, hit: HitSpec): boolean {
 /**
  * Whether a hit that breaks an enemy's poise leaves it open to Skewer (the states, Michael's A,
  * 8 Nov: Earth's staggers set it up for a thrust, the charged shot that runs them through). The
- * slice's setup is a melee stagger; with `combos.elementStates` a stagger dealt in a hero's Earth
+ * slice's setup was a melee stagger; here a stagger dealt in a hero's Earth
  * element counts from any style, so an Earth Sorcerer's bolts or Cataclysm and an Earth Ranger's
  * or Druid's hits set up a friend's bow as a sword does.
  */
 export function skewerSets(hero: PlayerState | undefined, hit: HitSpec): boolean {
   if (hit.style === 'sword') return true;
-  if (!tuning.combos.elementStates || !hero || !hit.style) return false;
+  if (!hero || !hit.style) return false;
   return elementFor(hero, hit.style) === 'earth';
 }
 
 /**
  * Whether a hit leaves an enemy Burning, open to Detonate (the states, Michael's A, 8 Nov: Fire's
- * bursts Detonate a Burning enemy). With `combos.elementStates`, a hero's Fire ground (a Fire
+ * bursts Detonate a Burning enemy). A hero's Fire ground (a Fire
  * Spellblade's Blazing Charge, a Fire Sorcerer's Elemental Step) and their light Fire bolts and
  * Attunement bursts set it, so the next magic burst to catch the enemy detonates, the Sorcerer's own
  * included, as Shatter's Chill pays any heavy. A swing never does (a Fire Spellblade's chain would
@@ -439,7 +437,7 @@ export function skewerSets(hero: PlayerState | undefined, hit: HitSpec): boolean
  * enemy it has just detonated for the next. The slice has no Burning: its Detonate is the volley's mark.
  */
 export function burns(hero: PlayerState | undefined, hit: HitSpec): boolean {
-  if (!tuning.combos.elementStates || !hero || !hit.style || hit.combo || hit.heavy) return false;
+  if (!hero || !hit.style || hit.combo || hit.heavy) return false;
   if (!hit.dot && !hit.projectile) return false;
   return elementFor(hero, hit.style) === 'fire';
 }
@@ -450,22 +448,22 @@ export function burns(hero: PlayerState | undefined, hit: HitSpec): boolean {
  * so the payoff is the hit: an area attack lands `combos.rootedAreaBonus` harder on each Rooted enemy
  * it catches and spends the root. A tick of ground, poison or a bleed never does. The setups are the
  * roots the fight already has (a Ranger's Thornshot, Bramble Rain and Snare, a Druid's Bloom and Thorn
- * Ring): no Nature ground exists to widen them as Frost and Fire ground widen Chill and Burning. The slice has no roots: off with `combos.elementStates`.
+ * Ring): no Nature ground exists to widen them as Frost and Fire ground widen Chill and Burning.
  */
 export function uprootPays(state: SimState, e: EnemyState, hit: HitSpec): boolean {
-  if (!tuning.combos.elementStates || !hit.area || hit.dot || !hit.attackerId) return false;
+  if (!hit.area || hit.dot || !hit.attackerId) return false;
   return isRooted(state, e);
 }
 
 /**
  * Whether a hit fans a Burning enemy's flames (the states, Michael's A on more states, 10 Nov; the
- * design doc's Burning: consumed by Oil or Wind, spread to a group). With `combos.elementStates`, a
+ * design doc's Burning: consumed by Oil or Wind, spread to a group): a
  * hit in a hero's Air element (a Scout's arrows, an Air Spellblade's chain, an Air Sorcerer's bolts,
  * Nova and Attunement) on a Burning enemy. A tick of ground, poison or a bleed never does. No Oil
  * exists yet, so Wind is the whole rule.
  */
 export function fansFlames(state: SimState, e: EnemyState, hero: PlayerState | undefined, hit: HitSpec): boolean {
-  if (!tuning.combos.elementStates || !hero || !hit.style || hit.dot || e.detonateUntil < state.time) return false;
+  if (!hero || !hit.style || hit.dot || e.detonateUntil < state.time) return false;
   return elementFor(hero, hit.style) === 'air';
 }
 

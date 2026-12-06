@@ -105,9 +105,8 @@ export const tuning = {
      * B8, the tank's stance (Michael, 17 Nov, A; `docs/bosses.md` 1.6): with a shield or a buckler in
      * the off-hand the guard is the stance. It walks at `stanceMoveFrac` of run speed, and a heavy it
      * meets is not a break: `stanceHeavyDamageFrac` gets through and it pushes the hero back
-     * `stancePushM`, guard still up. No new key. Off in the parity test.
+     * `stancePushM`, guard still up. No new key.
      */
-    shieldStance: true,
     stanceMoveFrac: 0.5,
     stanceHeavyDamageFrac: 0.5,
     stancePushM: 1.2,
@@ -2525,11 +2524,13 @@ export const tuning = {
    * out of combat, but slowly"). Potions stay the party's one answer for each other mid-fight.
    */
   heal: {
-    /** The Druid's Bloom and Wild Growth, the Paladin's Bulwark and its rank V twist heal their caster alone. Off in the parity test. */
-    selfOnly: true,
-    /** With `selfOnly`, a Druid's bolt that lands heals the Druid this share of their health, once a bolt (Rich Bloom doubles it). */
+    /**
+     * Self-heals only (Michael, 15 Nov, A): the Druid's Bloom and Wild Growth, the Paladin's Bulwark and
+     * its rank V twist heal their caster alone. A Druid's bolt that lands heals the Druid this share of
+     * their health, once a bolt (Rich Bloom doubles it).
+     */
     bloomSelf: 0.015,
-    /** Out of a fight a standing hero regains this share of their health a second (0 turns it off, as the parity test does). */
+    /** Out of a fight a standing hero regains this share of their health a second (0 turns it off). */
     regenPerS: 0.01,
     /** Seconds with no fight on before the regen starts. */
     regenDelayS: 5,
@@ -2649,10 +2650,8 @@ export const tuning = {
      * The states (the builds pass, Michael's A, 8 Nov): Shatter's Chill set by any style's slow or
      * freeze and any Frost ground, and cashed in by any style's heavy; Skewer set by an Earth stagger
      * from any style as well as a melee one; Detonate's Burning left by Fire ground and Fire bolts as
-     * well as a volley's mark. Off in the parity test: the slice's Shatter is a staff's slow and a
-     * sword's heavy, its Skewer a sword's stagger, and it has no Burning.
+     * well as a volley's mark.
      */
-    elementStates: true,
     /** Shatter: magic slows/freezes, then a melee finisher. */
     shatterDamageBonus: 0.5,
     shatterRadius: 2.5,
@@ -2666,17 +2665,17 @@ export const tuning = {
     /**
      * Rooted as a state (the builds pass, Michael's A on more states, 10 Nov): an area attack (a burst,
      * a ring, a Whirlwind's tick, Cataclysm, a Fire Attunement's burst) on a Rooted enemy uproots it,
-     * landing this much harder and spending the root. Under `elementStates`.
+     * landing this much harder and spending the root.
      */
     rootedAreaBonus: 0.4,
     /**
      * Burning's spread (10 Nov): a hit in a hero's Air element on a Burning enemy fans the Burning on to
-     * every enemy within this many metres, for what is left of it. Under `elementStates`.
+     * every enemy within this many metres, for what is left of it.
      */
     burnSpreadRadius: 4,
     /**
      * Marked for everyone (10 Nov): seconds any hero's charged shot marks an enemy for, a plain mark
-     * whose party bonus is `specs.markDamageBonus`. Under `elementStates`.
+     * whose party bonus is `specs.markDamageBonus`.
      */
     huntMarkSeconds: 4,
   },
@@ -3206,8 +3205,7 @@ export const tuning = {
     treeHexDrain: 0.2,
     treeSwapReach: 4,
     doomRadius: 8,
-    /** The Druid's tree: Rich Bloom's heal, Strangling Thorns' hold, Early Roots' Flow tier, Deep Grove's time, Wide Grove's width multiple, Lifespring's heal multiple. */
-    treeBloomHeal: 0.08,
+    /** The Druid's tree: Strangling Thorns' hold, Early Roots' Flow tier, Deep Grove's time, Wide Grove's width multiple, Lifespring's heal multiple (Rich Bloom doubles `heal.bloomSelf`). */
     treeThornRingRootS: 3.5,
     treeBloomRootTier: 1,
     treeGroveSeconds: 8,
@@ -3270,8 +3268,7 @@ export const tuning = {
     curseRingHexS: 6,
     /** Shadow Swap (the Warlock's Blink): how much further than a Blink's reach a targeted enemy may stand to trade places; below 0, never. */
     swapReach: 1,
-    /** Bloom (the Druid's signature): a Druid's bolt heals each ally it passes through this share of their health, once a bolt; at this Flow tier and up it roots a light enemy it hits this long. */
-    bloomHeal: 0.04,
+    /** Bloom (the Druid's signature, a self-heal since 15 Nov: `heal.bloomSelf`): at this Flow tier and up a Druid's bolt roots a light enemy it hits this long. */
     bloomRootTier: 2,
     bloomRootS: 1,
     /** Thorn Ring (the Druid's frost ring): light enemies the ring reaches are rooted this long, heavier ones slowed as long, and nothing is frozen. */
@@ -4376,7 +4373,6 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'specs.treeHexDrain': [0, 1, 0.05],
   'specs.treeSwapReach': [0, 10, 0.25],
   'specs.doomRadius': [0, 20, 0.5],
-  'specs.treeBloomHeal': [0, 0.5, 0.01],
   'specs.treeThornRingRootS': [0, 10, 0.25],
   'specs.treeBloomRootTier': [0, 4, 1],
   'specs.treeGroveSeconds': [0, 20, 0.5],
@@ -4429,7 +4425,6 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'specs.hexDrain': [0, 0.5, 0.01],
   'specs.curseRingHexS': [0, 15, 0.5],
   'specs.swapReach': [-1, 8, 0.25],
-  'specs.bloomHeal': [0, 0.25, 0.01],
   'specs.bloomRootTier': [0, 3, 1],
   'specs.bloomRootS': [0, 5, 0.1],
   'specs.thornRingRootS': [0, 6, 0.1],

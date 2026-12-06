@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeAll, afterAll } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { abilityTiming, tuning } from '../config/tuning';
 import { arena, buildWorld } from '../level/arena';
 import { readLoadout } from '../net/validate';
@@ -7,7 +7,7 @@ import { createEnemy, stepEnemies } from './enemies';
 import { emptyMods, xpForLevel } from './gear';
 import { stepPlayer } from './player';
 import { spawnArrow, spawnBolt, stepProjectiles } from './projectiles';
-import { bladeStorm, blazingTrail, stepTrails, brambleRain, elementalNova, isRooted, stepGroves, wildGrowth, markedMult, snareTrap, stepBrambles, stepSnares, consecratedMult, fanOfKnives, elementFor, elementProblem, fadeConsecrated, specInfo, specProblem, specsFor, tauntedBy, heroTitle, abilityTitle } from './specs';
+import { bladeStorm, blazingTrail, stepTrails, brambleRain, elementalNova, isRooted, stepGroves, markedMult, snareTrap, stepBrambles, stepSnares, consecratedMult, fanOfKnives, elementFor, elementProblem, fadeConsecrated, specInfo, specProblem, specsFor, tauntedBy, heroTitle, abilityTitle } from './specs';
 import { damageEnemy, hurtHero } from './combat';
 import { emptyTalents } from './talents';
 import { newFlow } from './flow';
@@ -299,13 +299,6 @@ describe("the Paladin's Consecrate", () => {
 });
 
 describe("the Paladin's Bulwark", () => {
-  // These check the ally heals kept behind `heal.selfOnly` (Michael, 15 Nov, A, made them self-heals).
-  beforeAll(() => {
-    tuning.heal.selfOnly = false;
-  });
-  afterAll(() => {
-    tuning.heal.selfOnly = true;
-  });
   /** A hero with their guard up facing +z, past the parry window unless `parry`. */
   function guarding(p: PlayerState, parry: boolean): void {
     Object.assign(p, { mode: 'guard', yaw: 0, parryOpen: parry, guardTime: parry ? 0 : 2, invulnerable: false, invulnTime: 0, lagGrace: 0 });
@@ -327,7 +320,7 @@ describe("the Paladin's Bulwark", () => {
     expect(p.mode).toBe('hurt');
   });
 
-  it("a Paladin's perfect parry heals every standing hero within 4 m, and no one further", () => {
+  it("a Paladin's perfect parry heals the Paladin alone (self-heals only, 15 Nov)", () => {
     const { s, p, friend } = scene(true);
     const far = addPlayer(s, world, 'p3', base(0), false);
     Object.assign(friend, { x: p.x + 2, z: p.z, hp: 50 });
@@ -335,11 +328,10 @@ describe("the Paladin's Bulwark", () => {
     p.hp = 80;
     guarding(p, true);
     expect(hurtHero(s, p, heavyFront(p))).toBe('parried');
-    // Each by a share of their own health: the Paladin's level 10 has more of it.
-    expect(friend.hp).toBeCloseTo(50 + friend.maxHp * tuning.specs.bulwarkHeal);
+    expect(friend.hp).toBe(50);
     expect(p.hp).toBeCloseTo(80 + p.maxHp * tuning.specs.bulwarkHeal);
     expect(far.hp).toBe(50);
-    expect(s.events.find((ev) => ev.kind === 'holyPulse')).toMatchObject({ playerId: 'p1', healed: 2 });
+    expect(s.events.find((ev) => ev.kind === 'holyPulse')).toMatchObject({ playerId: 'p1', healed: 1 });
   });
 
   it('a parry by anyone else heals no one', () => {
@@ -1077,13 +1069,6 @@ describe('the Warlock is offered (the builds pass)', () => {
 });
 
 describe("the Druid's Bloom", () => {
-  // These check the ally heals kept behind `heal.selfOnly` (Michael, 15 Nov, A, made them self-heals).
-  beforeAll(() => {
-    tuning.heal.selfOnly = false;
-  });
-  afterAll(() => {
-    tuning.heal.selfOnly = true;
-  });
   /** A staff hero, a Druid or not, casts one bolt down the arena through a hurt friend at the grunt. */
   function bolt(druid: boolean, flowV = 0) {
     const sc = scene(false);
@@ -1096,13 +1081,6 @@ describe("the Druid's Bloom", () => {
     }
     return sc;
   }
-
-  it("a Druid's bolt heals the friend it passes through, once, and flies on to hurt the enemy", () => {
-    const { s, friend, e } = bolt(true);
-    expect(friend.hp).toBeCloseTo(50 + friend.maxHp * tuning.specs.bloomHeal, 3);
-    expect(s.events.filter((ev) => ev.kind === 'bloom').length).toBe(1);
-    expect(e.hp).toBeLessThan(9999);
-  });
 
   it("anyone else's bolt heals nobody; a full friend takes nothing", () => {
     expect(bolt(false).friend.hp).toBe(50);
@@ -1153,13 +1131,6 @@ describe("the Druid's Thorn Ring", () => {
 });
 
 describe("the Druid's Wild Growth", () => {
-  // These check the ally heals kept behind `heal.selfOnly` (Michael, 15 Nov, A, made them self-heals).
-  beforeAll(() => {
-    tuning.heal.selfOnly = false;
-  });
-  afterAll(() => {
-    tuning.heal.selfOnly = true;
-  });
   /** A staff hero, a Druid or not, Blinks forward from the arena's middle. */
   function blink(druid: boolean) {
     const sc = scene(false);
@@ -1181,23 +1152,6 @@ describe("the Druid's Wild Growth", () => {
     expect(s.groves![0]).toMatchObject({ by: p.id, x: from.x, z: from.z, radius: tuning.specs.groveRadius });
     expect(Math.hypot(p.x - from.x, p.z - from.z)).toBeGreaterThan(1);
     expect(s.events.some((ev) => ev.kind === 'blink' && ev.grove)).toBe(true);
-  });
-
-  it('the grove heals a hurt ally standing in it over its seconds, never past full, then fades', () => {
-    const { s, friend, from } = blink(true);
-    Object.assign(friend, { x: from.x + 1, z: from.z, hp: 20 });
-    // The Blink went off within the setup's ticks, so only what is left of the grove heals.
-    const left = s.groves![0].until - s.time;
-    for (let i = 0; i < Math.round(left * 60) + 5; i++) {
-      if (s.groves) stepGroves(s, DT);
-      s.time += DT;
-    }
-    expect(friend.hp).toBeCloseTo(20 + friend.maxHp * tuning.specs.groveHealPerS * left, 0);
-    expect(s.groves).toBeUndefined();
-    friend.hp = friend.maxHp - 1;
-    wildGrowth(s, s.players.find((o) => o.spec?.staff === 'druid')!, friend.x, friend.z);
-    for (let i = 0; i < 120; i++) stepGroves(s, DT);
-    expect(friend.hp).toBe(friend.maxHp);
   });
 
   it('outside it, or a downed ally, heals nothing; anyone else blinks and grows nothing', () => {

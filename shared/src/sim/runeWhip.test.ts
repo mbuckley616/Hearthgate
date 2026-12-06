@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { tuning } from '../config/tuning';
 import { arena, buildWorld } from '../level/arena';
 import { addPlayer, type Loadout } from './coop';
@@ -14,10 +14,6 @@ import { createSimState } from './world';
 
 const world = buildWorld(arena);
 const DT = 1 / 60;
-const kept = tuning.combos.elementStates;
-afterEach(() => {
-  tuning.combos.elementStates = kept;
-});
 
 function setup(mods: Partial<Mods>) {
   const s = createSimState(arena, [], world);
@@ -94,20 +90,12 @@ describe('Rune of the Whip', () => {
     expect(e2.hp).toBe(1000);
   });
 
-  it('leaves what it cuts Burning with element states on, and not with them off', () => {
-    tuning.combos.elementStates = true;
+  it('leaves what it cuts Burning', () => {
     const a = setup({ runes: ['whip'] });
     enemyAt(a.s, X, NEAR);
     const e1 = enemyAt(a.s, X, FAR);
     heavy(a.s, a.p);
     expect(e1.detonateUntil).toBeGreaterThan(a.s.time);
-    tuning.combos.elementStates = false;
-    const b = setup({ runes: ['whip'] });
-    enemyAt(b.s, X, NEAR);
-    const e2 = enemyAt(b.s, X, FAR);
-    heavy(b.s, b.p);
-    expect(e2.hp).toBeLessThan(1000);
-    expect(e2.detonateUntil).toBeLessThan(b.s.time);
   });
 
   it('does not reach past its length', () => {
