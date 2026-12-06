@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-06: Session 390, the party's three bars (the progression cut, item 4, first part)
+
+**What changed**
+
+- Each party frame (a friend or a henchman) shows the three bars under its name: the red health bar as before, then a thinner blue Magicka bar and a green stamina bar, dimmed while that hero is run out (`docs/progression.md`, "HUD": "three bars under each portrait, the party's too"). `frameBars` in `PartyUi.ts` turns each into a whole percent, so a frame's markup changes only when a bar moves a step.
+- `tests/party-bars.ts` in check: the percents, never under empty or over full.
+
+check green (917 plus the checks).
+
+**Learned**
+
+- Henchmen spend from the same two bars as heroes since Sessions 387 and 388, so their frames move in a fight without anything new on the wire.
+
+**Next**
+
+- The rest of this item: the hero's own three bars under the portrait (top left, as `03`), the action bar bottom left (two abilities, the off-hand's, red and blue potions, each with its key and a blue pip on a cost it cannot pay), then the shots at 1920x1080 and 390x844 beside `docs/art/look/03`.
+- jump: party-four (the three bars on each companion's frame; are they readable at a glance?).
+
 ## 2026-12-06: Session 389, blue potions (the progression cut, item 3, done)
 
 **What changed**

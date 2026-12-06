@@ -1407,6 +1407,25 @@ body {
   background: #c8473c;
 }
 
+/* The party's blue and green bars under the red (the progression note's three bars), thinner. */
+.party-frame-hp.magicka,
+.party-frame-hp.stamina {
+  height: 3px;
+  margin-top: 2px;
+}
+
+.party-frame-hp.magicka > div {
+  background: #3f6fe0;
+}
+
+.party-frame-hp.stamina > div {
+  background: #4fbf5a;
+}
+
+.party-frame-hp.stamina.out > div {
+  background: #6b7f5a;
+}
+
 .revive-prompt {
   display: none;
   position: fixed;

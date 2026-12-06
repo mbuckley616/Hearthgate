@@ -3,6 +3,8 @@ import { CATALOGUE } from '@hearthgate/shared/sim/catalogue';
 import { levelFor } from '@hearthgate/shared/sim/gear';
 import { HIRES } from '@hearthgate/shared/sim/henchman';
 import { heroTitle } from '@hearthgate/shared/sim/specs';
+import { magickaMax } from '@hearthgate/shared/sim/magicka';
+import { staminaMax } from '@hearthgate/shared/sim/stamina';
 import type { PlayerState, SimState } from '@hearthgate/shared/sim/types';
 import { ICONS, iconUrl } from './pixelArt';
 
@@ -52,6 +54,16 @@ function esc(s: string): string {
  * Co-op UI: the party panel on the pause card (name, invite link, status),
  * the other heroes' health frames, and the revive prompt.
  */
+/**
+ * A frame's three bars (`docs/progression.md`, "HUD": three bars under each portrait, the party's
+ * too): health red, Magicka blue, stamina green, each a whole percent so the frame's markup only
+ * changes when a bar moves a step.
+ */
+export function frameBars(p: PlayerState): { hp: number; magicka: number; stamina: number } {
+  const pct = (v: number, max: number): number => Math.round(Math.max(0, Math.min(1, max > 0 ? v / max : 0)) * 100);
+  return { hp: pct(p.hp, p.maxHp), magicka: pct(p.magicka, magickaMax(p)), stamina: pct(p.stamina, staminaMax(p)) };
+}
+
 export class PartyUi {
   /** Goes inside the pause overlay card. */
   readonly panel = document.createElement('div');
@@ -157,7 +169,7 @@ export class PartyUi {
     const inRun = sim.run.phase === 'intro' || sim.run.phase === 'wave' || sim.run.phase === 'rest';
     const html = others
       .map((p) => {
-        const frac = Math.max(0, p.hp / p.maxHp);
+        const bars = frameBars(p);
         const down = p.mode === 'down';
         const state = downWords(p, inRun);
         const level = levelFor(p.xp[p.style]);
@@ -166,7 +178,9 @@ export class PartyUi {
             <div class="party-frame-body">
               <div class="party-frame-name">${esc(p.name || 'Player')} <b>Lv ${level}</b>${state}</div>
               <div class="party-frame-line">${esc(frameLine(p))}</div>
-              <div class="party-frame-hp"><div style="width:${Math.round(frac * 100)}%"></div></div>
+              <div class="party-frame-hp"><div style="width:${bars.hp}%"></div></div>
+              <div class="party-frame-hp magicka"><div style="width:${bars.magicka}%"></div></div>
+              <div class="party-frame-hp stamina${p.staminaOut ? ' out' : ''}"><div style="width:${bars.stamina}%"></div></div>
               <div class="party-frame-hpnum">${Math.ceil(Math.max(0, p.hp))} / ${p.maxHp}</div>
             </div>
           </div>`;
