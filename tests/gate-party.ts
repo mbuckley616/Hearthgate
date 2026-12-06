@@ -253,7 +253,7 @@ function brain(m: Member, party: Member[], route: { x: number; z: number }[], mi
       const at = mind.windups.get(e.id);
       if (at === undefined || mind.tick - at > 15) continue;
       const d = Math.hypot(e.x - me.x, e.z - me.z);
-      if (d < 3.2 && me.dodgeCharges > 0) {
+      if (d < 3.2 && !me.staminaOut && me.stamina > 0) {
         mind.windups.delete(e.id);
         return command({ dodge: true, moveX: (me.x - e.x) / d, moveZ: (me.z - e.z) / d, aimX: t.aimX, aimZ: t.aimZ, swapTo });
       }

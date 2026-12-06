@@ -125,19 +125,20 @@ describe('slotted perks (T6c)', () => {
     expect(ticks(['deepWounds'])).toBe(2 * ticks());
   });
 
-  it('Counterstep gives back a dodge charge on a parry; Bulwark halves a block’s chip', () => {
+  it('Counterstep gives back a dodge’s stamina on a parry; Bulwark halves a block’s chip', () => {
     const guarded = (slots: SlottedId[] | undefined, parry: boolean) => {
       const { s, ps } = fight(slots);
       const p = ps[0];
       p.mode = 'guard';
       p.parryOpen = parry;
       p.guardTime = 0;
-      p.dodgeCharges = 0;
+      p.stamina = 0;
+      p.staminaOut = true;
       const result = hurtHero(s, p, { damage: 20, fromX: p.x + Math.sin(p.yaw) * 2, fromZ: p.z + Math.cos(p.yaw) * 2 });
-      return { result, charges: p.dodgeCharges, lost: p.maxHp - p.hp };
+      return { result, charges: p.stamina, lost: p.maxHp - p.hp };
     };
     expect(guarded(undefined, true)).toMatchObject({ result: 'parried', charges: 0 });
-    expect(guarded(['counterstep'], true)).toMatchObject({ result: 'parried', charges: 1 });
+    expect(guarded(['counterstep'], true)).toMatchObject({ result: 'parried', charges: tuning.stamina.dodgeCost });
     expect(guarded(['bulwark'], false).lost).toBeCloseTo(guarded(undefined, false).lost * tuning.champion.bulwarkChipMult);
   });
 

@@ -52,9 +52,7 @@ export const tuning = {
     easeOutPower: 2.0,
     /** Invulnerability window from dodge start (not used until enemies exist). */
     iframesMs: 300,
-    charges: 2,
-    chargeRechargeMs: 1200,
-    /** Min time between dodges even with charges left. */
+    /** Min time between dodges, whatever stamina is left. */
     minGapMs: 80,
     /** Michael's call: a dodge interrupts an attack at any point (the brief only allows it in recovery). */
     cancelsAttacks: true,
@@ -110,6 +108,50 @@ export const tuning = {
     stanceMoveFrac: 0.5,
     stanceHeavyDamageFrac: 0.5,
     stancePushM: 1.2,
+  },
+
+  /**
+   * Stamina (`docs/progression.md`, "The three bars"; Michael's A, 4 Dec): the green bar that pays for
+   * the dodge, sprint, a heavy and a blocked hit, and comes back fast once nothing is spent. It replaced
+   * the dodge's two charges. Light attacks never cost, so a hero is never stuck unable to fight.
+   */
+  stamina: {
+    max: 100,
+    dodgeCost: 25,
+    /** Spent each second of a sprint that is moving. */
+    sprintPerS: 15,
+    /** Spent as a held attack turns into the heavy. */
+    heavyCost: 20,
+    blockCost: 10,
+    /** A heavy blow taken on the guard. */
+    blockHeavyCost: 20,
+    regenPerS: 50,
+    /** Regen waits this long after the last spend. */
+    regenDelayMs: 600,
+    /** Emptied, no dodge, sprint or heavy until this fraction of the bar is back (the Elden Ring rule). */
+    emptyRecoverFrac: 1 / 3,
+  },
+
+  /**
+   * Magicka (`docs/progression.md`, "The three bars"): the blue bar every ability, the off-hand's too,
+   * spends as it starts. It comes back slowly and always; the abilities' cooldowns came down to a few
+   * seconds with it (`abilities.*CooldownMs`), so the bar is their real limit. `<ability>Cost` each.
+   */
+  magicka: {
+    max: 100,
+    regenPerS: 5,
+    chargeCost: 25,
+    whirlwindCost: 35,
+    volleyCost: 30,
+    disengageCost: 20,
+    frostRingCost: 35,
+    blinkCost: 20,
+    bashCost: 15,
+    wardCost: 25,
+    deflectCost: 10,
+    riposteCost: 10,
+    focusCost: 30,
+    quickShotCost: 10,
   },
 
   /** Not in the brief's control table; added at Michael's request after M0. */
@@ -2423,7 +2465,7 @@ export const tuning = {
     finisherDamagePerRank: 0.1,
     /** Riposte (30): a longer parry window while this weapon is in hand. */
     riposteParryMsPerRank: 25,
-    /** Second wind (40): dodge charges come back sooner. */
+    /** Second wind (40): stamina comes back sooner (once dodge charges). */
     windRechargePerRank: 0.08,
     /** Second wind also cuts a roll's recovery (D9; Michael, 28 Oct): ms off dodge.cancelAfterMs a rank. */
     windCancelMsPerRank: 10,
@@ -2514,7 +2556,7 @@ export const tuning = {
     bleedDamage: 3,
     chainBoltRange: 8,
     chainBoltDamageFrac: 0.6,
-    /** Dodging this soon after landing a finisher refunds the dodge charge. */
+    /** Dodging this soon after landing a finisher costs the dodge no stamina. */
     dodgeRefundWindowMs: 600,
     hunterSlowMs: 1500,
   },
@@ -3317,7 +3359,7 @@ export const tuning = {
     chargeRecoveryMs: 260,
     chargeDistance: 6,
     chargeDamage: 1.2,
-    chargeCooldownMs: 8000,
+    chargeCooldownMs: 3000,
     // Knight E: spin in place (you can drift slowly), hitting everything around repeatedly.
     whirlwindWindupMs: 120,
     whirlwindDurationMs: 1200,
@@ -3327,14 +3369,14 @@ export const tuning = {
     whirlwindDamage: 0.5,
     whirlwindMoveFrac: 0.45,
     whirlwindSpinsPerSec: 2.5,
-    whirlwindCooldownMs: 14000,
+    whirlwindCooldownMs: 4000,
     // Archer Q: five arrows in a cone.
     volleyWindupMs: 360,
     volleyRecoveryMs: 320,
     volleyArrows: 5,
     volleySpreadDeg: 40,
     volleyDamage: 0.8,
-    volleyCooldownMs: 10000,
+    volleyCooldownMs: 3500,
     // Archer E: backflip away and fire a slowing arrow.
     disengageWindupMs: 100,
     disengageDurationMs: 450,
@@ -3342,25 +3384,25 @@ export const tuning = {
     disengageDistance: 4,
     disengageDamage: 1.0,
     disengageSlowMs: 2000,
-    disengageCooldownMs: 12000,
+    disengageCooldownMs: 3000,
     // Mage Q: freeze everything nearby.
     frostRingWindupMs: 320,
     frostRingRecoveryMs: 380,
     frostRingRadius: 4,
     frostRingDamage: 0.5,
     frostFreezeMs: 1500,
-    frostRingCooldownMs: 14000,
+    frostRingCooldownMs: 4000,
     // Mage E: teleport; the next bolt crits.
     blinkWindupMs: 90,
     blinkRecoveryMs: 160,
     blinkDistance: 7,
     blinkCritMultiplier: 2,
-    blinkCooldownMs: 10000,
+    blinkCooldownMs: 3000,
     // Off-hand (C4): the shield's bash on 3, knocking the nearest enemy in front off its feet.
     bashWindupMs: 100,
     bashDurationMs: 120,
     bashRecoveryMs: 300,
-    bashCooldownMs: 6000,
+    bashCooldownMs: 2500,
     bashRangeM: 2.2,
     bashArcDeg: 100,
     bashDamage: 0.8,
@@ -3369,20 +3411,20 @@ export const tuning = {
     wardWindupMs: 200,
     wardDurationMs: 100,
     wardRecoveryMs: 300,
-    wardCooldownMs: 12000,
+    wardCooldownMs: 4000,
     wardRadiusM: 5,
     wardSeconds: 8,
     // The buckler's deflect (C5): for a moment every hit on you is parried.
     deflectWindupMs: 0,
     deflectDurationMs: 450,
     deflectRecoveryMs: 150,
-    deflectCooldownMs: 5000,
+    deflectCooldownMs: 2500,
     // The parrying dagger's riposte (the builds pass, Michael's A, 9 Nov): a short parry on 3, and a hit
     // parried in it makes the next blow within the window a crit.
     riposteWindupMs: 0,
     riposteDurationMs: 300,
     riposteRecoveryMs: 150,
-    riposteCooldownMs: 5000,
+    riposteCooldownMs: 2500,
     riposteWindowMs: 2000,
     riposteCritMult: 1.5,
     // The focus orb's Focus (the builds pass, Michael's A, 9 Nov): for a while every cast comes
@@ -3390,7 +3432,7 @@ export const tuning = {
     focusWindupMs: 150,
     focusDurationMs: 100,
     focusRecoveryMs: 200,
-    focusCooldownMs: 15000,
+    focusCooldownMs: 5000,
     focusSeconds: 6,
     focusSpeed: 0.2,
     focusDamageMult: 1.3,
@@ -3398,7 +3440,7 @@ export const tuning = {
     quickShotWindupMs: 100,
     quickShotDurationMs: 60,
     quickShotRecoveryMs: 250,
-    quickShotCooldownMs: 4000,
+    quickShotCooldownMs: 2000,
     quickShotDamage: 0.9,
   },
 
@@ -3985,8 +4027,29 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'dodge.distance': [1, 10, 0.1],
   'dodge.easeOutPower': [0, 5, 0.1],
   'dodge.iframesMs': [0, 1000, 10],
-  'dodge.charges': [1, 5, 1],
-  'dodge.chargeRechargeMs': [100, 5000, 50],
+  'magicka.max': [20, 300, 1],
+  'magicka.regenPerS': [0, 50, 0.5],
+  'magicka.chargeCost': [0, 100, 1],
+  'magicka.whirlwindCost': [0, 100, 1],
+  'magicka.volleyCost': [0, 100, 1],
+  'magicka.disengageCost': [0, 100, 1],
+  'magicka.frostRingCost': [0, 100, 1],
+  'magicka.blinkCost': [0, 100, 1],
+  'magicka.bashCost': [0, 100, 1],
+  'magicka.wardCost': [0, 100, 1],
+  'magicka.deflectCost': [0, 100, 1],
+  'magicka.riposteCost': [0, 100, 1],
+  'magicka.focusCost': [0, 100, 1],
+  'magicka.quickShotCost': [0, 100, 1],
+  'stamina.max': [20, 300, 1],
+  'stamina.dodgeCost': [0, 100, 1],
+  'stamina.sprintPerS': [0, 60, 1],
+  'stamina.heavyCost': [0, 100, 1],
+  'stamina.blockCost': [0, 100, 1],
+  'stamina.blockHeavyCost': [0, 100, 1],
+  'stamina.regenPerS': [5, 200, 1],
+  'stamina.regenDelayMs': [0, 3000, 50],
+  'stamina.emptyRecoverFrac': [0, 1, 0.01],
   'dodge.minGapMs': [0, 500, 10],
   'dodge.backstepDistanceFrac': [0.1, 1.5, 0.05],
   'coop.maxPlayers': [1, 4, 1],

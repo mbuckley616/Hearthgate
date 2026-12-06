@@ -249,7 +249,7 @@ function brain(host: HostSession, m: Mind, tick: number): PlayerCommand {
     const cut = strikeCone(alive.find((e) => e.id === threat.id)!) !== null;
     const seen = cut ? threat.aiTime >= REACT_TICKS / tuning.sim.tickRate : at !== undefined && tick - at >= REACT_TICKS;
     const locked = cut || threat.aiTime >= lockS(threat) + REACT_TICKS / tuning.sim.tickRate;
-    if (seen && locked && me.dodgeCharges > 0) {
+    if (seen && locked && !me.staminaOut && me.stamina > 0) {
       m.windups.delete(threat.id);
       cmd.dodge = true;
     }

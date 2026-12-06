@@ -11,6 +11,7 @@ import { ADD_WEAKNESS, GOBLINS, roleOf } from './roles';
 import { jobFor, noteJob } from './signatures';
 import { focusBonus } from './focus';
 import { pilferOn, spillSack } from './pilfer';
+import { spendStamina, staminaMax } from './stamina';
 import { countPayoff, masteryPayoffMult, masteryTwists } from './mastery';
 import { consecratedMult, elementFor, guardHoldsHeavy, hexedMult, inStance, holyPulse, isRooted, markedMult, masteryTwist, shadowStrike, warlockHex } from './specs';
 
@@ -626,7 +627,8 @@ function parry(state: SimState, p: PlayerState, hit: HeroHit): void {
   p.guardRaisedAt = -1000;
   p.hitstop = Math.max(p.hitstop, g.parryHitstopMs / 1000);
   gainFlow(p, tuning.flow.perfectGain);
-  if (slotted(p, 'counterstep') && p.dodgeCharges < tuning.dodge.charges) p.dodgeCharges++;
+  // Counterstep gave back a dodge charge; with stamina it gives back a dodge's worth.
+  if (slotted(p, 'counterstep')) p.stamina = Math.min(staminaMax(p), p.stamina + tuning.stamina.dodgeCost);
   const e = hit.enemyId !== undefined ? state.enemies.find((en) => en.id === hit.enemyId && isTargetable(en)) : undefined;
   if (e) {
     e.hitstop = Math.max(e.hitstop, g.parryHitstopMs / 1000);
@@ -799,6 +801,7 @@ export function hurtHero(state: SimState, p: PlayerState, hit: HeroHit): HeroHit
       return 'parried';
     }
     p.blockSeq++;
+    spendStamina(p, heavy ? tuning.stamina.blockHeavyCost : tuning.stamina.blockCost);
     const fx = Math.sin(p.yaw);
     const fz = Math.cos(p.yaw);
     const at = { x: p.x + fx * 0.5, y: p.y + 1.1, z: p.z + fz * 0.5 };
