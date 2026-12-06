@@ -10,6 +10,7 @@ import { reflectFromHero } from './projectiles';
 import type { TalentRanks } from './talents';
 import type { SpecElements, Specs, SpecTree } from './specs';
 import type { ComboMastery } from './mastery';
+import type { HeroClass } from './classes';
 import { championHealth, championRevive, slotted, type ChampionState } from './champion';
 import type { PlayerCommand, PlayerState, SimState } from './types';
 
@@ -44,6 +45,8 @@ export interface Loadout {
   tree?: SpecTree;
   /** Payoffs landed per combo (combo mastery), counted on from here by the server. */
   mastery?: ComboMastery;
+  /** The hero's class (the progression cut's classes item); absent on a save from before the class screen. */
+  heroClass?: HeroClass;
 }
 
 /** Put a loadout on a hero; refill = full health (between runs). */

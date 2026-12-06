@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-06: Session 400, the class on the loadout and the server's wear rule (the classes item, part)
+
+**What changed**
+
+- `Loadout.heroClass` (optional): `readLoadout` takes one of the four classes and refuses a loadout whose worn look holds anything the class cannot wear (`canWear`), so a Knight wearing a bow is refused by the server, not only greyed by the page. A loadout with no class (every save until the class screen ships) is read as before.
+- `validate.test.ts`: a Knight's sword, plate and cape pass; a Knight's bow, a Sorceress's platebody and an unknown class are refused; no class, no rule.
+
+check green (937); test:net green.
+
+**Learned**
+
+- The wear rule reads the loadout's `look`, the worn catalogue ids; the mods come from the browser as they always have (its numbers are the player's own until a ledger), so the rule binds what is worn, which is what the class is about.
+
+**Next**
+
+- The classes item's rest: the class on the browser's save and sent with the loadout, the class screen (a new hero, and once for an old save from `classFromSave`), the crossed crest in the bag and refusing to wear on the hero screen, the class's look, the mismatch rule gone.
+- jump: none (nothing a player sees yet).
+
 ## 2026-12-06: Session 399, the classes' table and an old save's pick (the classes item, part)
 
 **What changed**

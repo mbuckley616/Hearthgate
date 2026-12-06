@@ -13,6 +13,7 @@ import { BUILDINGS, readVillageSave, type BuildingId } from '../game/villageSave
 import { readPortalChoice } from '../game/portalChoice';
 import { CHEATS, type Cheat, type SeqCommand, type ToHost } from './protocol';
 import { MAX_SOCKETS, RUNES, isRuneKind } from '../sim/runes';
+import { HERO_CLASSES, canWear, type HeroClass } from '../sim/classes';
 
 /**
  * The server's checks on what a player sends. In the slice the host trusted its friends' browsers;
@@ -211,6 +212,14 @@ export function readLoadout(v: unknown): Loadout | null {
       slots.add(entry.slot);
     }
     loadout.look = [...(v.look as string[])];
+  }
+  // The class (the classes item): one of the four, and nothing worn that it cannot wear, so the rule
+  // is the server's and never the browser's alone. A loadout with no class is a save from before it.
+  if (v.heroClass !== undefined) {
+    if (!HERO_CLASSES.includes(v.heroClass as HeroClass)) return null;
+    const cls = v.heroClass as HeroClass;
+    if (loadout.look && !loadout.look.every((id) => canWear(cls, id))) return null;
+    loadout.heroClass = cls;
   }
   // The potion belt (D4): a count, never past what a belt holds.
   if (v.potions !== undefined) {

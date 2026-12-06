@@ -32,6 +32,14 @@ describe('what the server accepts from a player', () => {
     expect(readToHost({ k: 'input', cmds: [{ seq: 1.5, cmd: idleCommand() }] })).toBeNull();
   });
 
+  it('a class on the loadout: one of the four, and nothing worn it cannot wear (the classes item)', () => {
+    expect(readLoadout({ ...loadout(), heroClass: 'knight', look: ['bronze-sword', 'iron-platebody', 'red-cape'] })?.heroClass).toBe('knight');
+    expect(readLoadout({ ...loadout(), heroClass: 'knight', look: ['ash-shortbow'] })).toBeNull();
+    expect(readLoadout({ ...loadout(), heroClass: 'sorceress', look: ['ash-staff', 'iron-platebody'] })).toBeNull();
+    expect(readLoadout({ ...loadout(), heroClass: 'paladin' })).toBeNull();
+    expect(readLoadout({ ...loadout(), look: ['ash-shortbow'] })?.heroClass).toBeUndefined();
+  });
+
   it('a loadout as the slice saves one; anything that could break the fight is refused', () => {
     expect(readLoadout(loadout())?.name).toBe('Ann');
     expect(readLoadout({ ...loadout(), name: '<b>Ann</b>' })?.name).toBe('bAnnb');
