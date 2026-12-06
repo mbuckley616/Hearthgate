@@ -51,7 +51,10 @@ export class Hud {
   private draught = document.createElement('div');
   /** Health potions on the belt and the key that drinks one (D4). */
   private potion = document.createElement('div');
+  /** Blue (Magicka) potions on the belt and their key. */
+  private bluePotion = document.createElement('div');
   private shownPotions = -1;
+  private shownBluePotions = -1;
   /** Focus (B7): a line under the belt while a run's floors have been one style's. */
   private focus = document.createElement('div');
   private shownFocus = '';
@@ -98,6 +101,7 @@ export class Hud {
     bars.className = 'hud-bars';
     this.draught.className = 'hud-draught';
     this.potion.className = 'hud-potion';
+    this.bluePotion.className = 'hud-potion blue';
     this.focus.className = 'hud-focus';
     this.chill.className = 'hud-chill';
     this.held.className = 'hud-held';
@@ -114,7 +118,7 @@ export class Hud {
     xpTrack.className = 'hud-level-track';
     xpTrack.appendChild(this.levelXp);
     this.level.append(this.levelText, xpTrack);
-    bars.append(this.level, hp, this.flow, this.magicka, this.pips, this.draught, this.potion, this.focus, this.chill, this.held);
+    bars.append(this.level, hp, this.flow, this.magicka, this.pips, this.draught, this.potion, this.bluePotion, this.focus, this.chill, this.held);
     this.root.append(this.portrait, bars);
 
     this.combo.className = 'hud-combo';
@@ -213,7 +217,9 @@ export class Hud {
       if (ev.kind === 'banked' && ev.playerId === localId && (ev.items.length > 0 || ev.coin > 0)) {
         this.toast(`<b>Banked ${ev.items.length} find${ev.items.length === 1 ? '' : 's'}</b><span>+${ev.coin} coin  ·  floor ${ev.floor}</span>`, 'level');
       }
-      if (ev.kind === 'potionTaken' && ev.playerId === localId) {
+      if (ev.kind === 'potionTaken' && ev.playerId === localId && ev.blue) {
+        this.toast(`<b class="potion blue">Magicka potion</b><span>${ev.potions} on your belt  ·  V, 5 or d-pad up to drink</span>`, 'common');
+      } else if (ev.kind === 'potionTaken' && ev.playerId === localId) {
         this.toast(`<b class="potion">Health potion</b><span>${ev.potions} on your belt  ·  G, 4 or d-pad left to drink</span>`, 'common');
       }
       if (ev.kind === 'coinKept' && ev.playerId === localId) {
@@ -353,6 +359,12 @@ export class Hud {
       this.shownPotions = potions;
       this.potion.style.display = potions > 0 ? 'block' : 'none';
       this.potion.innerHTML = `Health potion ×${potions} <kbd>G</kbd>`;
+    }
+    const blue = p.bluePotions ?? 0;
+    if (blue !== this.shownBluePotions) {
+      this.shownBluePotions = blue;
+      this.bluePotion.style.display = blue > 0 ? 'block' : 'none';
+      this.bluePotion.innerHTML = `Magicka potion ×${blue} <kbd>V</kbd>`;
     }
     // Held (H2): a partner's heavy opens the hand; alone, dodge on the beat, not too fast.
     const held = heldLine(p);

@@ -37,6 +37,7 @@ export function withoutPresses(cmd: PlayerCommand): PlayerCommand {
   const out = { ...cmd, ...PRESSES };
   delete out.ability3;
   delete out.drink;
+  delete out.drinkBlue;
   return out;
 }
 
@@ -51,6 +52,7 @@ export function mergePresses(a: PlayerCommand, b: PlayerCommand): PlayerCommand 
     ability2: a.ability2 || b.ability2,
     ...(a.ability3 || b.ability3 ? { ability3: true } : {}),
     ...(a.drink || b.drink ? { drink: true } : {}),
+    ...(a.drinkBlue || b.drinkBlue ? { drinkBlue: true } : {}),
     swapTo: b.swapTo ?? a.swapTo,
   };
 }

@@ -23,6 +23,8 @@ export class PropView {
   private readonly flaskMat = new THREE.MeshStandardMaterial({ color: 0xd8213a, emissive: 0x8a0d1c, emissiveIntensity: 0.9, roughness: 0.25 });
   private readonly glassMat = new THREE.MeshStandardMaterial({ color: 0xcfd8dc, roughness: 0.2 });
   private readonly glowMat = glowMaterial(0xff4060, 0.6);
+  private readonly blueFlaskMat = new THREE.MeshStandardMaterial({ color: 0x2a5ad8, emissive: 0x0d2a8a, emissiveIntensity: 0.9, roughness: 0.25 });
+  private readonly blueGlowMat = glowMaterial(0x4080ff, 0.6);
   /** Sprayed lumber, stone and coin (Michael, 29 Oct), by id, with when this view first saw each. */
   private readonly loot = new Map<number, { g: THREE.Object3D; seen: number }>();
   private readonly lootKit = makeLootKit();
@@ -54,13 +56,13 @@ export class PropView {
       let g = this.potions.get(pt.id);
       if (!g) {
         g = new THREE.Group();
-        const flask = new THREE.Mesh(this.flaskGeo, this.flaskMat);
+        const flask = new THREE.Mesh(this.flaskGeo, pt.blue ? this.blueFlaskMat : this.flaskMat);
         const neck = new THREE.Mesh(this.neckGeo, this.glassMat);
         neck.position.y = 0.17;
         const body = new THREE.Group();
         body.add(flask, neck);
         body.name = 'body';
-        const ring = new THREE.Mesh(this.ringGeo, this.glowMat);
+        const ring = new THREE.Mesh(this.ringGeo, pt.blue ? this.blueGlowMat : this.glowMat);
         ring.position.y = 0.04;
         g.add(body, ring);
         g.position.set(pt.x, pt.y, pt.z);

@@ -2977,6 +2977,10 @@ export const tuning = {
     potionMax: 3,
     /** Between one potion and the next, so a held key drinks one. */
     potionCooldownMs: 1000,
+    /** The share of potions out of a prop or a chest that are blue (Magicka) rather than red. */
+    bluePotionShare: 0.4,
+    /** A blue potion gives back this share of the Magicka bar at once (the progression note: half). */
+    bluePotionRestore: 0.5,
   },
 
   /** The run (brief: "A run"): antechamber, then waves, then the Warden. */
@@ -5005,6 +5009,8 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'loop.potionHeal': [0, 1, 0.05],
   'loop.potionMax': [0, 9, 1],
   'loop.potionCooldownMs': [0, 5000, 50],
+  'loop.bluePotionShare': [0, 1, 0.05],
+  'loop.bluePotionRestore': [0, 1, 0.05],
   'run.introMs': [0, 4500, 10],
   'run.gateWaitMs': [0, 30000, 500],
   'run.restMs': [0, 15000, 10],

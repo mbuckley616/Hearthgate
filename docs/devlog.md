@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-06: Session 389, blue potions (the progression cut, item 3, done)
+
+**What changed**
+
+- Blue (Magicka) potions (`docs/progression.md`, "The three bars": "blue potions restore half"; "the belt holds red and blue"): `PlayerState.bluePotions` and `Loadout.bluePotions`, a belt of `loop.potionMax` beside the red one, taken on joining and saved by the browser as the red ones are (`Profile.bluePotions`).
+- In drops: a potion out of a crate, barrel, urn or chest is blue `loop.bluePotionShare` (0.4) of the time (`FloorRunState.potions[].blue`), drawn as a blue flask with a blue glow. Each colour has its own belt, so a full red belt never leaves a blue one on the floor.
+- `drinkBlue` on the command (validated, folded and carried like `drink`): half the bar back (`loop.bluePotionRestore`, 0.5), not when full, on the red potion's one-second cooldown, so the two cannot be chugged together. Keys V and 5; on a pad d-pad up in play, so the pad's zoom in waits on d-pad down (asked in `decisions.md` Pending, A recommended). The HUD shows "Magicka potion ×N V" under the red line, with a toast on pickup and on a press that does nothing; the Controls picture names it.
+- `smash.test.ts`: the blue roll and its own belt, half the bar, full and shared-cooldown refusals, the loadout cap, the wire and the press folding.
+
+check green (917); test:net green.
+
+**Learned**
+
+- The red potion's test leaned on every potion being red; with a blue share it needs `bluePotionShare` set to 0, as the test now does.
+
+**Next**
+
+- The cut's next item: the HUD's three bars and the action bar (the potions move onto it there).
+- jump: crypt-first-room (break crates until a blue flask rolls out, cast dry, press V: does half the bar feel right, and is a blue flask 4 in 10 too many?).
+
 ## 2026-12-06: Session 388, Magicka (the progression cut, item 3, first part)
 
 **What changed**

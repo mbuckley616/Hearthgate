@@ -49,7 +49,7 @@ export interface FloorRunState {
   /** Lumber, stone and coin picked up from smashing, the party's, banked with the floor or lost with it (D4). */
   found: { lumber: number; stone: number; coin: number };
   /** Potions lying where a prop broke, by that prop's id (D4). */
-  potions: { id: number; x: number; y: number; z: number }[];
+  potions: { id: number; x: number; y: number; z: number; blue?: true }[];
   /** Lumber, stone and coin sprayed out of smashed props and not yet picked up (Michael, 29 Oct). */
   loot?: FloorLoot[];
   /** The run's twist (P8), from the floor's spec: absent for none. */

@@ -11,7 +11,7 @@ import { echoArrows, spawnArrow, spawnBolt, spawnBurst, spawnRuneBlades } from '
 import { hasRune } from './runes';
 import { runeWhip } from './runeWhip';
 import { armFlow, chainEnded, newFlow, onBeat, stepFlow } from './flow';
-import { drinkPotion, smashArc } from './smash';
+import { drinkBluePotion, drinkPotion, smashArc } from './smash';
 import type { PropInfo } from '../level/floor';
 import { doorBuilding, inDoor } from '../level/village';
 import { stepMagicka } from './magicka';
@@ -554,6 +554,7 @@ export function stepPlayer(
   }
   if (p.potionCooldown !== undefined) p.potionCooldown = Math.max(0, p.potionCooldown - dt);
   if (cmd.drink) drinkPotion(state, p);
+  if (cmd.drinkBlue) drinkBluePotion(state, p);
   const abilitySlot: 0 | 1 | 2 | null = cmd.ability1 ? 0 : cmd.ability2 ? 1 : cmd.ability3 ? 2 : null;
   // One weapon set per outing (C3): a change of weapon waits until no fight is on.
   if (cmd.swapTo && cmd.swapTo !== p.style && (tuning.combo.swapInFight || !fightOn(state))) p.queuedSwap = cmd.swapTo;

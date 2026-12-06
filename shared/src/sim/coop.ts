@@ -30,6 +30,8 @@ export interface Loadout {
   champion?: ChampionState;
   /** Health potions on the belt (D4), kept in the browser's save between rooms; taken on joining only. */
   potions?: number;
+  /** Blue (Magicka) potions on the belt, the same way. */
+  bluePotions?: number;
   /** The bag's room for lumber, stone and finds (Michael, 31 Oct, A); absent, the hero is not limited. */
   bagRoom?: BagRoom;
   /** Specializations (the builds pass), one a style, each earned by that style's level. */
@@ -99,6 +101,7 @@ export function addPlayer(state: SimState, world: World, id: string, loadout: Lo
   p.draughts = Math.round(tuning.coop.draughtsPerFloor);
   // The belt comes with the hero into each room; later loadouts (gear changes) leave it as the fight has it.
   if (loadout.potions) p.potions = Math.min(tuning.loop.potionMax, loadout.potions);
+  if (loadout.bluePotions) p.bluePotions = Math.min(tuning.loop.potionMax, loadout.bluePotions);
   state.players.push(p);
   state.events.push({ kind: 'playerJoined', playerId: id, name: p.name });
   return p;

@@ -24,6 +24,8 @@ export const keyboardBindings: Record<ButtonAction, string[]> = {
   ability3: ['KeyR', 'Digit3'],
   // A health potion (D4): G, or 4 after the three abilities.
   drink: ['KeyG', 'Digit4'],
+  // A blue (Magicka) potion: V beside the red's G, or 5 after it.
+  drinkBlue: ['KeyV', 'Digit5'],
   tab1: ['Digit1'],
   tab2: ['Digit2'],
   tab3: ['Digit3'],
@@ -88,6 +90,8 @@ export const gamepadBindings: Partial<Record<ButtonAction, number[]>> = {
   ability2: [5], // RB
   ability3: [2], // X / Square, the off-hand's
   drink: [14], // d-pad left, off the hero screen (D4)
+  // d-pad up, in play: the pad's zoom in then waits on d-pad down's turn (`Game`); the menus keep d-pad up.
+  drinkBlue: [12],
   lockOn: [11], // right stick click
   // The hero screen (Michael, 2 Nov): LB and RB (also the abilities) change its tab, the d-pad
   // (also drink, zoom and the map) moves its cursor, X drops, Y twice resets a board.

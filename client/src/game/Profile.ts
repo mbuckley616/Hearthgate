@@ -74,6 +74,8 @@ export interface ProfileData {
   name: string;
   /** Health potions on the belt (D4): the server's count, saved so the next room starts with them. */
   potions?: number;
+  /** Blue (Magicka) potions on the belt, the same way. */
+  bluePotions?: number;
   /** Story dungeons cleared (P7), by id: each opens the next at Keeper Wren's. */
   storyCleared?: string[];
   /** Finds carried on this floor (D3), by uid: in the bag or worn, but lost on a wipe until banked. */
@@ -768,6 +770,7 @@ export class Profile {
       look: lookOf(this.data.worn),
       champion: { xp: this.champion.xp, ranks, slots: (this.champion.slots ?? []).slice(0, slotCount()) },
       ...(this.data.potions ? { potions: this.data.potions } : {}),
+      ...(this.data.bluePotions ? { bluePotions: this.data.bluePotions } : {}),
       bagRoom: bagRoomOf(this.emptyPastPocket(), this.materials()),
       ...(Object.keys(this.specs()).length > 0 ? { spec: this.specs() } : {}),
       ...(Object.keys(this.elements()).length > 0 ? { elements: this.elements() } : {}),
@@ -856,6 +859,7 @@ export class Profile {
     this.data.xp = { ...p.xp };
     if (p.champion) this.champion.xp = p.champion.xp;
     this.data.potions = p.potions ?? 0;
+    this.data.bluePotions = p.bluePotions ?? 0;
     if (p.mastery) this.data.mastery = { ...p.mastery };
   }
 }

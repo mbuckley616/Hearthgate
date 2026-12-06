@@ -195,6 +195,7 @@ export function restartRun(state: SimState, world: World): void {
     if (p.tree) fresh.tree = p.tree;
     if (p.mastery) fresh.mastery = p.mastery;
     if (p.potions !== undefined) fresh.potions = p.potions;
+    if (p.bluePotions !== undefined) fresh.bluePotions = p.bluePotions;
     if (p.henchman) fresh.henchman = p.henchman;
     if (p.brain) fresh.brain = p.brain;
     fresh.draughts = Math.round(tuning.coop.draughtsPerFloor);
