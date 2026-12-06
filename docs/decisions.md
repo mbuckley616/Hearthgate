@@ -9,6 +9,12 @@ answer here. Answered entries override the backlog.
 
 ## Answered
 
+### 2026-12-06: Blocker — Towns 1 conflicts with main (producer)
+Towns 1: the world save (PR #287) finished just after Dungeon scale 5 merged, and both wrote a Session 391 devlog entry, so it conflicts with main in docs/devlog.md only; the code is untouched.
+- **A.** Deep Work merges main into its branch at its next hourly check and renumbers its entry. *(recommended)*
+- **B.** Claude (local) resolves it on the desktop.
+Michael: **A. Deep Work merges main into its branch** (control room). (2026-12-06)
+
 ### 2026-12-06: Which pad button drinks a blue potion? (builder)
 Session 389 put blue (Magicka) potions on the belt: V or 5 on the keyboard drinks one, beside the red's G or 4. Every pad button is already taken (your 30 Oct layout), so for now d-pad up drinks a blue potion in play, and the pad's zoom in waits (d-pad down still zooms out; the menus keep d-pad up for moving up).
 - **A.** Keep d-pad up for the blue potion, and let d-pad down step the zoom through near, middle and far and back round, so the pad keeps both ways of zooming on one button. *(recommended: the two potions sit side by side on the d-pad, as on the concept art's action bar)*
