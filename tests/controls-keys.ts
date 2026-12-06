@@ -7,6 +7,7 @@ import { BUTTON_ACTIONS } from '../client/src/input/actions';
 import { Profile } from '../client/src/game/Profile';
 import { SprintToggle } from '../client/src/input/sprintToggle';
 import { tuning } from '../shared/src/config/tuning';
+import { nextZoomStop } from '../client/src/camera/zoomStops';
 
 const store = new Map<string, string>();
 (globalThis as { localStorage?: unknown }).localStorage = {
@@ -118,3 +119,21 @@ lone.data.bag = Array(28).fill(null);
 lone.data.bag[0] = item('s2', 'steel-sword');
 assert.equal(lone.nextWeapon(), null);
 ok('another sword alone is not another kind: X says so and leaves the hand');
+
+// The pad's blue potion (Michael, 6 Dec, A): d-pad up drinks it, d-pad down cycles the zoom; keys unchanged.
+const padOf = (button: number) => BUTTON_ACTIONS.filter((a) => gamepadBindings[a]?.includes(button));
+assert.ok(padOf(12).includes('drinkBlue'));
+assert.ok(padOf(13).includes('zoomCycle'));
+assert.ok(!padOf(13).includes('zoomOut'), 'd-pad down cycles, it no longer only zooms out');
+assert.deepEqual(keyboardBindings.zoomIn, ['WheelUp', 'Equal']);
+assert.deepEqual(keyboardBindings.zoomOut, ['WheelDown', 'Minus']);
+assert.deepEqual(keyboardBindings.drinkBlue, ['KeyV', 'Digit5']);
+const { zoomNear, zoomFar } = tuning.camera;
+let z = zoomNear;
+const stops: number[] = [];
+for (let i = 0; i < 4; i++) stops.push((z = nextZoomStop(z, zoomNear, zoomFar)));
+assert.deepEqual(stops, [1, zoomFar, zoomNear, 1]);
+assert.equal(nextZoomStop(1.2, zoomNear, zoomFar), zoomFar, 'a wheel zoom between stops goes on out');
+assert.equal(nextZoomStop(tuning.camera.zoomMax, zoomNear, zoomFar), zoomNear, 'past far comes round to near');
+assert.ok(zoomNear >= tuning.camera.zoomMin && zoomFar <= tuning.camera.zoomMax, 'the stops sit inside the zoom range');
+ok('d-pad up drinks blue, d-pad down steps near, middle, far and round; the keys are as they were');

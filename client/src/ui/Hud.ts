@@ -7,7 +7,8 @@ import { gearLine, nameOf as itemNameOf } from './gearText';
 import { cooldownMult, pointsEarned, pointsSpent } from '@hearthgate/shared/sim/talents';
 import { flowTier } from '@hearthgate/shared/sim/flow';
 import { staminaMax } from '@hearthgate/shared/sim/stamina';
-import { magickaMax } from '@hearthgate/shared/sim/magicka';
+import { canPayMagicka, magickaMax } from '@hearthgate/shared/sim/magicka';
+import { topLeftColumn } from './corner';
 import { ICONS, iconUrl } from './pixelArt';
 import { abilityTitle, heroTitle } from '@hearthgate/shared/sim/specs';
 import type { Combo, PlayerState, SimEvent, SimState } from '@hearthgate/shared/sim/types';
@@ -25,6 +26,21 @@ function masteryNext(combo: Combo, rank: number): string {
 }
 
 
+/** A potion slot on the action bar: its count, dimmed when the belt has none. */
+function potionSlot(slot: { root: HTMLDivElement; count: HTMLDivElement }, n: number): void {
+  slot.count.textContent = String(n);
+  slot.root.classList.toggle('empty', n <= 0);
+}
+
+/**
+ * Which of the action bar's three ability slots (the style's two, the off-hand's) the Magicka bar cannot pay
+ * for now, as '0' and '1' a slot: the blue pip's rule, a string so the HUD touches the page only on a change.
+ */
+export function abilityShort(p: PlayerState): string {
+  const kinds = [...ABILITIES[p.style], p.mods.offhand ? OFFHAND_ABILITY[p.mods.offhand] : null];
+  return kinds.map((k) => (k && !canPayMagicka(p, k) ? '1' : '0')).join('');
+}
+
 /**
  * Combat HUD from the brief: the weapon in hand’s level over health, stamina and a combo
  * counter, the ability cooldowns under them, a red edge flash when hurt and a "down" notice. The
@@ -37,6 +53,8 @@ export class Hud {
   private levelText = document.createElement('span');
   private levelXp = document.createElement('div');
   private shownLevel = '';
+  /** The level as a number on the portrait (the progression note's HUD), the XP line under the portrait. */
+  private levelBadge = document.createElement('div');
   private hpFill = document.createElement('div');
   /** The active hero's pixel portrait beside the health bar. */
   private portrait = document.createElement('img');
@@ -49,10 +67,8 @@ export class Hud {
   private down = document.createElement('div');
   /** Revive Draughts carried on this floor (Hearthgate's downs, T5). */
   private draught = document.createElement('div');
-  /** Health potions on the belt and the key that drinks one (D4). */
-  private potion = document.createElement('div');
-  /** Blue (Magicka) potions on the belt and their key. */
-  private bluePotion = document.createElement('div');
+  /** The action bar's red and blue potions (D4; the progression note's HUD): count, key and an empty look. */
+  private potionSlots: { root: HTMLDivElement; count: HTMLDivElement }[] = [];
   private shownPotions = -1;
   private shownBluePotions = -1;
   /** Focus (B7): a line under the belt while a run's floors have been one style's. */
@@ -82,6 +98,8 @@ export class Hud {
   private flowLabel = document.createElement('div');
   private comboText = document.createElement('div');
   private slots: { root: HTMLDivElement; name: HTMLDivElement; sweep: HTMLDivElement; time: HTMLDivElement; icon: HTMLImageElement; wasReady: boolean }[] = [];
+  /** Which ability slots cannot be paid for now: a blue pip on the slot (the progression note's HUD). */
+  private shownShort = '';
 
   constructor() {
     this.root.className = 'hud';
@@ -100,8 +118,6 @@ export class Hud {
     const bars = document.createElement('div');
     bars.className = 'hud-bars';
     this.draught.className = 'hud-draught';
-    this.potion.className = 'hud-potion';
-    this.bluePotion.className = 'hud-potion blue';
     this.focus.className = 'hud-focus';
     this.chill.className = 'hud-chill';
     this.held.className = 'hud-held';
@@ -117,9 +133,15 @@ export class Hud {
     const xpTrack = document.createElement('div');
     xpTrack.className = 'hud-level-track';
     xpTrack.appendChild(this.levelXp);
-    this.level.append(this.levelText, xpTrack);
-    bars.append(this.level, hp, this.flow, this.magicka, this.pips, this.draught, this.potion, this.bluePotion, this.focus, this.chill, this.held);
-    this.root.append(this.portrait, bars);
+    this.level.append(this.levelText);
+    this.levelBadge.className = 'hud-portrait-level';
+    const face = document.createElement('div');
+    face.className = 'hud-portrait-wrap';
+    face.append(this.portrait, this.levelBadge, xpTrack);
+    bars.append(this.level, hp, this.flow, this.magicka, this.pips, this.draught, this.focus, this.chill, this.held);
+    this.root.append(face, bars);
+    // Top left, first in the corner's column: the party's frames go under it (`corner.ts`).
+    topLeftColumn().prepend(this.root);
 
     this.combo.className = 'hud-combo';
     this.comboCount.className = 'hud-combo-count';
@@ -143,16 +165,36 @@ export class Hud {
       time.className = 'hud-ability-time';
       const icon = document.createElement('img');
       icon.className = 'pixel-art hud-ability-icon';
-      root.append(icon, sweep, keyEl, name, time);
+      // A blue pip while the bar cannot pay for it; the slot's key still fires it, the sim turns it down.
+      const pip = document.createElement('div');
+      pip.className = 'hud-ability-pip';
+      root.append(icon, sweep, keyEl, name, time, pip);
       this.abilityRoot.appendChild(root);
       this.slots.push({ root, name, sweep, time, icon, wasReady: true });
+    }
+    // The belt on the action bar, beside the abilities: red on G, blue on V (the concept art's 03).
+    for (const [key, kind] of [['G', 'potion'], ['V', 'bluePotion']] as const) {
+      const root = document.createElement('div');
+      root.className = `hud-ability hud-potion-slot ${kind}`;
+      const keyEl = document.createElement('div');
+      keyEl.className = 'hud-ability-key';
+      keyEl.textContent = key;
+      const icon = document.createElement('img');
+      icon.className = 'pixel-art hud-ability-icon';
+      icon.src = iconUrl(ICONS[kind]);
+      icon.alt = kind === 'potion' ? 'Health potion' : 'Magicka potion';
+      const count = document.createElement('div');
+      count.className = 'hud-ability-count';
+      root.append(icon, keyEl, count);
+      this.abilityRoot.appendChild(root);
+      this.potionSlots.push({ root, count });
     }
     document.body.appendChild(this.abilityRoot);
 
     this.vignette.className = 'hud-vignette';
     this.down.className = 'hud-down';
     this.toasts.className = 'hud-toasts';
-    document.body.append(this.root, this.combo, this.vignette, this.down, this.toasts, this.guardText, this.comboText);
+    document.body.append(this.combo, this.vignette, this.down, this.toasts, this.guardText, this.comboText);
   }
 
   handle(events: SimEvent[], localId: string, sim: SimState): void {
@@ -243,6 +285,7 @@ export class Hud {
     if (level !== this.shownLevel) {
       this.shownLevel = level;
       this.levelText.innerHTML = level;
+      this.levelBadge.textContent = String(levelFor(xp));
       this.level.title = unspent > 0 ? `${unspent} talent point${unspent > 1 ? 's' : ''} to spend (Tab, between runs)` : '';
     }
     this.levelXp.style.width = `${Math.round(levelProgress(xp) * 100)}%`;
@@ -357,14 +400,18 @@ export class Hud {
     const potions = p.potions ?? 0;
     if (potions !== this.shownPotions) {
       this.shownPotions = potions;
-      this.potion.style.display = potions > 0 ? 'block' : 'none';
-      this.potion.innerHTML = `Health potion ×${potions} <kbd>G</kbd>`;
+      potionSlot(this.potionSlots[0], potions);
     }
     const blue = p.bluePotions ?? 0;
     if (blue !== this.shownBluePotions) {
       this.shownBluePotions = blue;
-      this.bluePotion.style.display = blue > 0 ? 'block' : 'none';
-      this.bluePotion.innerHTML = `Magicka potion ×${blue} <kbd>V</kbd>`;
+      potionSlot(this.potionSlots[1], blue);
+    }
+    // The cost pips: one per ability slot the Magicka bar cannot pay for now.
+    const short = abilityShort(p);
+    if (short !== this.shownShort) {
+      this.shownShort = short;
+      this.slots.forEach((slot, i) => slot.root.classList.toggle('short', short[i] === '1'));
     }
     // Held (H2): a partner's heavy opens the hand; alone, dodge on the beat, not too fast.
     const held = heldLine(p);
@@ -381,6 +428,17 @@ export class Hud {
       this.focus.style.display = focus ? 'block' : 'none';
       this.focus.textContent = focus;
     }
+  }
+
+  /**
+   * A press the bar cannot pay for (the progression note's HUD): that bar flashes. The sim turns the press down
+   * on its own, the server's and prediction's alike; this only says why.
+   */
+  costShort(bar: 'magicka' | 'stamina'): void {
+    const el = bar === 'magicka' ? this.magicka : this.pips;
+    el.classList.remove('short');
+    void el.offsetWidth;
+    el.classList.add('short');
   }
 
   /** Short word under the crosshair for a parry or a broken guard. */

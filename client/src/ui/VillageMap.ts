@@ -89,7 +89,7 @@ export class VillageMap {
     if (actions.pressed.has('map') || actions.pressed.has('pause') || actions.pressed.has('dodge')) return this.onClose();
     const x = actions.move.x + (Math.abs(actions.look.x) > 0.001 ? Math.sign(actions.look.x) : 0);
     const y = actions.move.y + (Math.abs(actions.look.y) > 0.001 ? Math.sign(actions.look.y) : 0);
-    const fwd = x > 0.5 || y < -0.5 || actions.pressed.has('zoomOut');
+    const fwd = x > 0.5 || y < -0.5 || actions.pressed.has('zoomOut') || actions.pressed.has('zoomCycle');
     const back = x < -0.5 || y > 0.5 || actions.pressed.has('zoomIn');
     const dir = fwd ? 'next' : back ? 'prev' : '';
     if (dir && (dir !== this.lastDir || this.repeat <= 0)) {

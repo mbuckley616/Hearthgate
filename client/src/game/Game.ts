@@ -43,7 +43,8 @@ import { clearsLeft } from '@hearthgate/shared/sim/floorRun';
 import { flowTier } from '@hearthgate/shared/sim/flow';
 import { CrtOverlay } from '../ui/CrtOverlay';
 import { EquipScreen } from '../ui/EquipScreen';
-import { Hud } from '../ui/Hud';
+import { Hud, abilityShort } from '../ui/Hud';
+import { staminaReady } from '@hearthgate/shared/sim/stamina';
 import { Reticle } from '../ui/Reticle';
 import { freeAimFrom, type FreeAim } from './aim';
 import { Minimap } from '../ui/Minimap';
@@ -1068,15 +1069,27 @@ export class Game {
     if (this.room instanceof VillageView) this.room.setHired(hiredKits);
     if (this.hire.visible) this.hire.update([...hiredKits], this.session.village?.view.tiers.tavern ?? 1, this.profile.data.coin);
     this.cam.applyLook(actions.look);
-    // d-pad up is both the pad's zoom in and its blue potion; in play the potion has it (`bindings`).
+    // d-pad up is both the pad's zoom in and its blue potion; in play the potion has it, and d-pad down cycles the zoom (`bindings`).
     if (actions.pressed.has('zoomIn') && !actions.pressed.has('drinkBlue')) this.cam.zoomBy(1);
     if (actions.pressed.has('zoomOut')) this.cam.zoomBy(-1);
+    if (actions.pressed.has('zoomCycle')) this.cam.cycleZoom();
     if (actions.pressed.has('dodge')) this.pending.dodge = true;
     if (actions.pressed.has('attack')) this.pending.attack = true;
     if (actions.pressed.has('jump')) this.pending.jump = true;
     if (actions.pressed.has('ability1')) this.pending.ability1 = true;
     if (actions.pressed.has('ability2')) this.pending.ability2 = true;
     if (actions.pressed.has('ability3')) this.pending.ability3 = true;
+    // A cost the bar cannot pay flashes that bar with the refuse knock (the progression note's HUD); the
+    // hero screen reads 1 to 3 as its tabs, so not there.
+    const payer = this.equip.visible ? undefined : this.me();
+    if (payer && payer.mode !== 'down') {
+      const short = abilityShort(payer);
+      const asked = (['ability1', 'ability2', 'ability3'] as const).some((a, i) => actions.pressed.has(a) && short[i] === '1');
+      const tired = actions.pressed.has('dodge') && !staminaReady(payer);
+      if (asked) this.hud.costShort('magicka');
+      if (tired) this.hud.costShort('stamina');
+      if (asked || tired) this.sfx.refuse();
+    }
     // On the hero screen the d-pad's left moves its cursor.
     if (actions.pressed.has('drink') && !this.equip.visible) {
       this.pending.drink = true;
