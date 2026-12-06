@@ -81,3 +81,28 @@ test("on a floor the map, the hero's block, the toasts and the party keep apart"
   expect(big.x).toBeGreaterThanOrEqual(0);
   expect(big.x + big.width).toBeLessThanOrEqual(390);
 });
+
+// The critic, 6 Dec: on a phone in landscape the party frames covered the hero's own bars. The hero's block and
+// the frames now share the top-left column, which ends above the action bar.
+test.describe("a phone in landscape", () => {
+  test.use({ viewport: { width: 844, height: 390 } });
+  test("the hero's bars, the party's frames and the action bar keep apart", async ({ page }) => {
+    await page.goto("/?jump=crypt-crowd");
+    await page.waitForFunction(() => (window as any).game?.session?.playing && document.querySelectorAll(".party-frame").length >= 3, null, { timeout: 30_000 });
+    const all = await page.evaluate(() =>
+      [".hud", ".party-frames", ".hud-abilities", ".minimap"].flatMap((s) => {
+        const e = document.querySelector(s);
+        if (!e || getComputedStyle(e).display === "none") return [];
+        const r = e.getBoundingClientRect();
+        // The ability names sit 17 px over their slots.
+        const top = s === ".hud-abilities" ? r.y - 17 : r.y;
+        return [{ s, x: r.x, y: top, width: r.width, height: r.bottom - top }];
+      }),
+    );
+    expect(all.map((b) => b.s)).toEqual(expect.arrayContaining([".hud", ".party-frames", ".hud-abilities"]));
+    for (const a of all) {
+      expect(a.y + a.height, `${a.s} inside the window`).toBeLessThanOrEqual(390);
+      for (const b of all) if (a !== b) expect(overlaps(a, b), `${a.s} over ${b.s}`).toBe(false);
+    }
+  });
+});

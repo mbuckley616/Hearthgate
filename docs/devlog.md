@@ -2,6 +2,27 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-06: Session 395, the HUD's corner and action bar (the progression cut's HUD item, part; the critic's phone bug)
+
+**What changed**
+
+- The hero's own portrait, level line and three bars (red, blue, green) moved from bottom left to top left, first in one column with the party's frames under them (`client/src/ui/corner.ts`, `topLeftColumn`). One column, so the frames can no longer sit over the hero's own bars at any size: the critic's 6 Dec bug (844 x 390, frames from (16, 16) over the level line, health and potions).
+- The action bar, bottom left: the two abilities and the off-hand's, then the belt as two slots, a red flask on G and a blue on V with the count in the corner, dimmed when empty (the potion lines under the bars are gone). An ability the Magicka bar cannot pay for now shows a blue pip and a dimmed icon (`abilityShort` in `Hud.ts`).
+- In a short window (a phone in landscape, under 480 px tall) the column keeps to what is read at a glance: the frames drop their class line and health numbers, smaller heads and portrait. In a narrow one (a phone upright) the bars shorten to 150 px.
+- `tests/hud-bar.ts` (check): the pip's rule. `tests/menus-phone.e2e.ts`: at 844 x 390 on `crypt-crowd` the hero's block, the frames, the action bar (with its names) and the map do not overlap and stay inside the window. Shots in `docs/screenshots/hud/` at 1920 x 1080, 844 x 390 and 390 x 844; measured at 640 x 360 too: the column ends at 247, the ability names start at 263.
+
+check green; menus-phone e2e green (4). test:net not needed (client UI only).
+
+**Learned**
+
+- `Hud`'s constructor appended its root to the body last thing, after it had placed it; a node moved by a later `append` leaves its column silently, so the corner prepends and nothing else touches the root.
+- The round map is still bottom right on a floor; the progression note puts it top right. The column now leaves that corner free.
+
+**Next**
+
+- The HUD item's rest: the level as a number on the portrait with the XP line under it, each frame's class crest, the bar flashing with a sound when a cost cannot be paid, the round map top right, then shots beside `docs/art/look/03` for the gate.
+- jump: crypt-crowd (on a phone in landscape, are your own bars, the party and the action bar all readable and apart?).
+
 ## 2026-12-06: Session 394, the pad's zoom on d-pad down (Michael, 6 Dec, A)
 
 **What changed**

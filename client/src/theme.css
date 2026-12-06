@@ -457,13 +457,29 @@ body.on-title .run-banner {
   height: 18px;
 }
 
-/* ---- HUD: the weapon's level, portrait and bars above the abilities, all in the bottom-left corner ---- */
-.hud {
-  left: 24px;
-  bottom: 104px;
+/* ---- HUD: the hero's portrait and three bars top left with the party's frames under them (one column,
+   `corner.ts`), the action bar bottom left: the progression note's HUD and the concept art's 03 ---- */
+.hud-corner {
+  position: fixed;
+  left: 16px;
+  top: 16px;
   display: flex;
-  align-items: center;
-  gap: 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.hud-corner .hud,
+.hud-corner .party-frames {
+  position: static;
+}
+
+.hud {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
 }
 
 .hud-portrait {
@@ -493,7 +509,7 @@ body.on-title .run-banner {
 }
 
 .hud-level-track {
-  width: 230px;
+  width: 200px;
   height: 2px;
   margin-top: 4px;
   background: rgba(0, 0, 0, 0.45);
@@ -505,7 +521,7 @@ body.on-title .run-banner {
 }
 
 .hud-hp {
-  width: 230px;
+  width: 200px;
   height: 16px;
   background: #1a0a12;
   border: 2px solid var(--frame-dark);
@@ -593,6 +609,42 @@ body.on-title .run-banner {
   font-size: 14px;
   color: var(--muted);
   text-shadow: 0 1px 0 #000;
+}
+
+/* The action bar's belt (red G, blue V): the count in the corner, dimmed while the belt has none. */
+.hud-ability-count {
+  position: absolute;
+  right: 4px;
+  bottom: 2px;
+  font: 700 14px/1 ui-monospace, Consolas, monospace;
+  color: var(--ink);
+  text-shadow: 0 1px 0 #000, 0 0 4px #000;
+}
+
+.hud-ability.empty .hud-ability-icon,
+.hud-ability.empty .hud-ability-count {
+  opacity: 0.35;
+}
+
+/* An ability the Magicka bar cannot pay for now: a blue pip, the icon dimmed. */
+.hud-ability-pip {
+  display: none;
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  width: 8px;
+  height: 8px;
+  background: #3f6fe0;
+  border: 1px solid #a8c2ff;
+  transform: rotate(45deg);
+}
+
+.hud-ability.short .hud-ability-pip {
+  display: block;
+}
+
+.hud-ability.short .hud-ability-icon {
+  opacity: 0.5;
 }
 
 .hud-ability-time {
@@ -1092,15 +1144,6 @@ body.on-title .run-banner {
   border-radius: 3px;
 }
 
-/* Health potions (D4): the belt under the draughts, and the words a smashed prop floats up. */
-.hud-potion {
-  display: none;
-  margin-top: 6px;
-  font: 600 14px/1 ui-monospace, Consolas, monospace;
-  color: #ff8a9a;
-  text-shadow: 0 1px 0 #000;
-}
-
 /* Focus (B7): one style through a run's floors, gold, under the belt. */
 .hud-focus {
   display: none;
@@ -1128,19 +1171,12 @@ body.on-title .run-banner {
   text-shadow: 0 1px 0 #000;
 }
 
-.hud-potion kbd {
-  font: inherit;
-  color: #fff4dc;
-  border: 1px solid #fff4dc66;
-  padding: 0 3px;
-}
-
+/* Health potions (D4): the words a smashed prop floats up; the belt is on the action bar. */
 .hud-toast b.potion {
   color: #ff8a9a;
 }
 
 /* Blue (Magicka) potions: the Magicka bar's blue. */
-.hud-potion.blue,
 .hud-toast b.potion.blue {
   color: #8ab8ff;
 }
@@ -2506,3 +2542,51 @@ small {
 }
 .jump-list a span { font-size: 14px; opacity: 0.75; font-family: ui-monospace, Consolas, monospace; }
 .jump-list a:focus, .jump-list a:hover { outline: 2px solid var(--gold); background: #3a2a5a; }
+
+/* A short window (a phone in landscape): the column keeps to what is read at a glance, so it ends above the
+   action bar (the critic, 6 Dec: at 844 x 390 the frames covered the hero's own bars). */
+@media (max-height: 480px) {
+  .hud-corner {
+    left: 8px;
+    top: 8px;
+    gap: 4px;
+  }
+
+  .hud-corner .party-frames {
+    gap: 4px;
+  }
+
+  .party-frame {
+    min-height: 0;
+    width: 170px;
+    padding: 2px 6px;
+  }
+
+  .party-frame-line,
+  .party-frame-hpnum {
+    display: none;
+  }
+
+  .party-frame-head {
+    width: 24px;
+    height: 24px;
+  }
+
+  .hud-portrait {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+/* A narrow window (a phone held upright): the bars shorten so the round map keeps its corner. */
+@media (max-width: 480px) {
+  .hud-hp,
+  .hud-level-track {
+    width: 150px;
+  }
+
+  .hud-portrait {
+    width: 36px;
+    height: 36px;
+  }
+}
