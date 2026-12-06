@@ -73,3 +73,16 @@ test("an old save opens the class screen on its pick, once", async ({ page }) =>
   await expect(page.locator(".title-screen")).toBeHidden();
   await expect(page.locator(".class-pick")).toBeHidden();
 });
+
+test("a join link with no class picks one before playing; with a class it goes straight in", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => localStorage.clear());
+  await page.goto("/?join=ZZZZ");
+  await expect(page.locator(".class-pick")).toBeVisible();
+  await page.locator(".class-card.class-rogue").click();
+  await expect(page.locator(".title-screen")).toBeHidden();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("hearthgate.profile.v2") ?? "{}").heroClass)).toBe("rogue");
+  await page.goto("/?join=ZZZZ");
+  await page.waitForTimeout(1500);
+  await expect(page.locator(".title-screen")).toBeHidden();
+});

@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-06: Session 406, a joiner picks a class too (the classes item, part)
+
+**What changed**
+
+- A join link skips the title, so a hero with no class used to join classless. Now the title comes up on the class screen first (`Game`, beside the title's skip); the party's room is joined meanwhile and the pick reaches it with the loadout that follows (`loadout`, which the host takes anywhere). A hero with a class still joins straight in; `?play` and a jump are untouched, so the bots, the lab and the tests play as before.
+- `tests/class-screen.e2e.ts`: a join with no class shows the screen, a tap on the Rogue saves her and goes in, and the next join goes straight in.
+
+check green; the class screen's e2e green; the smoke e2e 12 of 12 (its offline walk to the ring home failed once in three, on the walk, and passed on rerun).
+
+**Learned**
+
+- The smoke test's join page joins classless and passes: the screen only covers the page, the room plays on behind it.
+
+**Next**
+
+- The class's look (each class's default figure and colours from the cover); then the classes item is done but for the design doc's Loadout paragraph, a **(local)** session's.
+- jump: none fits (a join link on a fresh browser shows it).
+
 ## 2026-12-06: Session 405, the mismatch rule gone (the classes item, part)
 
 **What changed**

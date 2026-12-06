@@ -445,6 +445,12 @@ export class Game {
     );
     // Following a join link skips the title; so does ?play (the tests and the lag lab).
     if (join || params.has('play') || this.jump) this.title.setVisible(false);
+    // A join link skips the title, but a hero with no class still picks one first (the classes item);
+    // the party's room is joined meanwhile and takes the class with the loadout that follows.
+    if (join && !this.jump && this.profile.needsClass()) {
+      this.title.setVisible(true);
+      this.withClass(() => this.leaveTitle());
+    }
     if (this.jump) showJumpBanner(this.jump, () => this.session.playing);
     // Host, or Invite from a solo game, lands here on the server with the invite open.
     if (params.has('invite') && !this.solo) this.party.inviteNow();
