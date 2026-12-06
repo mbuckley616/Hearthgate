@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, beforeAll, afterAll } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { tuning } from '../config/tuning';
 import { arena, buildWorld } from '../level/arena';
 import { readLoadout } from '../net/validate';
@@ -41,13 +41,6 @@ function party(): SimState {
 }
 
 describe('combo mastery', () => {
-  // These check the ally heals kept behind `heal.selfOnly` (Michael, 15 Nov, A, made them self-heals).
-  beforeAll(() => {
-    tuning.heal.selfOnly = false;
-  });
-  afterAll(() => {
-    tuning.heal.selfOnly = true;
-  });
   it('ranks I to V come at the panel’s counts', () => {
     const m = tuning.mastery;
     expect(masteryRank(undefined)).toBe(0);
@@ -163,18 +156,15 @@ describe('combo mastery', () => {
     expect(p.cooldowns.sword[0]).toBe(5);
     payCombo(s, 'shatter', p.id, 0, 0, 0);
     expect(p.cooldowns.sword[0]).toBe(0);
-    // The Paladin's heals allies near them a little.
+    // The Paladin's heals the Paladin a little (self-heals only, 15 Nov).
     s = party();
     p = s.players[0];
     p.style = 'sword';
     p.spec = { sword: 'paladin' };
     p.mastery = { uproot: v };
-    const ally = s.players[1];
-    ally.x = p.x + 1;
-    ally.z = p.z;
-    ally.hp = ally.maxHp / 2;
+    p.hp = p.maxHp / 2;
     payCombo(s, 'uproot', p.id, 0, 0, 0);
-    expect(ally.hp).toBeCloseTo(ally.maxHp * (0.5 + tuning.mastery.paladinHeal));
+    expect(p.hp).toBeCloseTo(p.maxHp * (0.5 + tuning.mastery.paladinHeal));
     expect(s.events.some((ev) => ev.kind === 'holyPulse')).toBe(true);
     // The Spellblade's leaves its element's ground where the payoff landed, and it burns.
     s = party();

@@ -182,7 +182,7 @@ export function attackSpeed(p: PlayerState): number {
 
 /** A quick-casting signature weapon (B6): its chain and its abilities' windups run faster. */
 export function castSpeedBonus(p: PlayerState): number {
-  return p.mods.castSpeed && tuning.bosses.signatureDrops ? tuning.bosses.castSpeed : 0;
+  return p.mods.castSpeed ? tuning.bosses.castSpeed : 0;
 }
 
 /** Under the focus orb's Focus with a magic weapon in hand: casts come faster and hit harder. */
@@ -231,7 +231,7 @@ export function dodgeRechargeCut(p: PlayerState): number {
 
 /**
  * When a roll's tail may be cut short (D9; Michael, 28 Oct): Second wind and Light step bring it
- * sooner, never under dodge.cancelFloorMs. With neither it is cancelAfterMs to the bit, as parity needs.
+ * sooner, never under dodge.cancelFloorMs. With neither it is cancelAfterMs to the bit.
  */
 export function dodgeCancelMs(p: PlayerState): number {
   const dg = tuning.dodge;

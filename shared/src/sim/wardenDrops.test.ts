@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { tuning } from '../config/tuning';
 import { arena, buildWorld } from '../level/arena';
 import { readGearItem, readLoadout } from '../net/validate';
@@ -17,12 +17,6 @@ const world = buildWorld(arena);
 const list = SIGNATURES.warden!;
 const piece = (name: string) => list.find((p) => p.name === name)!;
 const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
-const kept = { on: tuning.bosses.signatureDrops, clears: tuning.jump.clearsLow };
-afterEach(() => {
-  tuning.bosses.signatureDrops = kept.on;
-  tuning.jump.clearsLow = kept.clears;
-});
-
 /** A hero in the air `height` over the ground, in `mods`. */
 function jumper(height: number, mods: Partial<Mods> = {}) {
   const s = createSimState(arena, [], world);
@@ -59,14 +53,10 @@ describe("the Warden's signature drops (W1)", () => {
     expect(readLoadout({ ...loadout, mods: { ...emptyMods(), lowClear: 1 } })).toBeNull();
   });
 
-  it('clears a low attack greavesClearLessM lower in the greaves, and only with signature drops on', () => {
-    tuning.jump.clearsLow = true;
-    tuning.bosses.signatureDrops = true;
+  it('clears a low attack greavesClearLessM lower in the greaves', () => {
     const h = tuning.jump.clearHeight - tuning.warden.greavesClearLessM / 2;
     expect(clearsLow(jumper(h), 0)).toBe(false);
     expect(clearsLow(jumper(h, { lowClear: true }), 0)).toBe(true);
     expect(clearsLow(jumper(tuning.jump.clearHeight - tuning.warden.greavesClearLessM - 0.05, { lowClear: true }), 0)).toBe(false);
-    tuning.bosses.signatureDrops = false;
-    expect(clearsLow(jumper(h, { lowClear: true }), 0)).toBe(false);
   });
 });

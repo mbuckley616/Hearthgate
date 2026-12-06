@@ -1,11 +1,11 @@
-import { describe, expect, it, beforeAll, afterAll } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { tuning } from '../config/tuning';
 import { arena, buildWorld } from '../level/arena';
 import { readLoadout } from '../net/validate';
 import { addPlayer, applyLoadout, type Loadout } from './coop';
 import { createEnemy } from './enemies';
 import { emptyMods, xpForLevel } from './gear';
-import { attuneAfter, attuneHit, elementalNova, elementalStep, bloomHeal, bloomRoot, stepGroves, thornRing, wildGrowth, curseRing, hexedMult, shadowSwap, warlockHex, deadeye, smokeBomb, stepVenom, venomVolley, galeStep, markedMult, scoutMark, stormChain, brambleRain, snareTrap, stepSnares, thornshot, bladeCount, bladeStorm, blazingTrail, consecrate, fanOfKnives, shadowStrike, shadowstep, holyPulse, specCrescendo, specInfo, spectralBlades, taunt, treeProblem, SPECS, TREE_LEVELS } from './specs';
+import { attuneAfter, attuneHit, elementalNova, elementalStep, bloomRoot, stepGroves, thornRing, wildGrowth, curseRing, hexedMult, shadowSwap, warlockHex, deadeye, smokeBomb, stepVenom, venomVolley, galeStep, markedMult, scoutMark, stormChain, brambleRain, snareTrap, stepSnares, thornshot, bladeCount, bladeStorm, blazingTrail, consecrate, fanOfKnives, shadowStrike, shadowstep, holyPulse, specCrescendo, specInfo, spectralBlades, taunt, treeProblem, SPECS, TREE_LEVELS } from './specs';
 import { emptyTalents } from './talents';
 import type { PlayerState, SimState } from './types';
 import type { Element, SpecId } from './specs';
@@ -72,13 +72,6 @@ describe("a specialization's tree", () => {
 });
 
 describe("the Paladin's tree", () => {
-  // These check the ally heals kept behind `heal.selfOnly` (Michael, 15 Nov, A, made them self-heals).
-  beforeAll(() => {
-    tuning.heal.selfOnly = false;
-  });
-  afterAll(() => {
-    tuning.heal.selfOnly = true;
-  });
   it('Long Grudge: the taunt lasts treeTauntSeconds', () => {
     const plain = scene(20);
     const e = awake(plain.s, 0, 6);
@@ -111,19 +104,11 @@ describe("the Paladin's tree", () => {
     expect(long.s.consecrated![0].until).toBeCloseTo(long.s.time + tuning.specs.treeSanctuarySeconds);
   });
 
-  it('Rallying Light reaches a friend 6 m off; Oath of Mercy heals twice as much', () => {
-    const plain = scene(40);
-    Object.assign(plain.friend, { x: 0, z: 16, hp: 50 });
-    holyPulse(plain.s, plain.p);
-    expect(plain.friend.hp).toBe(50);
-    const rally = scene(40, ['long-grudge', 'rallying-light']);
-    Object.assign(rally.friend, { x: 0, z: 16, hp: 50 });
-    holyPulse(rally.s, rally.p);
-    expect(rally.friend.hp).toBeCloseTo(50 + rally.friend.maxHp * tuning.specs.bulwarkHeal);
+  it('Oath of Mercy heals twice as much (the Paladin alone: self-heals only, 15 Nov)', () => {
     const mercy = scene(40, ['long-grudge', 'sanctuary', 'oath-of-mercy']);
-    Object.assign(mercy.friend, { x: 0, z: 12, hp: 50 });
+    mercy.p.hp = 50;
     holyPulse(mercy.s, mercy.p);
-    expect(mercy.friend.hp).toBeCloseTo(50 + mercy.friend.maxHp * tuning.specs.bulwarkHeal * tuning.specs.treeMercyMult);
+    expect(mercy.p.hp).toBeCloseTo(50 + mercy.p.maxHp * tuning.specs.bulwarkHeal * tuning.specs.treeMercyMult);
   });
 
   it('Judgement: at sword level 50 a Crescendo consecrates and taunts every enemy in the ring; at 49 nothing', () => {
@@ -470,22 +455,8 @@ describe("the Warlock's tree", () => {
 });
 
 describe("the Druid's tree", () => {
-  // These check the ally heals kept behind `heal.selfOnly` (Michael, 15 Nov, A, made them self-heals).
-  beforeAll(() => {
-    tuning.heal.selfOnly = false;
-  });
-  afterAll(() => {
-    tuning.heal.selfOnly = true;
-  });
   const druid = (level: number, tree?: string[]) => scene(level, tree, 'druid');
   const bolt = { kind: 'bolt', style: 'staff', owner: 'p1' } as unknown as ProjectileState;
-
-  it('Rich Bloom heals more as a bolt passes', () => {
-    const { s, friend } = druid(20, ['rich-bloom']);
-    friend.hp = 50;
-    bloomHeal(s, { ...bolt }, friend);
-    expect(friend.hp).toBeCloseTo(50 + friend.maxHp * tuning.specs.treeBloomHeal);
-  });
 
   it('Strangling Thorns holds longer; Early Roots roots from Flow I', () => {
     const thorns = druid(30, ['strangling-thorns']);
@@ -510,10 +481,10 @@ describe("the Druid's tree", () => {
     expect(s.groves![0].until).toBeCloseTo(s.time + tuning.specs.treeGroveSeconds);
     const heal = (tree?: string[]) => {
       const sc = druid(40, tree);
-      wildGrowth(sc.s, sc.p, sc.friend.x, sc.friend.z);
-      sc.friend.hp = 50;
+      wildGrowth(sc.s, sc.p, sc.p.x, sc.p.z);
+      sc.p.hp = 50;
       stepGroves(sc.s, 1);
-      return sc.friend.hp - 50;
+      return sc.p.hp - 50;
     };
     expect(heal(['rich-bloom', 'deep-grove', 'lifespring']) / heal()).toBeCloseTo(tuning.specs.treeGroveHealMult);
   });

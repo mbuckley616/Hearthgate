@@ -15,10 +15,8 @@ import { createSimState } from './world';
 
 const world = buildWorld(arena);
 const DT = 1 / 60;
-const kept = tuning.combos.elementStates;
 const pierce = tuning.rangedCombo.powerPierce;
 afterEach(() => {
-  tuning.combos.elementStates = kept;
   tuning.rangedCombo.powerPierce = pierce;
 });
 
@@ -71,7 +69,6 @@ describe('Rune of Embers', () => {
   });
 
   it('the ring hits the struck enemy and its neighbour, and leaves them Burning', () => {
-    tuning.combos.elementStates = true;
     // A charged shot pierces; here the first enemy stops it.
     tuning.rangedCombo.powerPierce = 1;
     const { s, p } = setup({ runes: ['embers'] });
@@ -99,17 +96,5 @@ describe('Rune of Embers', () => {
     expect(near.hp).toBeLessThan(near.maxHp);
     expect(at).toHaveLength(1);
     expect(at[0].z).toBeGreaterThan(near.z + 3);
-  });
-
-  it('with the element states off it burns nothing', () => {
-    tuning.combos.elementStates = false;
-    tuning.rangedCombo.powerPierce = 1;
-    const { s, p } = setup({ runes: ['embers'] });
-    const beside = enemyAt(s, 4.2, 4.6);
-    enemyAt(s, 3, 4);
-    const hp = beside.hp;
-    shoot(s, p, true, 90);
-    expect(beside.hp).toBeLessThan(hp);
-    expect(beside.detonateUntil).toBeLessThan(s.time);
   });
 });

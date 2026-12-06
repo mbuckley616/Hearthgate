@@ -67,8 +67,6 @@ export const tuning = {
      * 240 in the slice; 170 since D9 (Michael 28 Oct: recovery too long).
      */
     cancelAfterMs: 170,
-    /** A roll cut short keeps the rest of its i-frames (D9); the slice ended them with the roll. */
-    keepIframesOnCancel: true,
     /** Second wind and Light step bring cancelAfterMs down (D9), never below this. */
     cancelFloorMs: 110,
   },
@@ -107,9 +105,8 @@ export const tuning = {
      * B8, the tank's stance (Michael, 17 Nov, A; `docs/bosses.md` 1.6): with a shield or a buckler in
      * the off-hand the guard is the stance. It walks at `stanceMoveFrac` of run speed, and a heavy it
      * meets is not a break: `stanceHeavyDamageFrac` gets through and it pushes the hero back
-     * `stancePushM`, guard still up. No new key. Off in the parity test.
+     * `stancePushM`, guard still up. No new key.
      */
-    shieldStance: true,
     stanceMoveFrac: 0.5,
     stanceHeavyDamageFrac: 0.5,
     stancePushM: 1.2,
@@ -128,7 +125,6 @@ export const tuning = {
      * No i-frames: an arrow or a slash still hits a jumper, so the roll stays the dodge. A 1 m jump is
      * above 0.5 m for about 0.4 s of its 0.58 s in the air.
      */
-    clearsLow: true,
     clearHeight: 0.5,
   },
 
@@ -149,14 +145,13 @@ export const tuning = {
     /**
      * Light and heavy strings (C1; Michael, 28 Oct). A tap is the chain's light hit as ever; holding
      * attack this long turns the step into the heavy for the string so far, and holding chargeMs more
-     * reaches charge level 2. Off in the parity test: the slice's chain has no heavies.
+     * reaches charge level 2.
      */
     /**
      * One weapon set per outing (C3; Michael, 28 Oct): the weapon changes on the hero screen, and only
-     * outside a fight. The slice swapped mid-fight with 1, 2 and 3; the parity test turns this back on.
+     * outside a fight. The slice swapped mid-fight with 1, 2 and 3; on, this is Michael's test switch (15 Nov) on the debug panel.
      */
     swapInFight: false,
-    heavies: true,
     heavyHoldMs: 250,
     chargeMs: 450,
     charge2Damage: 1.5,
@@ -942,15 +937,13 @@ export const tuning = {
     /**
      * Fast moves (a knockback or launch slide, a hero's lunge) stop at the first wall in their path
      * instead of tunnelling through a thin one, and soft targeting picks only enemies the hero can
-     * see (Michael's bodies outside the walls, 2 Nov). Off in the parity test: the slice had neither.
+     * see (Michael's bodies outside the walls, 2 Nov): `sweptDistance` and `canSee` in the sim.
      */
-    sweepFastMoves: true,
     /**
      * A Brute or a boss getting up from a broken stagger has this long of hyper-armour: hits do
      * damage but build no poise and interrupt nothing, so a wound-up attack always comes out
-     * (Michael, 2 Nov: the party gets its window, then the boss gets its turn). Off in the parity test.
+     * (Michael, 2 Nov: the party gets its window, then the boss gets its turn).
      */
-    postStaggerArmour: true,
     postStaggerArmourMs: 4000,
     /** Sword slam (hit 5) lands in the last part of its active phase. */
     slamHitFrom: 0.75,
@@ -961,11 +954,9 @@ export const tuning = {
   /**
    * Launched corpses (K1; Michael, 30 Oct, A): a grunt or archer killed by a melee heavy (a heavy,
    * the chain's last hit, a slam) flies along the blow, and the first time it meets each enemy that
-   * one takes a share of the killing blow and is staggered. The slice's dead just fall; the parity
-   * test turns it off.
+   * one takes a share of the killing blow and is staggered.
    */
   launch: {
-    enabled: true,
     /** Metres a launched corpse slides along the blow. */
     distanceM: 5,
     /** The warhammer launches this much farther. */
@@ -1720,23 +1711,19 @@ export const tuning = {
     slamTelegraphMs: 1200,
     slamActiveMs: 160,
     slamRecoveryMs: 1100,
-    slamDamage: 32,
     /** Beyond this distance it slams where you stand instead of walking over. */
     farSlamDistance: 8,
     farSlamMaxRange: 11,
     cooldownMs: 1100,
-    phase2CooldownMs: 550,
+    /** The slice's second phase quickened its telegraphs this much; only the Warden's figure still reads it. */
     phase2TelegraphScale: 0.85,
-    phase2SpeedScale: 1.25,
     roarMs: 1600,
-    summonCount: 3,
     /**
      * W1 (`docs/bosses.md` 2.3; Michael, 17 Nov, A on its adds): phase 2's roar raises adds weak to a
      * style instead of the raised dead, one fewer than the heroes and at least one, in the order a Mortar
      * Guard (magic's), a Grave Cantor (the archer's), then a Barrow Skirmisher (the blade's). `adds` is
-     * the most it raises. Off in the parity test.
+     * the most it raises.
      */
-    underRules: true,
     adds: 3,
     /**
      * W1's tuning to 1.2's bar (Session 245, Saltmarsh's bench): under the rules its health is
@@ -1748,9 +1735,7 @@ export const tuning = {
     /**
      * E1g, three phases: at `phase2At` of its health it roars and raises the dead from the hall's edges;
      * at `phase3At` it roars again and fights faster, with a rolling slam of `chainSlams` circles.
-     * The slice's Warden has one roar at half health and two phases, so the parity test turns it off.
      */
-    threePhases: true,
     phase2At: 0.6,
     phase3At: 0.3,
     /** How far from the Warden the dead rise, at most; nearer where a wall is closer. */
@@ -1780,10 +1765,8 @@ export const tuning = {
     hollowCrown: true,
     /**
      * K1 (`docs/bosses.md` 2.4): phase 2's roar also raises `crownbearers` Crownbearers, and while one
-     * channels his thrown crown comes back to his hand ready to be thrown again at once. Off in the
-     * parity test.
+     * channels his thrown crown comes back to his hand ready to be thrown again at once.
      */
-    underRules: true,
     crownbearers: 1,
     /**
      * The Crown-catcher Buckler (K1, a signature drop): a parry of the thrown crown sends it back at
@@ -2382,8 +2365,6 @@ export const tuning = {
     level3Xp: 2000,
     level4Xp: 4500,
     level5Xp: 8000,
-    /** The slice's +10% at level 4 (0 here: it is Might's top two ranks; the parity test sets 0.1). */
-    level4DamageBonus: 0,
     /** Levels carry on past 5 (each one is a talent point). Each level after 5 costs this much more than the one before. */
     levelGapGrowthXp: 500,
     maxLevel: 50,
@@ -2393,7 +2374,7 @@ export const tuning = {
      * Max health gained each level of the weapon in hand, flat, on top of the hero's base (gear and
      * Vitality): 190 at level 10 and 590 at 50 from 100 (Michael, 29 Oct: a flat gain, "+1.5% feels
      * kind of pathetic"). Damage, armour and speed stay with talents and gear. The slice's heroes
-     * gain nothing; the parity test sets 0.
+     * gained nothing.
      */
     healthPerLevel: 10,
   },
@@ -2495,11 +2476,6 @@ export const tuning = {
   gear: {
     rareChance: 0.3,
     /**
-     * Drops come from the item catalogue (T5b: a bag and a body). Off is the slice's loot, which the
-     * parity test plays (loot is rolled in the fight, so it must be the slice's there).
-     */
-    catalogue: true,
-    /**
      * Regular enemies on a generated floor drop gear of their kind now and then (Michael, 4 Dec):
      * archers ranged, casters and leaders magic, the rest melee. The chance a fallen enemy: fodder,
      * archers, casters and chargers tiers 1 to 2; heavies, shields and leaders tiers 2 to 3; elites tier 3.
@@ -2548,11 +2524,13 @@ export const tuning = {
    * out of combat, but slowly"). Potions stay the party's one answer for each other mid-fight.
    */
   heal: {
-    /** The Druid's Bloom and Wild Growth, the Paladin's Bulwark and its rank V twist heal their caster alone. Off in the parity test. */
-    selfOnly: true,
-    /** With `selfOnly`, a Druid's bolt that lands heals the Druid this share of their health, once a bolt (Rich Bloom doubles it). */
+    /**
+     * Self-heals only (Michael, 15 Nov, A): the Druid's Bloom and Wild Growth, the Paladin's Bulwark and
+     * its rank V twist heal their caster alone. A Druid's bolt that lands heals the Druid this share of
+     * their health, once a bolt (Rich Bloom doubles it).
+     */
     bloomSelf: 0.015,
-    /** Out of a fight a standing hero regains this share of their health a second (0 turns it off, as the parity test does). */
+    /** Out of a fight a standing hero regains this share of their health a second (0 turns it off). */
     regenPerS: 0.01,
     /** Seconds with no fight on before the regen starts. */
     regenDelayS: 5,
@@ -2564,8 +2542,6 @@ export const tuning = {
    * meet a boss of four. Every other enemy keeps `run.extraPlayerHealth`.
    */
   bosses: {
-    /** Off in the parity test, which keeps the slice's 0.6 a player for its Warden. */
-    partyScaling: true,
     /** A boss's extra health for each player past the first. */
     extraPlayerHealth: 0.35,
     /** What a henchman counts as, of a player, for a boss's health. */
@@ -2574,29 +2550,21 @@ export const tuning = {
     soloCooldownScale: 2,
     /** While a henchman stands, a boss recovers and attacks this much sooner (its health no longer counts them in full). */
     henchmanPace: 1.4,
-    /** B2: a boss chooses its target from who hit it lately, not the nearest. Off in the parity test. */
-    attention: true,
-    /** Seconds a hit keeps a hero in a boss's mind. */
+    /** B2: a boss chooses its target from who hit it lately, not the nearest. Seconds a hit keeps a hero in a boss's mind. */
     attentionWindowS: 4,
     /** Attacks running on one hero before a boss turns to another who stands. */
     attentionRun: 3,
-    /** B3: every enemy hit on a hero carries its damage type (blunt, edge, pierce, magic). Off in the parity test. */
-    damageTypes: true,
-    /** B5: an add's weakness (armoured, warded) by its kind's `ADD_WEAKNESS` in `roles.ts`. Off in the parity test. */
-    addWeakness: true,
-    /** What an armoured add takes of a sword's or a bow's hit; a staff's ignores the plate. */
+    /** B5: an add's weakness (armoured, warded) by its kind's `ADD_WEAKNESS` in `roles.ts`. What an armoured add takes of a sword's or a bow's hit; a staff's ignores the plate. */
     armourTaken: 0.35,
     /** A bow's hit on a warded add lands this much harder; a staff's is turned aside. */
     wardArrowMult: 1.5,
-    /** B6: a boss's signature drops (`resist`, `castSpeed`, `bane` on `Mods`) act. Off in the parity test. */
-    signatureDrops: true,
-    /** What a piece that resists a damage type takes off a hit of that type; two pieces against one type give one. */
+    /** B6: a boss's signature drops (`resist`, `castSpeed`, `bane` on `Mods`). What a piece that resists a damage type takes off a hit of that type; two pieces against one type give one. */
     resist: 0.2,
     /** How much faster a quick-casting weapon's chain and its abilities' windups run. */
     castSpeed: 0.15,
     /** A bane weapon's damage on its boss's kind. */
     baneMult: 1.25,
-    /** B7 (Michael's A on specializing): a floor gone through in one style adds damage in it; a swap loses it. Off in the parity test. */
+    /** B7 (Michael's A on specializing): a floor gone through in one style adds damage in it; a swap loses it. Off, it adds nothing; Focus goes with the progression cut. */
     focus: true,
     /** Damage a floor of focus adds to its style. */
     focusPerFloor: 0.03,
@@ -2613,10 +2581,8 @@ export const tuning = {
     /**
      * Hearthgate's downs (decision 5A, T5): a downed hero crawls and bleeds out over bleedOutMs, then is
      * out of the fight; a friend holding interact brings back the downed for free and the out with a
-     * Revive Draught; clearing the room brings everyone back. Off is the slice's downs (down until
-     * revived), which the parity test plays so it still compares every other rule with the slice.
+     * Revive Draught; clearing the room brings everyone back.
      */
-    bleedOut: true,
     bleedOutMs: 30000,
     /** A downed hero drags themselves along this fast (m/s). 0 since D10 (Michael 28 Oct: down is still); T5 had 1.1. */
     crawlSpeed: 0,
@@ -2674,10 +2640,8 @@ export const tuning = {
      * The states (the builds pass, Michael's A, 8 Nov): Shatter's Chill set by any style's slow or
      * freeze and any Frost ground, and cashed in by any style's heavy; Skewer set by an Earth stagger
      * from any style as well as a melee one; Detonate's Burning left by Fire ground and Fire bolts as
-     * well as a volley's mark. Off in the parity test: the slice's Shatter is a staff's slow and a
-     * sword's heavy, its Skewer a sword's stagger, and it has no Burning.
+     * well as a volley's mark.
      */
-    elementStates: true,
     /** Shatter: magic slows/freezes, then a melee finisher. */
     shatterDamageBonus: 0.5,
     shatterRadius: 2.5,
@@ -2691,17 +2655,17 @@ export const tuning = {
     /**
      * Rooted as a state (the builds pass, Michael's A on more states, 10 Nov): an area attack (a burst,
      * a ring, a Whirlwind's tick, Cataclysm, a Fire Attunement's burst) on a Rooted enemy uproots it,
-     * landing this much harder and spending the root. Under `elementStates`.
+     * landing this much harder and spending the root.
      */
     rootedAreaBonus: 0.4,
     /**
      * Burning's spread (10 Nov): a hit in a hero's Air element on a Burning enemy fans the Burning on to
-     * every enemy within this many metres, for what is left of it. Under `elementStates`.
+     * every enemy within this many metres, for what is left of it.
      */
     burnSpreadRadius: 4,
     /**
      * Marked for everyone (10 Nov): seconds any hero's charged shot marks an enemy for, a plain mark
-     * whose party bonus is `specs.markDamageBonus`. Under `elementStates`.
+     * whose party bonus is `specs.markDamageBonus`.
      */
     huntMarkSeconds: 4,
   },
@@ -2776,7 +2740,7 @@ export const tuning = {
   /**
    * Combo mastery (the builds pass, Michael's A on Soaked, 10 Nov): every payoff a player lands counts
    * toward that combo's rank, I to V, at these many payoffs. Counted by the server, kept in the
-   * browser's save. Off in the parity test: the slice counts nothing.
+   * browser's save. Goes with the progression cut (`docs/progression.md`).
    */
   mastery: {
     enabled: true,
@@ -2815,7 +2779,7 @@ export const tuning = {
    */
   /**
    * Flow (C2; Michael, 28 Oct): a rhythm meter. Presses as the chain's next step opens are on the beat;
-   * the attack's earnings land with its first hit. Off in the parity test: the slice has no meter.
+   * the attack's earnings land with its first hit. Off since Session 301; goes with the progression cut.
    */
   flow: {
     enabled: false,
@@ -3093,7 +3057,7 @@ export const tuning = {
     /**
      * A portal's difficulty (portalChoice.ts DIFFICULTIES) also multiplies every enemy's health and
      * the damage it deals by the difficulty's own mult, set where the enemy is made (Michael, 2 Nov:
-     * the story dungeons were "very very easy"). Floors only; off in the parity test.
+     * the story dungeons were "very very easy"). Floors only.
      */
     difficultyScalesEnemies: true,
     /** Pieces on a tier-1 run's first floor with new heroes. */
@@ -3231,8 +3195,7 @@ export const tuning = {
     treeHexDrain: 0.2,
     treeSwapReach: 4,
     doomRadius: 8,
-    /** The Druid's tree: Rich Bloom's heal, Strangling Thorns' hold, Early Roots' Flow tier, Deep Grove's time, Wide Grove's width multiple, Lifespring's heal multiple. */
-    treeBloomHeal: 0.08,
+    /** The Druid's tree: Strangling Thorns' hold, Early Roots' Flow tier, Deep Grove's time, Wide Grove's width multiple, Lifespring's heal multiple (Rich Bloom doubles `heal.bloomSelf`). */
     treeThornRingRootS: 3.5,
     treeBloomRootTier: 1,
     treeGroveSeconds: 8,
@@ -3295,8 +3258,7 @@ export const tuning = {
     curseRingHexS: 6,
     /** Shadow Swap (the Warlock's Blink): how much further than a Blink's reach a targeted enemy may stand to trade places; below 0, never. */
     swapReach: 1,
-    /** Bloom (the Druid's signature): a Druid's bolt heals each ally it passes through this share of their health, once a bolt; at this Flow tier and up it roots a light enemy it hits this long. */
-    bloomHeal: 0.04,
+    /** Bloom (the Druid's signature, a self-heal since 15 Nov: `heal.bloomSelf`): at this Flow tier and up a Druid's bolt roots a light enemy it hits this long. */
     bloomRootTier: 2,
     bloomRootS: 1,
     /** Thorn Ring (the Druid's frost ring): light enemies the ring reaches are rooted this long, heavier ones slowed as long, and nothing is frozen. */
@@ -3346,10 +3308,8 @@ export const tuning = {
     /**
      * Melee abilities that protect (C6; Michael, 29 Oct: they "make you really vulnerable, especially
      * the Whirlwind"): Charge's dash is invulnerable like a roll, and Whirlwind's spin takes
-     * whirlwindDamageTaken of each hit and is never staggered. The slice's are bare; the parity test
-     * turns it off.
+     * whirlwindDamageTaken of each hit and is never staggered.
      */
-    meleeGuard: true,
     whirlwindDamageTaken: 0.3,
     // Knight Q: dash, staggering the first enemy hit.
     chargeWindupMs: 120,
@@ -4403,7 +4363,6 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'specs.treeHexDrain': [0, 1, 0.05],
   'specs.treeSwapReach': [0, 10, 0.25],
   'specs.doomRadius': [0, 20, 0.5],
-  'specs.treeBloomHeal': [0, 0.5, 0.01],
   'specs.treeThornRingRootS': [0, 10, 0.25],
   'specs.treeBloomRootTier': [0, 4, 1],
   'specs.treeGroveSeconds': [0, 20, 0.5],
@@ -4456,7 +4415,6 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'specs.hexDrain': [0, 0.5, 0.01],
   'specs.curseRingHexS': [0, 15, 0.5],
   'specs.swapReach': [-1, 8, 0.25],
-  'specs.bloomHeal': [0, 0.25, 0.01],
   'specs.bloomRootTier': [0, 3, 1],
   'specs.bloomRootS': [0, 5, 0.1],
   'specs.thornRingRootS': [0, 6, 0.1],
@@ -4897,15 +4855,11 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'warden.slamTelegraphMs': [0, 3600, 10],
   'warden.slamActiveMs': [0, 3000, 10],
   'warden.slamRecoveryMs': [0, 3300, 10],
-  'warden.slamDamage': [0, 96, 0.1],
   'warden.farSlamDistance': [0, 24, 0.1],
   'warden.farSlamMaxRange': [0, 33, 0.1],
   'warden.cooldownMs': [0, 3300, 10],
-  'warden.phase2CooldownMs': [0, 3000, 10],
   'warden.phase2TelegraphScale': [0, 2, 0.01],
-  'warden.phase2SpeedScale': [0.5, 3, 0.05],
   'warden.roarMs': [0, 4800, 10],
-  'warden.summonCount': [0, 12, 1],
   'warden.phase2At': [0.05, 1, 0.05],
   'warden.phase3At': [0, 0.95, 0.05],
   'warden.raiseRadius': [3, 20, 0.5],
@@ -5023,7 +4977,6 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'progression.level3Xp': [10, 20000, 10],
   'progression.level4Xp': [10, 30000, 10],
   'progression.level5Xp': [10, 40000, 10],
-  'progression.level4DamageBonus': [0, 1, 0.01],
   'progression.levelGapGrowthXp': [0, 5000, 50],
   'progression.maxLevel': [5, 50, 1],
   'progression.glowLevel': [2, 50, 1],

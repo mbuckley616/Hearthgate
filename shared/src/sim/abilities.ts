@@ -189,7 +189,7 @@ export function stepAbility(
   // The Paladin's spin leaves its ring where it ends (Consecrate).
   if (kind === 'whirlwind' && t0 < timing.windup + timing.active && t >= timing.windup + timing.active) consecrate(state, p);
   // Charge's dash slips hits as a roll does (C6), until it lands on someone or runs its length.
-  if (kind === 'charge' && tuning.abilities.meleeGuard) p.invulnerable = p.abilityTime >= timing.windup && p.abilityTime < timing.windup + timing.active;
+  if (kind === 'charge') p.invulnerable = p.abilityTime >= timing.windup && p.abilityTime < timing.windup + timing.active;
 
   return t >= timing.windup + timing.active + timing.recovery;
 }
@@ -377,7 +377,7 @@ export function pickSoftTarget(state: SimState, p: PlayerState, cmd: PlayerComma
     const off = Math.abs(Math.atan2(Math.sin(Math.atan2(e.x - p.x, e.z - p.z) - aimYaw), Math.cos(Math.atan2(e.x - p.x, e.z - p.z) - aimYaw)));
     if (off > (tg.coneDeg * DEG) / 2) continue;
     // Behind a wall: a lunge toward it would only press the hero into the stone.
-    if (tuning.combat.sweepFastMoves && !canSee(p, e, d, colliders)) continue;
+    if (!canSee(p, e, d, colliders)) continue;
     // Prefer close and centred.
     const score = d * (1 + off * 2);
     if (score < bestScore) {

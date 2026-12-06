@@ -88,7 +88,7 @@ function smash(state: SimState, pr: PropInfo, playerId: string): void {
   const potion = nextRandom(state) < (chest ? l.chestPotionChance : l.potionChance);
   if (potion) f.potions.push({ id: pr.id, x: pr.x, y: pr.y, z: pr.z });
   // Now and then a piece of gear (Michael, 4 Dec), laid by the floor's step, which has the world; drawn last so the rest rolls as it did.
-  if (!chest && tuning.gear.catalogue && nextRandom(state) < tuning.gear.propDropChance) (f.propGear ??= []).push({ x: pr.x, z: pr.z });
+  if (!chest && nextRandom(state) < tuning.gear.propDropChance) (f.propGear ??= []).push({ x: pr.x, z: pr.z });
   state.events.push({ kind: 'smashed', playerId, prop: pr.id, propKind: pr.kind, x: pr.x, y: pr.y, z: pr.z, lumber, stone, coin, potion });
 }
 

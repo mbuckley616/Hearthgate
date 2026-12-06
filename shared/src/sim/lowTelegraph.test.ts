@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { tuning, type EnemyKind } from '../config/tuning';
 import { arena, buildWorld } from '../level/arena';
 import { addPlayer, type Loadout } from './coop';
@@ -12,11 +12,6 @@ import { createSimState, stepSim } from './world';
 // The jump icon (menus 8) goes on exactly the blows a jump clears (M1): `lowTelegraph` names them for the views.
 const world = buildWorld(arena);
 const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
-const kept = tuning.jump.clearsLow;
-afterEach(() => {
-  tuning.jump.clearsLow = kept;
-});
-
 const tell = (kind: EnemyKind, ai: string, attack: string, shape = 'circle') => lowTelegraph({ kind, ai, attack, tele: { shape } });
 
 describe('the low telegraph (menus 8)', () => {
@@ -43,7 +38,6 @@ describe('the low telegraph (menus 8)', () => {
   });
 
   it("agrees with the sim: the blows it names are cleared by a hero in the air", () => {
-    tuning.jump.clearsLow = true;
     const cases: { kind: EnemyKind; set: (e: EnemyState, x: number, z: number) => void }[] = [
       {
         kind: 'warden',

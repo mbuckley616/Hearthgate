@@ -380,7 +380,7 @@ export function wornMods(worn: Worn): Mods {
 const PERKS_FOR: Record<GearKind, Perk[]> = { melee: ['bleed'], ranged: ['hunter'], magic: ['chainBolt'], none: ['dodgeRefund'] };
 
 /**
- * A drop from the catalogue (behind gear.catalogue; the parity test keeps the slice's loot). Any
+ * A drop from the catalogue. Any
  * slot; a common of tier 1 to 3, a rare of 3 up with a bonus and usually a perk.
  */
 export function rollGear(rand: () => number, forceRare = false, rareMult = 1, minTier = 0, pick?: (e: CatalogueEntry) => boolean): GearItem {

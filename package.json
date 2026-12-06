@@ -22,8 +22,7 @@
     "lab": "tsx tests/lab/run.ts",
     "gate:party": "tsx tests/gate-party.ts",
     "bench:bosses": "tsx tests/bosses.ts",
-    "bench:crowd": "tsx tests/crowd-timing.ts",
-    "test:parity": "tsx tests/parity.ts"
+    "bench:crowd": "tsx tests/crowd-timing.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.49.0",

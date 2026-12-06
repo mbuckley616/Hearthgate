@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { tuning, type EnemyKind } from '../config/tuning';
 import { arena, buildWorld } from '../level/arena';
 import { readLoadout } from '../net/validate';
@@ -16,11 +16,6 @@ import { createSimState } from './world';
 // lists by job come next; these are the properties on Mods and what the fight does with them.
 
 const world = buildWorld(arena);
-const kept = { on: tuning.bosses.signatureDrops };
-afterEach(() => {
-  tuning.bosses.signatureDrops = kept.on;
-});
-
 function hero(mods: Partial<Mods> = {}): { s: SimState; p: PlayerState } {
   const s = createSimState(arena, [], world);
   const loadout: Loadout = { name: 'p', xp: { sword: 1e6, bow: 0, staff: 0 }, talents: emptyTalents(), mods: { ...emptyMods(), ...mods }, maxHp: 1000 };
@@ -94,12 +89,5 @@ describe('signature drops (B6)', () => {
   it('lands a bane weapon 1.25 times as hard on its boss, and on nothing else', () => {
     expect(dealt('warden', 'warden')).toBeCloseTo(dealt('warden') * 1.25, 6);
     expect(dealt('king', 'warden')).toBeCloseTo(dealt('king'), 6);
-  });
-
-  it('changes nothing with the switch off', () => {
-    tuning.bosses.signatureDrops = false;
-    expect(hurt('blunt', ['blunt'])).toBeCloseTo(hurt('blunt'), 6);
-    expect(dealt('warden', 'warden')).toBeCloseTo(dealt('warden'), 6);
-    expect(windupTicks(true)).toBe(windupTicks(false));
   });
 });

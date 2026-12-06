@@ -10,7 +10,7 @@ export function bossPhaseMarks(kind: EnemyKind): number[] {
   if (!tuning.look.bossBarIcons) return [];
   switch (kind) {
     case 'warden':
-      return tuning.warden.threePhases ? [tuning.warden.phase2At, tuning.warden.phase3At] : [0.5];
+      return [tuning.warden.phase2At, tuning.warden.phase3At];
     case 'king':
       return [tuning.king.phase2At, tuning.king.phase3At];
     case 'gravehand':

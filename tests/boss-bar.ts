@@ -11,9 +11,6 @@ for (const kind of ['warden', 'king', 'gravehand', 'grubnose', 'mason'] as const
   assert.ok(marks[0] > marks[1] && marks[1] > 0 && marks[0] < 1, `${kind}: inside the bar, phase 2 before phase 3`);
 }
 assert.deepEqual(bossPhaseMarks('warden'), [tuning.warden.phase2At, tuning.warden.phase3At], "the Warden's own thresholds");
-tuning.warden.threePhases = false;
-assert.deepEqual(bossPhaseMarks('warden'), [0.5], "the slice's Warden roars once, at half");
-tuning.warden.threePhases = true;
 assert.deepEqual(bossPhaseMarks('knight'), [], 'a crowned guard has no phases');
 
 const stone = (ai: string) => ({ kind: 'wardstone', ai }) as EnemyState;

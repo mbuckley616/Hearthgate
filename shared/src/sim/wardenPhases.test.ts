@@ -11,10 +11,8 @@ import { createSimState } from './world';
 const world = buildWorld(arena);
 const DT = 1 / 60;
 const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
-const kept = { rules: tuning.warden.underRules, three: tuning.warden.threePhases, chance: tuning.warden.chainChance, passive: tuning.debug.passiveEnemies };
+const kept = { chance: tuning.warden.chainChance, passive: tuning.debug.passiveEnemies };
 afterEach(() => {
-  tuning.warden.underRules = kept.rules;
-  tuning.warden.threePhases = kept.three;
   tuning.warden.chainChance = kept.chance;
   tuning.debug.passiveEnemies = kept.passive;
 });
@@ -36,9 +34,8 @@ function throughRoar(s: SimState, w: EnemyState, max = 4): void {
 }
 
 describe("the Warden's three phases (E1g)", () => {
-  it('at 60% it roars and the dead rise round the hall; at 30% it roars again and quickens; each roar names its phase', () => {
-    // E1g's raised dead; under the rules (W1) the roar raises adds weak to a style instead (wardenAdds.test.ts).
-    tuning.warden.underRules = false;
+  it('at 60% it roars and its adds rise; at 30% it roars again and quickens; each roar names its phase', () => {
+    // Which adds rise, and how many, is wardenAdds.test.ts (W1).
     const { s, w } = scene();
     w.hp = w.maxHp * 0.65;
     for (let i = 0; i < 60; i++) stepEnemies(s, DT, world);
@@ -50,13 +47,9 @@ describe("the Warden's three phases (E1g)", () => {
     expect(s.events.some((e) => e.kind === 'roar' && e.phase === 2)).toBe(true);
     expect(w.phase).toBe(2);
     const risen = s.events.filter((e) => e.kind === 'enemyRose');
-    const dead = s.enemies.filter((e) => e.kind === 'grunt');
-    expect(risen.length).toBe(Math.round(tuning.warden.summonCount));
+    const dead = s.enemies.filter((e) => e.kind !== 'warden');
+    expect(risen.length).toBeGreaterThan(0);
     expect(dead.length).toBe(risen.length);
-    // From the edges, not at its feet: spread all round it, and further out than the slice's 3.2 m fan.
-    for (const g of dead) expect(Math.hypot(g.x - w.x, g.z - w.z)).toBeGreaterThan(4);
-    const angles = dead.map((g) => Math.atan2(g.x - w.x, g.z - w.z)).sort((a, b) => a - b);
-    expect(angles[angles.length - 1] - angles[0]).toBeGreaterThan(Math.PI);
 
     // Phase 2 keeps phase 1's pace; phase 3 is the quick one.
     w.cooldown = 0;
@@ -66,7 +59,7 @@ describe("the Warden's three phases (E1g)", () => {
     expect(s.events.some((e) => e.kind === 'roar' && e.phase === 3)).toBe(true);
     expect(w.phase).toBe(3);
     // No second raising.
-    expect(s.enemies.filter((e) => e.kind === 'grunt').length).toBe(dead.length);
+    expect(s.enemies.filter((e) => e.kind !== 'warden').length).toBe(dead.length);
     // It never roars a third time.
     for (let i = 0; i < 300; i++) stepEnemies(s, DT, world);
     expect(w.phase).toBe(3);
@@ -109,22 +102,5 @@ describe("the Warden's three phases (E1g)", () => {
     for (let i = 0; i < 60 && w.ai !== 'recover'; i++) stepEnemies(s, DT, world);
     expect(w.ai).toBe('recover');
     expect(w.chain).toBeUndefined();
-  });
-
-  it('switched off it is the slice: one roar at half health, three grunts at its feet, two phases', () => {
-    tuning.warden.threePhases = false;
-    const { s, w } = scene();
-    w.hp = w.maxHp * 0.55;
-    for (let i = 0; i < 60; i++) stepEnemies(s, DT, world);
-    expect(w.ai).not.toBe('roar');
-    w.hp = w.maxHp * 0.49;
-    s.events.length = 0;
-    throughRoar(s, w);
-    expect(s.events.some((e) => e.kind === 'roar' && e.phase === undefined)).toBe(true);
-    expect(s.events.some((e) => e.kind === 'enemyRose')).toBe(false);
-    expect(w.phase).toBe(2);
-    w.hp = w.maxHp * 0.1;
-    for (let i = 0; i < 300; i++) stepEnemies(s, DT, world);
-    expect(w.phase).toBe(2);
   });
 });

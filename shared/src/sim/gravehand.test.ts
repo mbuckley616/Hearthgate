@@ -23,12 +23,11 @@ import { createSimState, stepSim } from './world';
 const world = buildWorld(arena);
 const DT = 1 / 60;
 const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
-const kept = { ...tuning.gravehand, passive: tuning.debug.passiveEnemies, clearsLow: tuning.jump.clearsLow };
+const kept = { ...tuning.gravehand, passive: tuning.debug.passiveEnemies };
 afterEach(() => {
-  const { passive, clearsLow, ...g } = kept;
+  const { passive, ...g } = kept;
   Object.assign(tuning.gravehand, g);
   tuning.debug.passiveEnemies = passive;
-  tuning.jump.clearsLow = clearsLow;
 });
 
 function scene(heroZ: number): { s: SimState; p: PlayerState; h: EnemyState } {
@@ -58,9 +57,9 @@ describe('the Gravehand (H1)', () => {
     expect(roleOf('gravehand')).toBe('boss');
     expect(brainFor('gravehand')).toBeDefined();
     expect(brainFor('gravehand')).not.toBe(brainFor('warden'));
-    expect(telegraphTell({ kind: 'gravehand', attack: 'slam' }, true)).toEqual({ colour: 'strike', type: 'blunt', rim: true });
-    expect(telegraphTell({ kind: 'gravehand', attack: 'sweep' }, true)).toEqual({ colour: 'strike', type: 'blunt', rim: false });
-    expect(telegraphTell({ kind: 'gravehand', attack: 'flick' }, true)).toEqual({ colour: 'projectile', type: 'pierce', rim: false });
+    expect(telegraphTell({ kind: 'gravehand', attack: 'slam' })).toEqual({ colour: 'strike', type: 'blunt', rim: true });
+    expect(telegraphTell({ kind: 'gravehand', attack: 'sweep' })).toEqual({ colour: 'strike', type: 'blunt', rim: false });
+    expect(telegraphTell({ kind: 'gravehand', attack: 'flick' })).toEqual({ colour: 'projectile', type: 'pierce', rim: false });
     expect(attackType({ kind: 'gravehand', attack: 'flick' })).toBe('pierce');
   });
 
@@ -116,7 +115,6 @@ describe('the Gravehand (H1)', () => {
 
 describe('the jump against the Gravehand (M1)', () => {
   function sceneJump(): { s: SimState; p: PlayerState; h: EnemyState } {
-    tuning.jump.clearsLow = true;
     const s = createSimState(arena, [], world);
     const p = addPlayer(s, world, 'p1', loadout, false);
     Object.assign(p, { x: 0, z: 10, yaw: 0, invulnTime: 0 });
@@ -281,7 +279,7 @@ describe('the Gravehand, phase 2: the grab (H2)', () => {
     ticksUntil(s, () => h.ai === 'chargeWindup');
     expect(h.attack).toBe('grab');
     expect(h.tele.shape).toBe('circle');
-    expect(telegraphTell(h, true)).toEqual({ colour: 'strike', type: 'edge', rim: true });
+    expect(telegraphTell(h)).toEqual({ colour: 'strike', type: 'edge', rim: true });
     const n = ticksUntil(s, () => h.ai === 'charge');
     expect(Math.abs(n * DT * 1000 - tuning.gravehand.grabTelegraphMs)).toBeLessThanOrEqual(DT * 1000 + 1);
     expect(p.held).toMatchObject({ by: h.id, presses: 0 });
@@ -398,7 +396,7 @@ describe('the Gravehand, phase 3: the clench (H3)', () => {
     Object.assign(h, { phase: 3 });
     tuning.gravehand.knuckleChance = 1;
     ticksUntil(s, () => h.attack === 'knuckles');
-    expect(telegraphTell(h, true)).toEqual({ colour: 'strike', type: 'blunt', rim: true });
+    expect(telegraphTell(h)).toEqual({ colour: 'strike', type: 'blunt', rim: true });
     const t0 = { x: h.tele.x, z: h.tele.z };
     const first = ticksUntil(s, () => events(s, 'enemySlam').length > 0);
     expect(Math.abs(first * DT * 1000 - tuning.gravehand.knuckleTelegraphMs)).toBeLessThanOrEqual(DT * 1000 + 1);

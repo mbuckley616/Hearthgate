@@ -57,7 +57,7 @@ describe('restartRun', () => {
     expect(s.players[0].mastery).toEqual({ shatter: 300 });
   });
 
-  it('adds nothing to a slice hero (the parity test’s)', () => {
+  it('adds nothing to a hero with none of Hearthgate’s own parts', () => {
     const s = createSimState(arena, [], world);
     addPlayer(s, world, 'p1', { name: 'p1', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 }, false);
     restartRun(s, world);

@@ -11,7 +11,6 @@
  *
  *   npm run bench:bosses                         (the Warden, Mossgate Barrow's last floor)
  *   npm run bench:bosses -- --story mossgate --seeds 10 --level 4
- *   npm run bench:bosses -- --today                       (the rule every enemy keeps, for comparison)
  *   npm run bench:bosses -- --set bosses.soloCooldownScale=1.6   (a panel value, repeatable)
  *   npm run bench:bosses -- --sources            (also the heroes' damage taken by attack and add)
  *   npm run bench:bosses -- --story saltmarsh --random goblinWarrens   (a random run of that type, three
@@ -458,8 +457,6 @@ const median = (a: number[]) => {
 const mean = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN);
 
 tuning.debug.godMode = false;
-// `--today` measures the rule every enemy keeps (0.6 a player, henchmen in full) in place of B1's.
-if (process.argv.includes('--today')) tuning.bosses.partyScaling = false;
 // `--set section.key=value` (repeatable) tries a panel value without editing tuning.ts.
 process.argv.forEach((a, i) => {
   if (a !== '--set') return;
@@ -470,19 +467,12 @@ process.argv.forEach((a, i) => {
   sec[key] = raw === 'true' ? true : raw === 'false' ? false : Number(raw);
 });
 const B = tuning.bosses;
-/** 1.2's health multiplier for a party, by whichever rule is on. */
-const predictHp = (heroes: number, henchmen: number) =>
-  B.partyScaling
-    ? 1 + Math.max(0, heroes + henchmen * B.henchmanWeight - 1) * B.extraPlayerHealth
-    : 1 + (heroes + henchmen - 1) * tuning.run.extraPlayerHealth;
+/** 1.2's health multiplier for a party (B1). */
+const predictHp = (heroes: number, henchmen: number) => 1 + Math.max(0, heroes + henchmen * B.henchmanWeight - 1) * B.extraPlayerHealth;
 const lastSpec = floorSpecFor(runPlan(), runPlan().floors);
 const boss = bossOf(lastSpec.story, lastSpec.type);
 console.log(`The boss bench: ${boss} in ${RANDOM ? `a random ${RANDOM} run` : story.name}'s last floor (difficulty ${story.run.difficulty}), heroes at level ${LEVEL}, ${SEEDS} seeds`);
-console.log(
-  B.partyScaling
-    ? `boss health (B1): 1 + (heroes + henchmen x ${B.henchmanWeight} - 1) x ${B.extraPlayerHealth}; pace x${B.soloCooldownScale} solo, /${B.henchmanPace} with henchmen\n`
-    : `boss health today: 1 + (players - 1) x run.extraPlayerHealth (${tuning.run.extraPlayerHealth}), henchmen counted in full\n`,
-);
+console.log(`boss health (B1): 1 + (heroes + henchmen x ${B.henchmanWeight} - 1) x ${B.extraPlayerHealth}; pace x${B.soloCooldownScale} solo, /${B.henchmanPace} with henchmen\n`);
 
 const rows: { party: string; players: number; predictedHp: number; results: Result[] }[] = [];
 for (const party of PARTIES) {
@@ -559,7 +549,7 @@ for (const row of rows) {
   }
 }
 // H3's gate: a boss with three phases shows all three in at least one fight of the bench.
-const threePhased = boss === 'gravehand' || boss === 'king' || (boss === 'warden' && tuning.warden.threePhases);
+const threePhased = boss === 'gravehand' || boss === 'king' || boss === 'warden';
 if (threePhased && !rows.some((row) => row.results.some((r) => r.phase >= 3))) {
   console.error(`FAIL: no fight reached the ${boss}'s third phase`);
   ok = false;

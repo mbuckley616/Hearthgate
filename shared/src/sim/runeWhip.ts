@@ -42,6 +42,6 @@ export function runeWhip(state: SimState, p: PlayerState, hit: ComboHit, collide
       z: e.z - fz * er,
     };
     damageEnemy(state, e, spec);
-    if (tuning.combos.elementStates && isTargetable(e)) e.detonateUntil = state.time + comboWindow(p);
+    if (isTargetable(e)) e.detonateUntil = state.time + comboWindow(p);
   }
 }

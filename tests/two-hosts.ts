@@ -7,7 +7,7 @@
  * (shared/src/game/room/) this guards the adapters: the floor built from the plan, the pump, the
  * packing, the hello.
  */
-import { hashString } from "@hearthgate/shared/parity/scenario";
+import { hashString } from "@hearthgate/shared/replay/scenario";
 import { fromWire, type ToPeerWire } from "@hearthgate/shared/net/pack";
 import { PROTOCOL_VERSION, type ToPeer } from "@hearthgate/shared/net/protocol";
 import type { SimState } from "@hearthgate/shared/sim/types";

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { tuning } from '../config/tuning';
 import { arena, buildWorld } from '../level/arena';
 import { readGearItem, readLoadout } from '../net/validate';
@@ -17,12 +17,6 @@ import { createSimState } from './world';
 const world = buildWorld(arena);
 const piece = SIGNATURES.mason!.find((p) => p.name === 'Gallery Longbow')!;
 const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
-const kept = { on: tuning.bosses.signatureDrops, weak: tuning.bosses.addWeakness };
-afterEach(() => {
-  tuning.bosses.signatureDrops = kept.on;
-  tuning.bosses.addWeakness = kept.weak;
-});
-
 /** The Chanter's time out after `style`'s hit breaks its rebuild, the hero wearing the bow or not. */
 function brokenFor(bow: boolean, style: 'bow' | 'sword' = 'bow'): number {
   const s = createSimState(arena, [], world);
@@ -48,13 +42,9 @@ describe('the Gallery Longbow (M3)', () => {
   });
 
   it('an arrow of it that breaks a rebuild stuns the Chanter 1 s; without it, or with drops off, the usual break', () => {
-    tuning.bosses.addWeakness = true;
-    tuning.bosses.signatureDrops = true;
     const plain = brokenFor(false);
     expect(plain).toBeCloseTo(tuning.wraith.brokenMs / 1000, 5);
     expect(brokenFor(true)).toBeCloseTo(Math.max(plain, tuning.chanter.galleryStunMs / 1000), 5);
     expect(brokenFor(true)).toBeGreaterThan(plain);
-    tuning.bosses.signatureDrops = false;
-    expect(brokenFor(true)).toBeCloseTo(plain, 5);
   });
 });

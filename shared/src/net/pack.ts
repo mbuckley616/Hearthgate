@@ -9,7 +9,7 @@ import type { ToPeer } from './protocol';
  * names, a field at its resting value as nil (one byte), trailing nils left off, and anything the
  * fixed list does not name (an optional field: `risen`, `crown`, a henchman's `brain`) in an object
  * at the row's end. The packing is lossless: the browser unpacks the same SimState the server
- * stepped, field for field, so prediction, the views and the parity test cannot tell, and every
+ * stepped, field for field, so prediction and the views cannot tell, and every
  * snapshot still stands alone (a join, a hand-off and a lost snapshot need nothing before it).
  *
  * A field added to EnemyState, PlayerState or ProjectileState as required must be added to its

@@ -7,11 +7,11 @@ import type { EnemyState, PlayerState, SimState } from './types';
  * next target from those who hit it lately, never the same one more than `bosses.attentionRun`
  * attacks running while another stands, so a party's front hero is not the only one it fights and a
  * hero at range cannot plink unanswered. A taunt still holds it first (`tauntedBy`, before this).
- * The memory is `EnemyState.attn`, the server's alone, set only with `bosses.attention` on.
+ * The memory is `EnemyState.attn`, the server's alone.
  */
 
 function attends(e: EnemyState): boolean {
-  return tuning.bosses.attention && roleOf(e.kind) === 'boss';
+  return roleOf(e.kind) === 'boss';
 }
 
 /** A hero's hit on a boss: remembered for the boss's next choice. */

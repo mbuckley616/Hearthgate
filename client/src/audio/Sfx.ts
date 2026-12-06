@@ -116,7 +116,7 @@ export class Sfx {
         case 'enemyTelegraph': {
           // A sound a colour (E1a; by type with B4's rim), so a tell is heard as well as seen: the enemy as the drawn world has it.
           const e = world?.enemies.find((en) => en.id === ev.enemyId);
-          this.tell(e ? telegraphTell(e, tuning.bosses.damageTypes) : { colour: 'strike', rim: false });
+          this.tell(e ? telegraphTell(e) : { colour: 'strike', rim: false });
           break;
         }
         case 'enemySwing':

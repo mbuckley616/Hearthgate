@@ -13,7 +13,4 @@ assert.equal(weaknessIconFor('grunt'), undefined, 'a plain enemy carries none');
 tuning.look.weaknessIcons = false;
 assert.equal(weaknessIconFor('ironRing'), undefined, 'the panel switch turns them off');
 tuning.look.weaknessIcons = true;
-tuning.bosses.addWeakness = false;
-assert.equal(weaknessIconFor('ironRing'), undefined, 'no rule, no icon');
-tuning.bosses.addWeakness = true;
 console.log('ok    weakness icons: a staff over the armoured, a bow over the warded');

@@ -16,11 +16,9 @@ import { createSimState } from './world';
 const world = buildWorld(arena);
 const DT = 1 / 60;
 const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
-const kept = { rules: tuning.king.underRules, channel: tuning.crownbearer.channelMs, weak: tuning.bosses.addWeakness };
+const kept = { channel: tuning.crownbearer.channelMs };
 afterEach(() => {
-  tuning.king.underRules = kept.rules;
   tuning.crownbearer.channelMs = kept.channel;
-  tuning.bosses.addWeakness = kept.weak;
 });
 
 function scene(heroZ: number): { s: SimState; p: PlayerState; k: EnemyState } {
@@ -60,20 +58,16 @@ describe('the Crownbearer (K1)', () => {
     expect(weakTo('crownbearer')).toBe('bow');
   });
 
-  it("rises with the Knights at the King's 60% roar, and not with the rules off", () => {
-    for (const on of [true, false]) {
-      tuning.king.underRules = on;
-      const { s, k } = scene(12);
-      k.hp = k.maxHp * 0.59;
-      stepEnemies(s, DT, world);
-      stepUntil(s, () => k.ai !== 'roar');
-      expect(s.enemies.filter((e) => e.kind === 'knight')).toHaveLength(2);
-      expect(s.enemies.filter((e) => e.kind === 'crownbearer')).toHaveLength(on ? 1 : 0);
-    }
+  it("rises with the Knights at the King's 60% roar", () => {
+    const { s, k } = scene(12);
+    k.hp = k.maxHp * 0.59;
+    stepEnemies(s, DT, world);
+    stepUntil(s, () => k.ai !== 'roar');
+    expect(s.enemies.filter((e) => e.kind === 'knight')).toHaveLength(2);
+    expect(s.enemies.filter((e) => e.kind === 'crownbearer')).toHaveLength(1);
   });
 
   it('channels a violet circle at its feet while its King stands, and an arrow breaks it', () => {
-    tuning.bosses.addWeakness = true;
     const { s } = scene(12);
     const c = createEnemy(s, world, 'crownbearer', -8, -8, 0);
     Object.assign(c, { ai: 'chase', aiTime: 0, cooldown: 0 });
@@ -98,10 +92,5 @@ describe('the Crownbearer (K1)', () => {
     const quick = rethrowTicks(fast.s, fast.k);
     expect(slow).toBeGreaterThanOrEqual(Math.floor((tuning.king.crownRecoveryMs / 1000) * 60));
     expect(quick).toBeLessThan(5);
-    // With the rules off it is a crown like any other.
-    tuning.king.underRules = false;
-    const off = scene(12);
-    bearer(off.s);
-    expect(rethrowTicks(off.s, off.k)).toBe(slow);
   });
 });

@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { tuning } from '../config/tuning';
+import { describe, expect, it } from 'vitest';
+import { enemyStats, tuning } from '../config/tuning';
 import { arena, buildWorld } from '../level/arena';
 import { damageEnemy, killEnemy } from './combat';
 import { addPlayer, type Loadout } from './coop';
@@ -17,12 +17,6 @@ import { createSimState } from './world';
 const world = buildWorld(arena);
 const DT = 1 / 60;
 const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
-const kept = { rules: tuning.warden.underRules, weak: tuning.bosses.addWeakness };
-afterEach(() => {
-  tuning.warden.underRules = kept.rules;
-  tuning.bosses.addWeakness = kept.weak;
-});
-
 function scene(heroes: number): { s: SimState; w: EnemyState } {
   const s = createSimState(arena, [], world);
   for (let i = 0; i < heroes; i++) {
@@ -52,8 +46,7 @@ describe("the Warden's phase 2 adds (W1)", () => {
     expect(WARDEN_ADDS).toEqual(['mortarGuard', 'cantor', 'skirmisher']);
   });
 
-  it('raises one fewer than the heroes, at least one, Guard first; the raised dead with the rules off', () => {
-    tuning.warden.underRules = true;
+  it('raises one fewer than the heroes, at least one, Guard first', () => {
     const solo = scene(1);
     expect(roarRaises(solo.s, solo.w)).toEqual(['mortarGuard']);
     const duo = scene(2);
@@ -62,13 +55,9 @@ describe("the Warden's phase 2 adds (W1)", () => {
     expect(roarRaises(trio.s, trio.w).sort()).toEqual(['cantor', 'mortarGuard']);
     const four = scene(4);
     expect(roarRaises(four.s, four.w).sort()).toEqual(['cantor', 'mortarGuard', 'skirmisher']);
-    tuning.warden.underRules = false;
-    const off = scene(3);
-    expect(new Set(roarRaises(off.s, off.w))).toEqual(new Set(['grunt']));
   });
 
   it("chants over a fallen Guard to raise it; a blade doesn't break the chant, an arrow does", () => {
-    tuning.bosses.addWeakness = true;
     const { s } = scene(1);
     const g = createEnemy(s, world, 'mortarGuard', 6, 6, 0);
     killEnemy(s, g, 0);
@@ -116,11 +105,7 @@ describe("the Warden's phase 2 adds (W1)", () => {
     expect(away('skirmisher')).toBeGreaterThan(away('archer') + 0.5);
   });
 
-  it("under the rules its health is rulesHpMult of the slice's, and the slice's with them off", () => {
-    tuning.warden.underRules = true;
-    const on = scene(1).w.maxHp;
-    tuning.warden.underRules = false;
-    const off = scene(1).w.maxHp;
-    expect(on / off).toBeCloseTo(tuning.warden.rulesHpMult, 5);
+  it("its health is rulesHpMult of the slice's", () => {
+    expect(scene(1).w.maxHp).toBeCloseTo(enemyStats('warden').maxHp * tuning.warden.rulesHpMult, 5);
   });
 });

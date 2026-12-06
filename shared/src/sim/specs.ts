@@ -12,7 +12,7 @@ import type { BrambleGround, EnemyState, PlayerState, ProjectileState, SimState,
  * Specializations (the builds pass; Michael's A, 6 Nov 2026: specializations first, one style a
  * session, Melee's Paladin, Spellblade and Rogue first; trees and states wait). One a style, from
  * that style's level `specs.level`, chosen on the hero screen and kept with the loadout. Plain data
- * the sim reads; a hero with none (the slice, the parity test, anyone under level 10) is unchanged.
+ * the sim reads; a hero with none (anyone under level 10) is unchanged.
  */
 
 export type SpecId = 'paladin' | 'spellblade' | 'rogue' | 'ranger' | 'scout' | 'assassin' | 'warlock' | 'druid' | 'sorcerer' | 'necromancer';
@@ -650,7 +650,7 @@ export function guardHoldsHeavy(p: PlayerState): boolean {
  * mods, so prediction walks the same speed the server does.
  */
 export function inStance(p: PlayerState): boolean {
-  return tuning.guard.shieldStance && (p.mods.offhand === 'shield' || p.mods.offhand === 'buckler');
+  return p.mods.offhand === 'shield' || p.mods.offhand === 'buckler';
 }
 
 /**
@@ -669,7 +669,7 @@ export function holyPulse(state: SimState, p: PlayerState): void {
   const heal = s.bulwarkHeal * (hasNode(p, 'oath-of-mercy') ? s.treeMercyMult : 1);
   for (const o of state.players) {
     // Self-heals only (Michael, 15 Nov, A): the pulse heals the Paladin alone.
-    if (tuning.heal.selfOnly && o !== p) continue;
+    if (o !== p) continue;
     if (o.mode === 'down' || o.hp <= 0 || Math.hypot(o.x - p.x, o.z - p.z) > reach) continue;
     const before = o.hp;
     o.hp = Math.min(o.maxHp, o.hp + o.maxHp * heal);
@@ -803,7 +803,7 @@ export function stepSnares(state: SimState): void {
  * Marked (the Scout's signature): every arrow a Scout lands marks its enemy for `specs.markSeconds`,
  * after the arrow's own damage. Called as the arrow lands, so prediction marks its own copy too.
  * Marked for everyone (the states, Michael's A on more states, 10 Nov; the design doc's Marked:
- * Hunter abilities apply it, any party member consumes it): with `combos.elementStates` any hero's
+ * Hunter abilities apply it, any party member consumes it): any hero's
  * charged shot marks for `combos.huntMarkSeconds`, a plain mark (the party's bonus, none of the
  * Scout's Flow or tree), and never over a live Scout's mark, which is the stronger.
  */
@@ -820,7 +820,7 @@ export function scoutMark(state: SimState, owner: PlayerState | undefined, e: En
 
 function huntMark(state: SimState, owner: PlayerState, e: EnemyState, charged: boolean): void {
   const c = tuning.combos;
-  if (!c.elementStates || !charged || c.huntMarkSeconds <= 0) return;
+  if (!charged || c.huntMarkSeconds <= 0) return;
   const m = e.scoutMark;
   const live = !!m && m.until > state.time;
   if (live && m!.by !== owner.id && state.players.find((p) => p.id === m!.by)?.spec?.bow === 'scout') return;
@@ -928,29 +928,6 @@ export function shadowSwap(state: SimState, p: PlayerState, blinkDistance: numbe
   return true;
 }
 
-/** Whether this bolt is a Druid's, whose flight heals the allies it passes through (Bloom). */
-export function isBloomBolt(state: SimState, pr: ProjectileState): boolean {
-  if (tuning.heal.selfOnly) return false;
-  if (pr.kind !== 'bolt' || pr.style !== 'staff' || pr.hostile || tuning.specs.bloomHeal <= 0) return false;
-  return state.players.find((p) => p.id === pr.owner)?.spec?.staff === 'druid';
-}
-
-/**
- * Bloom (the Druid's signature), as a Druid's bolt passes through a standing ally (a friend or a
- * henchman, never the Druid): it heals them `specs.bloomHeal` of their own health, once a bolt, and
- * flies on. Projectiles are the server's, so the heal is too.
- */
-export function bloomHeal(state: SimState, pr: ProjectileState, ally: PlayerState): void {
-  if (ally.id === pr.owner || ally.mode === 'down' || pr.healedIds?.includes(ally.id)) return;
-  (pr.healedIds ??= []).push(ally.id);
-  const druid = state.players.find((o) => o.id === pr.owner);
-  const share = druid && hasStyleNode(druid, 'staff', 'rich-bloom') ? tuning.specs.treeBloomHeal : tuning.specs.bloomHeal;
-  const healed = Math.min(ally.maxHp - ally.hp, ally.maxHp * share);
-  if (healed <= 0) return;
-  ally.hp += healed;
-  state.events.push({ kind: 'bloom', playerId: pr.owner, healedId: ally.id, x: ally.x, y: ally.y, z: ally.z, healed });
-}
-
 /**
  * Bloom with self-heals only (Michael, 15 Nov, A): a Druid's bolt that lands on an enemy heals the
  * Druid `heal.bloomSelf` of their health, once a bolt (Rich Bloom twice that), instead of the allies
@@ -958,7 +935,7 @@ export function bloomHeal(state: SimState, pr: ProjectileState, ally: PlayerStat
  */
 export function bloomSelfHeal(state: SimState, owner: PlayerState | undefined, pr: ProjectileState): void {
   const h = tuning.heal;
-  if (!h.selfOnly || h.bloomSelf <= 0 || !owner || owner.spec?.staff !== 'druid' || pr.kind !== 'bolt' || pr.style !== 'staff' || pr.hostile) return;
+  if (h.bloomSelf <= 0 || !owner || owner.spec?.staff !== 'druid' || pr.kind !== 'bolt' || pr.style !== 'staff' || pr.hostile) return;
   if (owner.mode === 'down' || owner.hp <= 0 || pr.healedIds?.includes(owner.id)) return;
   (pr.healedIds ??= []).push(owner.id);
   const share = hasStyleNode(owner, 'staff', 'rich-bloom') ? h.bloomSelf * 2 : h.bloomSelf;
@@ -1455,7 +1432,7 @@ export function stepGroves(state: SimState, dt: number): void {
     let mult = 0;
     for (const g of live) {
       // Self-heals only: a grove heals the Druid who grew it.
-      if (tuning.heal.selfOnly && g.by !== o.id) continue;
+      if (g.by !== o.id) continue;
       if (Math.abs(o.y - g.y) >= 1.2 || Math.hypot(o.x - g.x, o.z - g.z) > g.radius) continue;
       const druid = state.players.find((d) => d.id === g.by);
       mult = Math.max(mult, druid && hasStyleNode(druid, 'staff', 'lifespring') ? tuning.specs.treeGroveHealMult : 1);
@@ -1602,7 +1579,7 @@ export function masteryTwist(state: SimState, p: PlayerState, x: number, z: numb
       if (m.paladinHeal <= 0) return false;
       let healed = 0;
       for (const o of state.players) {
-        if (tuning.heal.selfOnly && o !== p) continue;
+        if (o !== p) continue;
         if (o.mode === 'down' || o.hp <= 0 || Math.hypot(o.x - p.x, o.z - p.z) > tuning.specs.bulwarkRadius) continue;
         const before = o.hp;
         o.hp = Math.min(o.maxHp, o.hp + o.maxHp * m.paladinHeal);

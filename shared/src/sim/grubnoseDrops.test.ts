@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { tuning } from '../config/tuning';
 import { arena, buildWorld } from '../level/arena';
 import { readGearItem, readLoadout } from '../net/validate';
@@ -20,11 +20,6 @@ const world = buildWorld(arena);
 const list = SIGNATURES.grubnose!;
 const bracer = list.find((p) => p.name === 'Slingshot Bracer')!;
 const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
-const kept = tuning.bosses.signatureDrops;
-afterEach(() => {
-  tuning.bosses.signatureDrops = kept;
-});
-
 /** Damage one hit of 10 does to `kind`, by arrow or blade, the hero wearing the bracer or not. */
 function hitFor(kind: EnemyKind, worn: boolean, style: 'bow' | 'sword' = 'bow'): number {
   const s = createSimState(arena, [], world);
@@ -56,8 +51,6 @@ describe("Chief Grubnose's drops (G3b)", () => {
     expect(hitFor('grubnose', true)).toBeCloseTo(hitFor('grubnose', false) * tuning.grubnose.bracerArrowMult, 5);
     expect(hitFor('cutter', true, 'sword')).toBeCloseTo(hitFor('cutter', false, 'sword'), 5);
     expect(hitFor('grunt', true)).toBeCloseTo(hitFor('grunt', false), 5);
-    tuning.bosses.signatureDrops = false;
-    expect(hitFor('cutter', true)).toBeCloseTo(plain, 5);
   });
 
   it("the Horn is an amulet the server takes back, worn only at the neck, and offered for fighting him", () => {
@@ -88,7 +81,5 @@ describe("Chief Grubnose's drops (G3b)", () => {
     expect(staggered(false, { charge: true }, 2)).toEqual([true, true]);
     // A heavy that is not a charge (a slam) staggers as before.
     expect(staggered(true, {}, 1)).toEqual([true]);
-    tuning.bosses.signatureDrops = false;
-    expect(staggered(true, { charge: true }, 1)).toEqual([true]);
   });
 });

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { tuning, type Style } from '../config/tuning';
+import { type Style } from '../config/tuning';
 import { arena, buildWorld } from '../level/arena';
 import { damageEnemy, type HitSpec } from './combat';
 import { addPlayer, type Loadout } from './coop';
@@ -16,9 +16,7 @@ import { createSimState } from './world';
 
 const world = buildWorld(arena);
 const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
-const kept = { on: tuning.bosses.addWeakness };
 afterEach(() => {
-  tuning.bosses.addWeakness = kept.on;
   delete ADD_WEAKNESS.grunt;
   delete ADD_WEAKNESS.wraith;
 });
@@ -76,12 +74,5 @@ describe('add weaknesses (B5)', () => {
     damageEnemy(s, e, hit(id, e, 'sword'));
     expect(e.hp).toBeLessThan(1000);
     expect(e.ai).toBe('recover');
-  });
-
-  it('changes nothing with the switch off, as the slice had no weaknesses', () => {
-    const plain = taken('grunt', 'sword');
-    ADD_WEAKNESS.grunt = 'armoured';
-    tuning.bosses.addWeakness = false;
-    expect(taken('grunt', 'sword')).toBeCloseTo(plain, 6);
   });
 });

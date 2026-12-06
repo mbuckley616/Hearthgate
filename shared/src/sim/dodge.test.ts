@@ -42,12 +42,6 @@ describe('the dodge’s recovery (D9)', () => {
 
   it('keeps the whole i-frame window when the roll is cut short', () => {
     expect(roll().safe).toBe(true);
-    tuning.dodge.keepIframesOnCancel = false;
-    try {
-      expect(roll().safe).toBe(false);
-    } finally {
-      tuning.dodge.keepIframesOnCancel = true;
-    }
   });
 
   it('cuts sooner with Second wind and Light step, never under the floor (Michael, 28 Oct)', () => {

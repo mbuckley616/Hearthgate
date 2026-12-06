@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { tuning } from '../config/tuning';
+
 import { arena, buildWorld } from '../level/arena';
 import { readGearItem } from '../net/validate';
 import { CATALOGUE, wornMods, type GearItem } from './catalogue';
@@ -118,15 +118,9 @@ describe('job scores and the signature drop (B6, part three)', () => {
     expect(mine(b.id)).toEqual(['Test Mace']);
   });
 
-  it('drops nothing for a boss with no list, or with the switch off', () => {
+  it('drops nothing for a boss with no list', () => {
     const { s } = party();
     signatureDrops(s, world, 0, -9);
-    expect(s.drops).toHaveLength(0);
-    SIGNATURES.warden = LIST;
-    const was = tuning.bosses.signatureDrops;
-    tuning.bosses.signatureDrops = false;
-    signatureDrops(s, world, 0, -9);
-    tuning.bosses.signatureDrops = was;
     expect(s.drops).toHaveLength(0);
   });
 });

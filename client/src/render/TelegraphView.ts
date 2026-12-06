@@ -117,9 +117,9 @@ export class TelegraphView {
       const t = e.tele;
       if (t.shape === 'none' || e.ai === 'dead' || e.ai === 'stagger' || e.frozen > 0) continue;
       live.add(e.id);
-      const tell = telegraphTell(e, tuning.bosses.damageTypes);
+      const tell = telegraphTell(e);
       const edge = tuning.look.telegraphEdges && t.shape !== 'line' ? tell.colour : null;
-      const low = tuning.look.jumpIcons && tuning.jump.clearsLow && t.shape !== 'line' && lowTelegraph(e);
+      const low = tuning.look.jumpIcons && t.shape !== 'line' && lowTelegraph(e);
       let m = this.markers.get(e.id);
       // A tell that turns heavy mid wind-up (armoured after a stagger) takes the heavy's edge with its colour.
       if (!m || m.shape !== `${t.shape}:${t.arcDeg}:${edge}:${low}`) {

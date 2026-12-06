@@ -55,9 +55,8 @@ export interface PlayerState {
   /** While down: seconds an ally has held revive on them (brief: 3 s brings them back). */
   reviveProgress: number;
   /**
-   * Hearthgate's downs (T5, coop.bleedOut): while down, seconds of bleed-out left; at 0 the hero is out
-   * until the room is cleared or a Revive Draught brings them back. Absent when up, and always with
-   * the slice's downs, so the slice's state never carries it.
+   * Hearthgate's downs (T5): while down, seconds of bleed-out left; at 0 the hero is out
+   * until the room is cleared or a Revive Draught brings them back. Absent when up.
    */
   bleed?: number;
   /** Revive Draughts this hero carries on this floor (T5; absent with the slice's downs). */
@@ -436,7 +435,7 @@ export interface DropState {
   y: number;
   z: number;
   age: number;
-  /** The slice's loot, or (T5b, gear.catalogue) a catalogue item. */
+  /** A catalogue item (T5b), or the slice's loot from an old save. */
   item: Item | GearItem;
   /** Put down from the owner's bag (D13), not found: never banked or lost, taken back as it was. */
   dropped?: true;
@@ -613,7 +612,7 @@ export const DAMAGE_TYPES: readonly DamageType[] = ['blunt', 'edge', 'pierce', '
 
 export interface HeroHit {
   damage: number;
-  /** Its damage type (B3), set only with `bosses.damageTypes` on; nothing in the fight reads it yet. */
+  /** Its damage type (B3): a signature piece's resist reads it. */
   type?: DamageType;
   /** Heavy hits interrupt the hero and break a guard. */
   heavy?: boolean;
@@ -642,7 +641,7 @@ export interface HeroHit {
   stopsOnGuard?: boolean;
   /**
    * A charger's rush (a Hound, a War Pig, a Knight, Grubnose's Pig): Grubnose's Horn takes three a floor
-   * without the stagger. Set only with `bosses.signatureDrops` on, so a pending hit's state stays as it was.
+   * without the stagger.
    */
   charge?: boolean;
 }

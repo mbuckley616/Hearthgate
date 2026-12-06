@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { tuning } from '../config/tuning';
 import { arena, buildWorld } from '../level/arena';
-import { burns, chills, damageEnemy, fansFlames, shatterPays, skewerSets, uprootPays, type HitSpec } from './combat';
+import { burns, chills, damageEnemy, fansFlames, skewerSets, uprootPays, type HitSpec } from './combat';
 import { addPlayer, type Loadout } from './coop';
 import { createEnemy } from './enemies';
 import { emptyMods, xpForLevel } from './gear';
@@ -14,10 +14,6 @@ import { createSimState } from './world';
 // enemy Chilled from any style, and any style's heavy cashes it in.
 
 const world = buildWorld(arena);
-const kept = tuning.combos.elementStates;
-afterEach(() => {
-  tuning.combos.elementStates = kept;
-});
 
 const loadout = (name: string): Loadout => ({
   name,
@@ -99,21 +95,8 @@ describe('the states: Shatter (the builds pass)', () => {
     expect(chills(undefined, hit('p9', 'sword', { dot: true, slowTime: 1 }))).toBe(false);
   });
 
-  it('switched off (the slice): only a staff sets it up and only a sword heavy cashes it in', () => {
-    tuning.combos.elementStates = false;
-    const { a } = fight();
-    expect(chills(a, hit(a.id, 'bow', { slowTime: 1 }))).toBe(false);
-    expect(chills(a, hit(a.id, 'staff', { slowTime: 1 }))).toBe(true);
-    expect(shatterPays(hit(a.id, 'bow', { heavy: true }))).toBe(false);
-    expect(shatterPays(hit(a.id, 'sword', { heavy: true }))).toBe(true);
-    tuning.combos.elementStates = true;
-    expect(shatterPays(hit(a.id, 'bow', { heavy: true }))).toBe(true);
-    expect(shatterPays(hit(a.id, 'staff', { heavy: true, dot: true }))).toBe(false);
-  });
-
-  it('Skewer: an Earth Sorcerer’s staggering bolt opens it, a Fire one’s does not, and the slice’s only by a blade', () => {
-    const staggered = (element: 'earth' | 'fire', on = true) => {
-      tuning.combos.elementStates = on;
+  it('Skewer: an Earth Sorcerer’s staggering bolt opens it, a Fire one’s does not, and a blade’s always', () => {
+    const staggered = (element: 'earth' | 'fire') => {
       const { s, a } = fight();
       a.spec = { staff: 'sorcerer' };
       a.elements = { staff: element };
@@ -125,7 +108,6 @@ describe('the states: Shatter (the builds pass)', () => {
     };
     expect(staggered('earth')).toBe(true);
     expect(staggered('fire')).toBe(false);
-    expect(staggered('earth', false)).toBe(false);
     const { a } = fight();
     expect(skewerSets(a, hit(a.id, 'sword'))).toBe(true);
     expect(skewerSets(a, hit(a.id, 'bow'))).toBe(false);
@@ -143,9 +125,6 @@ describe('the states: Shatter (the builds pass)', () => {
     expect(burns(a, hit(a.id, 'staff', { projectile: true, heavy: true }))).toBe(false);
     expect(burns(a, hit(a.id, 'staff', { projectile: true, combo: true }))).toBe(false);
     a.elements = { sword: 'frost', staff: 'frost' };
-    expect(burns(a, hit(a.id, 'sword', { dot: true }))).toBe(false);
-    a.elements = { sword: 'fire', staff: 'fire' };
-    tuning.combos.elementStates = false;
     expect(burns(a, hit(a.id, 'sword', { dot: true }))).toBe(false);
   });
 });
@@ -189,16 +168,6 @@ describe('the states: Rooted (the builds pass, Michael\'s A on more states)', ()
     const old = grunt(s);
     old.rootUntil = s.time - 0.1;
     expect(uprootPays(s, old, hit(a.id, 'staff', { area: true }))).toBe(false);
-    expect(uproots(s)).toHaveLength(0);
-  });
-
-  it('the slice has no Uproot: off with element states', () => {
-    tuning.combos.elementStates = false;
-    const { s, a } = fight();
-    const e = rooted(s);
-    damageEnemy(s, e, hit(a.id, 'staff', { area: true, projectile: true }));
-    expect(1000 - e.hp).toBeCloseTo(10, 5);
-    expect(e.rootUntil).toBeGreaterThan(s.time);
     expect(uproots(s)).toHaveLength(0);
   });
 
@@ -247,8 +216,6 @@ describe('the states: Burning\'s spread (the builds pass, Michael\'s A on more s
     expect(fansFlames(s, e, b, hit(b.id, 'bow'))).toBe(true);
     expect(fansFlames(s, e, b, hit(b.id, 'bow', { dot: true }))).toBe(false);
     expect(fansFlames(s, e, a, hit(a.id, 'bow'))).toBe(false);
-    tuning.combos.elementStates = false;
-    expect(fansFlames(s, e, b, hit(b.id, 'bow'))).toBe(false);
   });
 
   it('a fan that reaches no one new calls nothing', () => {
@@ -283,9 +250,5 @@ describe('the states: Marked for everyone (the builds pass, Michael\'s A on more
     scoutMark(s, b, e);
     scoutMark(s, a, e, true);
     expect(e.scoutMark?.by).toBe(b.id);
-    tuning.combos.elementStates = false;
-    const o = grunt(s);
-    scoutMark(s, a, o, true);
-    expect(o.scoutMark).toBeUndefined();
   });
 });
