@@ -2520,10 +2520,6 @@ small {
     background: rgba(6, 4, 2, 0.98);
   }
 
-  /* The corner map above the hero's block, never over its bars (menus 7). */
-  .minimap {
-    bottom: 196px;
-  }
 }
 
 /* Jump-ins (docs/jump-ins.md): the banner over a jump as it opens, and the list `?jump` shows. */
@@ -2615,14 +2611,74 @@ small {
   }
 }
 
-/* A narrow window (a phone held upright): the bars shorten so the round map keeps its corner. */
+/* A narrow window (a phone held upright): the bars and frames narrow so the round map keeps its corner. */
 @media (max-width: 480px) {
   .hud-hp {
-    width: 150px;
+    width: 130px;
+  }
+
+  .party-frame {
+    width: 170px;
+  }
+
+  .hud-bars {
+    max-width: 134px;
+  }
+
+  /* Under the round map, clear of the party's frames. */
+  .run-timer {
+    letter-spacing: 0.02em;
+    font-size: 13px;
+  }
+
+  .hud-bars > div {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .hud-portrait {
     width: 36px;
     height: 36px;
+  }
+}
+
+/* The round map top right (the progression note's HUD, the concept art's 03); the whole floor (M) is the
+   square map, the same corner. The run's clock, its cleared line and the toasts go under it (`--map-h`). */
+.minimap {
+  top: 14px;
+  bottom: auto;
+}
+
+.minimap:not(.large) {
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+  box-shadow: 0 0 0 2px var(--frame-dark), 0 4px 18px rgba(0, 0, 0, 0.5);
+}
+
+.minimap:not(.large) .minimap-hint {
+  left: 0;
+  right: 0;
+  bottom: 12%;
+  text-align: center;
+}
+
+.run-timer {
+  top: calc(14px + var(--map-h, 0px));
+}
+
+.run-cleared {
+  top: calc(36px + var(--map-h, 0px));
+}
+
+.hud-toasts {
+  top: calc(40px + var(--map-h, 0px));
+}
+
+/* A short window: under the map the toasts would run off the bottom, so they stand beside it instead. */
+@media (max-height: 480px) {
+  .hud-toasts {
+    top: 14px;
+    right: calc(26px + var(--map-h, 0px));
   }
 }

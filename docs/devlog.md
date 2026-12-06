@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-06: Session 397, the round map top right (the progression cut's HUD item, part)
+
+**What changed**
+
+- The floor's corner map is round, gold-rimmed and top right (the progression note's HUD, the concept art's 03); M's whole floor stays the square map in the same corner. The bottom right is free again, and on a phone in landscape the map no longer sat partly off the top (at 640 x 360 it was at y -40 from the old `bottom: 196px` phone rule, now gone).
+- The run's clock, its cleared line and the toasts sit under the map through `--map-h`, which `Minimap` sets to the corner map's height while a floor is mapped and to 0 off one. In a short window (under 480 px) the toasts stand left of the map instead, where under it they ran off the bottom.
+- A phone held upright: the bars narrow to 130 px, the frames to 170, the bars' text lines end in an ellipsis and the clock tightens, so the column and the map keep apart (at 390 x 844: column right edge 206, map from 228; clock from 218).
+- `tests/menus-phone.e2e.ts` now counts the clock and the action bar in its portrait floor check and the clock and toasts in the landscape one. Shots in `docs/screenshots/hud/` retaken.
+
+check green; menus-phone e2e green (4).
+
+**Learned**
+
+- The 390 x 844 check passed before because it never listed the clock; listed, it would have caught the clock over the frames once the hero's block moved up.
+
+**Next**
+
+- The HUD item's rest: each frame's class crest (with the classes item), and the shots beside `docs/art/look/03` for the gate (`docs/screenshots/hud/` holds this run's three).
+- jump: crypt-crowd (does the round map top right read at a glance, and do the toasts under it stay out of the way?).
+
 ## 2026-12-06: Session 396, the level on the portrait and a bar that says no (the progression cut's HUD item, part)
 
 **What changed**

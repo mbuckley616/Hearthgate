@@ -61,7 +61,7 @@ test("on a floor the map, the hero's block, the toasts and the party keep apart"
   await page.waitForTimeout(300);
   const boxes = async () =>
     page.evaluate(() =>
-      [".minimap", ".hud", ".hud-toasts", ".party-frames"].flatMap((s) => {
+      [".minimap", ".hud", ".hud-toasts", ".party-frames", ".run-timer", ".hud-abilities"].flatMap((s) => {
         const e = document.querySelector(s);
         if (!e || getComputedStyle(e).display === "none") return [];
         const r = e.getBoundingClientRect();
@@ -90,7 +90,7 @@ test.describe("a phone in landscape", () => {
     await page.goto("/?jump=crypt-crowd");
     await page.waitForFunction(() => (window as any).game?.session?.playing && document.querySelectorAll(".party-frame").length >= 3, null, { timeout: 30_000 });
     const all = await page.evaluate(() =>
-      [".hud", ".party-frames", ".hud-abilities", ".minimap"].flatMap((s) => {
+      [".hud", ".party-frames", ".hud-abilities", ".minimap", ".run-timer", ".hud-toasts"].flatMap((s) => {
         const e = document.querySelector(s);
         if (!e || getComputedStyle(e).display === "none") return [];
         const r = e.getBoundingClientRect();
