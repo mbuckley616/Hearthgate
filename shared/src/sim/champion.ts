@@ -187,7 +187,7 @@ function times(v: number): string {
 export const slottedName = (id: SlottedId) => SLOTTED[id].name;
 export const slottedText = (id: SlottedId) => SLOTTED[id].text();
 
-// --- Effects (0 for a hero with none, which is every hero in the slice and the parity test) ---
+// --- Effects (0 for a hero with none) ---
 
 function gain(p: PlayerState, id: ChampionId): number {
   const rank = p.champion?.ranks[id] ?? 0;

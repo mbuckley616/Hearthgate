@@ -6,7 +6,7 @@ import type { FloorLayout, PieceInfo } from '@hearthgate/shared/level/floor';
 /**
  * Each dungeon's one dressing (Michael, 4 Dec, A on "Dungeons that look different": "plus one
  * dressing each"), on top of its stone and light (`tuning.dungeonLook`). Purely the browser's: nothing
- * here collides or is stepped, so the sim and the parity hashes never see it. Flat ones (moss,
+ * here collides or is stepped, so the sim never sees it. Flat ones (moss,
  * puddles, embers) lie on a room's open floor, where enemies may stand; upright ones (candles,
  * skulls, crystals) sit in a room's inner corners, away from doorways, pillars and fires. Each kind
  * is merged into one mesh a material, so a floor's dressing costs a draw or two.

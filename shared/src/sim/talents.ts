@@ -231,7 +231,7 @@ export function dodgeRechargeCut(p: PlayerState): number {
 
 /**
  * When a roll's tail may be cut short (D9; Michael, 28 Oct): Second wind and Light step bring it
- * sooner, never under dodge.cancelFloorMs. With neither it is cancelAfterMs to the bit, as parity needs.
+ * sooner, never under dodge.cancelFloorMs. With neither it is cancelAfterMs to the bit.
  */
 export function dodgeCancelMs(p: PlayerState): number {
   const dg = tuning.dodge;

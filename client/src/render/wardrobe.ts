@@ -10,7 +10,7 @@ import type { Arm, Leg } from './rig';
  * The hero as they are dressed (T5c, Michael 27 Oct: "an Iron Helm and a Black Platebody should
  * show exactly as that"): every shape in the catalogue has its own build on the shared skeleton,
  * drawn in its material's colours, base and trim. Nothing worn shows a plain tunic, trousers and
- * shoes. The slice's three figures stay for heroes with no look (the parity bots, villagers).
+ * shoes. The slice's three figures stay for heroes with no look (the scripted bots, villagers).
  */
 
 export type Look = Partial<Record<BodySlot, CatalogueEntry>>;

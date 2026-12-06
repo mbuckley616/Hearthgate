@@ -36,7 +36,7 @@ export const MASTERY_PAYOFF_RANKS = 4;
 /**
  * What a payer's mastery of a combo adds to its payoff, as a multiplier (Michael's A, 10 Nov):
  * `mastery.payoffPerRank` for each of ranks I to IV, from the count before this payoff is counted.
- * 1 for a henchman, an enemy's shot, or with mastery off (the parity test).
+ * 1 for a henchman, an enemy's shot, or with mastery off.
  */
 export function masteryPayoffMult(p: PlayerState | undefined, combo: Combo): number {
   if (!tuning.mastery.enabled || !p || p.henchman) return 1;
@@ -55,7 +55,7 @@ export function masteryBonus(count: number | undefined): number {
 
 /**
  * A payoff the server decided counts toward its payer's mastery of that combo, and a rank reached
- * says so. Henchmen keep none: mastery is a player's. Off in the parity test (the slice counts nothing).
+ * says so. Henchmen keep none: mastery is a player's.
  */
 export function countPayoff(state: SimState, p: PlayerState | undefined, combo: Combo): void {
   if (!tuning.mastery.enabled || !p || p.henchman) return;

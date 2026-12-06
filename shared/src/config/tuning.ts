@@ -149,7 +149,7 @@ export const tuning = {
      */
     /**
      * One weapon set per outing (C3; Michael, 28 Oct): the weapon changes on the hero screen, and only
-     * outside a fight. The slice swapped mid-fight with 1, 2 and 3; the parity test turns this back on.
+     * outside a fight. The slice swapped mid-fight with 1, 2 and 3; on, this is Michael's test switch (15 Nov) on the debug panel.
      */
     swapInFight: false,
     heavyHoldMs: 250,
@@ -2374,7 +2374,7 @@ export const tuning = {
      * Max health gained each level of the weapon in hand, flat, on top of the hero's base (gear and
      * Vitality): 190 at level 10 and 590 at 50 from 100 (Michael, 29 Oct: a flat gain, "+1.5% feels
      * kind of pathetic"). Damage, armour and speed stay with talents and gear. The slice's heroes
-     * gain nothing; the parity test sets 0.
+     * gained nothing.
      */
     healthPerLevel: 10,
   },
@@ -2740,7 +2740,7 @@ export const tuning = {
   /**
    * Combo mastery (the builds pass, Michael's A on Soaked, 10 Nov): every payoff a player lands counts
    * toward that combo's rank, I to V, at these many payoffs. Counted by the server, kept in the
-   * browser's save. Off in the parity test: the slice counts nothing.
+   * browser's save. Goes with the progression cut (`docs/progression.md`).
    */
   mastery: {
     enabled: true,
@@ -2779,7 +2779,7 @@ export const tuning = {
    */
   /**
    * Flow (C2; Michael, 28 Oct): a rhythm meter. Presses as the chain's next step opens are on the beat;
-   * the attack's earnings land with its first hit. Off in the parity test: the slice has no meter.
+   * the attack's earnings land with its first hit. Off since Session 301; goes with the progression cut.
    */
   flow: {
     enabled: false,
@@ -3057,7 +3057,7 @@ export const tuning = {
     /**
      * A portal's difficulty (portalChoice.ts DIFFICULTIES) also multiplies every enemy's health and
      * the damage it deals by the difficulty's own mult, set where the enemy is made (Michael, 2 Nov:
-     * the story dungeons were "very very easy"). Floors only; off in the parity test.
+     * the story dungeons were "very very easy"). Floors only.
      */
     difficultyScalesEnemies: true,
     /** Pieces on a tier-1 run's first floor with new heroes. */

@@ -31,7 +31,7 @@ import type { SimState } from './types';
  *
  * Reuses the slice's RunState for the phase, timers, gate and boss (so the HUD, sound and revives
  * read it as they do in the arena); what only a floor has lives in SimState.floor, which the arena
- * never sets, so the arena's state (and the parity hashes) never carry it.
+ * never sets, so the arena's state never carries it.
  */
 export interface FloorRunState {
   /** The fight room whose doors are shut, or -1. */

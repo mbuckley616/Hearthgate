@@ -2,6 +2,29 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-06: Session 385, the parity switches go (deep-work session, retire-parity 2 of 3)
+
+**What changed**
+
+- 21 switches the parity test turned off are gone, each with the code path it guarded, keeping the path the live game runs (all were on, the level-4 bonus 0). Four commits, a few switches each:
+  - Downs bleed out and draughts are always dealt (`coop.bleedOut`); drops, enemy gear and prop gear are always the catalogue's (`gear.catalogue`; `rollItem` stays for old saves' tests); the slice's level-4 bonus term goes (`progression.level4DamageBonus`, and its range); a cut roll keeps its i-frames (`dodge.keepIframesOnCancel`); heavy kills launch (`launch.enabled`); Charge and Whirlwind protect (`abilities.meleeGuard`).
+  - Heavies and strings are the chain (`combo.heavies`); a jump clears low blows (`jump.clearsLow`, the telegraph's jump icon too); fast moves are swept and soft targeting needs sight (`combat.sweepFastMoves`); heavies and bosses rise armoured (`combat.postStaggerArmour`); the Warden has E1g's three phases and W1's adds and health (`warden.threePhases`, `warden.underRules`), so the slice's two-phase Warden, its fan of grunts, `warden.slamDamage`, `summonCount`, `phase2CooldownMs` and `phase2SpeedScale` go; the King raises his Crownbearer (`king.underRules`); the boss bar always has two notches.
+  - The element states are the rule (`combos.elementStates`); heals are the caster's alone (`heal.selfOnly`), so the ally Bloom (`isBloomBolt`, `bloomHeal`, `specs.bloomHeal`, `specs.treeBloomHeal`) goes; a shield or buckler guard is the stance (`guard.shieldStance`).
+  - The boss document's rules are the fight (`bosses.partyScaling`, `attention`, `damageTypes`, `addWeakness`, `signatureDrops`): `typed()` always types, `telegraphTell` loses its by-type flag, the boss bench loses `--today`.
+- Tests: the cases that pinned the slice's way (a switch set off, then asserting the old behaviour) are gone with the paths they tested: 18 tests whole, and the off half of about twenty more trimmed to their on half. The five that checked ally heals now check the caster (Oath of Mercy, Lifespring, the Paladin's parry and rank V twist) or were dropped where `regen.test.ts` already covers the self-heal. No test of the live fight was removed.
+- Proof that the live fight did not move: the four scripted parties hashed at the live tuning before the first removal (party run 49311544, warden and restart 3268298378, a floor 2840458731, the last floor 3838077727) and after every batch: the same, every time. `tests/` (not in `npm run check`'s typecheck) compiled with the same nine old errors before and after.
+
+check green (902, from 920 after Session 384: the 18 slice-way tests); the live hashes unchanged.
+
+**Learned**
+
+- The client draws the Warden's windups with `phase2TelegraphScale` (0.85) from phase 2 on (`EnemyView.ts` `wardenScale` and the warden pose), while the sim's three-phase Warden keeps phase 2 at 1 and uses `phase3TelegraphScale` in phase 3. So its figure winds up a little quicker than its telegraph in phase 2 and at the wrong rate in phase 3. Older than this change, and fixing it changes what a player sees, so it is left and `phase2TelegraphScale` stays for the figure alone; the fix is to draw with `wardenPace(e).teleScale`.
+- With ally heals gone, the Paladin's Rallying Light node (a wider pulse) does nothing; it leaves with the trees in the progression cut.
+
+**Next**
+
+- Session 386: the comments and CLAUDE.md, `test:net`, the lag lab.
+
 ## 2026-12-05: Session 384, the parity hashes go (deep-work session, retire-parity 1 of 3)
 
 **What changed**

@@ -150,7 +150,7 @@ export function createEnemy(state: SimState, world: World, kind: EnemyKind, x: n
     skewerUntil: -1,
     detonateUntil: -1,
   };
-  // Kept off the state at 1, so the arena's enemies keep the slice's shape (and its parity hashes).
+  // Kept off the state at 1, so the arena's enemies keep the slice's shape.
   if (hard !== 1) e.hitMult = hard;
   state.enemies.push(e);
   state.events.push({ kind: 'enemySpawn', enemyId: e.id, x: e.x, z: e.z });
@@ -205,7 +205,7 @@ export function nearestTarget(state: SimState, e: EnemyState): PlayerState | nul
 /**
  * Attack tokens: at most grunt.maxAttackers per standing hero (brief: two attackers per player); a
  * generated floor's fuller rooms (D1) allow dungeon.attackersPerHero. The arena never has a floor,
- * so the slice's two stand there and in the parity test.
+ * so the slice's two stand there.
  */
 function tokenCap(state: SimState): number {
   const per = state.floor ? tuning.dungeon.attackersPerHero : tuning.grunt.maxAttackers;
@@ -337,9 +337,7 @@ function heroesInCone(state: SimState, x: number, z: number, yaw: number, r: num
 
 /** The Warden's sweep and slams and the Brute's slam: heavy, and low (M1), along the ground at the enemy's feet. */
 function shove(state: SimState, e: EnemyState, victims: PlayerState[], fromX: number, fromZ: number, damage: number, push: number, type: DamageType): void {
-  // Tagged only while the switch is on, so the slice's pending hits (and the parity hashes) keep their shape.
-  const low = { low: e.y };
-  for (const p of victims) hurtHero(state, p, { damage: hitDamage(e, damage), heavy: true, push, fromX, fromZ, enemyId: e.id, ...low, ...typed(type) });
+  for (const p of victims) hurtHero(state, p, { damage: hitDamage(e, damage), heavy: true, push, fromX, fromZ, enemyId: e.id, low: e.y, ...typed(type) });
 }
 
 /** A fodder brain's numbers: a Goblin Cutter (E1i) is a Skeleton Warrior with its own. */

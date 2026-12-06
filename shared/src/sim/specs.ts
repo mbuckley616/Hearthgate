@@ -12,7 +12,7 @@ import type { BrambleGround, EnemyState, PlayerState, ProjectileState, SimState,
  * Specializations (the builds pass; Michael's A, 6 Nov 2026: specializations first, one style a
  * session, Melee's Paladin, Spellblade and Rogue first; trees and states wait). One a style, from
  * that style's level `specs.level`, chosen on the hero screen and kept with the loadout. Plain data
- * the sim reads; a hero with none (the slice, the parity test, anyone under level 10) is unchanged.
+ * the sim reads; a hero with none (anyone under level 10) is unchanged.
  */
 
 export type SpecId = 'paladin' | 'spellblade' | 'rogue' | 'ranger' | 'scout' | 'assassin' | 'warlock' | 'druid' | 'sorcerer' | 'necromancer';

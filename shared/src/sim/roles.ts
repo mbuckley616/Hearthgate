@@ -29,7 +29,7 @@ export const ROLES: Record<EnemyRole, { name: string; tell: TelegraphColour }> =
   boss: { name: 'Boss', tell: 'strike' },
 };
 
-/** Each kind's role. The ids stay the slice's (the parity test and the arena use them); only the dressing is the Crypt's. */
+/** Each kind's role. The ids stay the slice's (the arena and old saves use them); only the dressing is the Crypt's. */
 export const KIND_ROLE: Record<EnemyKind, EnemyRole> = {
   grunt: 'fodder',
   archer: 'archer',
