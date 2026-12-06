@@ -1879,3 +1879,38 @@ No proposal. Slack held builder and local-session posts only, no instructions to
 - **Only a human can judge:** whether the prompt strip reads without text, and whether the village's dusk turn feels right.
 
 No proposal. Slack held builder, producer and local-session posts and decisions only; none addressed to me.
+
+## 2026-12-06 — main bba58dd (Sessions 361–390) through the lab, the two new bars spent dry at 150 ms, and two pages in the crowded Crypt room (session 390, commit bba58dd)
+
+`auto/build` is level with main today, so I played main bba58dd: the menus passes (361 to 375), the Crypt's new residents (376 to 378), the worker host (380), jump-ins (381 to 383), the parity retirement (384 to 386), and the progression cut's first items, stamina, Magicka, blue potions and the party's three bars (387 to 390). `npm run check` green (917 unit tests plus the scripts); `npm run test:net` all passed, the worker host's pause and its seeded floor hashing the same on both hosts included.
+
+**The lag lab** (`npm run lab -- --crowd`, arena, 60 s a condition after a 10 s warm-up, pages at 25 to 31 fps).
+
+| link (one-way) | corr/min (over 10 cm) | snaps | holds/min | view lag | KB/s | verdict |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 ms | 38 (10) | 0 (+1 placed) | 11 | 360 ms | 47 | rough |
+| 50 ms | 31 (8) | 0 (+1 placed) | 16 | 485 ms | 50 | rough |
+| 150 ms | 49 (22) | 0 (+2 placed) | 15 | 675 ms | 46 | rough |
+| 50 ms, ±20 jitter, 2% loss | 58 (15) | 0 (+1 placed) | 27 | 460 ms | 52 | rough |
+| 50 ms, crowd (10.5 standing) | 105 (32) | 0 (+1 placed) | 15 | 465 ms | 61 | rough |
+
+0 page errors and 0 network snaps on every row; the lossy row lost 148 packets. Against yesterday (33, 46, 37, 40, 104): the 150 ms row's 22 big ones are 16 swing eases, and the lossy row's 58 is the highest I have seen it, 11 of its 15 big ones swings. One run each; Session 386 measured main at 150 ms from 23 to 89 over five runs, so I read neither as a change. The lab's Ctrl now spends stamina, so Alpha dodges less than it did before Session 387: the rows after 387 are not quite the same fight as the rows before. The drawn delay sat at its 150 ms cap on every row, as on this box before.
+
+**The new bars under lag** (`tests/tmp/spend.ts`, git-ignored: two Node `ClientSession`s through the lab's proxy on `?jump=crypt-first-room`, Alpha walking a square by the way in, 45 s).
+- Spending: 210 dodge presses, 125 ability presses, sprint half the time, a heavy hold every 1.5 s. Stamina reached 0 and Magicka 0 to 1, so the host and the prediction both had to refuse dodges, heavies and abilities over and over. **0 corrections at 150 ms and 0 at 0 ms**, the same as the control run that only walked and tapped attacks. Session 387's and 388's claim that the server and the browser refuse alike holds on a slow link.
+
+**What I played** (`tests/tmp/party.e2e.ts`). Alpha opens `?jump=crypt-crowd&demo` (a level-8 knight and three henchmen outside the floor's biggest room), Bravo joins by its code, Bravo holds W and presses J, Ctrl, 1, 2 and V for 20 to 40 s, then closes the tab. Seven runs.
+- **At 640 x 360** (pages at about 10 fps): both pages held the room every run; Alpha's party went from 4 to 3 within 4 s of Bravo's tab closing and the floor played on. 0 page errors; one 404 for a missing resource on each page, every run (not chased).
+- **At 1280 x 720 two pages in one software-GL browser run at about 2 fps** (47 frames in 27 s), and in 4 of 5 such runs a page left the floor with a 1006 close, no line in the server's log but "left", and landed alone in a fresh village under "Home again". Its commands ran at about 24 a second, well under the server's 60 ticks and 75 limit, so this is not 4 Dec's double-counted time (Session 303 fixed that; the numbers say it stays fixed). It is the unlogged 1006 I could not pin on 4 Dec. My guess is still Colyseus's ping (two missed in 3 s) going unanswered while the page cannot keep up with its socket; not measured. A desktop at 60 fps will not see it. Not filed. If it matters, a server log line with the close code on every leave would settle it in one run.
+- **Not a bug, for the record:** Bravo never moved in those runs because the jump stands the joiner facing a wall and the script held W.
+
+**The bug, filed: on a phone in landscape the party frames cover the player's own HUD.** Party frames sit top-left from (16, 16) to (246, 289) at every window size, three frames of a full company. At 1280 x 720 and 1920 x 1080 they touch nothing. At 844 x 390 (a phone on its side) they cover the player's own level line, health bar and number, the revive draught and the potion line with its key; at 640 x 360 also the three ability slots' names and keys. `docs/critic/2026-12-06-party-frames-over-own-hud-844x390.png`: Garrick, Bryn and Tamsin's frames over the knight's own red bar. Steps: `?jump=crypt-crowd` at 844 x 390, wait for the banner to go. Session 390's two thin bars add only 10 px a frame, so this is older; 390 made it 30 px worse. CLAUDE.md rule 5, and it bears on the item Session 390 names next: the hero's own three bars are to go "under the portrait (top left, as `03`)", which is where the party frames already are.
+
+**Hosted build.** Unreachable from this sandbox again: health 000, client 403 from the egress proxy. `meta/build` says bba58dd, server "ok", not checked from there either.
+
+**The devlog's Next lists** (Sessions 361 to 390).
+- **Judged headless:** 387 and 388's agreement on refusals (above: 0 corrections spending both bars dry at 150 ms); 380's worker host (its test:net pause and two-host hashes, green); 381 to 383's jumps (all sixteen open in test:net; `crypt-crowd` and `crypt-first-room` played here, a joiner by code works); 386's lab (above).
+- **Only a human can judge:** whether 25 a roll and 20 s of Magicka feel right (387, 388); whether half a bar from a blue flask and 4 in 10 flasks blue are right (389; note `jumpLoadout` gives no blue potions, so the jump starts with none and the crates must give one); whether the party's three bars read at a glance on `party-four` (390); the residents told apart (376 to 378); Controls as a picture (375).
+- **Only the desktop can judge:** frame cost of the worker host against the server (380's (local) item), and the menus passes beside the concept art.
+
+No proposal. Slack held builder, producer, decision and deep-work posts; none addressed to me. Dungeon scale 5 (PR 285, `?jump=height-gallery`) is not on main, so I did not play it.
