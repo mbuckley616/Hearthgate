@@ -1045,6 +1045,31 @@ body.on-title .run-banner {
     linear-gradient(45deg, transparent 44%, #f2e6d0 44%, #f2e6d0 56%, transparent 56%),
     linear-gradient(-45deg, transparent 44%, #f2e6d0 44%, #f2e6d0 56%, transparent 56%);
 }
+/* The class crest on a portrait (the HUD item): uncrossed, the class's cover colour, bottom left of the
+   head, clear of the portrait's level badge on the right. */
+.class-badge {
+  position: absolute;
+  left: -4px;
+  bottom: -4px;
+  width: 12px;
+  height: 14px;
+  border-radius: 2px 2px 6px 6px;
+  background: var(--class-colour, var(--frame));
+  border: 1px solid #0a0610;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3);
+  pointer-events: none;
+}
+.hud-portrait-wrap .class-badge {
+  left: -5px;
+  bottom: 7px;
+  width: 15px;
+  height: 18px;
+}
+.party-frame-face {
+  position: relative;
+  flex: none;
+  align-self: flex-start;
+}
 .gear-cell.rare .gear-crest {
   top: 18px;
 }

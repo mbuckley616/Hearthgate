@@ -523,3 +523,22 @@ ok('armour is drawn over the class figure slot by slot', () => {
   tuning.look.armourOverClass = true;
   assert.ok(!old.has(palette.helm) && !noPlain(old), 'off: the plain clothes as before');
 });
+
+// The classes item, "the look follows the class": with a class, the class picks the figure, not the
+// weapon in hand; without one (a henchman, a hero before the class screen) the weapon picks as before.
+ok('the figure follows the class', () => {
+  type Inside = { outfit: unknown; outfits: Record<Style, unknown>; rogue: unknown; dressed: { chest: THREE.Object3D } | null };
+  const inside = (v: HeroView) => v as unknown as Inside;
+  const rogue = inside(build({ name: 'bare rogue', steps: [{ style: 'sword', heroClass: 'rogue', look: ['gold-ring'] }] }));
+  assert.ok(rogue.rogue && rogue.outfit === rogue.rogue, 'a Rogue with nothing in hand is still the rogue');
+  const sorc = inside(build({ name: 'bare sorceress', steps: [{ style: 'sword', heroClass: 'sorceress', look: ['gold-amulet'] }] }));
+  assert.equal(sorc.outfit, sorc.outfits.staff, 'a Sorceress fighting bare-handed is the sorceress, not the knight');
+  const ranger = inside(build({ name: 'ranger, no look', steps: [{ style: 'sword', heroClass: 'ranger' }] }));
+  assert.equal(ranger.outfit, ranger.outfits.bow, 'a Ranger with no look is the ranger');
+  const leather = inside(build({ name: 'leathered rogue', steps: [{ style: 'sword', heroClass: 'rogue', look: ['leather-jerkin'] }] }));
+  assert.ok(leather.dressed && leather.outfit === leather.dressed, 'armour still dresses the figure');
+  const knight = inside(build({ name: 'knight then rogue', steps: [{ style: 'sword', heroClass: 'knight', look: ['gold-ring'] }, { heroClass: 'rogue' }] }));
+  assert.ok(knight.rogue && knight.outfit === knight.rogue, 'a new class repicks the figure');
+  const old = inside(build({ name: 'classless daggers', steps: [{ style: 'sword', look: ['steel-daggers'] }] }));
+  assert.ok(old.rogue && old.outfit === old.rogue, 'no class: daggers still pick the rogue');
+});

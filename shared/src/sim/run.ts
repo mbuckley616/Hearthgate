@@ -188,6 +188,7 @@ export function restartRun(state: SimState, world: World): void {
     // and a fresh mastery count would overwrite the save's at the next run's end (critic, 12 Nov).
     if (p.hpBase !== undefined) fresh.hpBase = p.hpBase;
     if (p.look) fresh.look = p.look;
+    if (p.heroClass) fresh.heroClass = p.heroClass;
     if (p.champion) fresh.champion = p.champion;
     if (p.bagRoom) fresh.bagRoom = p.bagRoom;
     if (p.spec) fresh.spec = p.spec;

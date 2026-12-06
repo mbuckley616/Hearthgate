@@ -9,7 +9,8 @@ import { bossOf, clearsLeft } from '../sim/floorRun';
 
 const MOSSGATE_FLOOR2 = { seed: 5101, floors: 2, size: 'small', difficulty: 1, story: 'mossgate', type: 'hauntedCrypt', floor: 2 };
 import { emptyTalents } from '../sim/talents';
-import { JUMPS, jumpById, jumpLoadout, jumpVillage } from './jumps';
+import { JUMPS, jumpById, jumpClass, jumpLoadout, jumpVillage } from './jumps';
+import { canWear } from '../sim/classes';
 import { VillageRules } from './room/VillageRules';
 import { FloorRules } from './room/FloorRules';
 import type { Lobby, RoomLink } from './room/RoomRules';
@@ -61,6 +62,15 @@ describe('jump points', () => {
     }
     expect(jumpById('nope')).toBeUndefined();
     expect(jumpById(7)).toBeUndefined();
+  });
+
+  it('give each hero a class that may wear what it is dressed in, the party-four hero a Rogue', () => {
+    for (const j of JUMPS) {
+      const cls = jumpClass(j);
+      expect(jumpLoadout(j, 'p').heroClass, j.id).toBe(cls);
+      for (const id of Object.values(j.hero.worn)) expect(canWear(cls, id), `${j.id}: ${cls} in ${id}`).toBe(true);
+    }
+    expect(jumpClass(jumpById('party-four')!)).toBe('rogue');
   });
 
   it('gravehand: Mossgate Barrow floor 2, the party just outside the boss hall, facing in', () => {

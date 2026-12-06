@@ -1,5 +1,7 @@
 import { CLASS_NAMES, canWear, classesFor, type HeroClass } from '@hearthgate/shared/sim/classes';
 import type { GearItem } from '@hearthgate/shared/sim/catalogue';
+import type { PlayerState } from '@hearthgate/shared/sim/types';
+import type { Style } from '@hearthgate/shared/config/tuning';
 
 /**
  * The crossed crest (the progression note, "What you cannot wear"): a piece the hero's class may not
@@ -24,4 +26,22 @@ export function crestLine(item: GearItem, cls: HeroClass | undefined): string {
   if (!owner) return '';
   const all = classesFor(item.id).map((c) => CLASS_NAMES[c]);
   return `A ${all.join(' or ')}'s: a ${CLASS_NAMES[cls!]} cannot wear it. Sell it, keep it in Marta's stash, or give it to a henchman who can.`;
+}
+
+/** A henchman's kit is its class until the henchmen-as-classes item gives them one of their own. */
+const KIT_CLASS: Record<Style, HeroClass> = { sword: 'knight', bow: 'ranger', staff: 'sorceress' };
+
+/** Whose class a frame or the portrait shows: a hero's chosen class, a henchman's kit; none before a pick. */
+export function frameClass(p: PlayerState): HeroClass | null {
+  if (p.henchman) return KIT_CLASS[p.style];
+  return p.heroClass ?? null;
+}
+
+/**
+ * The class crest on a portrait (the HUD item: the frames' class crests), uncrossed, in the class's
+ * cover colour, so who is the Knight and who the Sorceress reads without words.
+ */
+export function classBadgeHtml(cls: HeroClass | null): string {
+  if (!cls) return '';
+  return `<span class="class-badge class-${cls}" role="img" aria-label="${CLASS_NAMES[cls]}"></span>`;
 }

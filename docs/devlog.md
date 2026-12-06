@@ -2,6 +2,46 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-06: Session 408, the figure follows the class (the classes item, its builder part done)
+
+**What changed**
+
+- A hero with a class is drawn as that class's figure (look 3's four), not by the weapon in hand: a Rogue bare-handed or with only a ring is still the crimson-hooded rogue, a Sorceress fighting bare-handed is the sorceress rather than the knight, a Ranger the ranger. Armour is drawn over the class's figure slot by slot as before (`look.armourOverClass`). Changing class repicks the figure (`HeroView`, `CLASS_FIGURE`, from `PlayerState.heroClass`, Session 407).
+- A henchman, or a hero before the class screen, keeps the old rule: the weapon picks the figure, daggers or knives the rogue.
+- `tests/hero-draws.ts`: the bare Rogue, the bare Sorceress, a Ranger with no look, armour over the Rogue, a class change, and the classless daggers.
+
+check green (940).
+
+**Learned**
+
+- With strict classes the weapon in hand almost always named the class already; the cases that differed were a bare hand and a ring-only Rogue, which drew the knight.
+
+**Next**
+
+- The classes item is the design doc's Loadout paragraph only, a **(local)** session's. Next builder item: class abilities.
+- jump: party-four (the hero is now a Rogue by class, drawn as the rogue).
+
+## 2026-12-06: Session 407, the class crests on the portraits (the HUD item, done)
+
+**What changed**
+
+- Each party frame's head and the hero's own portrait carry a small uncrossed crest in the class's cover colour (Knight blue, Sorceress gold, Ranger green, Rogue crimson), bottom left, clear of the level badge (`classBadgeHtml`, `frameClass` in `client/src/ui/classCrest.ts`). A henchman shows its kit's class (Garrick Knight, Bryn Ranger, Tamsin Sorceress) until the henchmen-as-classes item; a hero with no class yet shows none.
+- `PlayerState.heroClass` (optional, so the wire's rows need nothing): set from the loadout in `applyLoadout`, kept through a restart, so every player's frame can show the others' class.
+- Every jump's hero has a class, picked as an old save's is (`jumpClass`: party-four's hero is the Rogue), on the room's loadout and the page's throwaway profile, so a jump never opens the class screen and its crest shows.
+- Shots: `docs/screenshots/hud/02-crests-*` at 1920 x 1080, 844 x 390 and 390 x 844 on `crypt-crowd`. That finishes the HUD item; the look beside `03` is Michael's.
+- Tests: `heroClassState.test.ts` (the class from the loadout, gone with a loadout without one, through a restart and a packed snapshot), `jumps.test.ts` (each jump's class may wear what it is dressed in), `tests/party-bars.ts` (each frame's crest).
+
+check green (940); test:net green; `menus-phone.e2e` and `class-screen.e2e` 8 of 8.
+
+**Learned**
+
+- The class never reached the sim before: only `readLoadout`'s wear rule read it. Anything the views draw by class (the crests now, the class's look next) needs it on `PlayerState`.
+
+**Next**
+
+- The class's look (each class's default figure and colours from the cover), the classes item's last part bar the design doc's Loadout paragraph.
+- jump: crypt-crowd (the hero's crest and the three henchmen's on the frames).
+
 ## 2026-12-06: Session 406, a joiner picks a class too (the classes item, part)
 
 **What changed**
