@@ -88,8 +88,32 @@ export function iconUrl(rows: string[]): string {
   return c.toDataURL();
 }
 
+/** A flask for the action bar's potions, its liquid in `c` (red health, blue Magicka). */
+function flask(c: string): string[] {
+  return [
+    '................',
+    '......kkkk......',
+    '......kllk......',
+    '......kkkk......',
+    '......kwwk......',
+    '......kwwk......',
+    '....kkwwwwkk....',
+    '...kwXXXXXXXk...',
+    '..kwXXXXXXXXXk..',
+    '..kXXXXXXXXXXk..',
+    '..kXXXXXXXXXXk..',
+    '..kXXXXXXXXXXk..',
+    '...kXXXXXXXXk...',
+    '....kkkkkkkk....',
+    '................',
+    '................',
+  ].map((row) => row.replaceAll('X', c));
+}
+
 /** Icons for heroes and abilities, hand-placed pixel by pixel. */
 export const ICONS: Record<string, string[]> = {
+  potion: flask('r'),
+  bluePotion: flask('b'),
   // Heads for the party's frames (P13): the three henchmen by kit, and a player's hero.
   headSword: [
     '.......rr.......',

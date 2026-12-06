@@ -52,6 +52,20 @@ export class Minimap {
     this.planCleared = -1;
     this.planOpened = -1;
     this.root.style.display = layout ? 'block' : 'none';
+    this.markCorner();
+  }
+
+  /**
+   * The corner map's height as `--map-h` on the page, 0 while there is none: the run's clock and the toasts
+   * sit under it in the top-right corner (the progression note's HUD: the round map top right).
+   */
+  private markCorner(): void {
+    const h = this.layout ? this.smallSize() + 8 : 0;
+    document.documentElement.style.setProperty('--map-h', `${h}px`);
+  }
+
+  private smallSize(): number {
+    return window.innerWidth <= 760 ? Math.min(SMALL, Math.round(window.innerWidth * 0.36)) : SMALL;
   }
 
   toggle(): void {
@@ -66,7 +80,7 @@ export class Minimap {
     this.large = large;
     // The whole floor never takes more than about half a short screen, nor a phone's width; on a phone the
     // corner map is smaller too, so it sits clear of the hero's bars (menus 7).
-    const small = window.innerWidth <= 760 ? Math.min(SMALL, Math.round(window.innerWidth * 0.36)) : SMALL;
+    const small = this.smallSize();
     const size = large ? Math.round(Math.max(small, Math.min(LARGE, window.innerHeight * 0.55, window.innerWidth - 36))) : small;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     this.canvas.width = Math.round(size * dpr);

@@ -50,6 +50,8 @@ export const BUTTON_ACTIONS = [
   // The camera's distance: the wheel, - and =, the d-pad off the hero screen.
   'zoomIn',
   'zoomOut',
+  // The pad's d-pad down: near, middle, far and round again (Michael, 6 Dec, A), since d-pad up is the blue potion.
+  'zoomCycle',
   'menuBack',
   // The pause card on a pad's Start (Michael, 31 Oct, A); the keyboard's is Esc, letting go of the mouse.
   'pause',

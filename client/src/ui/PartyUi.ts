@@ -1,4 +1,5 @@
 import { tuning, type Style } from '@hearthgate/shared/config/tuning';
+import { topLeftColumn } from './corner';
 import { CATALOGUE } from '@hearthgate/shared/sim/catalogue';
 import { levelFor } from '@hearthgate/shared/sim/gear';
 import { HIRES } from '@hearthgate/shared/sim/henchman';
@@ -120,7 +121,8 @@ export class PartyUi {
     this.prompt.append(this.promptText, track);
 
     this.endedBanner.className = 'party-ended';
-    document.body.append(this.frames, this.prompt, this.endedBanner);
+    topLeftColumn().appendChild(this.frames);
+    document.body.append(this.prompt, this.endedBanner);
   }
 
   /** Start hosting now (the title screen's "Host a party"). */
