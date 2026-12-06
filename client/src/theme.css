@@ -1139,6 +1139,12 @@ body.on-title .run-banner {
   color: #ff8a9a;
 }
 
+/* Blue (Magicka) potions: the Magicka bar's blue. */
+.hud-potion.blue,
+.hud-toast b.potion.blue {
+  color: #8ab8ff;
+}
+
 .damage-number.loot {
   font-size: 14px;
   color: #e8c68a;

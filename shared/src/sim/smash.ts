@@ -3,6 +3,7 @@ import type { PropInfo } from '../level/floor';
 import { CRACK_REACH } from '../level/secrets';
 import { roomFor } from './bagRoom';
 import { nextRandom } from './combat';
+import { magickaMax } from './magicka';
 import type { PlayerState, SimState } from './types';
 
 /**
@@ -86,7 +87,7 @@ function smash(state: SimState, pr: PropInfo, playerId: string): void {
   // Eight pieces a prop at most, so ids never meet the next prop's.
   spray(state, pr, kinds.slice(0, 8), amounts.slice(0, 8));
   const potion = nextRandom(state) < (chest ? l.chestPotionChance : l.potionChance);
-  if (potion) f.potions.push({ id: pr.id, x: pr.x, y: pr.y, z: pr.z });
+  if (potion) f.potions.push({ id: pr.id, x: pr.x, y: pr.y, z: pr.z, ...(nextRandom(state) < l.bluePotionShare ? { blue: true as const } : {}) });
   // Now and then a piece of gear (Michael, 4 Dec), laid by the floor's step, which has the world; drawn last so the rest rolls as it did.
   if (!chest && nextRandom(state) < tuning.gear.propDropChance) (f.propGear ??= []).push({ x: pr.x, z: pr.z });
   state.events.push({ kind: 'smashed', playerId, prop: pr.id, propKind: pr.kind, x: pr.x, y: pr.y, z: pr.z, lumber, stone, coin, potion });
@@ -153,12 +154,18 @@ export function stepPotions(state: SimState): void {
   if (!f || f.potions.length === 0) return;
   const r = tuning.gear.pickupRadius;
   f.potions = f.potions.filter((pt) => {
+    const held = (pl: PlayerState): number => (pt.blue ? pl.bluePotions : pl.potions) ?? 0;
     const p = state.players.find(
-      (pl) => pl.mode !== 'down' && (pl.potions ?? 0) < tuning.loop.potionMax && Math.hypot(pl.x - pt.x, pl.z - pt.z) <= r && Math.abs(pl.y - pt.y) < 1.2,
+      (pl) => pl.mode !== 'down' && held(pl) < tuning.loop.potionMax && Math.hypot(pl.x - pt.x, pl.z - pt.z) <= r && Math.abs(pl.y - pt.y) < 1.2,
     );
     if (!p) return true;
-    p.potions = (p.potions ?? 0) + 1;
-    state.events.push({ kind: 'potionTaken', playerId: p.id, potions: p.potions });
+    if (pt.blue) {
+      p.bluePotions = held(p) + 1;
+      state.events.push({ kind: 'potionTaken', playerId: p.id, potions: p.bluePotions, blue: true });
+    } else {
+      p.potions = held(p) + 1;
+      state.events.push({ kind: 'potionTaken', playerId: p.id, potions: p.potions });
+    }
     return false;
   });
 }
@@ -234,4 +241,15 @@ export function drinkPotion(state: SimState, p: PlayerState): void {
   p.hp = Math.min(p.maxHp, p.hp + p.maxHp * l.potionHeal);
   p.potionCooldown = l.potionCooldownMs / 1000;
   state.events.push({ kind: 'drank', playerId: p.id, potions: p.potions });
+}
+
+/** Drink a blue potion (V, 5 or d-pad up): half the Magicka bar back, on the same cooldown as a red one. */
+export function drinkBluePotion(state: SimState, p: PlayerState): void {
+  const l = tuning.loop;
+  const max = magickaMax(p);
+  if (!p.bluePotions || p.mode === 'down' || (p.potionCooldown ?? 0) > 0 || p.magicka >= max) return;
+  p.bluePotions--;
+  p.magicka = Math.min(max, p.magicka + max * l.bluePotionRestore);
+  p.potionCooldown = l.potionCooldownMs / 1000;
+  state.events.push({ kind: 'drank', playerId: p.id, potions: p.bluePotions, blue: true });
 }

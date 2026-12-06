@@ -2,6 +2,44 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-06: Session 390, the party's three bars (the progression cut, item 4, first part)
+
+**What changed**
+
+- Each party frame (a friend or a henchman) shows the three bars under its name: the red health bar as before, then a thinner blue Magicka bar and a green stamina bar, dimmed while that hero is run out (`docs/progression.md`, "HUD": "three bars under each portrait, the party's too"). `frameBars` in `PartyUi.ts` turns each into a whole percent, so a frame's markup changes only when a bar moves a step.
+- `tests/party-bars.ts` in check: the percents, never under empty or over full.
+
+check green (917 plus the checks).
+
+**Learned**
+
+- Henchmen spend from the same two bars as heroes since Sessions 387 and 388, so their frames move in a fight without anything new on the wire.
+
+**Next**
+
+- The rest of this item: the hero's own three bars under the portrait (top left, as `03`), the action bar bottom left (two abilities, the off-hand's, red and blue potions, each with its key and a blue pip on a cost it cannot pay), then the shots at 1920x1080 and 390x844 beside `docs/art/look/03`.
+- jump: party-four (the three bars on each companion's frame; are they readable at a glance?).
+
+## 2026-12-06: Session 389, blue potions (the progression cut, item 3, done)
+
+**What changed**
+
+- Blue (Magicka) potions (`docs/progression.md`, "The three bars": "blue potions restore half"; "the belt holds red and blue"): `PlayerState.bluePotions` and `Loadout.bluePotions`, a belt of `loop.potionMax` beside the red one, taken on joining and saved by the browser as the red ones are (`Profile.bluePotions`).
+- In drops: a potion out of a crate, barrel, urn or chest is blue `loop.bluePotionShare` (0.4) of the time (`FloorRunState.potions[].blue`), drawn as a blue flask with a blue glow. Each colour has its own belt, so a full red belt never leaves a blue one on the floor.
+- `drinkBlue` on the command (validated, folded and carried like `drink`): half the bar back (`loop.bluePotionRestore`, 0.5), not when full, on the red potion's one-second cooldown, so the two cannot be chugged together. Keys V and 5; on a pad d-pad up in play, so the pad's zoom in waits on d-pad down (asked in `decisions.md` Pending, A recommended). The HUD shows "Magicka potion ×N V" under the red line, with a toast on pickup and on a press that does nothing; the Controls picture names it.
+- `smash.test.ts`: the blue roll and its own belt, half the bar, full and shared-cooldown refusals, the loadout cap, the wire and the press folding.
+
+check green (917); test:net green.
+
+**Learned**
+
+- The red potion's test leaned on every potion being red; with a blue share it needs `bluePotionShare` set to 0, as the test now does.
+
+**Next**
+
+- The cut's next item: the HUD's three bars and the action bar (the potions move onto it there).
+- jump: crypt-first-room (break crates until a blue flask rolls out, cast dry, press V: does half the bar feel right, and is a blue flask 4 in 10 too many?).
+
 ## 2026-12-06: Session 388, Magicka (the progression cut, item 3, first part)
 
 **What changed**

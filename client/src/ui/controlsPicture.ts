@@ -18,6 +18,7 @@ export type ControlIcon =
   | 'ability'
   | 'offhand'
   | 'potion'
+  | 'bluePotion'
   | 'lock'
   | 'use'
   | 'hero'
@@ -39,6 +40,7 @@ const ACTION_ICON: Partial<Record<ButtonAction, ControlIcon>> = {
   ability2: 'ability',
   ability3: 'offhand',
   drink: 'potion',
+  drinkBlue: 'bluePotion',
   lockOn: 'lock',
   interact: 'use',
   inventory: 'hero',
@@ -63,6 +65,7 @@ export const ICON_NAME: Record<ControlIcon, string> = {
   ability: 'Ability',
   offhand: "The off-hand's ability",
   potion: 'Health potion',
+  bluePotion: 'Magicka potion',
   lock: 'Lock on',
   use: 'Talk, doors, rings, revive',
   hero: 'Hero screen',
@@ -85,6 +88,7 @@ const ICON_SVG: Record<ControlIcon, string> = {
   ability: '<path d="M8 1 L9.6 6.4 L15 8 L9.6 9.6 L8 15 L6.4 9.6 L1 8 L6.4 6.4 Z"/>',
   offhand: '<circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 4 L9 7 L12 8 L9 9 L8 12 L7 9 L4 8 L7 7 Z"/>',
   potion: '<path d="M6 1 H10 V5 Q14 7 13 11 Q12 15 8 15 Q4 15 3 11 Q2 7 6 5 Z"/>',
+  bluePotion: '<path d="M6 1 H10 V5 Q14 7 13 11 Q12 15 8 15 Q4 15 3 11 Q2 7 6 5 Z"/>',
   lock: '<circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1 V5 M8 11 V15 M1 8 H5 M11 8 H15" stroke="currentColor" stroke-width="1.5"/>',
   use: '<path d="M2 3 H14 V11 H7 L3 14 V11 H2 Z"/>',
   hero: '<circle cx="8" cy="4" r="3"/><path d="M2 15 Q2 8 8 8 Q14 8 14 15 Z"/>',

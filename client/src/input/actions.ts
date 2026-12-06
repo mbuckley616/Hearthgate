@@ -16,6 +16,8 @@ export const BUTTON_ACTIONS = [
   'ability3',
   // Drink a health potion (D4).
   'drink',
+  // Drink a blue (Magicka) potion (the progression cut's Magicka item).
+  'drinkBlue',
   // The hero screen's three tabs (C3: 1, 2 and 3 are abilities in a fight; the screen keeps them for its tabs).
   'tab1',
   'tab2',

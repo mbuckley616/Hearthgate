@@ -39,6 +39,7 @@ export function readCommand(v: unknown): PlayerCommand | null {
   if (v.attackHeld !== undefined && !isBool(v.attackHeld)) return null;
   if (v.ability3 !== undefined && !isBool(v.ability3)) return null;
   if (v.drink !== undefined && !isBool(v.drink)) return null;
+  if (v.drinkBlue !== undefined && !isBool(v.drinkBlue)) return null;
   if (v.aimPitch !== undefined && !isNum(v.aimPitch)) return null;
   const len = Math.hypot(moveX, moveZ);
   const s = len > 1 ? 1 / len : 1;
@@ -60,6 +61,7 @@ export function readCommand(v: unknown): PlayerCommand | null {
     ...(v.attackHeld === true ? { attackHeld: true } : {}),
     ...(v.ability3 === true ? { ability3: true } : {}),
     ...(v.drink === true ? { drink: true } : {}),
+    ...(v.drinkBlue === true ? { drinkBlue: true } : {}),
     // Straight up or down is as far as a shot can point.
     ...(v.aimPitch !== undefined ? { aimPitch: Math.max(-Math.PI / 2, Math.min(Math.PI / 2, v.aimPitch as number)) } : {}),
   };
@@ -215,6 +217,11 @@ export function readLoadout(v: unknown): Loadout | null {
     if (!isNum(v.potions) || v.potions < 0) return null;
     const n = Math.min(tuning.loop.potionMax, Math.trunc(v.potions));
     if (n > 0) loadout.potions = n;
+  }
+  if (v.bluePotions !== undefined) {
+    if (!isNum(v.bluePotions) || v.bluePotions < 0) return null;
+    const n = Math.min(tuning.loop.potionMax, Math.trunc(v.bluePotions));
+    if (n > 0) loadout.bluePotions = n;
   }
   // The bag's room (Michael, 31 Oct, A): whole counts, never past what a bag of BAG_SIZE spaces holds.
   if (v.bagRoom !== undefined) {

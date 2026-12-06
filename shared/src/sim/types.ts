@@ -112,6 +112,8 @@ export interface PlayerState {
   raise?: { x: number; z: number }[];
   /** Health potions on the hero's belt (D4), up to loop.potionMax; absent in the slice. */
   potions?: number;
+  /** Blue potions on the belt (`docs/progression.md`, "The three bars"): each gives back half the Magicka bar; up to loop.potionMax. */
+  bluePotions?: number;
   /** B7, focus (`sim/focus.ts`): floors of a run gone through in one style, lost on a swap; absent until one is. */
   styleFocus?: { style: Style; floors: number };
   /** Room in the browser's bag for lumber, stone and finds (Michael, 31 Oct, A: sim/bagRoom.ts), from the loadout; absent in the slice. */
@@ -572,10 +574,10 @@ export type SimEvent =
   | { kind: 'lootTaken'; playerId: string; loot: 'lumber' | 'stone' | 'coin'; amount: number; x: number; y: number; z: number }
   /** Pilfer (E1i): a Goblin Cutter's cut snatched this much of the party's found coin. */
   | { kind: 'pilfered'; playerId: string; enemyId: number; coin: number }
-  /** A hero picked up a potion (D4); potions is how many they now carry. */
-  | { kind: 'potionTaken'; playerId: string; potions: number }
-  /** A hero drank a potion (D4). */
-  | { kind: 'drank'; playerId: string; potions: number }
+  /** A hero picked up a potion (D4); potions is how many of that colour they now carry, blue a Magicka potion. */
+  | { kind: 'potionTaken'; playerId: string; potions: number; blue?: true }
+  /** A hero drank a potion (D4); blue a Magicka potion. */
+  | { kind: 'drank'; playerId: string; potions: number; blue?: true }
   /** A string move fired (C1): its key, and its charge level (0 for a light string's own move). */
   | { kind: 'stringMove'; playerId: string; move: string; charge: number }
   /**
@@ -788,6 +790,8 @@ export interface PlayerCommand {
   ability3?: boolean;
   /** Drink a health potion pressed (D4: G, 4 or d-pad left). Absent in the slice. */
   drink?: boolean;
+  /** Drink a blue potion pressed (V, 5 or d-pad up in play): half the Magicka bar back. */
+  drinkBlue?: boolean;
   /** Locked-on enemy id, or -1. Soft targeting prefers it. */
   lockTarget: number;
   /** Jump pressed since the last tick. */

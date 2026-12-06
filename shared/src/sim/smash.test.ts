@@ -30,10 +30,11 @@ const spec = { seed: 202, pieces: 18, floor: 1, floors: 3 };
 const level = floorLevel(spec);
 const world = buildWorld(level);
 const DT = 1 / 60;
-const kept = { chance: tuning.loop.potionChance, enemies: tuning.debug.enemiesEnabled };
+const kept = { chance: tuning.loop.potionChance, enemies: tuning.debug.enemiesEnabled, blueShare: tuning.loop.bluePotionShare };
 
 afterEach(() => {
   tuning.loop.potionChance = kept.chance;
+  tuning.loop.bluePotionShare = kept.blueShare;
   tuning.debug.enemiesEnabled = kept.enemies;
 });
 
@@ -186,6 +187,7 @@ describe('things to smash (D4)', () => {
 describe('the health potion (D4)', () => {
   it('rolls out of a smashed prop, and the hero who walks over it puts it on the belt', () => {
     tuning.loop.potionChance = 1;
+    tuning.loop.bluePotionShare = 0;
     tuning.debug.enemiesEnabled = false;
     const pr = roomProp();
     const { s, p, cmd } = beside(pr, 1.2);
@@ -233,5 +235,75 @@ describe('the health potion (D4)', () => {
     expect(readCommand({ ...base, drink: true })?.drink).toBe(true);
     expect(readCommand({ ...base, drink: 'yes' })).toBeNull();
     expect('drink' in readCommand(base)!).toBe(false);
+  });
+});
+
+describe('the blue potion (the progression cut, Magicka)', () => {
+  it('rolls out blue as often as bluePotionShare says, and goes on the blue belt, apart from the red', () => {
+    tuning.loop.potionChance = 1;
+    tuning.loop.bluePotionShare = 1;
+    tuning.debug.enemiesEnabled = false;
+    const pr = roomProp();
+    const { s, p, cmd } = beside(pr, 1.2);
+    // A full blue belt leaves it on the floor; a full red one does not (below).
+    p.bluePotions = tuning.loop.potionMax;
+    stepSim(s, { p1: { ...cmd, attack: true } }, DT, world);
+    for (let i = 0; i < 40; i++) stepSim(s, { p1: cmd }, DT, world);
+    expect(s.floor!.potions).toHaveLength(1);
+    expect(s.floor!.potions[0].blue).toBe(true);
+    p.potions = tuning.loop.potionMax;
+    p.x = pr.x;
+    p.z = pr.z;
+    stepSim(s, { p1: idleCommand() }, DT, world);
+    expect(s.floor!.potions).toHaveLength(1);
+    p.bluePotions = 0;
+    stepSim(s, { p1: idleCommand() }, DT, world);
+    expect(s.floor!.potions).toHaveLength(0);
+    expect(p.bluePotions).toBe(1);
+    expect(p.potions).toBe(tuning.loop.potionMax);
+    expect(s.events).toContainEqual({ kind: 'potionTaken', playerId: 'p1', potions: 1, blue: true });
+  });
+
+  it('gives back half the bar on a press, never past full, not when full, on the potions cooldown', () => {
+    const { s, p } = beside(roomProp(), 2);
+    const max = tuning.magicka.max;
+    p.bluePotions = 2;
+    p.potions = 1;
+    p.magicka = 10;
+    p.hp = 20;
+    stepPlayer(p, { ...idleCommand(), drinkBlue: true }, DT, world, s);
+    // Regen runs in the same step, so a little more than half comes back.
+    expect(p.magicka).toBeGreaterThanOrEqual(10 + max * tuning.loop.bluePotionRestore);
+    expect(p.magicka).toBeLessThan(10 + max * tuning.loop.bluePotionRestore + 1);
+    expect(p.bluePotions).toBe(1);
+    expect(p.hp).toBe(20);
+    // The cooldown is shared: no red potion straight after a blue one.
+    stepPlayer(p, { ...idleCommand(), drink: true }, DT, world, s);
+    expect(p.potions).toBe(1);
+    for (let i = 0; i < 61; i++) stepPlayer(p, idleCommand(), DT, world, s);
+    p.magicka = max;
+    stepPlayer(p, { ...idleCommand(), drinkBlue: true }, DT, world, s);
+    expect(p.bluePotions).toBe(1);
+    p.magicka = max - 5;
+    stepPlayer(p, { ...idleCommand(), drinkBlue: true }, DT, world, s);
+    expect(p.magicka).toBe(max);
+    expect(p.bluePotions).toBe(0);
+  });
+
+  it('comes into a room with the hero, survives JSON, and the press travels and folds', async () => {
+    expect(readLoadout({ ...loadout, bluePotions: 99 })?.bluePotions).toBe(tuning.loop.potionMax);
+    expect(readLoadout({ ...loadout, bluePotions: -1 })).toBeNull();
+    expect('bluePotions' in readLoadout(loadout)!).toBe(false);
+    const s = createSimState(level, [], world);
+    const p = addPlayer(s, world, 'p1', { ...loadout, bluePotions: 2 }, false);
+    expect(p.bluePotions).toBe(2);
+    expect(JSON.parse(JSON.stringify(p)).bluePotions).toBe(2);
+    const base = { ...idleCommand() };
+    expect(readCommand({ ...base, drinkBlue: true })?.drinkBlue).toBe(true);
+    expect(readCommand({ ...base, drinkBlue: 1 })).toBeNull();
+    expect('drinkBlue' in readCommand(base)!).toBe(false);
+    const { mergePresses, withoutPresses } = await import('../game/Session');
+    expect(mergePresses({ ...base, drinkBlue: true }, base).drinkBlue).toBe(true);
+    expect('drinkBlue' in withoutPresses({ ...base, drinkBlue: true })).toBe(false);
   });
 });
