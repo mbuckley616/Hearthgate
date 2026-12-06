@@ -18,7 +18,7 @@ const loadout = (swordLevel: number): Loadout => ({
   maxHp: 100,
 });
 
-describe('health with the level of the weapon in hand (Michael, 29 Oct)', () => {
+describe('health with the hero level (Michael, 29 Oct; one hero level, 6 Dec)', () => {
   it('adds healthPerLevel a level: a level-20 sword hero has 290, level 50 has 590', () => {
     const s = createSimState(arena, [], world);
     const p = addPlayer(s, world, 'p1', loadout(20), false);
@@ -29,14 +29,14 @@ describe('health with the level of the weapon in hand (Michael, 29 Oct)', () => 
     expect(p.maxHp).toBe(590);
   });
 
-  it('follows the weapon in hand, keeping the share of the bar, so changing weapons is never a heal', () => {
+  it('follows the hero\'s one level, whatever is in hand, so changing weapons changes nothing', () => {
     const s = createSimState(arena, [], world);
     const p = addPlayer(s, world, 'p1', loadout(20), false);
     p.hp = p.maxHp / 2;
     p.style = 'bow';
     refreshLevelHealth(p);
-    expect(p.maxHp).toBe(100);
-    expect(p.hp).toBeCloseTo(50);
+    expect(p.maxHp).toBe(290);
+    expect(p.hp).toBeCloseTo(145);
     p.style = 'sword';
     refreshLevelHealth(p);
     expect(p.maxHp).toBe(290);

@@ -309,10 +309,10 @@ export function wornStyle(worn: Worn): Style {
 }
 
 /**
- * What worn gear adds up to on the hero (the slice's Mods). Damage is per style, so armour of
- * another kind than a style costs that style mismatchDamagePerPiece a piece (Michael: per piece,
- * 5%); the weapon's tier and bonus count for its own style. A shield does nothing while a bow or
- * staff is in hand.
+ * What worn gear adds up to on the hero (the slice's Mods). Damage is per style: the weapon's tier
+ * and bonus count for its own style. Armour of another kind costs nothing (the classes item: the
+ * mismatch rule went once armour was limited by class). A shield does nothing while a bow or staff
+ * is in hand.
  */
 export function wornMods(worn: Worn): Mods {
   const g = tuning.gear;
@@ -320,7 +320,6 @@ export function wornMods(worn: Worn): Mods {
   const weapon = worn.weapon ? entryOf(worn.weapon) : null;
   const twoHanded = !!weapon?.shape.twoHanded;
   let armour = 0;
-  const kinds: GearKind[] = [];
   for (const slot of BODY_SLOTS) {
     const item = worn[slot];
     if (!item) continue;
@@ -328,7 +327,6 @@ export function wornMods(worn: Worn): Mods {
     if (slot === 'shield' && twoHanded) continue;
     if (slot !== 'weapon') {
       armour += armourOf(e);
-      if (e.kind !== 'none') kinds.push(e.kind);
     }
     if (slot === 'neck') m.maxHp += e.tier * g.amuletHpPerTier;
     if (slot === 'ring') m.cooldowns += e.tier * g.ringCooldownPerTier;
@@ -355,10 +353,6 @@ export function wornMods(worn: Worn): Mods {
     if (slot === 'weapon' && sig?.channelStun && entryOf(item).shape.style === 'bow') m.channelStun = true;
     if (slot === 'hands' && sig?.goblinArrows) m.goblinArrows = true;
     if (slot === 'neck' && sig?.hornCharges) m.hornCharges = true;
-  }
-  for (const s of ['sword', 'bow', 'staff'] as Style[]) {
-    const wrong = kinds.filter((k) => k !== STYLE_KIND[s]).length;
-    m.damage[s] -= wrong * g.mismatchDamagePerPiece;
   }
   // Off-hand and two hands (C4): a one-handed weapon takes an off-hand of its kind, whose ability is the
   // third; a two-handed one takes none and hits harder for it.

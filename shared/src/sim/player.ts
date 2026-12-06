@@ -6,7 +6,7 @@ import { groundHeight, type World } from '../level/arena';
 import { resolveCircle, sweptDistance, type Collider } from '../level/geometry';
 import { abilityReady, freeAim, pickSoftTarget, startAbility, stepAbility, targetingRange } from './abilities';
 import { damageEnemy, hitstopFor, isTargetable, knockDown } from './combat';
-import { chainLengthFor, emptyMods, levelFor } from './gear';
+import { chainLengthFor, emptyMods, heroLevel, levelFor } from './gear';
 import { echoArrows, spawnArrow, spawnBolt, spawnBurst, spawnRuneBlades } from './projectiles';
 import { hasRune } from './runes';
 import { runeWhip } from './runeWhip';
@@ -416,9 +416,9 @@ function steer(p: PlayerState, cmd: PlayerCommand, moveMag: number, maxSpeed: nu
  * gained mid-fight or a change of weapon shows at once, in the server's step and the prediction alike.
  * Health keeps its share of the bar, so changing weapons is never a heal.
  */
-/** Max health from a base, with healthPerLevel for each level of the weapon in hand. */
+/** Max health from a base, with healthPerLevel for each hero level. */
 export function levelHealth(p: PlayerState, base: number): number {
-  return Math.round(base + tuning.progression.healthPerLevel * (levelFor(p.xp[p.style]) - 1));
+  return Math.round(base + tuning.progression.healthPerLevel * (heroLevel(p) - 1));
 }
 
 export function refreshLevelHealth(p: PlayerState): void {
