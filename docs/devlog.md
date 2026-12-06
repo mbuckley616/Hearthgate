@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-06: Session 394, the pad's zoom on d-pad down (Michael, 6 Dec, A)
+
+**What changed**
+
+- d-pad down is a new action, `zoomCycle`: each press takes the camera to the next of near, middle and far that is farther than now, and from far comes round to near (`nextZoomStop` in `client/src/camera/zoomStops.ts`, `OrbitCamera.cycleZoom`). The stops are `camera.zoomNear` (0.7) and `camera.zoomFar` (1.5) in tuning, with panel ranges; middle is 1, the default.
+- d-pad up stays the blue potion in play. d-pad down no longer only zooms out; the keeper's card and the village map read it as down as before. The keyboard is unchanged: the wheel, - and = zoom by steps, V and 5 drink blue.
+- `tests/controls-keys.ts`: the pad's two d-pad buttons, the keys unchanged, and the cycle near, middle, far, near, a wheel zoom between stops going on out, past far coming round.
+
+check green; test:net not needed (no server, shared game or net code).
+
+**Learned**
+
+- A zoom the wheel left between two stops goes on to the next one out rather than back, so a press always visibly moves the camera.
+
+**Next**
+
+- The HUD's three bars and the action bar, with the critic's phone bug (the party frames over the own HUD at 844 x 390) placed together.
+- jump: crypt-first-room (pad only: drink a blue potion on d-pad up, then press d-pad down four times: near, middle, far, near?).
+
 ## 2026-12-06: Session 393, height in the engine: the lag lab's gate (deep-work session, dungeon scale 5, 3 of 3)
 
 **What changed**

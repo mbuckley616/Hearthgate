@@ -1068,9 +1068,10 @@ export class Game {
     if (this.room instanceof VillageView) this.room.setHired(hiredKits);
     if (this.hire.visible) this.hire.update([...hiredKits], this.session.village?.view.tiers.tavern ?? 1, this.profile.data.coin);
     this.cam.applyLook(actions.look);
-    // d-pad up is both the pad's zoom in and its blue potion; in play the potion has it (`bindings`).
+    // d-pad up is both the pad's zoom in and its blue potion; in play the potion has it, and d-pad down cycles the zoom (`bindings`).
     if (actions.pressed.has('zoomIn') && !actions.pressed.has('drinkBlue')) this.cam.zoomBy(1);
     if (actions.pressed.has('zoomOut')) this.cam.zoomBy(-1);
+    if (actions.pressed.has('zoomCycle')) this.cam.cycleZoom();
     if (actions.pressed.has('dodge')) this.pending.dodge = true;
     if (actions.pressed.has('attack')) this.pending.attack = true;
     if (actions.pressed.has('jump')) this.pending.jump = true;

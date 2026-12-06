@@ -49,6 +49,7 @@ const ACTION_ICON: Partial<Record<ButtonAction, ControlIcon>> = {
   map: 'map',
   zoomIn: 'zoom',
   zoomOut: 'zoom',
+  zoomCycle: 'zoom',
   pause: 'pause',
   menuBack: 'pause',
 };
