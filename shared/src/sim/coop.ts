@@ -67,6 +67,8 @@ export function applyLoadout(p: PlayerState, l: Loadout, refill: boolean): void 
   }
   if (l.look) p.look = [...l.look];
   else delete p.look;
+  if (l.heroClass) p.heroClass = l.heroClass;
+  else delete p.heroClass;
   if (l.champion) p.champion = structuredClone(l.champion);
   else delete p.champion;
   if (l.bagRoom) p.bagRoom = { ...l.bagRoom };

@@ -10,6 +10,8 @@ import { staminaMax } from '@hearthgate/shared/sim/stamina';
 import { canPayMagicka, magickaMax } from '@hearthgate/shared/sim/magicka';
 import { topLeftColumn } from './corner';
 import { ICONS, iconUrl } from './pixelArt';
+import { frameClass } from './classCrest';
+import { CLASS_NAMES } from '@hearthgate/shared/sim/classes';
 import { abilityTitle, heroTitle } from '@hearthgate/shared/sim/specs';
 import type { Combo, PlayerState, SimEvent, SimState } from '@hearthgate/shared/sim/types';
 
@@ -58,6 +60,9 @@ export class Hud {
   private hpFill = document.createElement('div');
   /** The active hero's pixel portrait beside the health bar. */
   private portrait = document.createElement('img');
+  /** The class crest on the portrait's corner, as each party frame has (the classes item). */
+  private crest = document.createElement('span');
+  private shownClass = '';
   private shownStyle: Style | null = null;
   private hpText = document.createElement('div');
   private pips = document.createElement('div');
@@ -137,7 +142,7 @@ export class Hud {
     this.levelBadge.className = 'hud-portrait-level';
     const face = document.createElement('div');
     face.className = 'hud-portrait-wrap';
-    face.append(this.portrait, this.levelBadge, xpTrack);
+    face.append(this.portrait, this.crest, this.levelBadge, xpTrack);
     bars.append(this.level, hp, this.flow, this.magicka, this.pips, this.draught, this.focus, this.chill, this.held);
     this.root.append(face, bars);
     // Top left, first in the corner's column: the party's frames go under it (`corner.ts`).
@@ -278,6 +283,14 @@ export class Hud {
     if (p.style !== this.shownStyle) {
       this.shownStyle = p.style;
       this.portrait.src = iconUrl(ICONS[p.style]);
+    }
+    const cls = frameClass(p) ?? '';
+    if (cls !== this.shownClass) {
+      this.shownClass = cls;
+      this.crest.className = cls ? `class-badge class-${cls}` : '';
+      this.crest.setAttribute('role', 'img');
+      this.crest.setAttribute('aria-label', cls ? CLASS_NAMES[cls] : '');
+      this.crest.style.display = cls ? '' : 'none';
     }
     // The hero's name follows the style, or its specialization once one is chosen (the builds pass).
     const xp = p.xp[p.style];
