@@ -29,6 +29,7 @@ import { HeldGhost, POCKET_HEAD } from './heldItem';
 import { gearLine, nameOf } from './gearText';
 import { gearMarks, rarityGem } from './gearCompare';
 import { gearIconUrl } from './gearIcons';
+import { crestHtml, crestLine } from './classCrest';
 import { HeroPreview } from './HeroPreview';
 import { xpToNext } from './xpText';
 import { henchmanCap } from '@hearthgate/shared/game/villageSave';
@@ -433,7 +434,7 @@ export class EquipScreen {
         done = true;
       } else if (from.area === 'bag' && at.area === 'worn') {
         if (entryOf(item).slot !== at.slot) this.note = `That goes on the ${BODY_SLOT_NAMES[entryOf(item).slot].toLowerCase()}, not the ${BODY_SLOT_NAMES[at.slot].toLowerCase()}.`;
-        else if (!this.profile.mayWear(this.who, item)) this.note = this.classNote();
+        else if (!this.profile.mayWear(this.who, item)) this.note = this.classNote(item);
         else done = this.profile.wear(from.space, this.who);
       } else if (from.area === 'worn' && at.area === 'bag') {
         done = this.profile.takeOffTo(from.slot, at.space, this.who);
@@ -443,7 +444,7 @@ export class EquipScreen {
             from.slot === 'weapon' && !there
               ? 'A hero always has a weapon in hand: swap it for another.'
               : there && entryOf(there).slot === from.slot
-                ? this.classNote()
+                ? this.classNote(there)
                 : `Only another ${BODY_SLOT_NAMES[from.slot].toLowerCase()} piece can swap with it.`;
       } else this.note = 'Each piece has its own slot.';
     }
@@ -457,16 +458,17 @@ export class EquipScreen {
 
   private use(c: Cell): void {
     const item = this.itemAt(c);
-    if (c.area === 'bag' && item && !this.profile.mayWear(this.who, item)) this.note = this.classNote();
+    if (c.area === 'bag' && item && !this.profile.mayWear(this.who, item)) this.note = this.classNote(item);
     else if (c.area === 'bag') this.profile.wear(c.space, this.who);
     else this.profile.takeOff(c.slot, this.who);
     this.changed();
     this.render();
   }
 
-  /** Strict classes (Michael, 4 Dec): each henchman fights only with its own kit's weapons. */
-  private classNote(): string {
-    return this.who === 'me' ? '' : `${HIRES[this.who].name} fights only with a ${STYLE_NAMES[this.who].toLowerCase()}: a ${HIRES[this.who].title.toLowerCase()}'s own weapons.`;
+  /** Strict classes (Michael, 4 Dec): the hero wears only its class's pieces, each henchman only its own kit's weapons. */
+  private classNote(item: GearItem): string {
+    if (this.who === 'me') return crestLine(item, this.profile.data.heroClass);
+    return `${HIRES[this.who].name} fights only with a ${STYLE_NAMES[this.who].toLowerCase()}: a ${HIRES[this.who].title.toLowerCase()}'s own weapons.`;
   }
 
   /** E or Y (or the Runes button): set a rune from the pouch in the chosen weapon, or take its runes out. */
@@ -614,8 +616,10 @@ export class EquipScreen {
     const picture = icon
       ? `<img class="pixel-art gear-icon" src="${icon}" alt="">`
       : `<span class="gear-swatch" style="background:linear-gradient(135deg, ${hex(e.material.colors.base)} 55%, ${hex(e.material.colors.trim)})"></span>`;
-    return `<button class="gear-cell ${c.area} ${item.rarity}${pocket}${carried}${chosen}" style="${at}" data-action="cell" data-cell="${i}" title="${nameOf(item)}">
-        ${picture}<span class="gear-short">${e.shape.name}</span>${carried ? '<span class="gear-carried">carried</span>' : ''}${c.area === 'worn' ? rarityGem(item) : gearMarks(item, this.profile.wornOf(this.who))}
+    // Another class's piece in your own bag carries its crest, crossed (the classes item).
+    const crest = c.area !== 'worn' && this.who === 'me' ? crestHtml(item, this.profile.data.heroClass) : '';
+    return `<button class="gear-cell ${c.area} ${item.rarity}${pocket}${carried}${chosen}${crest ? ' cannot' : ''}" style="${at}" data-action="cell" data-cell="${i}" title="${nameOf(item)}">
+        ${picture}<span class="gear-short">${e.shape.name}</span>${carried ? '<span class="gear-carried">carried</span>' : ''}${c.area === 'worn' ? rarityGem(item) : gearMarks(item, this.profile.wornOf(this.who))}${crest}
       </button>`;
   }
 
@@ -649,6 +653,7 @@ export class EquipScreen {
     const detail = item
       ? `<div class="item-name ${item.rarity}">${nameOf(item)}</div>
          <div class="item-stat">${gearLine(item)}</div>
+         ${this.who === 'me' && c.area !== 'worn' && crestLine(item, this.profile.data.heroClass) ? `<div class="gear-warn">${crestLine(item, this.profile.data.heroClass)}</div>` : ''}
          ${this.profile.isCarried(item) ? '<div class="gear-warn">Carried: found on this run and lost if the party wipes, even worn, until the gold ring home banks it.</div>' : ''}
          ${c.area !== 'bag' && c.slot === 'weapon' && this.who === 'me' ? '<div class="gear-hint">Your weapon for this outing: pick another from the bag, outside a fight</div>' : ''}`
       : c.area === 'bag' && this.profile.materialStacks().has(c.space)

@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-06: Session 404, the crossed crest in the bag (the classes item, part)
+
+**What changed**
+
+- Another class's piece in your own bag carries a small crest of a class that may wear it, crossed, top right (under a rare's gem), in that class's cover colour (Knight blue, Sorceress gold, Ranger green, Rogue crimson), its picture dimmed (`client/src/ui/classCrest.ts`). Nothing is marked before a class is picked, and nothing a class may wear (capes, amulets and rings are anyone's).
+- The hero screen's detail for such a piece, and the note when you try to put it on, say whose it is: "A Ranger's: a Knight cannot wear it. Sell it, keep it in Marta's stash, or give it to a henchman who can." Moving or wearing it is refused by `Profile.mayWear` (Session 402).
+- `tests/class-crest.ts` (in check): a bow the Ranger's to a Knight, daggers the Rogue's, plate the Knight's to a Sorceress, a sword unmarked for a Knight, nothing before a class, and the line.
+
+check green.
+
+**Learned**
+
+- Bottom left put the crest over the piece's name; the top right is free except for a rare's gem, which it now sits under.
+
+**Next**
+
+- The class's look, the mismatch rule gone, a joiner with no class; then the store's crest with the store item.
+- jump: none fits yet (a class is picked on the real title); a jump with a classed hero and another class's pieces in the bag would show it, added with the class's look.
+
 ## 2026-12-06: Session 403, the class screen (the classes item, part)
 
 **What changed**

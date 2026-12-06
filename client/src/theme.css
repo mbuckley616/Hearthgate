@@ -1024,6 +1024,35 @@ body.on-title .run-banner {
 .gear-cell.carried .gear-gem {
   top: 18px;
 }
+/* The crossed crest (the classes item): another class's piece, its class's colour, crossed, top right
+   (under a rare's gem), clear of the name along the bottom. */
+.gear-crest {
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  width: 14px;
+  height: 16px;
+  border-radius: 2px 2px 7px 7px;
+  background: var(--class-colour, var(--frame));
+  border: 1px solid #0a0610;
+  pointer-events: none;
+}
+.gear-crest::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  background:
+    linear-gradient(45deg, transparent 44%, #f2e6d0 44%, #f2e6d0 56%, transparent 56%),
+    linear-gradient(-45deg, transparent 44%, #f2e6d0 44%, #f2e6d0 56%, transparent 56%);
+}
+.gear-cell.rare .gear-crest {
+  top: 18px;
+}
+.gear-cell.cannot .gear-icon,
+.gear-cell.cannot .gear-swatch {
+  opacity: 0.55;
+}
+
 .gear-cell.chosen {
   border-color: var(--gold);
   box-shadow: 0 0 10px rgba(255, 190, 90, 0.55);
