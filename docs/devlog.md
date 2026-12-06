@@ -2,6 +2,29 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-06: Session 386, Hearthgate's own fight in CLAUDE.md; the net and the lab (deep-work session, retire-parity 3 of 3)
+
+**What changed**
+
+- CLAUDE.md: rule 2 says the replay tests assert determinism; the working rhythm loses "re-records the parity hashes"; Code style's paragraph is now "The fight is Hearthgate's own" (what is pinned is determinism, how `shared/src/replay/` tests it, what a failure means, and that a switch is for something Michael wants to try both ways, never to keep an old fight alive); the netcode section's "off in the parity test" lines go (gear, progression, strings, Flow, the weapon set, C6, M1).
+- Every other "parity" in code comments rewritten or dropped (tuning, pack, enemies, floorRun, mastery, specs, champion, run, talents, roles, the client's dressing and wardrobe). `dungeon.difficultyScalesEnemies` said "off in the parity test" though the runner never touched it (floors only); the words went, the switch stays (not a parity switch).
+- The backlog item is checked.
+
+check green (902); test:net green (seven suites, 161 checks, no fails).
+
+The lag lab, 60 s a condition, locally: 0 ms 41 corrections a minute, 50 ms 44, 150 ms 83, 50 ms with jitter and 2% loss 53; no snaps anywhere. The critic's 4 Dec row is 42, 55, 71. The 150 ms figure is noise: run on its own five more times on main (48, 69, 89, 77, 23, mean 61) and five more on this branch (42, 91, 67, 82, 34; mean of all six 66), the two ranges overlap whole, and the fight both sides step hashes the same as main's.
+
+**Learned**
+
+- The lab's 150 ms condition swings from about 25 to 90 corrections a minute between runs of one build on one machine, nearly all of the spread in "swing" corrections. One 60 s run cannot tell two builds apart there; five each can just about say they agree.
+
+**Next**
+
+- Michael approves the merge; the producer lifts FREEZE #278.
+- The progression cut can start (Stamina first), each change to the fight made once.
+- Two left over for the builder: the Warden's figure winding up with `phase2TelegraphScale` where the sim uses `wardenPace` (Session 385, Learned); Flow, combo mastery and Focus keep their switches until the cut's Removal item.
+- Nothing a player sees changes, so no jump point.
+
 ## 2026-12-06: Session 385, the parity switches go (deep-work session, retire-parity 2 of 3)
 
 **What changed**
