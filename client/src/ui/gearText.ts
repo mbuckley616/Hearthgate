@@ -33,7 +33,7 @@ export function gearLine(item: Item | GearItem, most = Infinity): string {
   if (e.slot === 'ammo') parts.push(e.material.id === 'frost' ? `with a bow: hits slow for ${tuning.gear.frostArrowSlowS} s` : `with a bow: charged shots bleed`);
   if (e.slot === 'neck') parts.push(`+${e.tier * tuning.gear.amuletHpPerTier} max health`);
   if (e.slot === 'ring') parts.push(`-${Math.round(e.tier * tuning.gear.ringCooldownPerTier * 100)}% ability cooldowns`);
-  if (e.slot === 'cape') parts.push(`-${Math.round(e.tier * tuning.gear.capeDodgePerTier * 100)}% dodge recharge`);
+  if (e.slot === 'cape') parts.push(`+${Math.round(e.tier * tuning.gear.capeDodgePerTier * 100)}% stamina regen`);
   if (item.bonus) parts.push(statText(item.bonus, e.shape.style ?? 'body'));
   if (item.perk) parts.push(PERK_TEXT[item.perk]);
   // Runes (the builds pass): each socket, what is set in it or that it is empty.

@@ -1,4 +1,5 @@
 import { ABILITIES, OFFHAND_ABILITY, abilityTiming, enemyStats, tuning, type AbilityKind } from '../config/tuning';
+import { canPayMagicka, spendMagicka } from './magicka';
 import type { PropInfo } from '../level/floor';
 import { sphereCast, type Collider } from '../level/geometry';
 import { damageEnemy, hitstopFor, isTargetable, type HitSpec } from './combat';
@@ -14,10 +15,11 @@ const DEG = Math.PI / 180;
 /** Ability ready to use for this slot of the current style? */
 export function abilityReady(p: PlayerState, slot: 0 | 1 | 2): boolean {
   // The third is the off-hand's (C4), with its own cooldown.
-  if (slot === 2) return !!p.mods.offhand && (p.offhandCooldown ?? 0) <= 0;
+  if (slot === 2) return !!p.mods.offhand && (p.offhandCooldown ?? 0) <= 0 && canPayMagicka(p, OFFHAND_ABILITY[p.mods.offhand]);
   // The second ability unlocks at style level 2 (brief).
   if (slot === 1 && levelFor(p.xp[p.style]) < 2) return false;
-  return p.cooldowns[p.style][slot] <= 0;
+  // Magicka (the progression cut): an ability the bar cannot pay is refused, here and in prediction alike.
+  return p.cooldowns[p.style][slot] <= 0 && canPayMagicka(p, ABILITIES[p.style][slot]);
 }
 
 export function startAbility(state: SimState, p: PlayerState, slot: 0 | 1 | 2, cmd: PlayerCommand, colliders: readonly Collider[] = []): void {
@@ -31,6 +33,7 @@ export function startAbility(state: SimState, p: PlayerState, slot: 0 | 1 | 2, c
   p.abilityHitIds = [];
   p.abilitySeq++;
   p.attackQueued = false;
+  spendMagicka(p, kind);
   if (slot === 2) p.offhandCooldown = timing.cooldown * cooldownMult(p);
   else p.cooldowns[p.style][slot] = timing.cooldown * cooldownMult(p);
   p.vx = 0;

@@ -50,7 +50,7 @@ export function statText(stat: Item['stat'], slot: GearSlot): string {
     case 'cooldowns':
       return `-${pct} ability cooldowns`;
     case 'dodgeRecharge':
-      return `-${pct} dodge recharge time`;
+      return `+${pct} stamina regen`;
   }
 }
 

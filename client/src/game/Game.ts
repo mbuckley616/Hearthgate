@@ -1215,7 +1215,7 @@ export class Game {
       `${this.session.status()}\n` +
         (curr
           ? `tick ${world.tick}  speed ${Math.hypot(curr.vx, curr.vz).toFixed(2)} m/s\n` +
-            `cam dist ${this.cam.currentDistance.toFixed(2)} m  dodges ${curr.dodgeCharges}/${tuning.dodge.charges}` +
+            `cam dist ${this.cam.currentDistance.toFixed(2)} m  stamina ${Math.round(curr.stamina)}${curr.staminaOut ? ' out' : ''}` +
             (curr.invulnerable ? '  [iframes]' : '') +
             `\n${curr.style} ${curr.mode}` +
             (curr.mode === 'attack' ? ` hit ${curr.attackHit + 1}${curr.attackString ? ` ${curr.attackString}` : ''}  ${(curr.attackTime * 1000).toFixed(0)} ms` : '') +

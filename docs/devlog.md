@@ -2,6 +2,50 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-06: Session 388, Magicka (the progression cut, item 3, first part)
+
+**What changed**
+
+- The blue bar: `PlayerState.magicka`, `sim/magicka.ts`, stepped in `stepPlayer`; `tuning.magicka` with panel ranges: 100 long, 5 a second always (empty to full in 20 s, slower than stamina's 2.6 as Michael asked).
+- Every ability costs Magicka as it starts (`magicka.<kind>Cost`): Charge 25, Whirlwind 35, Volley 30, Disengage 20, Frost Ring 35, Blink 20; the off-hands' Bash 15, Ward 25, Deflect 10, Riposte 10, Focus 30, Quick Shot 10. `abilityReady` refuses one the bar cannot pay, and the host and prediction both ask it, so they refuse alike; henchmen's brains ask it too, so they cast within the bar.
+- Cooldowns came down to a few seconds (note: "a few seconds, so one cannot be spammed"): Charge 8 to 3 s, Whirlwind 14 to 4, Volley 10 to 3.5, Disengage 12 to 3, Frost Ring 14 to 4, Blink 10 to 3, Bash 6 to 2.5, Ward 12 to 4, Deflect and Riposte 5 to 2.5, Focus 15 to 5, Quick Shot 4 to 2. The talents' cooldown cuts still apply on top until the Removal item.
+- The HUD shows a blue bar above the green one; the cut's HUD item draws the three under the portrait.
+- `magicka.test.ts`: a cost on every ability and no cooldown over 5 s, the spend, the refusal on the host and on a JSON copy alike, the off-hand's cost, regen.
+
+check green (914); test:net green.
+
+**Learned**
+
+- The note's Magicka table says "a staff's spells" pay too, but its build cut and "light attacks never cost" leave the staff's chain free; so only abilities cost here. If a staff's heavies should cost Magicka, that is a question for the class abilities item.
+
+**Next**
+
+- Left of this item: blue potions (half the bar) on the belt and in drops, next session; then the HUD's three bars.
+- jump: crypt-first-room (cast until the bar is dry; do 20 s to refill and 3 to 4 s cooldowns feel right?).
+
+## 2026-12-06: Session 387, stamina (the progression cut, item 2)
+
+**What changed**
+
+- The green bar (`docs/progression.md`, "The three bars"; Michael's A, 4 Dec): `PlayerState.stamina`, `staminaIdle` and `staminaOut`, stepped in `stepPlayer` by `sim/stamina.ts`, so prediction and the host agree as they do on cooldowns. Numbers in `tuning.stamina`, each with a panel range: 100 long, a dodge 25, a moving sprint 15 a second, a heavy 20 as the hold turns it, a blocked hit 10 and a heavy blow on the guard 20 (a parry costs nothing), regen 50 a second after 0.6 s unspent.
+- The empty rule: a bar spent to nothing runs the hero out, no dodge, sprint or heavy until a third is back (a sprint is a run, a held attack fires its light). Light attacks never cost.
+- The dodge's two charges are gone (`dodge.charges`, `chargeRechargeMs`, `dodgeCharges`, `dodgeRecharge`); `dodge.minGapMs` stays. What sped the charges (a cape's `dodgeRecharge`, Second wind, Light step) now speeds stamina's regen by the same share and says so on its line; Counterstep's parry gives back a dodge's 25. Both leave with the cut's Removal item.
+- The HUD's dodge pips are a green stamina bar in the same place, dimmed while run out; the three bars under the portrait are the cut's next HUD item. The wire packs the three fields (a rested hero's `staminaIdle` caps at 5 s, so it travels as nil).
+- Two hosts letting a hero in a few ticks apart must hash the same: a full bar holds `staminaIdle` at its cap rather than counting the hero's age (the first test:net run caught it in `two-hosts`).
+- `stamina.test.ts`: each cost, the empty rule both ways, the regen delay and rate, and the gate's dodge spam: four dodges run it dry, a held dodge does nothing more, full again in 2.6 s. The bots in `tests/` dodge on the bar.
+
+check green (909); test:net green.
+
+**Learned**
+
+- 0.6 s of rest and 100 at 50 a second is 2.6 s empty to full; the note's "about 2.5" is that.
+- A blocked hit spends but never breaks the guard on an empty bar: the note does not say it should, so a guard is still free to hold. Worth a look in play.
+
+**Next**
+
+- The cut's next item, Magicka.
+- jump: crypt-first-room (dodge into the first fight until the bar runs dry; does 25 a roll feel right?).
+
 ## 2026-12-06: Session 386, Hearthgate's own fight in CLAUDE.md; the net and the lab (deep-work session, retire-parity 3 of 3)
 
 **What changed**

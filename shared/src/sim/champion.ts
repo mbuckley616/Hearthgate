@@ -98,7 +98,7 @@ export function championText(id: ChampionId): string {
     case 'will':
       return `-${pct(v)} ability cooldowns`;
     case 'lightstep':
-      return `-${pct(v)} dodge recharge, -${tuning.champion.lightstepCancelMsPerRank} ms dodge recovery`;
+      return `+${pct(v)} stamina regen, -${tuning.champion.lightstepCancelMsPerRank} ms dodge recovery`;
     case 'stride':
       return `+${pct(v)} move speed`;
   }
@@ -172,7 +172,7 @@ const SLOTTED: Record<SlottedId, { name: string; text: () => string }> = {
   wideShatter: { name: 'Wide shatter', text: () => `Shatter splashes ${times(tuning.champion.wideShatterRadiusMult)} as far` },
   teamwork: { name: 'Teamwork', text: () => `A combo an ally set up hits ${pct(tuning.champion.teamworkBonus)} harder` },
   deepWounds: { name: 'Deep wounds', text: () => `Bleeds last ${times(tuning.champion.deepWoundsTicksMult)} as long` },
-  counterstep: { name: 'Counterstep', text: () => 'A parry gives back a dodge charge' },
+  counterstep: { name: 'Counterstep', text: () => 'A parry gives back a dodge’s stamina' },
   bulwark: { name: 'Bulwark', text: () => `Blocked hits chip ${pct(1 - tuning.champion.bulwarkChipMult)} less` },
   lifeline: { name: 'Lifeline', text: () => `A friend you revive gets up with ${times(tuning.champion.lifelineHpMult)} the health` },
   longFuse: { name: 'Long fuse', text: () => `Combos you set up stay open ${pct(tuning.champion.longFuseWindowMult - 1)} longer` },
