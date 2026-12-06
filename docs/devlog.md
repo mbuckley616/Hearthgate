@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-06: Session 396, the level on the portrait and a bar that says no (the progression cut's HUD item, part)
+
+**What changed**
+
+- The hero's level is a gold number on the portrait's corner with a thin XP line under the portrait (the progression note's HUD); the line beside it keeps the title and any unspent points.
+- A press the bar cannot pay for flashes that bar (a white rim and a small shake, 450 ms) with the refuse knock: an ability the Magicka bar cannot pay (the action bar's pip rule, `abilityShort`) flashes blue, a dodge while out of stamina (`staminaReady`, the sim's own rule) flashes green. The page only says why; the server and prediction turn the press down as before. Not on the hero screen, where 1 to 3 are its tabs.
+- `tests/hud-bar.ts`: the dodge's rule. Looked at in a browser on `crypt-crowd` (the badge reads 8, the flash fires from `hud.costShort`); menus-phone e2e still green at 390 x 844 and 844 x 390.
+
+check green.
+
+**Learned**
+
+- A held sprint or a heavy when out of stamina is not flashed: both are holds the sim quietly declines every tick, and a flash on each would never stop; the dodge is the press a player notices failing.
+
+**Next**
+
+- The HUD item's rest: each frame's class crest (with the classes item), the round map top right, then the shots beside `docs/art/look/03` for the gate.
+- jump: crypt-first-room (spend Magicka dry on 1 and 2, then press again: does the blue bar's flash and knock say why?).
+
 ## 2026-12-06: Session 395, the HUD's corner and action bar (the progression cut's HUD item, part; the critic's phone bug)
 
 **What changed**

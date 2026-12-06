@@ -508,11 +508,48 @@ body.on-title .run-banner {
   border-radius: 2px;
 }
 
+/* The XP line under the portrait, the level as a number on its corner (the progression note's HUD). */
+.hud-portrait-wrap {
+  position: relative;
+  flex: none;
+}
+
+.hud-portrait-level {
+  position: absolute;
+  right: -6px;
+  bottom: 9px;
+  min-width: 20px;
+  padding: 1px 3px;
+  box-sizing: border-box;
+  font: 700 13px/1 ui-monospace, Consolas, monospace;
+  text-align: center;
+  color: #1a0a12;
+  background: var(--gold);
+  border: 1px solid var(--frame-dark);
+}
+
 .hud-level-track {
-  width: 200px;
-  height: 2px;
-  margin-top: 4px;
-  background: rgba(0, 0, 0, 0.45);
+  width: 100%;
+  height: 3px;
+  margin-top: 3px;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+/* A press the bar cannot pay for: the bar flashes white-hot and shakes a little. */
+.hud-stamina.short {
+  animation: bar-short 450ms ease-out;
+}
+
+@keyframes bar-short {
+  0%,
+  40% {
+    box-shadow: 0 0 0 2px #fff4dc, 0 0 10px #fff4dc;
+    transform: translateX(-2px);
+  }
+  20%,
+  60% {
+    transform: translateX(2px);
+  }
 }
 
 .hud-level-xp {
@@ -2580,8 +2617,7 @@ small {
 
 /* A narrow window (a phone held upright): the bars shorten so the round map keeps its corner. */
 @media (max-width: 480px) {
-  .hud-hp,
-  .hud-level-track {
+  .hud-hp {
     width: 150px;
   }
 

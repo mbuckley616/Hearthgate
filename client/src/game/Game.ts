@@ -43,7 +43,8 @@ import { clearsLeft } from '@hearthgate/shared/sim/floorRun';
 import { flowTier } from '@hearthgate/shared/sim/flow';
 import { CrtOverlay } from '../ui/CrtOverlay';
 import { EquipScreen } from '../ui/EquipScreen';
-import { Hud } from '../ui/Hud';
+import { Hud, abilityShort } from '../ui/Hud';
+import { staminaReady } from '@hearthgate/shared/sim/stamina';
 import { Reticle } from '../ui/Reticle';
 import { freeAimFrom, type FreeAim } from './aim';
 import { Minimap } from '../ui/Minimap';
@@ -1078,6 +1079,17 @@ export class Game {
     if (actions.pressed.has('ability1')) this.pending.ability1 = true;
     if (actions.pressed.has('ability2')) this.pending.ability2 = true;
     if (actions.pressed.has('ability3')) this.pending.ability3 = true;
+    // A cost the bar cannot pay flashes that bar with the refuse knock (the progression note's HUD); the
+    // hero screen reads 1 to 3 as its tabs, so not there.
+    const payer = this.equip.visible ? undefined : this.me();
+    if (payer && payer.mode !== 'down') {
+      const short = abilityShort(payer);
+      const asked = (['ability1', 'ability2', 'ability3'] as const).some((a, i) => actions.pressed.has(a) && short[i] === '1');
+      const tired = actions.pressed.has('dodge') && !staminaReady(payer);
+      if (asked) this.hud.costShort('magicka');
+      if (tired) this.hud.costShort('stamina');
+      if (asked || tired) this.sfx.refuse();
+    }
     // On the hero screen the d-pad's left moves its cursor.
     if (actions.pressed.has('drink') && !this.equip.visible) {
       this.pending.drink = true;

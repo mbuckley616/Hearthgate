@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { abilityShort } from '../client/src/ui/Hud';
 import { ABILITIES, OFFHAND_ABILITY } from '@hearthgate/shared/config/tuning';
 import { magickaCost } from '@hearthgate/shared/sim/magicka';
+import { staminaReady } from '@hearthgate/shared/sim/stamina';
 import type { PlayerState } from '@hearthgate/shared/sim/types';
 
 const hero = (magicka: number, offhand?: string) => ({ style: 'sword', magicka, mods: { offhand } }) as unknown as PlayerState;
@@ -17,3 +18,8 @@ const offCost = magickaCost(OFFHAND_ABILITY[off]);
 assert.equal(abilityShort(hero(0, off))[2], offCost > 0 ? '1' : '0');
 assert.equal(abilityShort(hero(offCost, off))[2], '0');
 console.log('ok    the off-hand\'s slot pips on its own cost');
+
+// The refuse rule the HUD flashes on is the sim's own: a dodge needs `staminaReady`, an ability `canPayMagicka`.
+assert.equal(staminaReady({ stamina: 10, staminaOut: true } as PlayerState), false);
+assert.equal(staminaReady({ stamina: 10, staminaOut: false } as PlayerState), true);
+console.log('ok    a dodge pressed while out of stamina is the one the green bar flashes for');

@@ -53,6 +53,8 @@ export class Hud {
   private levelText = document.createElement('span');
   private levelXp = document.createElement('div');
   private shownLevel = '';
+  /** The level as a number on the portrait (the progression note's HUD), the XP line under the portrait. */
+  private levelBadge = document.createElement('div');
   private hpFill = document.createElement('div');
   /** The active hero's pixel portrait beside the health bar. */
   private portrait = document.createElement('img');
@@ -131,9 +133,13 @@ export class Hud {
     const xpTrack = document.createElement('div');
     xpTrack.className = 'hud-level-track';
     xpTrack.appendChild(this.levelXp);
-    this.level.append(this.levelText, xpTrack);
+    this.level.append(this.levelText);
+    this.levelBadge.className = 'hud-portrait-level';
+    const face = document.createElement('div');
+    face.className = 'hud-portrait-wrap';
+    face.append(this.portrait, this.levelBadge, xpTrack);
     bars.append(this.level, hp, this.flow, this.magicka, this.pips, this.draught, this.focus, this.chill, this.held);
-    this.root.append(this.portrait, bars);
+    this.root.append(face, bars);
     // Top left, first in the corner's column: the party's frames go under it (`corner.ts`).
     topLeftColumn().prepend(this.root);
 
@@ -279,6 +285,7 @@ export class Hud {
     if (level !== this.shownLevel) {
       this.shownLevel = level;
       this.levelText.innerHTML = level;
+      this.levelBadge.textContent = String(levelFor(xp));
       this.level.title = unspent > 0 ? `${unspent} talent point${unspent > 1 ? 's' : ''} to spend (Tab, between runs)` : '';
     }
     this.levelXp.style.width = `${Math.round(levelProgress(xp) * 100)}%`;
@@ -421,6 +428,17 @@ export class Hud {
       this.focus.style.display = focus ? 'block' : 'none';
       this.focus.textContent = focus;
     }
+  }
+
+  /**
+   * A press the bar cannot pay for (the progression note's HUD): that bar flashes. The sim turns the press down
+   * on its own, the server's and prediction's alike; this only says why.
+   */
+  costShort(bar: 'magicka' | 'stamina'): void {
+    const el = bar === 'magicka' ? this.magicka : this.pips;
+    el.classList.remove('short');
+    void el.offsetWidth;
+    el.classList.add('short');
   }
 
   /** Short word under the crosshair for a parry or a broken guard. */
