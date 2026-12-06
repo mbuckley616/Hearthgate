@@ -191,22 +191,25 @@ body {
   white-space: nowrap;
 }
 
-.hud-pips {
-  display: flex;
-  gap: 6px;
-  margin-top: 7px;
-}
-
-.hud-pip {
-  width: 22px;
+.hud-stamina {
+  width: 160px;
   height: 6px;
+  margin-top: 7px;
   border-radius: 3px;
+  overflow: hidden;
   background: rgba(255, 255, 255, 0.15);
 }
 
-.hud-pip.full {
-  background: #8fd0ff;
-  box-shadow: 0 0 6px rgba(143, 208, 255, 0.6);
+.hud-stamina-fill {
+  height: 100%;
+  width: 100%;
+  background: #5fd16a;
+  box-shadow: 0 0 6px rgba(95, 209, 106, 0.6);
+}
+
+.hud-stamina.out .hud-stamina-fill {
+  background: #6b7f5a;
+  box-shadow: none;
 }
 
 .hud-combo {

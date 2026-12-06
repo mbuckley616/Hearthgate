@@ -63,9 +63,12 @@ export interface PlayerState {
   draughts?: number;
   /** Seconds enemy hits on this hero wait before landing (remote players; see coop.lagGraceMs). */
   lagGrace: number;
-  dodgeCharges: number;
-  /** Seconds accumulated toward the next dodge charge. */
-  dodgeRecharge: number;
+  /** Stamina (`sim/stamina.ts`): the green bar the dodge, sprint, a heavy and a blocked hit spend. */
+  stamina: number;
+  /** Seconds since stamina was last spent; regen waits for `stamina.regenDelayMs`. */
+  staminaIdle: number;
+  /** Emptied: no dodge, sprint or heavy until `stamina.emptyRecoverFrac` of the bar is back. */
+  staminaOut: boolean;
   /** Seconds until another dodge is allowed. */
   dodgeCooldown: number;
   invulnerable: boolean;

@@ -522,13 +522,8 @@ body.on-title .run-banner {
   text-shadow: 0 1px 0 #000;
 }
 
-.hud-pips {
+.hud-stamina {
   margin-top: 6px;
-  gap: 4px;
-}
-
-.hud-pip {
-  width: 34px;
   height: 7px;
   border-radius: 0;
   background: #120a24;
@@ -536,8 +531,13 @@ body.on-title .run-banner {
   box-shadow: 0 0 0 1px rgba(185, 120, 46, 0.6);
 }
 
-.hud-pip.full {
-  background: linear-gradient(#7aa2ff 0 40%, #3157c4 40%);
+.hud-stamina-fill {
+  background: linear-gradient(#8ee68a 0 40%, #3a9a45 40%);
+  box-shadow: none;
+}
+
+.hud-stamina.out .hud-stamina-fill {
+  background: linear-gradient(#7d8a6a 0 40%, #4d5a40 40%);
 }
 
 .hud-abilities {

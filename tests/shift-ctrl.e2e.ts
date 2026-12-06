@@ -41,7 +41,7 @@ test("Shift sprints and Ctrl dodges", async ({ page }) => {
     w.__dodge = [];
     s.advance = (c: unknown, dt: number) => {
       const r = step(c, dt);
-      if (s.me) w.__dodge.push(s.me.mode === "dodge" || s.me.dodgeCharges < w.tuning.dodge.charges);
+      if (s.me) w.__dodge.push(s.me.mode === "dodge" || s.me.stamina < w.tuning.stamina.max);
       return r;
     };
   });

@@ -751,7 +751,7 @@ describe("the Scout's Gale Step", () => {
     Object.assign(sc.p, { style: 'bow', mode: 'move', yaw: Math.PI, spec: scout ? { bow: 'scout' } : undefined });
     sc.p.xp = { ...sc.p.xp, bow: at10 };
     Object.assign(sc.e, { x: 8, z: 0 });
-    const charges = sc.p.dodgeCharges;
+    const charges = sc.p.stamina;
     let rolled = false;
     for (let i = 0; i <= after + 40; i++) {
       stepPlayer(sc.p, { ...idleCommand(), ability2: i === 0 || i === after }, DT, world, sc.s);
@@ -765,10 +765,10 @@ describe("the Scout's Gale Step", () => {
     return Math.ceil(((t.windup + t.active) * 1000) / (1000 / 60)) + 2;
   };
 
-  it("a Scout's second press after the backflip is a full roll that spends no charge", () => {
+  it("a Scout's second press after the backflip is a full roll that spends no stamina", () => {
     const { s, p, rolled, charges } = twice(true, afterFlip());
     expect(rolled).toBe(true);
-    expect(p.dodgeCharges).toBe(charges);
+    expect(p.stamina).toBe(charges);
     expect(s.events.some((ev) => ev.kind === 'galeStep')).toBe(true);
     expect(p.galeUntil).toBeUndefined();
   });

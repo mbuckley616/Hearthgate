@@ -52,9 +52,7 @@ export const tuning = {
     easeOutPower: 2.0,
     /** Invulnerability window from dodge start (not used until enemies exist). */
     iframesMs: 300,
-    charges: 2,
-    chargeRechargeMs: 1200,
-    /** Min time between dodges even with charges left. */
+    /** Min time between dodges, whatever stamina is left. */
     minGapMs: 80,
     /** Michael's call: a dodge interrupts an attack at any point (the brief only allows it in recovery). */
     cancelsAttacks: true,
@@ -110,6 +108,28 @@ export const tuning = {
     stanceMoveFrac: 0.5,
     stanceHeavyDamageFrac: 0.5,
     stancePushM: 1.2,
+  },
+
+  /**
+   * Stamina (`docs/progression.md`, "The three bars"; Michael's A, 4 Dec): the green bar that pays for
+   * the dodge, sprint, a heavy and a blocked hit, and comes back fast once nothing is spent. It replaced
+   * the dodge's two charges. Light attacks never cost, so a hero is never stuck unable to fight.
+   */
+  stamina: {
+    max: 100,
+    dodgeCost: 25,
+    /** Spent each second of a sprint that is moving. */
+    sprintPerS: 15,
+    /** Spent as a held attack turns into the heavy. */
+    heavyCost: 20,
+    blockCost: 10,
+    /** A heavy blow taken on the guard. */
+    blockHeavyCost: 20,
+    regenPerS: 50,
+    /** Regen waits this long after the last spend. */
+    regenDelayMs: 600,
+    /** Emptied, no dodge, sprint or heavy until this fraction of the bar is back (the Elden Ring rule). */
+    emptyRecoverFrac: 1 / 3,
   },
 
   /** Not in the brief's control table; added at Michael's request after M0. */
@@ -2423,7 +2443,7 @@ export const tuning = {
     finisherDamagePerRank: 0.1,
     /** Riposte (30): a longer parry window while this weapon is in hand. */
     riposteParryMsPerRank: 25,
-    /** Second wind (40): dodge charges come back sooner. */
+    /** Second wind (40): stamina comes back sooner (once dodge charges). */
     windRechargePerRank: 0.08,
     /** Second wind also cuts a roll's recovery (D9; Michael, 28 Oct): ms off dodge.cancelAfterMs a rank. */
     windCancelMsPerRank: 10,
@@ -2514,7 +2534,7 @@ export const tuning = {
     bleedDamage: 3,
     chainBoltRange: 8,
     chainBoltDamageFrac: 0.6,
-    /** Dodging this soon after landing a finisher refunds the dodge charge. */
+    /** Dodging this soon after landing a finisher costs the dodge no stamina. */
     dodgeRefundWindowMs: 600,
     hunterSlowMs: 1500,
   },
@@ -3985,8 +4005,15 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'dodge.distance': [1, 10, 0.1],
   'dodge.easeOutPower': [0, 5, 0.1],
   'dodge.iframesMs': [0, 1000, 10],
-  'dodge.charges': [1, 5, 1],
-  'dodge.chargeRechargeMs': [100, 5000, 50],
+  'stamina.max': [20, 300, 1],
+  'stamina.dodgeCost': [0, 100, 1],
+  'stamina.sprintPerS': [0, 60, 1],
+  'stamina.heavyCost': [0, 100, 1],
+  'stamina.blockCost': [0, 100, 1],
+  'stamina.blockHeavyCost': [0, 100, 1],
+  'stamina.regenPerS': [5, 200, 1],
+  'stamina.regenDelayMs': [0, 3000, 50],
+  'stamina.emptyRecoverFrac': [0, 1, 0.01],
   'dodge.minGapMs': [0, 500, 10],
   'dodge.backstepDistanceFrac': [0.1, 1.5, 0.05],
   'coop.maxPlayers': [1, 4, 1],

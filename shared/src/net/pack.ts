@@ -81,7 +81,7 @@ const PLAYER_FIELDS = listsAll<PlayerState>()([
   'id', 'x', 'y', 'z', 'yaw', 'mode', 'hp', 'maxHp', 'vx', 'vy', 'vz', 'grounded', 'style', 'name', 'xp', 'mods', 'talents',
   'cooldowns', 'attackHit', 'attackTime', 'attackFired', 'attackQueued', 'attackSeq', 'attackHitIds', 'attackTarget',
   'attackLunge', 'ability', 'abilityTime', 'abilityFired', 'abilityTicks', 'abilitySeq', 'abilityHitIds', 'dodgeTime',
-  'dodgeDirX', 'dodgeDirZ', 'dodgeDist', 'dodgeBackstep', 'dodgeBuffered', 'dodgeCharges', 'dodgeRecharge', 'dodgeCooldown',
+  'dodgeDirX', 'dodgeDirZ', 'dodgeDist', 'dodgeBackstep', 'dodgeBuffered', 'stamina', 'staminaIdle', 'staminaOut', 'dodgeCooldown',
   'guardTime', 'guardRaisedAt', 'parryOpen', 'parrySeq', 'blockSeq', 'blockWasHeld', 'reviveProgress', 'lagGrace',
   'invulnerable', 'hitstop', 'downTime', 'invulnTime', 'nextBoltCrit', 'queuedAbility', 'queuedSwap', 'lastFinisherAt',
   'hurtTime', 'kbx', 'kbz',
@@ -91,7 +91,7 @@ const PLAYER: Schema = {
   rest: {
     y: 0, vx: 0, vy: 0, vz: 0, grounded: true, mode: 'move', attackHit: 0, attackTime: 0, attackFired: false, attackQueued: false,
     attackSeq: 0, attackTarget: -1, attackLunge: 0, ability: 'charge', abilityTime: 0, abilityFired: false, abilityTicks: 0,
-    abilitySeq: 0, dodgeTime: 0, dodgeDirX: 0, dodgeDirZ: 0, dodgeBackstep: false, dodgeBuffered: false, dodgeRecharge: 0,
+    abilitySeq: 0, dodgeTime: 0, dodgeDirX: 0, dodgeDirZ: 0, dodgeBackstep: false, dodgeBuffered: false, stamina: 100, staminaIdle: 5, staminaOut: false,
     dodgeCooldown: 0, guardTime: 0, guardRaisedAt: -1000, parryOpen: false, parrySeq: 0, blockSeq: 0, blockWasHeld: false,
     reviveProgress: 0, lagGrace: 0, invulnerable: false, hitstop: 0, downTime: 0, invulnTime: 0, nextBoltCrit: false,
     queuedAbility: -1, queuedSwap: null, lastFinisherAt: -1, hurtTime: 0, kbx: 0, kbz: 0,

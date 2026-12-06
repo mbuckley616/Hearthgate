@@ -111,7 +111,7 @@ export function talentText(style: Style, id: TalentId): string {
     case 'riposte':
       return `+${t.riposteParryMsPerRank} ms parry window`;
     case 'wind':
-      return `-${pct(t.windRechargePerRank)} dodge recharge, -${t.windCancelMsPerRank} ms dodge recovery`;
+      return `+${pct(t.windRechargePerRank)} stamina regen, -${t.windCancelMsPerRank} ms dodge recovery`;
     case 'mastery':
       return `+${pct(t.masteryDamagePerRank)} damage`;
   }
@@ -224,7 +224,7 @@ export function parryWindowMs(p: PlayerState): number {
   return tuning.guard.parryWindowMs + rankOf(p, 'riposte') * tuning.talents.riposteParryMsPerRank;
 }
 
-/** The share taken off a dodge charge's recharge by gear and Second wind. */
+/** The share added to stamina's regen by gear and Second wind (once a dodge charge's recharge). */
 export function dodgeRechargeCut(p: PlayerState): number {
   return p.mods.dodgeRecharge + rankOf(p, 'wind') * tuning.talents.windRechargePerRank + championRecharge(p);
 }

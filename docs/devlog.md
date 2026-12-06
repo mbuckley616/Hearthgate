@@ -2,6 +2,29 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-06: Session 387, stamina (the progression cut, item 2)
+
+**What changed**
+
+- The green bar (`docs/progression.md`, "The three bars"; Michael's A, 4 Dec): `PlayerState.stamina`, `staminaIdle` and `staminaOut`, stepped in `stepPlayer` by `sim/stamina.ts`, so prediction and the host agree as they do on cooldowns. Numbers in `tuning.stamina`, each with a panel range: 100 long, a dodge 25, a moving sprint 15 a second, a heavy 20 as the hold turns it, a blocked hit 10 and a heavy blow on the guard 20 (a parry costs nothing), regen 50 a second after 0.6 s unspent.
+- The empty rule: a bar spent to nothing runs the hero out, no dodge, sprint or heavy until a third is back (a sprint is a run, a held attack fires its light). Light attacks never cost.
+- The dodge's two charges are gone (`dodge.charges`, `chargeRechargeMs`, `dodgeCharges`, `dodgeRecharge`); `dodge.minGapMs` stays. What sped the charges (a cape's `dodgeRecharge`, Second wind, Light step) now speeds stamina's regen by the same share and says so on its line; Counterstep's parry gives back a dodge's 25. Both leave with the cut's Removal item.
+- The HUD's dodge pips are a green stamina bar in the same place, dimmed while run out; the three bars under the portrait are the cut's next HUD item. The wire packs the three fields (a rested hero's `staminaIdle` caps at 5 s, so it travels as nil).
+- Two hosts letting a hero in a few ticks apart must hash the same: a full bar holds `staminaIdle` at its cap rather than counting the hero's age (the first test:net run caught it in `two-hosts`).
+- `stamina.test.ts`: each cost, the empty rule both ways, the regen delay and rate, and the gate's dodge spam: four dodges run it dry, a held dodge does nothing more, full again in 2.6 s. The bots in `tests/` dodge on the bar.
+
+check green (909); test:net green.
+
+**Learned**
+
+- 0.6 s of rest and 100 at 50 a second is 2.6 s empty to full; the note's "about 2.5" is that.
+- A blocked hit spends but never breaks the guard on an empty bar: the note does not say it should, so a guard is still free to hold. Worth a look in play.
+
+**Next**
+
+- The cut's next item, Magicka.
+- jump: crypt-first-room (dodge into the first fight until the bar runs dry; does 25 a roll feel right?).
+
 ## 2026-12-06: Session 386, Hearthgate's own fight in CLAUDE.md; the net and the lab (deep-work session, retire-parity 3 of 3)
 
 **What changed**

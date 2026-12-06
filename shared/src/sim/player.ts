@@ -14,7 +14,8 @@ import { armFlow, chainEnded, newFlow, onBeat, stepFlow } from './flow';
 import { drinkPotion, smashArc } from './smash';
 import type { PropInfo } from '../level/floor';
 import { doorBuilding, inDoor } from '../level/village';
-import { dodgeCancelMs, dodgeRechargeCut, emptyTalents, familyOf, heroHit, moveSpeedMult } from './talents';
+import { IDLE_CAP, spendStamina, staminaReady, stepStamina } from './stamina';
+import { dodgeCancelMs, emptyTalents, familyOf, heroHit, moveSpeedMult } from './talents';
 import type { PlayerCommand, PlayerState, SimState } from './types';
 
 const DEG = Math.PI / 180;
@@ -47,8 +48,9 @@ export function createPlayer(id: string, x: number, z: number, yaw: number): Pla
     reviveProgress: 0,
     lagGrace: 0,
     talents: emptyTalents(),
-    dodgeCharges: tuning.dodge.charges,
-    dodgeRecharge: 0,
+    stamina: tuning.stamina.max,
+    staminaIdle: IDLE_CAP,
+    staminaOut: false,
     dodgeCooldown: 0,
     invulnerable: false,
     style: 'sword',
@@ -191,7 +193,7 @@ function startDodge(state: SimState, p: PlayerState, cmd: PlayerCommand, moveMag
     p.lastFinisherAt = -1;
     state.events.push({ kind: 'perk', playerId: p.id, perk: 'dodgeRefund', x: p.x, z: p.z });
   } else {
-    p.dodgeCharges--;
+    spendStamina(p, tuning.stamina.dodgeCost);
   }
   p.dodgeCooldown = tuning.dodge.minGapMs / 1000;
   p.invulnerable = false;
@@ -355,6 +357,9 @@ function holdForHeavy(state: SimState, p: PlayerState, cmd: PlayerCommand): void
   const c = tuning.combo;
   const hold = (p.attackHold ?? 0) * 1000;
   if (p.attackCharge === undefined && hold >= c.heavyHoldMs) {
+    // Run out of stamina, the hold stays a light: it fires as the tap would have.
+    if (!staminaReady(p)) return;
+    spendStamina(p, tuning.stamina.heavyCost);
     const s = p.attackString ?? 'L';
     setStringMove(p, s.slice(0, -1) + 'H', true);
     p.attackTime = 0;
@@ -441,6 +446,8 @@ export function stepPlayer(
   }
   if (cmd.aimPitch !== undefined) p.aimPitch = cmd.aimPitch;
   else delete p.aimPitch;
+  // Stamina comes back through a stumble, a grip or a hitstop alike: only spending holds it.
+  stepStamina(p, dt);
 
   // Down: outside a run, get back up after a while; on a generated floor that is once the room is
   // cleared. In a run you stay down: the slice's downs wait for a revive, Hearthgate's (T5) bleed
@@ -531,17 +538,6 @@ export function stepPlayer(
   const blockPressed = cmd.block && !p.blockWasHeld;
   p.blockWasHeld = cmd.block;
 
-  // Dodge charges recharge one at a time.
-  if (p.dodgeCharges < dg.charges) {
-    p.dodgeRecharge += dt;
-    if (p.dodgeRecharge >= (dg.chargeRechargeMs / 1000) * (1 - dodgeRechargeCut(p))) {
-      p.dodgeRecharge = 0;
-      p.dodgeCharges++;
-    }
-  } else {
-    p.dodgeCharges = Math.min(p.dodgeCharges, dg.charges);
-    p.dodgeRecharge = 0;
-  }
   p.dodgeCooldown = Math.max(0, p.dodgeCooldown - dt);
   // Every style's abilities cool down, active or not, so swapping is a tactic.
   for (const cds of Object.values(p.cooldowns)) {
@@ -560,7 +556,7 @@ export function stepPlayer(
   if (cmd.swapTo && cmd.swapTo !== p.style && (tuning.combo.swapInFight || !fightOn(state))) p.queuedSwap = cmd.swapTo;
 
   const moveMag = Math.min(1, Math.hypot(cmd.moveX, cmd.moveZ));
-  const canDodge = p.grounded && p.dodgeCharges > 0 && p.dodgeCooldown <= 0;
+  const canDodge = p.grounded && staminaReady(p) && p.dodgeCooldown <= 0;
 
   // The roll's tail: attacks and Q/E pressed during it are kept; past cancelAfterMs any input ends it.
   if (p.mode === 'dodge') {
@@ -762,7 +758,9 @@ export function stepPlayer(
     }
     // Sprint is a forward run only.
     // A Chilled hero cannot sprint (E1d).
-    const sprinting = cmd.sprint && p.grounded && p.chill === undefined && (!mv.faceCamera || fwd > 0.5);
+    // Run out of stamina, a sprint is a run until a third of the bar is back.
+    const sprinting = cmd.sprint && p.grounded && p.chill === undefined && staminaReady(p) && (!mv.faceCamera || fwd > 0.5);
+    if (sprinting && run) spendStamina(p, tuning.stamina.sprintPerS * dt);
     const runSpeed = sprinting ? mv.sprintSpeed : mv.runSpeed;
     const speed = (run ? runSpeed : mv.walkSpeed * Math.min(1, moveMag / mv.runThreshold)) * dirScale * moveSpeedMult(p);
     steer(p, cmd, moveMag, speed, dt, !mv.faceCamera);
