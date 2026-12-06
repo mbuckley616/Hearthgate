@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-06: Session 393, height in the engine: the lag lab's gate (deep-work session, dungeon scale 5, 3 of 3)
+
+**What changed**
+
+- The lag lab takes `--jump <id>`: Alpha opens the jump, Bravo joins by its code, both walk in from its start for three seconds, god mode is set so a wipe never ends the floor, Alpha leans home by turning the camera to it, and the row is named for the jump. The "Bravo joined" wait counts heroes, not henchmen (a jump brings a henchman, so the count never reached two).
+- The gate (`docs/dungeon-scale.md`, item 5: "the lag lab at 150 ms counts no more corrections a minute in a height room than in a flat one"), locally with software GL, 60 s a run, three runs each: `height-gallery` 16, 10 and 34 corrections a minute (mean 20; over 10 cm 7, 0, 2), `chasm-hall` (the same hero and henchman on a flat Warrens room) 66, 51 and 63 (mean 60; over 10 cm 13, 11, 10). No snaps and no placed corrections in either. The height room is not worse; the gap is more likely its fight than its height (6 to 7 enemies standing against 3 to 4, so fewer of Alpha's swings land and mispredict) and the 150 ms row swings widely run to run (Session 386).
+- The backlog item is checked; CLAUDE.md's "Generated floors" paragraph describes height (Session 391).
+
+check green (930); test:net green (Session 391; nothing since touches `server/`, `shared/src/game/` or the net).
+
+**Learned**
+
+- The lab's Alpha wanders within 6 m of where it stood three seconds in; nothing in the row counts how often that took it over the pit's edge or up the stair, so the gate shows edges add no corrections in an ordinary fight, not under a player hunting them. The unit test that matters there (prediction putting a hero back on the same tick as the host) is exact.
+
+**Next**
+
+- Michael: `?jump=height-gallery` (do the gallery, its stair and the pit read, and does a fall feel fair?); the merge.
+- The builder: dungeon scale 6, rooms with height, one a session, on this engine (`level/heights.ts`: a room is ledges, stairs and pits; `galleryRoomFor` is the pattern).
+- jump: height-gallery.
+
 ## 2026-12-06: Session 392, height in the engine: the views and the minimap (deep-work session, dungeon scale 5, 2 of 3)
 
 **What changed**

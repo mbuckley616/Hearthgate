@@ -89,6 +89,14 @@ const TUNES = args.flatMap((a, i) => (a === "--tune" ? [args[i + 1]] : [])).map(
   return { path, value: raw === "true" ? true : raw === "false" ? false : Number(raw) };
 });
 
+/**
+ * --jump <id>: the pair plays a jump's floor room (`shared/src/game/jumps.ts`) instead of the arena: Alpha
+ * opens `?jump=<id>`, Bravo joins by its code, both walk in from the jump's start, and god mode keeps a
+ * wipe from ending the floor. Alpha leans back to where it stood three seconds in. Dungeon scale 5's
+ * gate compares `height-gallery` (a room with a gallery and a pit) with a flat room's jump.
+ */
+const JUMP = argOf("--jump") ?? "";
+
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -201,7 +209,7 @@ function recorder(watchId: string | null) {
 }
 
 const info = (p: Page) =>
-  p.evaluate(`(() => { const s = window.game.session; return { id: s.localId, code: s.code, playing: s.playing, players: s.view().curr.players.length, phase: s.view().curr.run.phase }; })()`) as Promise<{
+  p.evaluate(`(() => { const s = window.game.session; return { id: s.localId, code: s.code, playing: s.playing, players: s.view().curr.players.filter((p) => !p.henchman).length, phase: s.view().curr.run.phase }; })()`) as Promise<{
     id: string;
     code: string;
     playing: boolean;
@@ -283,7 +291,7 @@ async function runCondition(ba: Browser, bb: Browser, c: Condition, port: number
   };
   try {
     const server = `server=${REMOTE_SERVER || `ws://127.0.0.1:${port}`}`;
-    await a.goto(`${CLIENT_BASE}/?play&dungeon&${server}`);
+    await a.goto(JUMP ? `${CLIENT_BASE}/?jump=${JUMP}&${server}` : `${CLIENT_BASE}/?play&dungeon&${server}`);
     await until(async () => (await info(a)).playing, 20000, "Alpha in a fight");
     const { code, id: alphaId } = await info(a);
     await b.goto(`${CLIENT_BASE}/?join=${code}&${server}`);
@@ -291,12 +299,21 @@ async function runCondition(ba: Browser, bb: Browser, c: Condition, port: number
     for (const p of [a, b]) await p.evaluate(PROBE);
     if (DIAG) await a.evaluate("window.game.session.diag = []");
     if (NO_SHOVE) await a.evaluate("window.game.session.predictBodies = false");
-    for (const t of TUNES) await a.evaluate(`window.game.session.request({ k: "tune", edit: ${JSON.stringify(t)} })`);
+    for (const t of JUMP ? [{ path: "debug.godMode", value: true }, ...TUNES] : TUNES) await a.evaluate(`window.game.session.request({ k: "tune", edit: ${JSON.stringify(t)} })`);
 
-    // Into the arena together: the run starts when both are through the gate.
+    // Into the arena together: the run starts when both are through the gate. A jump's room: walk in
+    // from its start, which faces the doorway, for three seconds.
     let runs = 0;
     const enterRun = async () => {
       runs++;
+      if (JUMP) {
+        await setKeys(a, ["KeyW"]);
+        await setKeys(b, ["KeyW"]);
+        await sleep(3000);
+        await setKeys(a, []);
+        await setKeys(b, []);
+        return;
+      }
       await setKeys(a, ["KeyW"]);
       await setKeys(b, ["KeyW"]);
       await until(async () => (await info(a)).phase !== "ante", 30000, "the run starts");
@@ -322,7 +339,7 @@ async function runCondition(ba: Browser, bb: Browser, c: Condition, port: number
     let turns = 0;
     while (Date.now() < end) {
       const phase = (await info(a)).phase;
-      if (phase === "won" || phase === "lost") {
+      if (!JUMP && (phase === "won" || phase === "lost")) {
         if (phase === "won") won++;
         await setKeys(a, []);
         await setKeys(b, []);
@@ -346,7 +363,11 @@ async function runCondition(ba: Browser, bb: Browser, c: Condition, port: number
       const far = Math.hypot(me.x - home.x, me.z - home.z) > 6;
       const keys: string[] = [];
       if (!down) {
-        if (far) {
+        if (far && JUMP) {
+          // A jump's camera faces where its start does: turn it home and walk.
+          await a.evaluate(`window.__probe.aim(${home.x}, ${home.z})`);
+          keys.push("KeyW");
+        } else if (far) {
           // The camera has not turned: W is north (-z), D is east (+x).
           if (me.x > home.x + 2) keys.push("KeyA");
           else if (me.x < home.x - 2) keys.push("KeyD");
@@ -484,7 +505,7 @@ async function runCondition(ba: Browser, bb: Browser, c: Condition, port: number
     const cpm = corr / minutes;
     const verdict = snaps > 0 ? "snaps" : cpm > 30 || holds / minutes > 20 ? "rough" : "ok";
     return {
-      condition: c.name,
+      condition: JUMP ? `${c.name}, ${JUMP}` : c.name,
       target: REMOTE_SERVER || "local",
       latency: c.oneWayMs,
       jitter: c.jitterMs,
