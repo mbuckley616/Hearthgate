@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-06: Session 399, the classes' table and an old save's pick (the classes item, part)
+
+**What changed**
+
+- `shared/src/sim/classes.ts`: the four classes (Knight, Sorceress, Ranger, Rogue) and the progression note's Classes table as one rule, `classesFor(id)` and `canWear(cls, id)`: each class's weapons and off-hands by catalogue shape (arrows the Ranger's), armour by material (metal the Knight's, cloth the Sorceress's, hide the Ranger's and the Rogue's, boots included), a cape, amulet and ring anyone's. `classFromSave(weaponXp, worn)` is the old save's pick: the Rogue with daggers or knives worn, else the highest weapon's class, a tie to the worn weapon.
+- The browser's save keeps the three weapons' XP as they were before Session 398 (`ProfileData.weaponXp`, written once on the first load that finds them unequal, and by the slice-save migration), so the class screen can still pick from the highest weapon after one hero level has evened them out.
+- `classes.test.ts`: the table per class, the any-class slots, the pick rule.
+
+check green (939).
+
+**Learned**
+
+- Session 398 alone would have thrown the old save's highest weapon away on its first load (the three written back equal); keeping `weaponXp` before the classes item ships was the one thing that could not wait.
+- The classes item asks for the design doc's Loadout paragraph rewritten; the builder never edits the design doc, so that part is left for a local session (backlog).
+
+**Next**
+
+- The classes item's rest: `HeroClass` on the save and the loadout, `readLoadout` refusing what the class cannot wear, the class screen (new hero, and once for an old save from `classFromSave`), the crossed crest in the bag, the class's look, the mismatch rule gone.
+- jump: none (nothing a player sees yet).
+
 ## 2026-12-06: Session 398, one hero level (the progression cut's item)
 
 **What changed**

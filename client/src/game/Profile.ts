@@ -72,6 +72,12 @@ export interface ProfileData {
   coin: number;
   /** Shown to other players in co-op. */
   name: string;
+  /**
+   * The three weapons' XP as they were before one hero level (Session 398), kept once so the classes
+   * item's screen can pick an old save's class from its highest weapon (`classFromSave`). Absent on a
+   * hero that never had three levels.
+   */
+  weaponXp?: Record<Style, number>;
   /** Health potions on the belt (D4): the server's count, saved so the next room starts with them. */
   potions?: number;
   /** Blue (Magicka) potions on the belt, the same way. */
@@ -123,7 +129,8 @@ function fromSliceSave(raw: string): ProfileData | null {
     const v1 = JSON.parse(raw) as { version: number; xp: Record<Style, number>; inventory: Item[]; equipped: Record<string, string>; talents: Record<Style, TalentRanks>; runs: number; wins: number; name: string };
     if (v1.version !== 1) return null;
     const out = fresh();
-    out.xp = oneHeroXp({ ...out.xp, ...v1.xp });
+    out.weaponXp = { ...out.xp, ...v1.xp };
+    out.xp = oneHeroXp(out.weaponXp);
     out.talents = { ...emptyTalents(), ...v1.talents };
     out.runs = v1.runs ?? 0;
     out.wins = v1.wins ?? 0;
@@ -269,7 +276,9 @@ export class Profile {
         const n = parsed.runes?.[k];
         if (typeof n === 'number' && Number.isFinite(n) && n >= 1) runes[k] = Math.min(99, Math.floor(n));
       }
-      return { ...fresh(), ...parsed, mastery, runes, bag, worn, xp: oneHeroXp({ ...fresh().xp, ...parsed.xp }), talents: { ...emptyTalents(), ...parsed.talents } };
+      const xp = { ...fresh().xp, ...parsed.xp };
+      const weaponXp = parsed.weaponXp ?? (new Set(Object.values(xp)).size > 1 ? { ...xp } : undefined);
+      return { ...fresh(), ...parsed, mastery, runes, bag, worn, weaponXp, xp: oneHeroXp(xp), talents: { ...emptyTalents(), ...parsed.talents } };
     } catch {
       return fresh();
     }
