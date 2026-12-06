@@ -612,7 +612,7 @@ export const DAMAGE_TYPES: readonly DamageType[] = ['blunt', 'edge', 'pierce', '
 
 export interface HeroHit {
   damage: number;
-  /** Its damage type (B3), set only with `bosses.damageTypes` on; nothing in the fight reads it yet. */
+  /** Its damage type (B3): a signature piece's resist reads it. */
   type?: DamageType;
   /** Heavy hits interrupt the hero and break a guard. */
   heavy?: boolean;
@@ -641,7 +641,7 @@ export interface HeroHit {
   stopsOnGuard?: boolean;
   /**
    * A charger's rush (a Hound, a War Pig, a Knight, Grubnose's Pig): Grubnose's Horn takes three a floor
-   * without the stagger. Set only with `bosses.signatureDrops` on, so a pending hit's state stays as it was.
+   * without the stagger.
    */
   charge?: boolean;
 }

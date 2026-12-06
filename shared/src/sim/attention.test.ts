@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { tuning } from '../config/tuning';
+import { describe, expect, it } from 'vitest';
+
 import { arena, buildWorld } from '../level/arena';
 import { bossAttackDone, noteBossHit } from './attention';
 import { addPlayer, type Loadout } from './coop';
@@ -14,11 +14,6 @@ import { createSimState } from './world';
 
 const world = buildWorld(arena);
 const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
-const kept = { attention: tuning.bosses.attention };
-afterEach(() => {
-  tuning.bosses.attention = kept.attention;
-});
-
 /** A Warden with a sword hero beside it (p1, 2 m) and a bow hero far off (p2, 12 m). */
 function scene(): { s: SimState; w: EnemyState } {
   const s = createSimState(arena, [], world);
@@ -72,12 +67,5 @@ describe("a boss's attention (B2)", () => {
     attacks(s, w, 3);
     w.taunt = { by: 'p1', until: s.time + 10 };
     expect(attacks(s, w, 4)).toEqual(['p1', 'p1', 'p1', 'p1']);
-  });
-
-  it('turns on the nearest, as the slice did, with the switch off', () => {
-    tuning.bosses.attention = false;
-    const { s, w } = scene();
-    expect(attacks(s, w, 6)).toEqual(['p1', 'p1', 'p1', 'p1', 'p1', 'p1']);
-    expect(w.attn).toBeUndefined();
   });
 });

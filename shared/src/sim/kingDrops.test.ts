@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { tuning, type EnemyKind } from '../config/tuning';
 import { arena, buildWorld } from '../level/arena';
 import { readGearItem } from '../net/validate';
@@ -16,11 +16,6 @@ import { createSimState } from './world';
 
 const world = buildWorld(arena);
 const list = SIGNATURES.king!;
-const kept = { on: tuning.bosses.signatureDrops };
-afterEach(() => {
-  tuning.bosses.signatureDrops = kept.on;
-});
-
 /** What one 10 sword hit takes off a fresh `kind`, from a hero with `bane` or none, with `others` on the floor. */
 function dealt(kind: EnemyKind, bane?: EnemyKind, others: EnemyKind[] = []): number {
   const s = createSimState(arena, [], world);
@@ -53,7 +48,6 @@ describe("the Hollow King's signature drops (K1)", () => {
   });
 
   it('is a bane to the King, and to a Knight only while the King is on the floor', () => {
-    tuning.bosses.signatureDrops = true;
     const plain = dealt('king');
     expect(dealt('king', 'king')).toBeCloseTo(plain * tuning.bosses.baneMult, 5);
     const knight = dealt('knight', undefined, ['king']);
@@ -63,7 +57,5 @@ describe("the Hollow King's signature drops (K1)", () => {
     expect(dealt('knight', 'king')).toBeCloseTo(dealt('knight'), 5);
     // The Warden's bane does nothing to a Knight, King or not.
     expect(dealt('knight', 'warden', ['king'])).toBeCloseTo(knight, 5);
-    tuning.bosses.signatureDrops = false;
-    expect(dealt('knight', 'king', ['king'])).toBeCloseTo(dealt('knight', undefined, ['king']), 5);
   });
 });

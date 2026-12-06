@@ -274,7 +274,6 @@ function bossDrops(state: SimState, world: World, x: number, z: number): void {
  * at the middle of the boss's drops (the rares stand round it), each only its owner's.
  */
 export function signatureDrops(state: SimState, world: World, x: number, z: number): void {
-  if (!tuning.bosses.signatureDrops) return;
   const boss = state.enemies.find((e) => roleOf(e.kind) === 'boss');
   const list = boss ? SIGNATURES[boss.kind] : undefined;
   if (!list?.length) return;

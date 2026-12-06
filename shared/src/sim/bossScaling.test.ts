@@ -40,11 +40,8 @@ describe('boss party scaling (B1)', () => {
     expect(hpOf(party(2, 0), 'king') / hpOf(party(1, 0), 'king')).toBeCloseTo(1.35, 5);
   });
 
-  it('leaves every other enemy, and every enemy with the switch off, at 0.6 a player in full', () => {
+  it('leaves every other enemy at 0.6 a player in full', () => {
     expect(hpOf(party(1, 3), 'grunt') / hpOf(party(1, 0), 'grunt')).toBeCloseTo(2.8, 5);
-    tuning.bosses.partyScaling = false;
-    expect(hpOf(party(2, 0), 'warden') / hpOf(party(1, 0), 'warden')).toBeCloseTo(1.6, 5);
-    expect(hpOf(party(1, 3), 'warden') / hpOf(party(1, 0), 'warden')).toBeCloseTo(2.8, 5);
   });
 
   it('paces a boss slower against one hero, faster beside a henchman, and as before for a duo', () => {
@@ -56,8 +53,6 @@ describe('boss party scaling (B1)', () => {
     const duo = party(2, 0);
     duo.players[1].mode = 'down';
     expect(bossPace(duo, 'warden')).toBe(tuning.bosses.soloCooldownScale);
-    tuning.bosses.partyScaling = false;
-    expect(bossPace(party(1, 0), 'warden')).toBe(1);
   });
 
   it('holds a solo hero’s Warden in its recovery and its cooldown that much longer', () => {

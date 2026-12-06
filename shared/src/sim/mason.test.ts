@@ -56,8 +56,8 @@ describe('the Ossuary Mason (M1)', () => {
     expect(roleOf('mason')).toBe('boss');
     expect(brainFor('mason')).toBeDefined();
     expect(brainFor('mason')).not.toBe(brainFor('warden'));
-    expect(telegraphTell({ kind: 'mason', attack: 'string' }, true).rim).toBe(false);
-    expect(telegraphTell({ kind: 'mason', attack: 'hod' }, true).rim).toBe(true);
+    expect(telegraphTell({ kind: 'mason', attack: 'string' }).rim).toBe(false);
+    expect(telegraphTell({ kind: 'mason', attack: 'hod' }).rim).toBe(true);
     expect(attackType({ kind: 'mason', attack: 'string' })).toBe('blunt');
     expect(attackType({ kind: 'mason', attack: 'hod' })).toBe('blunt');
   });
@@ -312,7 +312,7 @@ describe('the Mason’s phases (M3, part one)', () => {
     Object.assign(p, { x: m.x, z: m.z + 10 });
     ticksUntil(s, () => m.ai === 'chant');
     expect(m.attack).toBe('grout');
-    expect(telegraphTell({ kind: 'mason', attack: 'grout' }, true).colour).toBe('magic');
+    expect(telegraphTell({ kind: 'mason', attack: 'grout' }).colour).toBe('magic');
     expect(attackType({ kind: 'mason', attack: 'grout' })).toBe('magic');
     expect(m.circles).toEqual([{ x: p.x, z: p.z }]);
     const n = ticksUntil(s, () => events(s, 'circleLanded').length > 0);

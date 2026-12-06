@@ -2542,8 +2542,6 @@ export const tuning = {
    * meet a boss of four. Every other enemy keeps `run.extraPlayerHealth`.
    */
   bosses: {
-    /** Off in the parity test, which keeps the slice's 0.6 a player for its Warden. */
-    partyScaling: true,
     /** A boss's extra health for each player past the first. */
     extraPlayerHealth: 0.35,
     /** What a henchman counts as, of a player, for a boss's health. */
@@ -2552,29 +2550,21 @@ export const tuning = {
     soloCooldownScale: 2,
     /** While a henchman stands, a boss recovers and attacks this much sooner (its health no longer counts them in full). */
     henchmanPace: 1.4,
-    /** B2: a boss chooses its target from who hit it lately, not the nearest. Off in the parity test. */
-    attention: true,
-    /** Seconds a hit keeps a hero in a boss's mind. */
+    /** B2: a boss chooses its target from who hit it lately, not the nearest. Seconds a hit keeps a hero in a boss's mind. */
     attentionWindowS: 4,
     /** Attacks running on one hero before a boss turns to another who stands. */
     attentionRun: 3,
-    /** B3: every enemy hit on a hero carries its damage type (blunt, edge, pierce, magic). Off in the parity test. */
-    damageTypes: true,
-    /** B5: an add's weakness (armoured, warded) by its kind's `ADD_WEAKNESS` in `roles.ts`. Off in the parity test. */
-    addWeakness: true,
-    /** What an armoured add takes of a sword's or a bow's hit; a staff's ignores the plate. */
+    /** B5: an add's weakness (armoured, warded) by its kind's `ADD_WEAKNESS` in `roles.ts`. What an armoured add takes of a sword's or a bow's hit; a staff's ignores the plate. */
     armourTaken: 0.35,
     /** A bow's hit on a warded add lands this much harder; a staff's is turned aside. */
     wardArrowMult: 1.5,
-    /** B6: a boss's signature drops (`resist`, `castSpeed`, `bane` on `Mods`) act. Off in the parity test. */
-    signatureDrops: true,
-    /** What a piece that resists a damage type takes off a hit of that type; two pieces against one type give one. */
+    /** B6: a boss's signature drops (`resist`, `castSpeed`, `bane` on `Mods`). What a piece that resists a damage type takes off a hit of that type; two pieces against one type give one. */
     resist: 0.2,
     /** How much faster a quick-casting weapon's chain and its abilities' windups run. */
     castSpeed: 0.15,
     /** A bane weapon's damage on its boss's kind. */
     baneMult: 1.25,
-    /** B7 (Michael's A on specializing): a floor gone through in one style adds damage in it; a swap loses it. Off in the parity test. */
+    /** B7 (Michael's A on specializing): a floor gone through in one style adds damage in it; a swap loses it. Off, it adds nothing; Focus goes with the progression cut. */
     focus: true,
     /** Damage a floor of focus adds to its style. */
     focusPerFloor: 0.03,

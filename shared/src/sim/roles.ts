@@ -192,9 +192,8 @@ export interface Tell {
  * says "do not block this: dodge or jump", on what was orange before (slams, heavies, an armoured
  * enemy's blow) and the King's crown sweep. With them off it is E1a's colour, no rim.
  */
-export function telegraphTell(e: { kind: EnemyKind; attack: string; armour?: number }, byType: boolean): Tell {
+export function telegraphTell(e: { kind: EnemyKind; attack: string; armour?: number }): Tell {
   const before = telegraphColour(e);
-  if (!byType) return { colour: before, rim: false };
   const type = attackType(e);
   const colour: TelegraphColour = type === 'pierce' ? 'projectile' : type === 'magic' ? 'magic' : 'strike';
   return { colour, type, rim: before === 'heavy' || (e.kind === 'king' && e.attack === 'crownSweep') };

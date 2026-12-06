@@ -182,7 +182,7 @@ export function attackSpeed(p: PlayerState): number {
 
 /** A quick-casting signature weapon (B6): its chain and its abilities' windups run faster. */
 export function castSpeedBonus(p: PlayerState): number {
-  return p.mods.castSpeed && tuning.bosses.signatureDrops ? tuning.bosses.castSpeed : 0;
+  return p.mods.castSpeed ? tuning.bosses.castSpeed : 0;
 }
 
 /** Under the focus orb's Focus with a magic weapon in hand: casts come faster and hit harder. */

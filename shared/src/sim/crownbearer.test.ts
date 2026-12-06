@@ -16,10 +16,9 @@ import { createSimState } from './world';
 const world = buildWorld(arena);
 const DT = 1 / 60;
 const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
-const kept = { channel: tuning.crownbearer.channelMs, weak: tuning.bosses.addWeakness };
+const kept = { channel: tuning.crownbearer.channelMs };
 afterEach(() => {
   tuning.crownbearer.channelMs = kept.channel;
-  tuning.bosses.addWeakness = kept.weak;
 });
 
 function scene(heroZ: number): { s: SimState; p: PlayerState; k: EnemyState } {
@@ -69,7 +68,6 @@ describe('the Crownbearer (K1)', () => {
   });
 
   it('channels a violet circle at its feet while its King stands, and an arrow breaks it', () => {
-    tuning.bosses.addWeakness = true;
     const { s } = scene(12);
     const c = createEnemy(s, world, 'crownbearer', -8, -8, 0);
     Object.assign(c, { ai: 'chase', aiTime: 0, cooldown: 0 });

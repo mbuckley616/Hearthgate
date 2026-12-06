@@ -17,9 +17,8 @@ import { createSimState } from './world';
 const world = buildWorld(arena);
 const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
 const OZ = -9;
-const kept = { types: tuning.bosses.damageTypes, passive: tuning.debug.passiveEnemies };
+const kept = { passive: tuning.debug.passiveEnemies };
 afterEach(() => {
-  tuning.bosses.damageTypes = kept.types;
   tuning.debug.passiveEnemies = kept.passive;
 });
 
@@ -79,11 +78,6 @@ describe('damage types on enemy hits (B3)', () => {
     expect(seen.has('edge')).toBe(true);
     expect(seen.has(undefined)).toBe(false);
   });
-
-  it('gives a hit no type with the switch off, as the slice had none', () => {
-    tuning.bosses.damageTypes = false;
-    expect([...typesFrom('grunt', 1.4)]).toEqual([undefined]);
-  });
 });
 
 describe('telegraphs by type (B4)', () => {
@@ -104,27 +98,22 @@ describe('telegraphs by type (B4)', () => {
   }
 
   it('colours by type and rims what was orange, with types on', () => {
-    expect(telegraphTell({ kind: 'grunt', attack: '' }, true)).toEqual({ colour: 'strike', type: 'edge', rim: false });
-    expect(telegraphTell({ kind: 'archer', attack: '' }, true)).toEqual({ colour: 'projectile', type: 'pierce', rim: false });
+    expect(telegraphTell({ kind: 'grunt', attack: '' })).toEqual({ colour: 'strike', type: 'edge', rim: false });
+    expect(telegraphTell({ kind: 'archer', attack: '' })).toEqual({ colour: 'projectile', type: 'pierce', rim: false });
     // A slam was an orange fill; it is a red blunt blow with the rim now.
-    expect(telegraphTell({ kind: 'brute', attack: '' }, true)).toEqual({ colour: 'strike', type: 'blunt', rim: true });
-    expect(telegraphTell({ kind: 'warden', attack: 'slam' }, true)).toEqual({ colour: 'strike', type: 'blunt', rim: true });
-    expect(telegraphTell({ kind: 'warden', attack: 'sweep' }, true)).toEqual({ colour: 'strike', type: 'edge', rim: false });
+    expect(telegraphTell({ kind: 'brute', attack: '' })).toEqual({ colour: 'strike', type: 'blunt', rim: true });
+    expect(telegraphTell({ kind: 'warden', attack: 'slam' })).toEqual({ colour: 'strike', type: 'blunt', rim: true });
+    expect(telegraphTell({ kind: 'warden', attack: 'sweep' })).toEqual({ colour: 'strike', type: 'edge', rim: false });
     // A charge was yellow; a Hound's teeth are melee, red.
-    expect(telegraphTell({ kind: 'hound', attack: 'charge' }, true)).toEqual({ colour: 'strike', type: 'edge', rim: false });
-    expect(telegraphTell({ kind: 'knight', attack: 'charge' }, true)).toEqual({ colour: 'strike', type: 'blunt', rim: true });
-    expect(telegraphTell({ kind: 'wraith', attack: '' }, true)).toEqual({ colour: 'magic', type: 'magic', rim: false });
+    expect(telegraphTell({ kind: 'hound', attack: 'charge' })).toEqual({ colour: 'strike', type: 'edge', rim: false });
+    expect(telegraphTell({ kind: 'knight', attack: 'charge' })).toEqual({ colour: 'strike', type: 'blunt', rim: true });
+    expect(telegraphTell({ kind: 'wraith', attack: '' })).toEqual({ colour: 'magic', type: 'magic', rim: false });
     // The King (docs/bosses.md 1.5): string red, crown yellow, circles violet, the crown's sweep red with a rim.
-    expect(telegraphTell({ kind: 'king', attack: 'string' }, true).rim).toBe(false);
-    expect(telegraphTell({ kind: 'king', attack: 'crown' }, true).colour).toBe('projectile');
-    expect(telegraphTell({ kind: 'king', attack: 'circles' }, true).colour).toBe('magic');
-    expect(telegraphTell({ kind: 'king', attack: 'crownSweep' }, true)).toEqual({ colour: 'strike', type: 'edge', rim: true });
+    expect(telegraphTell({ kind: 'king', attack: 'string' }).rim).toBe(false);
+    expect(telegraphTell({ kind: 'king', attack: 'crown' }).colour).toBe('projectile');
+    expect(telegraphTell({ kind: 'king', attack: 'circles' }).colour).toBe('magic');
+    expect(telegraphTell({ kind: 'king', attack: 'crownSweep' })).toEqual({ colour: 'strike', type: 'edge', rim: true });
     // An enemy armoured after a stagger: its own type, rimmed.
-    expect(telegraphTell({ kind: 'grunt', attack: '', armour: 2 }, true)).toEqual({ colour: 'strike', type: 'edge', rim: true });
-  });
-
-  it('keeps E1a\'s colours with no rim when types are off', () => {
-    expect(telegraphTell({ kind: 'brute', attack: '' }, false)).toEqual({ colour: 'heavy', rim: false });
-    expect(telegraphTell({ kind: 'hound', attack: 'charge' }, false)).toEqual({ colour: 'projectile', rim: false });
+    expect(telegraphTell({ kind: 'grunt', attack: '', armour: 2 })).toEqual({ colour: 'strike', type: 'edge', rim: true });
   });
 });

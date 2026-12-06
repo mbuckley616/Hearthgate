@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { enemyStats, tuning } from '../config/tuning';
 import { arena, buildWorld } from '../level/arena';
 import { damageEnemy, killEnemy } from './combat';
@@ -17,11 +17,6 @@ import { createSimState } from './world';
 const world = buildWorld(arena);
 const DT = 1 / 60;
 const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
-const kept = { weak: tuning.bosses.addWeakness };
-afterEach(() => {
-  tuning.bosses.addWeakness = kept.weak;
-});
-
 function scene(heroes: number): { s: SimState; w: EnemyState } {
   const s = createSimState(arena, [], world);
   for (let i = 0; i < heroes; i++) {
@@ -63,7 +58,6 @@ describe("the Warden's phase 2 adds (W1)", () => {
   });
 
   it("chants over a fallen Guard to raise it; a blade doesn't break the chant, an arrow does", () => {
-    tuning.bosses.addWeakness = true;
     const { s } = scene(1);
     const g = createEnemy(s, world, 'mortarGuard', 6, 6, 0);
     killEnemy(s, g, 0);

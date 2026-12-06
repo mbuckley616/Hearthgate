@@ -10,7 +10,7 @@ import { weakTo } from '@hearthgate/shared/sim/roles';
  * Chanters, the Nest Slinger). None while the weakness rule is off, or with `look.weaknessIcons` off.
  */
 export function weaknessIconFor(kind: EnemyKind): Style | undefined {
-  if (!tuning.bosses.addWeakness || !tuning.look.weaknessIcons) return undefined;
+  if (!tuning.look.weaknessIcons) return undefined;
   return weakTo(kind);
 }
 

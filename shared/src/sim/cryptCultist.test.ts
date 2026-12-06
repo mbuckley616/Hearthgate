@@ -40,7 +40,7 @@ describe('the Crypt Cultist', () => {
   it('is an archer that hexes, named for the Crypt, told as magic, and no Bone Priest raises it', () => {
     expect(roleOf('cultist')).toBe('archer');
     expect(attackType({ kind: 'cultist', attack: '' })).toBe('magic');
-    expect(telegraphTell({ kind: 'cultist', attack: 'shoot' }, true).colour).toBe('magic');
+    expect(telegraphTell({ kind: 'cultist', attack: 'shoot' }).colour).toBe('magic');
     expect(dressing('cultist').name).toBe('Crypt Cultist');
     // A slower shot than an arrow, a longer aim, a harder blow.
     expect(tuning.cultist.arrowSpeed).toBeLessThan(tuning.archer.arrowSpeed);
@@ -106,8 +106,8 @@ describe('the Crypt Cultist', () => {
       for (const ev of host!.sim.events) if (ev.kind === 'heroHurt') types.add(ev.type);
     }
     expect(bolt).toBe(true);
-    // Damage types (B3) are on by default: the hex lands as magic.
-    if (tuning.bosses.damageTypes) expect([...types]).toEqual(['magic']);
+    // The hex lands as magic (B3).
+    expect([...types]).toEqual(['magic']);
     expect(hp0 - p.hp).toBeGreaterThan(0);
     expect(hp0 - p.hp).toBeLessThanOrEqual(tuning.cultist.damage * (cultist.hitMult ?? 1) * 1.5 + 1e-9);
     expect(host!.sim.projectiles.some((pr) => pr.hostile && pr.kind === 'arrow' && pr.owner === `e${cultist.id}`)).toBe(false);

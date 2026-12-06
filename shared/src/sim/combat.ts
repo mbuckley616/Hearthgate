@@ -133,7 +133,7 @@ function shieldTakes(state: SimState, e: EnemyState, hit: HitSpec, hero: PlayerS
  * spark, and the channel goes on). A hit with no style (a launched body, a trap) passes untouched.
  */
 function addWeaknessMult(state: SimState, e: EnemyState, hit: HitSpec): number | null {
-  if (!tuning.bosses.addWeakness || !hit.style) return 1;
+  if (!hit.style) return 1;
   const w = ADD_WEAKNESS[e.kind];
   if (w === 'armoured') return hit.style === 'staff' ? 1 : tuning.bosses.armourTaken;
   if (w === 'warded') {
@@ -148,7 +148,7 @@ function addWeaknessMult(state: SimState, e: EnemyState, hit: HitSpec): number |
 
 /** A hero wearing a boss's signature piece against a hit's damage type (B6). */
 function resists(p: PlayerState, hit: HeroHit): boolean {
-  return tuning.bosses.signatureDrops && !!hit.type && !!p.mods.resist?.includes(hit.type);
+  return !!hit.type && !!p.mods.resist?.includes(hit.type);
 }
 
 /**
@@ -157,7 +157,7 @@ function resists(p: PlayerState, hit: HeroHit): boolean {
  */
 function baneMult(state: SimState, hero: PlayerState | undefined, e: EnemyState): number {
   const bane = hero?.mods.bane;
-  if (!bane || !tuning.bosses.signatureDrops) return 1;
+  if (!bane) return 1;
   const his = bane === 'king' && e.kind === 'knight' && state.enemies.some((o) => o.kind === 'king');
   return bane === e.kind || his ? tuning.bosses.baneMult : 1;
 }
@@ -167,7 +167,7 @@ function baneMult(state: SimState, hero: PlayerState | undefined, e: EnemyState)
  * its wearer's arrows taking `grubnose.bracerArrowMult` from any goblin, the Chief and his pile too.
  */
 function bracerMult(hero: PlayerState | undefined, e: EnemyState, hit: HitSpec): number {
-  if (!hero?.mods.goblinArrows || !tuning.bosses.signatureDrops || !hit.projectile || hit.style !== 'bow') return 1;
+  if (!hero?.mods.goblinArrows || !hit.projectile || hit.style !== 'bow') return 1;
   return GOBLINS.has(e.kind) || e.kind === 'grubnose' || e.kind === 'lootPile' ? tuning.grubnose.bracerArrowMult : 1;
 }
 
@@ -212,7 +212,7 @@ export function breakChannel(e: EnemyState, hit?: HitSpec, hero?: PlayerState): 
   e.aiTime = 0;
   e.recoverTime = tuning.wraith.brokenMs / 1000;
   // The Gallery Longbow (the Mason's signature bow): its arrow that breaks a rebuild stuns the Chanter.
-  if (e.kind === 'chanter' && hit?.projectile && hit.style === 'bow' && hero?.mods.channelStun && tuning.bosses.signatureDrops) {
+  if (e.kind === 'chanter' && hit?.projectile && hit.style === 'bow' && hero?.mods.channelStun) {
     e.recoverTime = Math.max(e.recoverTime, tuning.chanter.galleryStunMs / 1000);
   }
 }
@@ -655,7 +655,7 @@ function parry(state: SimState, p: PlayerState, hit: HeroHit): void {
  */
 function catchCrown(state: SimState, p: PlayerState, king: EnemyState, hit: HeroHit): void {
   const k = tuning.king;
-  if (!p.mods.crownCatch || !tuning.bosses.signatureDrops) return;
+  if (!p.mods.crownCatch) return;
   if (king.crown && !king.crown.back) {
     king.crown.back = true;
     king.crown.struck = [];
@@ -701,16 +701,15 @@ export function knockDown(state: SimState, p: PlayerState): void {
 /** In the air and high enough over a low attack's ground (M1). Henchmen jump too, if they ever do. */
 export function clearsLow(p: PlayerState, ground: number): boolean {
   // The Sweepbreaker Greaves (W1) clear it from lower, so a jump caught early still carries over.
-  const less = p.mods.lowClear && tuning.bosses.signatureDrops ? tuning.warden.greavesClearLessM : 0;
+  const less = p.mods.lowClear ? tuning.warden.greavesClearLessM : 0;
   return !p.grounded && p.y - ground >= Math.max(0, tuning.jump.clearHeight - less);
 }
 
 /**
- * A hit's damage type (B3) to spread into a `HeroHit`: nothing with `bosses.damageTypes` off, so a
- * pending hit's state and the slice's hashes stay as they were.
+ * A hit's damage type (B3) to spread into a `HeroHit`.
  */
 export function typed(type: DamageType): { type?: DamageType } {
-  return tuning.bosses.damageTypes ? { type } : {};
+  return { type };
 }
 
 /**
@@ -719,7 +718,7 @@ export function typed(type: DamageType): { type?: DamageType } {
  * its own room, so the count starts again with each.
  */
 function hornTakes(p: PlayerState): boolean {
-  if (!p.mods.hornCharges || !tuning.bosses.signatureDrops) return false;
+  if (!p.mods.hornCharges) return false;
   const used = p.hornUsed ?? 0;
   if (used >= tuning.grubnose.hornCharges) return false;
   p.hornUsed = used + 1;

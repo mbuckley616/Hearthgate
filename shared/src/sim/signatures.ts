@@ -1,4 +1,4 @@
-import { tuning, type EnemyKind } from '../config/tuning';
+import { type EnemyKind } from '../config/tuning';
 import type { GearItem, Signature } from './catalogue';
 import { ADD_WEAKNESS, roleOf } from './roles';
 import type { EnemyState, PlayerState, SimState } from './types';
@@ -110,7 +110,7 @@ export function jobFor(e: EnemyState): Job | null {
  */
 export function noteJob(state: SimState, hero: PlayerState | undefined, job: Job | null, amount: number): void {
   const f = state.floor;
-  if (!f || !hero || hero.henchman || !job || !(amount > 0) || !tuning.bosses.signatureDrops) return;
+  if (!f || !hero || hero.henchman || !job || !(amount > 0)) return;
   const mine = ((f.jobs ??= {})[hero.id] ??= {});
   mine[job] = (mine[job] ?? 0) + amount;
 }

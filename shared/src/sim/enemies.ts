@@ -45,7 +45,7 @@ function setAi(e: EnemyState, ai: EnemyAi): void {
 /** Party scaling (brief: each extra player adds 60% enemy health). */
 function healthScale(state: SimState, kind: EnemyKind): number {
   const b = tuning.bosses;
-  if (b.partyScaling && roleOf(kind) === 'boss') {
+  if (roleOf(kind) === 'boss') {
     // docs/bosses.md 1.2: less a player, and a henchman counts a part of one.
     const henchmen = state.players.filter((p) => p.henchman).length;
     const party = state.players.length - henchmen + henchmen * b.henchmanWeight;
@@ -57,11 +57,11 @@ function healthScale(state: SimState, kind: EnemyKind): number {
 /**
  * How much longer a boss's recoveries and cooldowns run (docs/bosses.md 1.2): longer against one hero
  * alone, so a solo fight is slower on the boss's side too, and shorter while a henchman stands, since
- * its health counts them at a part. 1 for every other enemy and with `bosses.partyScaling` off.
+ * its health counts them at a part. 1 for every other enemy.
  */
 export function bossPace(state: SimState, kind: EnemyKind): number {
   const b = tuning.bosses;
-  if (!b.partyScaling || roleOf(kind) !== 'boss') return 1;
+  if (roleOf(kind) !== 'boss') return 1;
   const standing = state.players.filter((p) => p.mode !== 'down');
   if (standing.some((p) => p.henchman)) return 1 / Math.max(0.1, b.henchmanPace);
   return standing.length === 1 ? b.soloCooldownScale : 1;
@@ -175,7 +175,7 @@ export function nearestTarget(state: SimState, e: EnemyState): PlayerState | nul
   // A Paladin's taunt holds it to them, nearer heroes or not (the builds pass).
   const held = e.taunt ? tauntedBy(state, e) : null;
   if (held) return held;
-  if (tuning.bosses.attention && roleOf(e.kind) === 'boss') {
+  if (roleOf(e.kind) === 'boss') {
     const open = state.players
       .filter((p) => p.mode !== 'down' && !isHidden(state, p))
       .sort((p, q) => Math.hypot(p.x - e.x, p.z - e.z) - Math.hypot(q.x - e.x, q.z - e.z));
@@ -859,7 +859,7 @@ function chargerBrain(state: SimState, world: World, e: EnemyState, target: Play
         ? undefined
         : state.players.find((p) => Math.hypot(p.x - e.x, p.z - e.z) <= h.radius + tuning.movement.radius + 0.15 && Math.abs(p.y - e.y) < REACH_HEIGHT && !heroInvulnerable(p));
       if (hit) {
-        hurtHero(state, hit, { damage: hitDamage(e, h.chargeDamage), heavy: true, push: h.chargePush, fromX: e.x - ux, fromZ: e.z - uz, enemyId: e.id, ...typed(e.kind === 'hound' || e.kind === 'rats' ? 'edge' : 'blunt'), ...(e.kind === 'grubnose' && e.attack !== 'rush3' ? { stopsOnGuard: true } : {}), ...(tuning.bosses.signatureDrops ? { charge: true } : {}) });
+        hurtHero(state, hit, { damage: hitDamage(e, h.chargeDamage), heavy: true, push: h.chargePush, fromX: e.x - ux, fromZ: e.z - uz, enemyId: e.id, ...typed(e.kind === 'hound' || e.kind === 'rats' ? 'edge' : 'blunt'), ...(e.kind === 'grubnose' && e.attack !== 'rush3' ? { stopsOnGuard: true } : {}), charge: true });
         // Stopped dead on a guard (G1b), it stands staggered; otherwise it shakes off the blow.
         if ((e.ai as EnemyState['ai']) !== 'stagger' && !nextRush(state, e, target)) {
           e.tele.shape = 'none';
@@ -1435,9 +1435,8 @@ function kingBrain(state: SimState, world: World, e: EnemyState, target: PlayerS
         for (const p of heroesInCircle(state, at.x, at.z, k.crownRadius, e.y)) {
           if (c.struck.includes(p.id)) continue;
           c.struck.push(p.id);
-          // K1: marked as the crown only with signature drops on, so a pending hit's state stays as it was.
-          const crown = tuning.bosses.signatureDrops ? { crown: true } : {};
-          hurtHero(state, p, { damage: hitDamage(e, k.crownDamage), push: k.crownPush, fromX: at.x - Math.sin(e.tele.yaw), fromZ: at.z - Math.cos(e.tele.yaw), enemyId: e.id, ...typed('pierce'), ...crown });
+          // K1: marked as the crown, which the Crown-catcher Buckler sends back.
+          hurtHero(state, p, { damage: hitDamage(e, k.crownDamage), push: k.crownPush, fromX: at.x - Math.sin(e.tele.yaw), fromZ: at.z - Math.cos(e.tele.yaw), enemyId: e.id, ...typed('pierce'), crown: true });
         }
       }
       if (c.back && c.d <= 0) {
@@ -1798,7 +1797,7 @@ function gravehandBrain(state: SimState, world: World, e: EnemyState, target: Pl
           break;
         }
         // The Grave-cloth Wraps (H3) slip its grip sooner.
-        const hold = caught.mods.looseGrip && tuning.bosses.signatureDrops ? g.looseGripMs : g.grabHoldMs;
+        const hold = caught.mods.looseGrip ? g.looseGripMs : g.grabHoldMs;
         caught.held = { by: e.id, left: hold / 1000, presses: 0, since: 99 };
         e.grip = { hero: caught.id, taken: 0, squeeze: g.squeezeEveryMs / 1000 };
         e.tele.shape = 'none';

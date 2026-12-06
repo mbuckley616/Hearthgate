@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { tuning } from '../config/tuning';
 import { arena, buildWorld } from '../level/arena';
 import { readGearItem, readLoadout } from '../net/validate';
@@ -18,11 +18,6 @@ const world = buildWorld(arena);
 const DT = 1 / 60;
 const piece = SIGNATURES.king!.find((p) => p.name === 'Crown-catcher Buckler')!;
 const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
-const kept = { on: tuning.bosses.signatureDrops };
-afterEach(() => {
-  tuning.bosses.signatureDrops = kept.on;
-});
-
 /** A hero 10 m from the King with a guard just raised toward him (the parry window open), wearing `catcher` or not. */
 function scene(catcher: boolean): { s: SimState; p: PlayerState; k: EnemyState } {
   const s = createSimState(arena, [], world);
@@ -56,7 +51,6 @@ describe('the Crown-catcher Buckler (K1)', () => {
   });
 
   it('sends a parried crown back at the King, and turns it home from where it was met', () => {
-    tuning.bosses.signatureDrops = true;
     const { s, p, k } = scene(true);
     expect(throwAt(s, p)).toBe(true);
     expect(p.parrySeq).toBe(1);
@@ -68,15 +62,12 @@ describe('the Crown-catcher Buckler (K1)', () => {
     expect(lost).toBeGreaterThanOrEqual(tuning.king.crownDamage * tuning.king.crownCatchMult * 0.5);
   });
 
-  it('is a plain parry without the buckler, or with signature drops off', () => {
-    for (const [catcher, on] of [[false, true], [true, false]] as const) {
-      tuning.bosses.signatureDrops = on;
-      const { s, p, k } = scene(catcher);
-      expect(throwAt(s, p)).toBe(true);
-      expect(p.parrySeq).toBe(1);
-      expect(k.hp).toBe(k.maxHp);
-      expect(k.crown?.back).toBe(false);
-      expect(s.events.some((e) => e.kind === 'crownCaught')).toBe(false);
-    }
+  it('is a plain parry without the buckler', () => {
+    const { s, p, k } = scene(false);
+    expect(throwAt(s, p)).toBe(true);
+    expect(p.parrySeq).toBe(1);
+    expect(k.hp).toBe(k.maxHp);
+    expect(k.crown?.back).toBe(false);
+    expect(s.events.some((e) => e.kind === 'crownCaught')).toBe(false);
   });
 });
