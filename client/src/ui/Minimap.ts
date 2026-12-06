@@ -5,6 +5,7 @@ import type { SecretRoom } from '@hearthgate/shared/level/secrets';
 import { STEP_H } from '@hearthgate/shared/level/kit';
 import type { PlayerState, SimState } from '@hearthgate/shared/sim/types';
 import { daisRect, sarcRect } from '@hearthgate/shared/level/setPieces';
+import type { Heights } from '@hearthgate/shared/level/heights';
 
 /** Pixels per metre on the drawn floor plan (it is scaled again when shown). */
 const PX = 4;
@@ -266,6 +267,20 @@ function drawPlan(layout: FloorLayout, cleared: readonly number[], opened: reado
       g.fillStyle = dim ? 'rgba(120, 112, 100, 0.7)' : 'rgb(176, 166, 148)';
       g.fillRect(X(r.minX), Y(r.minZ), (r.maxX - r.minX) * PX, (r.maxZ - r.minZ) * PX);
     }
+    // A room with height (dungeon scale 5): the gallery lighter, its stair a ramp with an arrow up, the pit black and outlined.
+    if (layout.heights?.piece === p.id) {
+      for (const m of heightMarks(layout.heights, dim)) {
+        const r = m.rect;
+        g.fillStyle = m.fill;
+        g.fillRect(X(r.minX), Y(r.minZ), (r.maxX - r.minX) * PX, (r.maxZ - r.minZ) * PX);
+        if (m.edge) {
+          g.strokeStyle = m.edge;
+          g.lineWidth = 1;
+          g.strokeRect(X(r.minX), Y(r.minZ), (r.maxX - r.minX) * PX, (r.maxZ - r.minZ) * PX);
+        }
+        if (m.up) stairArrow(g, X((r.minX + r.maxX) / 2), Y((r.minZ + r.maxZ) / 2), m.up, PX * 1.2);
+      }
+    }
     for (const pl of p.pillars) {
       g.fillStyle = 'rgba(20, 16, 24, 0.7)';
       dot(g, X(pl.x), Y(pl.z), Math.max(1.5, pl.radius * PX));
@@ -304,4 +319,21 @@ function stairArrow(g: CanvasRenderingContext2D, x: number, y: number, up: 'n' |
   g.lineTo(x + d[0] * size, y + d[1] * size);
   g.lineTo(x + d[0] * size + d[1] * size * 0.6 - d[0] * size * 0.6, y + d[1] * size - d[0] * size * 0.6 - d[1] * size * 0.6);
   g.stroke();
+}
+
+/** How a room with height marks the map: a heightfield never overlaps itself, so a flat map still tells the truth. */
+export interface HeightMark {
+  rect: { minX: number; maxX: number; minZ: number; maxZ: number };
+  fill: string;
+  edge?: string;
+  up?: 'n' | 'e' | 's' | 'w';
+}
+
+/** The ledges (pale, raised ground), then their stairs (a mid tone with the climb's arrow), then the pits (black, a rust edge). */
+export function heightMarks(h: Heights, dim: boolean): HeightMark[] {
+  const out: HeightMark[] = [];
+  for (const l of h.ledges) out.push({ rect: l, fill: dim ? 'rgb(120, 116, 98)' : 'rgb(226, 214, 170)', edge: dim ? 'rgba(40, 32, 30, 0.7)' : 'rgb(60, 48, 40)' });
+  for (const s of h.stairs) out.push({ rect: s, fill: dim ? 'rgb(100, 98, 92)' : 'rgb(176, 168, 140)', up: s.up });
+  for (const p of h.pits) out.push({ rect: p, fill: 'rgb(4, 3, 6)', edge: dim ? 'rgba(120, 60, 30, 0.7)' : 'rgb(196, 98, 42)' });
+  return out;
 }

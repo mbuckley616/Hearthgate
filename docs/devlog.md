@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-06: Session 392, height in the engine: the views and the minimap (deep-work session, dungeon scale 5, 2 of 3)
+
+**What changed**
+
+- `FloorView` draws a room with height: the room's floor block built round each pit (`withoutRect`), the pit a shaft of dark dressed stone seen from inside with a black bottom 5 m down and a pale worn lip round its edge, as the chasm hall's drop has; the gallery a block of wall stone with the floor's stone on top and a pale coping along its edges, fading with its collider (`ledge-<piece>-<k>`, fadeable) when it stands between the camera and the hero, as pillars do; its stair as steps over the sim's ramp, as a staircase's are.
+- The minimap (`heightMarks`): the gallery pale with a dark edge, its stair a mid tone with the climb's arrow, the pit black with a rust edge. A heightfield never overlaps itself, so the flat map tells the truth (Michael's A).
+- `tests/minimap-labels.ts`: the marks' order and tones on the jump's floor.
+- Looked at in a real browser (`?jump=height-gallery`, software GL): the room builds with no page errors, a walk into the pit is put back at its edge and a walk up the stair stands the hero on the gallery at 2.4 m; 27 corrections in about 40 s at no latency, none over 10 cm. In software lighting the gallery's top and the pit read weakly from behind the hero; that is the jump's question for Michael.
+
+check green (930).
+
+**Learned**
+
+- The camera sits close behind the hero, so a gallery 2.4 m up shows mostly its face from the floor; the coping is what marks its lip.
+
+**Next**
+
+- The lag lab at 150 ms in the height room against a flat room; then the PR to review.
+- jump: height-gallery (do the gallery, its stair and the pit read, and does a fall feel fair?).
+
 ## 2026-12-06: Session 391, height in the engine: the data and the rules (deep-work session, dungeon scale 5, 1 of 3)
 
 **The design, before the code** (`docs/dungeon-scale.md` step 2; Michael, 4 Dec: A on "How far height goes" and on "What a fall costs"):
