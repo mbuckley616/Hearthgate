@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-06: Session 405, the mismatch rule gone (the classes item, part)
+
+**What changed**
+
+- Armour of another kind than the weapon in hand no longer costs damage: the loop in `wornMods`, `tuning.gear.mismatchDamagePerPiece` and its panel slider, `Profile.mismatched` and the hero screen's "N worn pieces not melee: -X% damage" warning are gone (the progression note: with armour limited by class there is nothing left to mismatch). A Rogue in hide with daggers, which the old rule would have cut by 5% a piece, now hits at full.
+- `catalogue.test.ts`: plate with a sword costs the bow and staff nothing.
+
+check green (937); test:net green.
+
+**Learned**
+
+- The rule bit every hero, classed or not; it goes for all at once, as the note says, rather than waiting for every save to have a class.
+
+**Next**
+
+- The class's look and a joiner with no class; the design doc's Loadout paragraph stays a **(local)** session's.
+- jump: none (a damage number lost; nothing new to see).
+
 ## 2026-12-06: Session 404, the crossed crest in the bag (the classes item, part)
 
 **What changed**

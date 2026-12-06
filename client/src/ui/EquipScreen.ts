@@ -1,7 +1,7 @@
 import { PromptStrip, type Prompt } from './prompts';
 import { COMBOS, COMBO_NAMES, MASTERY_ROMAN, masteryBonus, masteryRank, masteryThresholds } from '@hearthgate/shared/sim/mastery';
 import { STYLES, tuning, type Style } from '@hearthgate/shared/config/tuning';
-import { BODY_SLOTS, BODY_SLOT_NAMES, STYLE_KIND, entryOf, socketsOf, type BodySlot, type GearItem } from '@hearthgate/shared/sim/catalogue';
+import { BODY_SLOTS, BODY_SLOT_NAMES, entryOf, socketsOf, type BodySlot, type GearItem } from '@hearthgate/shared/sim/catalogue';
 import { RUNES } from '@hearthgate/shared/sim/runes';
 import { levelUnlock, levelFor, levelProgress, maxLevel } from '@hearthgate/shared/sim/gear';
 import { TALENT_IDS, maxRanks, talentLevel, talentName, talentText, type TalentId } from '@hearthgate/shared/sim/talents';
@@ -644,12 +644,6 @@ export class EquipScreen {
           </div>`;
     const c = this.grid[this.cursor];
     const item = this.itemAt(c);
-    const style = this.who === 'me' ? this.profile.style : this.who;
-    const wrong = this.who === 'me' ? this.profile.mismatched() : Object.entries(this.wornNow()).filter(([slot, i]) => slot !== 'weapon' && i && entryOf(i).kind !== 'none' && entryOf(i).kind !== STYLE_KIND[style]).length;
-    const whose = this.who === 'me' ? 'your' : `${this.whoName()}'s`;
-    const penalty = wrong
-      ? `<div class="gear-warn">${wrong} worn piece${wrong > 1 ? 's' : ''} not ${STYLE_KIND[style]}: -${Math.round(wrong * tuning.gear.mismatchDamagePerPiece * 100)}% damage with ${whose} ${STYLE_NAMES[style].toLowerCase()}</div>`
-      : '';
     const detail = item
       ? `<div class="item-name ${item.rarity}">${nameOf(item)}</div>
          <div class="item-stat">${gearLine(item)}</div>
@@ -675,7 +669,6 @@ export class EquipScreen {
           <h3>${c.area === 'bag' ? 'Bag' : this.who === 'me' ? BODY_SLOT_NAMES[c.slot] : `${this.whoName()}: ${BODY_SLOT_NAMES[c.slot]}`}</h3>
           ${holding}${note}
           ${detail}
-          ${penalty}
           <div class="muted gear-free">${free} of 28 spaces free</div>
           ${pouch}
           ${c.area === 'bag' && (item || this.profile.materialStacks().has(c.space)) ? '<button data-action="drop">Drop</button>' : ''}

@@ -2551,8 +2551,6 @@ export const tuning = {
     clothArmourFactor: 0.5,
     /** No amount of armour takes off more than this. */
     armourCap: 0.6,
-    /** Each worn armour piece of another kind than the weapon in hand costs this much damage (Michael: per piece). */
-    mismatchDamagePerPiece: 0.05,
     /** A weapon adds this much damage per tier above the first. */
     weaponDamagePerTier: 0.05,
     amuletHpPerTier: 5,
@@ -5106,7 +5104,6 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'gear.hideArmourFactor': [0, 1, 0.05],
   'gear.clothArmourFactor': [0, 1, 0.05],
   'gear.armourCap': [0, 0.9, 0.05],
-  'gear.mismatchDamagePerPiece': [0, 0.2, 0.01],
   'gear.weaponDamagePerTier': [0, 0.2, 0.01],
   'gear.amuletHpPerTier': [0, 30, 1],
   'gear.ringCooldownPerTier': [0, 0.1, 0.01],

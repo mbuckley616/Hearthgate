@@ -5,7 +5,6 @@ import {
   BAG_SIZE,
   CATALOGUE,
   SHAPES,
-  STYLE_KIND,
   entryOf,
   fromSliceItem,
   isGearItem,
@@ -762,12 +761,6 @@ export class Profile {
       if (style) styles.add(style);
     }
     return (['sword', 'bow', 'staff'] as Style[]).filter((s) => styles.has(s));
-  }
-
-  /** Worn armour pieces of another kind than the weapon in hand (each costs gear.mismatchDamagePerPiece). */
-  mismatched(): number {
-    const kind = STYLE_KIND[this.style];
-    return Object.entries(this.data.worn).filter(([slot, item]) => slot !== 'weapon' && item && entryOf(item).kind !== 'none' && entryOf(item).kind !== kind).length;
   }
 
   /** Unspent talent points for a style. */
