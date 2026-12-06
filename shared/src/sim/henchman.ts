@@ -1,6 +1,7 @@
 import { enemyStats, tuning, type Style } from '../config/tuning';
 import { readHenchWorn } from '../net/validate';
 import { chasmWaypoint, type ChasmHall } from '../level/chasm';
+import { heightWaypoint, pitWaypoint, type Heights } from '../level/heights';
 import { abilityReady } from './abilities';
 import { lookOf, wornMods, type Worn } from './catalogue';
 import type { Loadout } from './coop';
@@ -174,7 +175,7 @@ export function unstickHenchmen(state: SimState, commands: Record<string, Player
 }
 
 /** The command a henchman gives itself this tick. */
-export function henchmanCommand(state: SimState, h: PlayerState, chasm?: ChasmHall | null): PlayerCommand {
+export function henchmanCommand(state: SimState, h: PlayerState, chasm?: ChasmHall | null, heights?: Heights | null): PlayerCommand {
   const cmd = idleCommand();
   if (h.mode === 'down') return cmd;
   const c = tuning.hirelings;
@@ -188,7 +189,14 @@ export function henchmanCommand(state: SimState, h: PlayerState, chasm?: ChasmHa
   // Where to walk for (x, z): straight, or by a bridge when the chasm hall's drop is between (dungeon scale 4).
   const walkTo = (x: number, z: number) => {
     const over = chasm ? chasmWaypoint(chasm, h, { x, z }, tuning.movement.radius) : null;
-    return over ? toward(over.x, over.z) : toward(x, z);
+    if (over) return toward(over.x, over.z);
+    // A room with height (dungeon scale 5): by the stair to another level, and round a pit, never a jump.
+    if (heights) {
+      const goal = heightWaypoint(heights, h, { x, z }) ?? { x, z };
+      const round = pitWaypoint(heights.pits, h, goal, tuning.movement.radius);
+      return round ? toward(round.x, round.z) : toward(goal.x, goal.z);
+    }
+    return toward(x, z);
   };
 
   // A telegraph it stands in: noticed late, answered once, by a dodge out of it or a raised guard.

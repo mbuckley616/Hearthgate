@@ -7,7 +7,7 @@ import { stepEnemies } from './enemies';
 import { floorWorldNow, initialFloorRun } from './floorRun';
 import { unstickHenchmen } from './henchman';
 import { stepSummons } from './summons';
-import { createPlayer, stepDoors, stepPlayer } from './player';
+import { createPlayer, stepDoors, stepFalls, stepPlayer } from './player';
 import { stepLava } from './lava';
 import { stepTraps } from './traps';
 import { stepRidges, withRidges } from './mason';
@@ -55,6 +55,7 @@ export function stepSim(state: SimState, commands: Record<string, PlayerCommand>
   for (const p of state.players) {
     stepPlayer(p, commands[p.id] ?? idleCommand(), dt, w, state);
   }
+  stepFalls(state);
   stepDoors(state, w, commands);
   stepLava(state, world, dt);
   stepTraps(state, world, dt);

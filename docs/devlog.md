@@ -2,6 +2,36 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-06: Session 391, height in the engine: the data and the rules (deep-work session, dungeon scale 5, 1 of 3)
+
+**The design, before the code** (`docs/dungeon-scale.md` step 2; Michael, 4 Dec: A on "How far height goes" and on "What a fall costs"):
+
+- *Data.* Height stays a heightfield, all level data from the spec (`level/heights.ts`): **ledges** (a box collider from the ground up, whose sides stop walking and arrows and which fades when it hides the hero, with a flat walkable top), **stairs** (a ramp surface onto a ledge, with a named foot and head), **pits** (rects with a bottom far below the room). `groundHeight` gives a pit's bottom inside one, over anything else, so one ground height still stands under every point; a pit's sides need no collider, the step rule already stops anyone in one walking out.
+- *Falls.* Leaving the ground (a jump, or a step off an edge) records `PlayerState.fallFrom`, the spot the move began from; it goes on landing, so it is on the wire only while a hero is in the air. Feet more than `height.fallDepth` (4 m) under it is a fall: put back there, still, `height.fallInvulnMs` (1 s) invulnerable, a `fell` event. That is in `stepPlayer`, so prediction puts the hero back on the same tick as the host. The cost, `height.fallHeroFrac` (a quarter) and a down when that was the last of it, is the host's (`stepFalls` in `stepSim`, reading the tick's `fell` events), so prediction never touches health. A henchman is only put back, as on a fallen tile. A drop under 4 m (the gallery's 2.4) is a step down.
+- *The edge rule.* Only a hero's own walking, rolling and jumping take them over an edge: a knockback stops at a drop as it stops at higher ground, a sword lunge (aimed at where prediction last saw its target, a guess) stops short of one, a downed crawl too, and `separateBodies` (which prediction runs against a snapshot's enemies) moves the enemy instead of the hero when the hero's share would cross. Dodges, Charge and Blink are the hero's own and can fall.
+- *Enemies.* An enemy never walks over a drop deeper than 4 m by itself (it may step off a ledge); a blow that throws it over one kills it where it went over, so its drops lie on the edge (`enemyFell`); a boss is stopped at the edge instead. Enemies and henchmen take the walk graph: each ledge an area, each stair a way (`heightWaypoint`: the stair's foot then its head going up, head then foot coming down), and they go round a pit by its corners (`pitWaypoint`, scoring a corner by the whole way on, so one does not dither between two). No body jumps.
+- *The test room.* Rooms with height are item 6; this item adds one only for a jump: `FloorSpec.heights: 'gallery'` puts, in the floor's largest bare fight room (no masonry, lava, tombs, dais, fallen tiles, chasm, nave or lake; its spikes and any secret crack go), a 4 m deep gallery 2.4 m up along a wall with no doorway, a 3 m stair out into the room or down along the wall, and a 4 by 4 m pit 12 m deep, clear of the middle and every doorway's line. Spots keep off all of it, props under the gallery stand on it, props in the pit or on the stair go. `?jump=height-gallery` (Crypt seed 1051, a great hall at ground level).
+
+**What changed**
+
+- `level/heights.ts` (new), `World.pits`, `groundHeight`, the floor's layout and world (`FloorLayout.heights`), `FloorSpec.heights` and the `'heights'` start, `tuning.height` with panel ranges (server tuning), `PlayerState.fallFrom`, the `fell` and `enemyFell` events, `stepFalls`, the edge rule in `stepPlayer`, `separateBodies` (now given the world, on the host and in `ClientSession`'s prediction alike), the enemies' and henchmen's routing, the jump.
+- `createEnemy` on a floor resolves walls at the ground's own height, so an enemy put on a ledge is not pushed off it by the ledge's block.
+- `heights.test.ts` (13): the room only when asked and otherwise the seed's floor; spots, props and the middle off it; one ground height; a walk into the pit puts the hero back a quarter lighter with prediction (`stepPlayer` on a JSON copy) at the same x, y, z every tick and its health untouched; a fall at a fifth of health downs, a henchman is only put back; a step off the gallery is free; a knockback and an enemy's push stop at the edge; a knocked enemy is gone with its body on the edge; a grunt goes round the pit to a hero, climbs the stair to one on the gallery and comes down to one below; a henchman follows its hero up; the routing; the same play twice and from a JSON copy halfway.
+- `runeBlades.test.ts` stood its hero on the arena's ledge, where the finisher's lunge now stops at the edge: moved to the floor.
+
+check green (930); test:net green.
+
+**Learned**
+
+- Spike tiles stand in nearly every fight room of a Crypt floor, so a test room that avoided them found none in 14 floors; and a pillared room's grid leaves no 5 m square clear, so the pit is 4 m (still more than a running hop).
+- A pit corner scored by straight-line distance to the goal sent a grunt back and forth between two corners: the corner whose view of the goal is blocked must be scored by the way round.
+
+**Next**
+
+- The views: the pit drawn as a shaft in a floor with a hole, the gallery and its stair, the ledge fading when it hides the hero, a fall's look; the minimap's ledges and pits.
+- The lag lab at 150 ms in the height room against a flat one; CLAUDE.md's "Generated floors" paragraph.
+- jump: height-gallery (once it is drawn, next session).
+
 ## 2026-12-06: Session 390, the party's three bars (the progression cut, item 4, first part)
 
 **What changed**

@@ -1,6 +1,7 @@
 import type { Collider } from './geometry';
 import { buildFloorWorld, type FloorLayout } from './floor';
 import { buildVillageWorld, type VillageDef } from './village';
+import { pitAt, type Pit } from './heights';
 
 /** A walkable surface above the floor: a flat top or a ramp rising along one axis. */
 export type Surface =
@@ -117,6 +118,8 @@ export interface World {
   exitGates?: Collider[];
   /** The open floor with the way out shut. */
   collidersLocked?: Collider[];
+  /** Ground below a room's floor (dungeon scale 5, `heights.ts`): inside one, the ground is its bottom. */
+  pits?: Pit[];
 }
 
 export function buildWorld(level: LevelDef): World {
@@ -214,8 +217,13 @@ export function buildWorld(level: LevelDef): World {
   return { level, colliders: [...colliders, gate], collidersOpen: colliders, surfaces };
 }
 
-/** Height of the walkable ground at (x, z): the floor, the ledge top or a ramp. */
+/**
+ * Height of the walkable ground at (x, z): the floor, the ledge top or a ramp, or a pit's bottom (dungeon
+ * scale 5), which is cut through whatever else is there, so one ground height stands under every point.
+ */
 export function groundHeight(world: World, x: number, z: number): number {
+  const pit = pitAt(world.pits, x, z);
+  if (pit) return pit.bottom;
   let g = 0;
   for (const s of world.surfaces) {
     if (x < s.minX || x > s.maxX || z < s.minZ || z > s.maxZ) continue;

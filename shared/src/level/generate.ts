@@ -38,9 +38,15 @@ export interface FloorSpec {
    * such room. Placement only: the floor itself is built from the other fields alone.
    */
   start?: FloorStart;
+  /**
+   * A room with height (dungeon scale 5, `level/heights.ts`): 'gallery' puts a gallery with its stair
+   * and a pit in the floor's largest bare fight room. Only a jump sets it until rooms with height ship
+   * (the build cut's item 6); the floor is otherwise the seed's.
+   */
+  heights?: 'gallery';
 }
 
-export type FloorStart = 'exit' | 'big' | 'cave' | 'nave' | 'chasm' | 'lake';
+export type FloorStart = 'exit' | 'big' | 'cave' | 'nave' | 'chasm' | 'lake' | 'heights';
 
 export interface PlacedSocket {
   /** The cell the doorway opens from, and the side it faces. */

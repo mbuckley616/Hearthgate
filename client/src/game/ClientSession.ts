@@ -407,7 +407,7 @@ export class ClientSession implements Session {
     stepPlayer(this.me!, cmd, step, w, pred);
     // The server pushes heroes out of enemy bodies in the enemy step, which prediction never runs:
     // push against the enemies as the last snapshot had them, or every brush with one is a correction (T2).
-    if (this.predictBodies) for (const e of pred.enemies) if (e.ai !== 'dead') separateBodies(e, this.me!);
+    if (this.predictBodies) for (const e of pred.enemies) if (e.ai !== 'dead') separateBodies(e, this.me!, w);
     pred.time += step;
   }
 
