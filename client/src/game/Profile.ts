@@ -22,6 +22,7 @@ import {
   type Worn,
 } from '@hearthgate/shared/sim/catalogue';
 import { levelFor, oneHeroXp, type Item } from '@hearthgate/shared/sim/gear';
+import { HERO_CLASSES, canWear, classFromSave, type HeroClass } from '@hearthgate/shared/sim/classes';
 import type { Loadout } from '@hearthgate/shared/sim/coop';
 import { bagRoomOf, materialSpaces, roomFor, type Materials } from '@hearthgate/shared/sim/bagRoom';
 import { elementProblem, specInfo, specProblem, treeProblem, type Element, type SpecElements, type SpecId, type Specs, type SpecTree } from '@hearthgate/shared/sim/specs';
@@ -78,6 +79,11 @@ export interface ProfileData {
    * hero that never had three levels.
    */
   weaponXp?: Record<Style, number>;
+  /**
+   * The hero's class (the classes item): absent until the class screen picks one, for a new hero and
+   * once for an old save. Set, it binds what the hero may wear here and on the server (`readLoadout`).
+   */
+  heroClass?: HeroClass;
   /** Health potions on the belt (D4): the server's count, saved so the next room starts with them. */
   potions?: number;
   /** Blue (Magicka) potions on the belt, the same way. */
@@ -171,6 +177,41 @@ export interface Space {
 
 /** Whose worn gear the hero screen shows (Michael, 4 Dec): the player's own, or their henchman's of a kit. */
 export type Wearer = 'me' | Style;
+
+/** Each class's plain starter weapon, for a hero whose class leaves nothing in hand. */
+const CLASS_STARTER: Record<HeroClass, string> = { knight: 'bronze-sword', sorceress: 'ash-staff', ranger: 'ash-shortbow', rogue: 'bronze-daggers' };
+
+/**
+ * Take off what a class may not wear: into the bag's first empty space, else the stash's, else past the
+ * stash's end, so nothing is lost. Without a stash (loading a save) a piece with no room in the bag stays
+ * worn and the class screen moves it. Then a hand left empty takes the class's best weapon in the bag,
+ * or the class's plain one.
+ */
+function settleWorn(data: ProfileData, cls: HeroClass, stash?: (GearItem | null)[]): void {
+  for (const [slot, item] of Object.entries(data.worn) as [BodySlot, GearItem | undefined][]) {
+    if (!item || canWear(cls, item.id)) continue;
+    const at = data.bag.indexOf(null);
+    if (at >= 0) data.bag[at] = item;
+    else if (stash && stash.indexOf(null) >= 0) stash[stash.indexOf(null)] = item;
+    else if (stash) stash.push(item);
+    else continue;
+    delete data.worn[slot];
+  }
+  if (data.worn.weapon) return;
+  let best = -1;
+  let score = -1;
+  data.bag.forEach((item, i) => {
+    if (!item || !canWear(cls, item.id)) return;
+    const e = entryOf(item);
+    if (e.slot !== 'weapon') return;
+    const s = e.tier * 2 + (item.rarity === 'rare' ? 1 : 0);
+    if (s > score) [score, best] = [s, i];
+  });
+  if (best >= 0) {
+    data.worn.weapon = data.bag[best]!;
+    data.bag[best] = null;
+  } else data.worn.weapon = { uid: `starter-${cls}`, id: CLASS_STARTER[cls], rarity: 'common', perk: null, bonus: null };
+}
 
 /** This browser's own village (P2), with Marta's stash (P9), which only this browser holds until Phase 3. */
 export type OwnVillage = VillageSave & { stash?: (GearItem | null)[] };
@@ -278,7 +319,16 @@ export class Profile {
       }
       const xp = { ...fresh().xp, ...parsed.xp };
       const weaponXp = parsed.weaponXp ?? (new Set(Object.values(xp)).size > 1 ? { ...xp } : undefined);
-      return { ...fresh(), ...parsed, mastery, runes, bag, worn, weaponXp, xp: oneHeroXp(xp), talents: { ...emptyTalents(), ...parsed.talents } };
+      const heroClass = HERO_CLASSES.includes(parsed.heroClass as HeroClass) ? parsed.heroClass : undefined;
+      const out: ProfileData = { ...fresh(), ...parsed, mastery, runes, bag, worn, weaponXp, xp: oneHeroXp(xp), talents: { ...emptyTalents(), ...parsed.talents } };
+      if (heroClass) {
+        out.heroClass = heroClass;
+        // An edited save wearing what its class may not is put right here, so the server never refuses it.
+        settleWorn(out, heroClass);
+        // A piece with no room to come off into leaves the class unpicked, so the class screen opens and settles it with the stash.
+        if (Object.values(out.worn).some((i) => i && !canWear(heroClass, i.id))) delete out.heroClass;
+      } else delete out.heroClass;
+      return out;
     } catch {
       return fresh();
     }
@@ -336,9 +386,34 @@ export class Profile {
     return structuredClone(this.village.gear?.[kit] ?? {});
   }
 
-  /** Whether this wearer may put the item on: the player anything, a henchman only its kit's weapons (strict classes). */
+  /**
+   * Whether this wearer may put the item on: the player what their class may wear (anything before the
+   * class screen has picked one), a henchman only its kit's weapons (strict classes).
+   */
   mayWear(who: Wearer, item: GearItem): boolean {
-    return who === 'me' || wearableBy(who, item);
+    if (who !== 'me') return wearableBy(who, item);
+    return !this.data.heroClass || canWear(this.data.heroClass, item.id);
+  }
+
+  /** The class the class screen opens on: the hero's own, or an old save's pick from its highest weapon (`classFromSave`). */
+  suggestedClass(): HeroClass {
+    return this.data.heroClass ?? classFromSave(this.data.weaponXp ?? this.data.xp, this.data.worn);
+  }
+
+  /** Whether the class screen still has to open: a hero with no class yet. */
+  needsClass(): boolean {
+    return !this.data.heroClass;
+  }
+
+  /**
+   * Take a class (the class screen): what it may not wear comes off into the bag (Marta's stash when
+   * the bag is full), and a hero left with nothing in hand takes the class's best weapon from the bag,
+   * or the class's plain starter weapon. The hero's level is unchanged.
+   */
+  chooseClass(cls: HeroClass): void {
+    this.data.heroClass = cls;
+    settleWorn(this.data, cls, this.stash());
+    this.save();
   }
 
   /** Wear the item in this bag space; what was worn there goes into its place. False when the wearer may not. */
@@ -635,7 +710,7 @@ export class Profile {
     this.data.bag.forEach((item, i) => {
       if (!item) return;
       const e = entryOf(item);
-      if (e.shape.style !== style) return;
+      if (e.shape.style !== style || !this.mayWear('me', item)) return;
       const s = e.tier * 2 + (item.rarity === 'rare' ? 1 : 0);
       if (s > score) {
         score = s;
@@ -663,7 +738,7 @@ export class Profile {
     this.data.bag.forEach((item, i) => {
       if (!item) return;
       const e = entryOf(item);
-      if (e.slot !== 'weapon') return;
+      if (e.slot !== 'weapon' || !this.mayWear('me', item)) return;
       const was = best.get(e.shape.id);
       if (was === undefined || score(i) > score(was)) best.set(e.shape.id, i);
     });
@@ -773,6 +848,7 @@ export class Profile {
     return {
       name: this.data.name || 'Player',
       xp: { ...this.data.xp },
+      ...(this.data.heroClass ? { heroClass: this.data.heroClass } : {}),
       talents,
       mods,
       maxHp: tuning.combat.heroMaxHp + mods.maxHp,

@@ -2,6 +2,29 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-06: Session 402, the class on the browser's save (the classes item, part)
+
+**What changed**
+
+- `ProfileData.heroClass` (optional): absent until the class screen picks one. `Profile.needsClass()` says the screen still has to open; `suggestedClass()` is the hero's own class or an old save's pick from its kept weapon XP (`classFromSave`).
+- `Profile.chooseClass(cls)`: what the class may not wear comes off into the bag, then Marta's stash, past its end if both are full, so nothing is lost; a hand left empty takes the class's best weapon from the bag, or its plain one (bronze sword, ash staff, ash shortbow, bronze daggers). The level is unchanged.
+- With a class, the bag will not put on another class's piece (`mayWear`), and 1, 2, 3 and X pass its weapons by. The loadout carries `heroClass`, which the server's wear rule (Session 400) then binds.
+- A save loads its class only if it names one of the four; one wearing what its class may not is put right on load, and one with no room to do so loses the class so the screen opens and settles it with the stash.
+- `tests/class-save.ts` (in check): the old save's suggestion, the Sorceress taking her staff, the loadout read back by `readLoadout`, the sword refused, a reload, a Rogue with a full bag, an edited Knight with a bow, an unknown class.
+
+check green; test:net green.
+
+(Session 401 is the deep-work lane's Towns 1 on its own branch, so this entry skips it.)
+
+**Learned**
+
+- Nothing calls `chooseClass` yet, so no player's loadout changes until the class screen ships: the rule and its save land first, safely dark.
+
+**Next**
+
+- The class screen (a new hero, and once for an old save opening on `suggestedClass()`), the crossed crest in the bag, the class's look, the mismatch rule gone.
+- jump: none (nothing a player sees yet).
+
 ## 2026-12-06: Session 400, the class on the loadout and the server's wear rule (the classes item, part)
 
 **What changed**
