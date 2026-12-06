@@ -171,6 +171,18 @@ export const tuning = {
   },
 
   /**
+   * Height inside a room (dungeon scale 5; Michael, 4 Dec, A: "What a fall costs"). A hero whose feet
+   * drop this far below where they left the ground has fallen: put back there, with a moment of
+   * invulnerability, and charged a share of their health (a henchman is only put back). An enemy
+   * knocked over a drop this deep is gone. Less than this is a step down, a ledge jumped from.
+   */
+  height: {
+    fallDepth: 4,
+    fallHeroFrac: 0.25,
+    fallInvulnMs: 1000,
+  },
+
+  /**
    * Rules shared by every style's chain (brief: "Chain rules"). Chains are 5
    * hits (Michael's call; the brief has 3): hits 1-3 follow the brief's table,
    * 4-5 are the showier spins and leaps.
@@ -4147,6 +4159,9 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'jump.gravity': [5, 60, 0.5],
   'jump.airControl': [0, 1, 0.05],
   'jump.clearHeight': [0, 1.5, 0.05],
+  'height.fallDepth': [2.5, 10, 0.1],
+  'height.fallHeroFrac': [0, 1, 0.05],
+  'height.fallInvulnMs': [0, 3000, 50],
 
   'combo.durationScale': [0.5, 3, 0.05],
   'combo.inputBufferMs': [0, 500, 10],

@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { tuning } from '@hearthgate/shared/config/tuning';
 import type { World } from '@hearthgate/shared/level/arena';
-import type { PieceInfo } from '@hearthgate/shared/level/floor';
+import type { PieceInfo, Rect } from '@hearthgate/shared/level/floor';
+import { PIT_DEPTH, type HeightRoom } from '@hearthgate/shared/level/heights';
 import type { BoxCollider, Collider } from '@hearthgate/shared/level/geometry';
 import { DOOR_H, DOOR_W, SIDE_DIR, WALL_H as WALL_H_KIT, WALL_T as WALL_T_KIT, type Side } from '@hearthgate/shared/level/kit';
 import { DAIS_LEDGE, DAIS_STEP, SARC_HEIGHT, SARC_LONG, SARC_WIDE } from '@hearthgate/shared/level/setPieces';
@@ -88,7 +89,7 @@ export class FloorView {
     const floors = { stone: floorMat(0xffffff), rest: floorMat(0xffd9a8), boss: floorMat(0xc98a80) };
     const sideMat = wallMat();
 
-    for (const p of layout.pieces) this.buildPieceFloor(p, p.kind === 'rest' ? floors.rest : p.kind === 'boss' ? floors.boss : floors.stone, sideMat);
+    for (const p of layout.pieces) this.buildPieceFloor(p, p.kind === 'rest' ? floors.rest : p.kind === 'boss' ? floors.boss : floors.stone, sideMat, layout.heights?.piece === p.id ? layout.heights.pits : []);
     // A secret's cell and a treasure room (G5's C): their own floors; their walls come with the rest below.
     for (const sr of [...layout.secrets, ...layout.treasure]) {
       const c = sr.cell;
@@ -126,6 +127,9 @@ export class FloorView {
         }
       }
     }
+
+    // A room with height (dungeon scale 5): the gallery, its stair, the pit's shaft.
+    if (layout.heights) this.buildHeights(layout.heights, floors.stone, wallMat, wallTint, wallTex.map);
 
     // Walls and lintels: each a block with its own material, so it can fade on its own.
     for (const c of world.colliders) {
@@ -512,7 +516,81 @@ export class FloorView {
   }
 
   /** A piece's floor: a block up to its height, or for a staircase its two landings and the ramp between. */
-  private buildPieceFloor(p: PieceInfo, top: THREE.MeshStandardMaterial, side: THREE.MeshStandardMaterial): void {
+  /**
+   * The gallery as a block of wall stone with the floor's stone on top, fading as a pillar does when it
+   * hides the hero (its collider is fadeable); its stair as steps over the sim's ramp, as a staircase's;
+   * each pit a shaft of dark stone into black, the floor around it built with the hole (`buildPieceFloor`).
+   */
+  private buildHeights(h: HeightRoom, top: THREE.MeshStandardMaterial, wallMat: () => THREE.MeshStandardMaterial, wallTint: number, wallMap: THREE.Texture): void {
+    h.ledges.forEach((l, k) => {
+      const side = wallMat();
+      const deck = top.clone();
+      const mesh = new THREE.Mesh(boxGeometry(l.maxX - l.minX, l.y + 0.5, l.maxZ - l.minZ, FLOOR_TILE), [side, side, deck, side, side, side]);
+      mesh.position.set((l.minX + l.maxX) / 2, (l.y - 0.5) / 2, (l.minZ + l.maxZ) / 2);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      this.group.add(mesh);
+      // A pale coping along its edges, so the gallery's lip reads against the dark floor below it.
+      const coping = new THREE.MeshStandardMaterial({ map: wallMap, roughness: 0.85, color: new THREE.Color(wallTint).multiplyScalar(1.35) });
+      const t = 0.3;
+      for (const [x0, x1, z0, z1] of [
+        [l.minX, l.maxX, l.minZ, l.minZ + t],
+        [l.minX, l.maxX, l.maxZ - t, l.maxZ],
+        [l.minX, l.minX + t, l.minZ, l.maxZ],
+        [l.maxX - t, l.maxX, l.minZ, l.maxZ],
+      ]) {
+        const edge = new THREE.Mesh(boxGeometry(x1 - x0 + 0.1, 0.14, z1 - z0 + 0.1, WALL_TILE), coping);
+        edge.position.set((x0 + x1) / 2, l.y + 0.07, (z0 + z1) / 2);
+        edge.receiveShadow = true;
+        this.group.add(edge);
+      }
+      this.faders.set(`ledge-${h.piece}-${k}`, { materials: [side, deck, coping], opacity: 1 });
+    });
+    const stepMat = wallMat();
+    for (const s of h.stairs) {
+      const ns = s.up === 'n' || s.up === 's';
+      const rise = s.highY - s.lowY;
+      const steps = Math.max(2, Math.round(rise / 0.2));
+      const len = ns ? s.maxZ - s.minZ : s.maxX - s.minX;
+      const tread = len / steps;
+      for (let i = 0; i < steps; i++) {
+        const y = s.lowY + (rise * (i + 0.5)) / steps;
+        const lo = s.up === 'n' ? s.maxZ - (i + 1) * tread : s.up === 's' ? s.minZ + i * tread : s.up === 'w' ? s.maxX - (i + 1) * tread : s.minX + i * tread;
+        const [x0, x1, z0, z1] = ns ? [s.minX, s.maxX, lo, lo + tread] : [lo, lo + tread, s.minZ, s.maxZ];
+        const mesh = new THREE.Mesh(boxGeometry(x1 - x0, y - s.lowY + 0.05, z1 - z0, FLOOR_TILE), [stepMat, stepMat, top, stepMat, stepMat, stepMat]);
+        mesh.position.set((x0 + x1) / 2, (y + s.lowY - 0.05) / 2, (z0 + z1) / 2);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        this.group.add(mesh);
+      }
+    }
+    // The shaft: its sides dark dressed stone seen from inside, its bottom black a few metres down, so a
+    // pit reads as a drop with nothing to land on. The sim's pit runs deeper than is drawn.
+    const shaft = new THREE.MeshStandardMaterial({ map: wallMap, roughness: 0.95, color: new THREE.Color(wallTint).multiplyScalar(0.35), side: THREE.BackSide });
+    const black = new THREE.MeshBasicMaterial({ color: 0x010102, side: THREE.BackSide });
+    const lip = new THREE.MeshStandardMaterial({ map: wallMap, roughness: 0.95, color: new THREE.Color(wallTint).multiplyScalar(1.2) });
+    for (const p of h.pits) {
+      const floorY = p.bottom + PIT_DEPTH;
+      const mesh = new THREE.Mesh(boxGeometry(p.maxX - p.minX, PIT_DRAWN, p.maxZ - p.minZ, WALL_TILE), [shaft, shaft, shaft, black, shaft, shaft]);
+      mesh.position.set((p.minX + p.maxX) / 2, floorY - PIT_DRAWN / 2, (p.minZ + p.maxZ) / 2);
+      mesh.receiveShadow = true;
+      this.group.add(mesh);
+      // A worn lip round the hole, as the chasm hall's drop has, so its edge reads from the camera's height.
+      for (const [x0, x1, z0, z1] of [
+        [p.minX - PIT_LIP, p.maxX + PIT_LIP, p.minZ - PIT_LIP, p.minZ],
+        [p.minX - PIT_LIP, p.maxX + PIT_LIP, p.maxZ, p.maxZ + PIT_LIP],
+        [p.minX - PIT_LIP, p.minX, p.minZ, p.maxZ],
+        [p.maxX, p.maxX + PIT_LIP, p.minZ, p.maxZ],
+      ]) {
+        const edge = new THREE.Mesh(boxGeometry(x1 - x0, 0.08, z1 - z0, WALL_TILE), lip);
+        edge.position.set((x0 + x1) / 2, floorY + 0.04, (z0 + z1) / 2);
+        edge.receiveShadow = true;
+        this.group.add(edge);
+      }
+    }
+  }
+
+  private buildPieceFloor(p: PieceInfo, top: THREE.MeshStandardMaterial, side: THREE.MeshStandardMaterial, pits: readonly Rect[] = []): void {
     const block = (minX: number, maxX: number, minZ: number, maxZ: number, y: number) => {
       const w = maxX - minX;
       const d = maxZ - minZ;
@@ -524,7 +602,8 @@ export class FloorView {
     };
     const b = p.bounds;
     if (!p.ramp) {
-      block(b.minX, b.maxX, b.minZ, b.maxZ, p.y);
+      // A pit (dungeon scale 5) is a hole through the floor: the block is built round it.
+      for (const r of pits.reduce<Rect[]>((rects, pit) => rects.flatMap((r) => withoutRect(r, pit)), [b])) block(r.minX, r.maxX, r.minZ, r.maxZ, p.y);
       return;
     }
     const r = p.ramp;
@@ -609,6 +688,24 @@ function processionalGlow(side: Side, color: number, out: { x: number; z: number
 }
 
 /** A box whose UVs are in metres over `tile`, so one repeating texture covers any size without stretching. */
+/** How far a pit's shaft is drawn below its room (m) before its black bottom. */
+const PIT_DRAWN = 5;
+/** The pale lip round a pit (m). */
+const PIT_LIP = 0.35;
+
+/** A rect less another, as up to four rects round the hole. */
+export function withoutRect(r: Rect, hole: Rect): Rect[] {
+  if (hole.minX >= r.maxX || hole.maxX <= r.minX || hole.minZ >= r.maxZ || hole.maxZ <= r.minZ) return [r];
+  const out: Rect[] = [];
+  if (hole.minZ > r.minZ) out.push({ ...r, maxZ: hole.minZ });
+  if (hole.maxZ < r.maxZ) out.push({ ...r, minZ: hole.maxZ });
+  const z0 = Math.max(r.minZ, hole.minZ);
+  const z1 = Math.min(r.maxZ, hole.maxZ);
+  if (hole.minX > r.minX) out.push({ minX: r.minX, maxX: hole.minX, minZ: z0, maxZ: z1 });
+  if (hole.maxX < r.maxX) out.push({ minX: hole.maxX, maxX: r.maxX, minZ: z0, maxZ: z1 });
+  return out;
+}
+
 function boxGeometry(w: number, h: number, d: number, tile: number): THREE.BoxGeometry {
   const geo = new THREE.BoxGeometry(w, h, d);
   const uv = geo.attributes.uv as THREE.BufferAttribute;

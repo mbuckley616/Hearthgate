@@ -5,7 +5,7 @@ import { galeReady, inStance, shadowPass, specCrescendo } from './specs';
 import { groundHeight, type World } from '../level/arena';
 import { resolveCircle, sweptDistance, type Collider } from '../level/geometry';
 import { abilityReady, freeAim, pickSoftTarget, startAbility, stepAbility, targetingRange } from './abilities';
-import { damageEnemy, hitstopFor, isTargetable } from './combat';
+import { damageEnemy, hitstopFor, isTargetable, knockDown } from './combat';
 import { chainLengthFor, emptyMods, levelFor } from './gear';
 import { echoArrows, spawnArrow, spawnBolt, spawnBurst, spawnRuneBlades } from './projectiles';
 import { hasRune } from './runes';
@@ -501,12 +501,14 @@ export function stepPlayer(
     const friction = Math.exp(-tuning.combat.knockbackFriction * dt);
     p.kbx *= friction;
     p.kbz *= friction;
-    if (groundHeight(world, p.x, p.z) > p.y + tuning.combat.stepHeight) {
+    // A shove stops at higher ground, and (dungeon scale 5) at a drop: prediction only guesses the blow
+    // that threw it, so it never takes a hero over an edge.
+    if (groundHeight(world, p.x, p.z) > p.y + tuning.combat.stepHeight || (p.grounded && overEdge(world, p, p.x, p.z))) {
       p.x = startX;
       p.z = startZ;
     }
     resolveCircle(p, mv.radius, p.y + 0.3, p.y + mv.height, colliders);
-    settleVertical(p, world, dt);
+    settleVertical(p, world, dt, startX, startZ, state);
     if (p.hurtTime <= 0) p.mode = 'move';
     return;
   }
@@ -517,7 +519,7 @@ export function stepPlayer(
     // Still kept out of the walls: the hand drifts onto its hero and its body pushes them, and a hero
     // pushed into a wall unresolved was put out through its far side when the grip let go (Session 224).
     resolveCircle(p, mv.radius, p.y + 0.3, p.y + mv.height, colliders);
-    settleVertical(p, world, dt);
+    settleVertical(p, world, dt, p.x, p.z, state);
     return;
   }
 
@@ -643,6 +645,7 @@ export function stepPlayer(
       const j = tuning.jump;
       p.vy = Math.sqrt(2 * j.gravity * j.height);
       p.grounded = false;
+      p.fallFrom = { x: p.x, y: p.y, z: p.z };
     }
   } else if (p.mode === 'guard') {
     // Guard: hold to keep it up. Anything else lowers it and goes straight into that action.
@@ -704,6 +707,9 @@ export function stepPlayer(
         step = Math.min(step, Math.max(0, Math.hypot(target.x - p.x, target.z - p.z) - stop));
       }
       if (step > 0) step = sweptDistance(p.x, p.y, p.z, Math.sin(p.yaw) * step, Math.cos(p.yaw) * step, mv.radius, colliders);
+      // The edge rule (dungeon scale 5): a lunge is aimed at where prediction last saw a target, a guess,
+      // so it never carries a hero over a drop; only walking, rolling and jumping do.
+      if (step !== 0 && overEdge(world, p, p.x + Math.sin(p.yaw) * step, p.z + Math.cos(p.yaw) * step)) step = 0;
       p.x += Math.sin(p.yaw) * step;
       p.z += Math.cos(p.yaw) * step;
       p.vx = 0;
@@ -780,7 +786,7 @@ export function stepPlayer(
     p.z = startZ;
   }
 
-  settleVertical(p, world, dt);
+  settleVertical(p, world, dt, startX, startZ, state);
 
   const before = { x: p.x, z: p.z };
   resolveCircle(p, mv.radius, p.y + 0.3, p.y + mv.height, colliders);
@@ -880,7 +886,12 @@ function bleedAndCrawl(p: PlayerState, cmd: PlayerCommand, dt: number, world: Wo
     p.x = startX;
     p.z = startZ;
   }
-  settleVertical(p, world, dt);
+  // A downed hero drags themselves no further than an edge.
+  if (overEdge(world, p, p.x, p.z)) {
+    p.x = startX;
+    p.z = startZ;
+  }
+  settleVertical(p, world, dt, startX, startZ, state);
   resolveCircle(p, tuning.movement.radius, p.y + 0.3, p.y + tuning.movement.height, world.colliders);
 }
 
@@ -902,13 +913,25 @@ function raiseGuard(state: SimState, p: PlayerState): void {
   p.invulnerable = false;
 }
 
-/** Ground is the floor, the ledge top or a ramp: follow it, fall off edges, land on whatever is below. */
-function settleVertical(p: PlayerState, world: World, dt: number): void {
+/** Would standing at (x, z) be over a drop from where this grounded hero stands (more than a step down)? */
+export function overEdge(world: World, p: Pick<PlayerState, 'y'>, x: number, z: number): boolean {
+  return groundHeight(world, x, z) < p.y - tuning.combat.stepHeight;
+}
+
+/**
+ * Ground is the floor, the ledge top or a ramp: follow it, fall off edges, land on whatever is below.
+ * Leaving the ground remembers where (`fallFrom`, the spot this tick's move began from); a drop deeper
+ * than `height.fallDepth` below it is a fall (dungeon scale 5; Michael, 4 Dec, A): back where they left
+ * the ground, still, with a moment of invulnerability. Here, so prediction puts the hero back on the
+ * same tick the host does; the host charges the health for it (`stepFalls`), as prediction never would.
+ */
+function settleVertical(p: PlayerState, world: World, dt: number, fromX: number, fromZ: number, state: SimState): void {
   const ground = groundHeight(world, p.x, p.z);
   if (p.grounded) {
     if (ground < p.y - tuning.combat.stepHeight) {
       p.grounded = false;
       p.vy = 0;
+      p.fallFrom = { x: fromX, y: p.y, z: fromZ };
     } else {
       p.y = ground;
     }
@@ -920,6 +943,37 @@ function settleVertical(p: PlayerState, world: World, dt: number): void {
       p.y = ground;
       p.vy = 0;
       p.grounded = true;
+      delete p.fallFrom;
+    } else if (p.fallFrom && p.y < p.fallFrom.y - tuning.height.fallDepth) {
+      const back = p.fallFrom;
+      p.x = back.x;
+      p.z = back.z;
+      p.y = groundHeight(world, back.x, back.z);
+      p.vx = 0;
+      p.vy = 0;
+      p.vz = 0;
+      p.grounded = true;
+      delete p.fallFrom;
+      p.invulnTime = Math.max(p.invulnTime, tuning.height.fallInvulnMs / 1000);
+      state.events.push({ kind: 'fell', playerId: p.id, x: p.x, z: p.z });
     }
+  }
+}
+
+/**
+ * What a fall costs (dungeon scale 5; Michael, 4 Dec, A): a hero `stepPlayer` put back this tick loses
+ * `height.fallHeroFrac` of their health, and is downed if that was the last of it. A henchman is only put
+ * back, as a fallen tile does. In stepSim after the players move, and never in prediction, which takes
+ * the hero's health from the host's snapshot.
+ */
+export function stepFalls(state: SimState): void {
+  for (const ev of state.events) {
+    if (ev.kind !== 'fell') continue;
+    const p = state.players.find((q) => q.id === ev.playerId);
+    if (!p || p.henchman || p.mode === 'down' || p.hp <= 0) continue;
+    const damage = p.maxHp * tuning.height.fallHeroFrac;
+    p.hp = Math.max(0, p.hp - damage);
+    state.events.push({ kind: 'heroHurt', playerId: p.id, damage, x: p.x, z: p.z, heavy: true });
+    if (p.hp <= 0) knockDown(state, p);
   }
 }

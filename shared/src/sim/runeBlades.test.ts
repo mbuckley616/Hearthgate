@@ -78,6 +78,8 @@ describe('Rune of Blades', () => {
 
   it('the blades fly ahead and cut an enemy past the finisher’s reach for half its hit', () => {
     const { s, p } = hero({ runes: ['blades'] });
+    // Room ahead, on the arena's floor: off its ledge, where a lunge now stops at the edge (dungeon scale 5).
+    p.x = 12;
     p.z = -12;
     chain(s, p, 5);
     const hit = heroHit(p, p.attackHit).damage;

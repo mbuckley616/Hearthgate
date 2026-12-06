@@ -3,10 +3,11 @@ import { resolveCircle, sphereCast, sweptDistance } from '../level/geometry';
 import { groundHeight, rampPaths, type World } from '../level/arena';
 import { pieceAt, walkRoute, type PieceInfo } from '../level/floor';
 import { chasmWaypoint, type ChasmHall } from '../level/chasm';
+import { heightWaypoint, pitWaypoint, type HeightRoom } from '../level/heights';
 
 /** A floor's brazier as its collider stands (floor.ts). */
 const BRAZIER_RADIUS = 0.45;
-import { clearsLow, damageEnemy, killEnemy, heroInvulnerable, hurtHero, nextRandom, stepLaunched, typed } from './combat';
+import { clearsLow, damageEnemy, killEnemy, heroInvulnerable, hurtHero, isTargetable, nextRandom, stepLaunched, typed } from './combat';
 import { chillHero } from './chill';
 import { masonBinds, raiseRidge } from './mason';
 import { gravehandLift, handAloft, letGo, releaseGrip, restSeconds } from './gravehand';
@@ -108,7 +109,9 @@ export function createEnemy(state: SimState, world: World, kind: EnemyKind, x: n
     const spots = onLedge ? world.level.archerSpots : world.level.spawnPoints;
     pos = { ...[...spots].sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0] };
   }
-  resolveCircle(pos, s.radius, (onLedge ? world.level.ledge.height : 0) + 0.3, s.height, world.colliders);
+  // On a floor, at the ground's own height: one standing on a ledge (dungeon scale 5) is not pushed off it by its block.
+  const g0 = world.level.dungeon ? groundHeight(world, pos.x, pos.z) : 0;
+  resolveCircle(pos, s.radius, (onLedge ? world.level.ledge.height : g0) + 0.3, g0 + s.height, world.colliders);
   const hard = difficultyScale(world);
   // W1: the Warden is tuned to 1.2's bar apart from the slice's own.
   const rules = kind === 'warden' ? tuning.warden.rulesHpMult : 1;
@@ -249,14 +252,14 @@ function floorGoal(world: World, e: EnemyState, target: Pick<PlayerState, 'x' | 
   const from = pieceAt(layout, e.x, e.z);
   const to = pieceAt(layout, target.x, target.z);
   if (from < 0) return { x: target.x, z: target.z };
-  if (to < 0 || from === to) return around(layout.pieces[from], e, { x: target.x, z: target.z }, layout.chasm);
+  if (to < 0 || from === to) return around(layout.pieces[from], e, { x: target.x, z: target.z }, layout.chasm, layout.heights);
   const route = walkRoute(layout, from, to);
   // A point is passed once the enemy is nearer the one after it than the point itself is: the first
   // lies just inside the doorway, and turning back for it held enemies jittering in the door.
   let i = 0;
   const dist = (p: { x: number; z: number }, q: { x: number; z: number }) => Math.hypot(p.x - q.x, p.z - q.z);
   while (i + 1 < route.length && dist(e, route[i + 1]) < dist(route[i], route[i + 1])) i++;
-  return around(layout.pieces[from], e, route[i] ?? { x: target.x, z: target.z }, layout.chasm);
+  return around(layout.pieces[from], e, route[i] ?? { x: target.x, z: target.z }, layout.chasm, layout.heights);
 }
 
 /**
@@ -264,7 +267,13 @@ function floorGoal(world: World, e: EnemyState, target: Pick<PlayerState, 'x' | 
  * the line already passes. Head-on, the push out of it is straight back and an enemy stood there for
  * good (a brazier in front of a great hall's doorway, 29 Oct).
  */
-function around(piece: PieceInfo, e: EnemyState, goal: { x: number; z: number }, chasm?: ChasmHall | null): { x: number; z: number } {
+function around(piece: PieceInfo, e: EnemyState, goal: { x: number; z: number }, chasm?: ChasmHall | null, heights?: HeightRoom | null): { x: number; z: number } {
+  // A room with height (dungeon scale 5): to a hero on another level by its stair, and round its pits.
+  if (heights && heights.piece === piece.id) {
+    goal = heightWaypoint(heights, e, goal) ?? goal;
+    const round = pitWaypoint(heights.pits, e, goal, enemyStats(e.kind).radius);
+    if (round) return round;
+  }
   const dx = goal.x - e.x;
   const dz = goal.z - e.z;
   const len = Math.hypot(dx, dz);
@@ -2555,6 +2564,8 @@ export function stepEnemies(state: SimState, dt: number, world: World): void {
     }
     // Venom Volley's poison (the builds pass).
     if (e.venom) stepVenom(state, e, stats.height);
+    const kbFromX = e.x;
+    const kbFromZ = e.z;
     let kx = e.kbx * dt;
     let kz = e.kbz * dt;
     // A launch slides up to a metre a tick: stop it at the wall rather than through it.
@@ -2571,6 +2582,7 @@ export function stepEnemies(state: SimState, dt: number, world: World): void {
     const friction = Math.exp(-c.knockbackFriction * dt);
     e.kbx *= friction;
     e.kbz *= friction;
+    if ((kx !== 0 || kz !== 0) && knockedOver(state, world, e, kbFromX, kbFromZ)) continue;
     if (e.armour !== undefined) {
       e.armour -= dt;
       if (e.armour <= 0) delete e.armour;
@@ -2708,8 +2720,25 @@ export function stepEnemies(state: SimState, dt: number, world: World): void {
  * the same push against the enemies as it last saw them (T2): the host does it in the enemy step,
  * which a joiner never runs, so every brush with an enemy used to correct the joiner's hero.
  */
-export function separateBodies(e: EnemyState, p: PlayerState): void {
+export function separateBodies(e: EnemyState, p: PlayerState, world?: World): void {
   if (Math.abs(p.y - e.y) > LEVEL_GAP) return;
+  // The edge rule (dungeon scale 5): a push never takes a hero over a drop. Prediction pushes against
+  // enemies a snapshot old, so a push there is a guess; where the hero's share would cross an edge the
+  // enemy gives way instead, on the host and in prediction alike.
+  if (world?.level.dungeon?.heights) {
+    const hx = p.x;
+    const hz = p.z;
+    const ex = e.x;
+    const ez = e.z;
+    separateBodies(e, p);
+    if (groundHeight(world, p.x, p.z) < p.y - tuning.combat.stepHeight) {
+      e.x = ex - (p.x - hx);
+      e.z = ez - (p.z - hz);
+      p.x = hx;
+      p.z = hz;
+    }
+    return;
+  }
   // The Gravehand floats over the party (H1): heroes walk under it.
   if (handAloft(e)) return;
   // Nor does it shove the hero in its grip.
@@ -2748,12 +2777,14 @@ export function separateBodies(e: EnemyState, p: PlayerState): void {
  */
 function settle(state: SimState, world: World, e: EnemyState, fromX: number, fromZ: number): void {
   const s = enemyStats(e.kind);
-  if (groundHeight(world, e.x, e.z) > e.y + tuning.combat.stepHeight) {
+  // Up nothing taller than a lip; down a ledge, but (dungeon scale 5) never by its own feet over a drop deep enough to fall.
+  const g = groundHeight(world, e.x, e.z);
+  if (g > e.y + tuning.combat.stepHeight || g < e.y - tuning.height.fallDepth) {
     e.x = fromX;
     e.z = fromZ;
   }
   if (e.ai !== 'dead') {
-    for (const p of state.players) separateBodies(e, p);
+    for (const p of state.players) separateBodies(e, p, world);
   }
   resolveCircle(e, s.radius, e.y + 0.3, e.y + s.height, world.colliders);
   if (e.kind === 'archer' && e.y > world.level.ledge.height - 0.1) {
@@ -2762,4 +2793,21 @@ function settle(state: SimState, world: World, e: EnemyState, fromX: number, fro
     e.z = clamp(e.z, l.minZ + 0.6, l.maxZ - 0.6);
   }
   e.y = groundHeight(world, e.x, e.z);
+}
+
+/**
+ * An enemy a blow has thrown over a drop deeper than `height.fallDepth` (dungeon scale 5; Michael, 4 Dec,
+ * A: "an enemy that falls is gone"): it dies where it went over, so what it drops lies on the edge, not
+ * down the pit. A boss is stopped at the edge instead: no fight is won by one shove. True when it fell.
+ */
+function knockedOver(state: SimState, world: World, e: EnemyState, fromX: number, fromZ: number): boolean {
+  if (groundHeight(world, e.x, e.z) >= e.y - tuning.height.fallDepth) return false;
+  e.x = fromX;
+  e.z = fromZ;
+  e.kbx = 0;
+  e.kbz = 0;
+  if (roleOf(e.kind) === 'boss' || e.ai === 'dead' || !isTargetable(e)) return false;
+  state.events.push({ kind: 'enemyFell', enemyId: e.id, x: e.x, z: e.z });
+  damageEnemy(state, e, { attackerId: '', damage: e.hp + 1, poise: 0, knockback: 0, heavy: false, dirX: 0, dirZ: 0, x: e.x, y: e.y, z: e.z, dot: true });
+  return true;
 }
