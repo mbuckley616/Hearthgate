@@ -2,6 +2,27 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-06: Session 388, Magicka (the progression cut, item 3, first part)
+
+**What changed**
+
+- The blue bar: `PlayerState.magicka`, `sim/magicka.ts`, stepped in `stepPlayer`; `tuning.magicka` with panel ranges: 100 long, 5 a second always (empty to full in 20 s, slower than stamina's 2.6 as Michael asked).
+- Every ability costs Magicka as it starts (`magicka.<kind>Cost`): Charge 25, Whirlwind 35, Volley 30, Disengage 20, Frost Ring 35, Blink 20; the off-hands' Bash 15, Ward 25, Deflect 10, Riposte 10, Focus 30, Quick Shot 10. `abilityReady` refuses one the bar cannot pay, and the host and prediction both ask it, so they refuse alike; henchmen's brains ask it too, so they cast within the bar.
+- Cooldowns came down to a few seconds (note: "a few seconds, so one cannot be spammed"): Charge 8 to 3 s, Whirlwind 14 to 4, Volley 10 to 3.5, Disengage 12 to 3, Frost Ring 14 to 4, Blink 10 to 3, Bash 6 to 2.5, Ward 12 to 4, Deflect and Riposte 5 to 2.5, Focus 15 to 5, Quick Shot 4 to 2. The talents' cooldown cuts still apply on top until the Removal item.
+- The HUD shows a blue bar above the green one; the cut's HUD item draws the three under the portrait.
+- `magicka.test.ts`: a cost on every ability and no cooldown over 5 s, the spend, the refusal on the host and on a JSON copy alike, the off-hand's cost, regen.
+
+check green (914); test:net green.
+
+**Learned**
+
+- The note's Magicka table says "a staff's spells" pay too, but its build cut and "light attacks never cost" leave the staff's chain free; so only abilities cost here. If a staff's heavies should cost Magicka, that is a question for the class abilities item.
+
+**Next**
+
+- Left of this item: blue potions (half the bar) on the belt and in drops, next session; then the HUD's three bars.
+- jump: crypt-first-room (cast until the bar is dry; do 20 s to refill and 3 to 4 s cooldowns feel right?).
+
 ## 2026-12-06: Session 387, stamina (the progression cut, item 2)
 
 **What changed**

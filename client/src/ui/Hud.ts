@@ -7,6 +7,7 @@ import { gearLine, nameOf as itemNameOf } from './gearText';
 import { cooldownMult, pointsEarned, pointsSpent } from '@hearthgate/shared/sim/talents';
 import { flowTier } from '@hearthgate/shared/sim/flow';
 import { staminaMax } from '@hearthgate/shared/sim/stamina';
+import { magickaMax } from '@hearthgate/shared/sim/magicka';
 import { ICONS, iconUrl } from './pixelArt';
 import { abilityTitle, heroTitle } from '@hearthgate/shared/sim/specs';
 import type { Combo, PlayerState, SimEvent, SimState } from '@hearthgate/shared/sim/types';
@@ -66,6 +67,9 @@ export class Hud {
   private shownPips = -1;
   private shownOut = false;
   private staminaFill = document.createElement('div');
+  private magicka = document.createElement('div');
+  private magickaFill = document.createElement('div');
+  private shownMagicka = -1;
   private abilityRoot = document.createElement('div');
   private toasts = document.createElement('div');
   private guardText = document.createElement('div');
@@ -86,6 +90,9 @@ export class Hud {
     this.pips.className = 'hud-stamina';
     this.staminaFill.className = 'hud-stamina-fill';
     this.pips.appendChild(this.staminaFill);
+    this.magicka.className = 'hud-stamina hud-magicka';
+    this.magickaFill.className = 'hud-stamina-fill';
+    this.magicka.appendChild(this.magickaFill);
     this.portrait.className = 'pixel-art hud-portrait';
     const bars = document.createElement('div');
     bars.className = 'hud-bars';
@@ -107,7 +114,7 @@ export class Hud {
     xpTrack.className = 'hud-level-track';
     xpTrack.appendChild(this.levelXp);
     this.level.append(this.levelText, xpTrack);
-    bars.append(this.level, hp, this.flow, this.pips, this.draught, this.potion, this.focus, this.chill, this.held);
+    bars.append(this.level, hp, this.flow, this.magicka, this.pips, this.draught, this.potion, this.focus, this.chill, this.held);
     this.root.append(this.portrait, bars);
 
     this.combo.className = 'hud-combo';
@@ -256,6 +263,11 @@ export class Hud {
       this.shownOut = p.staminaOut;
       this.staminaFill.style.width = `${stam}%`;
       this.pips.classList.toggle('out', p.staminaOut);
+    }
+    const mag = Math.round((p.magicka / Math.max(1, magickaMax(p))) * 100);
+    if (mag !== this.shownMagicka) {
+      this.shownMagicka = mag;
+      this.magickaFill.style.width = `${mag}%`;
     }
 
     this.sinceHit += dt;

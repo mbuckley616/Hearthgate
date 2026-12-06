@@ -212,6 +212,12 @@ body {
   box-shadow: none;
 }
 
+.hud-magicka .hud-stamina-fill {
+  background: #5b8dff;
+  box-shadow: 0 0 6px rgba(91, 141, 255, 0.6);
+}
+
+
 .hud-combo {
   position: fixed;
   right: 40px;

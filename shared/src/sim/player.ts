@@ -14,6 +14,7 @@ import { armFlow, chainEnded, newFlow, onBeat, stepFlow } from './flow';
 import { drinkPotion, smashArc } from './smash';
 import type { PropInfo } from '../level/floor';
 import { doorBuilding, inDoor } from '../level/village';
+import { stepMagicka } from './magicka';
 import { IDLE_CAP, spendStamina, staminaReady, stepStamina } from './stamina';
 import { dodgeCancelMs, emptyTalents, familyOf, heroHit, moveSpeedMult } from './talents';
 import type { PlayerCommand, PlayerState, SimState } from './types';
@@ -48,6 +49,7 @@ export function createPlayer(id: string, x: number, z: number, yaw: number): Pla
     reviveProgress: 0,
     lagGrace: 0,
     talents: emptyTalents(),
+    magicka: tuning.magicka.max,
     stamina: tuning.stamina.max,
     staminaIdle: IDLE_CAP,
     staminaOut: false,
@@ -448,6 +450,7 @@ export function stepPlayer(
   else delete p.aimPitch;
   // Stamina comes back through a stumble, a grip or a hitstop alike: only spending holds it.
   stepStamina(p, dt);
+  stepMagicka(p, dt);
 
   // Down: outside a run, get back up after a while; on a generated floor that is once the room is
   // cleared. In a run you stay down: the slice's downs wait for a revive, Hearthgate's (T5) bleed

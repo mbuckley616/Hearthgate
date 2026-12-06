@@ -540,6 +540,11 @@ body.on-title .run-banner {
   background: linear-gradient(#7d8a6a 0 40%, #4d5a40 40%);
 }
 
+.hud-magicka .hud-stamina-fill {
+  background: linear-gradient(#7aa2ff 0 40%, #3157c4 40%);
+}
+
+
 .hud-abilities {
   left: 24px;
   bottom: 22px;

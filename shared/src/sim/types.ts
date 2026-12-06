@@ -63,6 +63,8 @@ export interface PlayerState {
   draughts?: number;
   /** Seconds enemy hits on this hero wait before landing (remote players; see coop.lagGraceMs). */
   lagGrace: number;
+  /** Magicka (`sim/magicka.ts`): the blue bar every ability spends as it starts. */
+  magicka: number;
   /** Stamina (`sim/stamina.ts`): the green bar the dodge, sprint, a heavy and a blocked hit spend. */
   stamina: number;
   /** Seconds since stamina was last spent; regen waits for `stamina.regenDelayMs`. */
