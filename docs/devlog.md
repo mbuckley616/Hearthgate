@@ -2,6 +2,27 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-06: Session 398, one hero level (the progression cut's item)
+
+**What changed**
+
+- The hero has one level. `heroXp` is the highest of the three weapons' XP, and every fight's XP goes to it whatever is in hand: `grantXp` adds to the hero's XP and holds all three weapons at it (`oneHeroXp`), so every `levelFor(p.xp[style])` already in the sim, the HUD and the talent and spec checks reads the hero's level. The save and the wire keep the three-weapon shape until the classes item.
+- An old save keeps its highest weapon level: `Profile.load` (and the slice-save migration and a jump's hero) sets all three to the highest, and the server does the same to every player's hello and loadout (`HostSession`), so a save that skips the page's step still plays at its highest. Henchmen (and summons) still earn to their kit alone, capped by the Tavern.
+- Every level grows the three bars: health +10 (`progression.healthPerLevel`, now from the hero's level, not the weapon in hand), Magicka +5 and stamina +2 (`progression.magickaPerLevel`, `staminaPerLevel`, with panel ranges) through `magickaMax` and `staminaMax`, which the host, prediction and the HUD all ask. A join or a refill between runs fills all three to the new lengths. The level-up toast lists all three gains over the existing chime.
+- `shared/src/sim/heroLevel.test.ts`: an old save at its highest, XP from any weapon to the one level with one `levelUp` a level, the three bars grown by 10, 5 and 2 a level, a henchman's kit XP alone. `levelHealth.test.ts` and `champion.test.ts` now pin the hero's level instead of the weapon's.
+
+check green (936); test:net green.
+
+**Learned**
+
+- Holding the three weapons equal instead of adding a fourth field keeps the save, the loadout, the wire and readLoadout unchanged; the cost is that each weapon's talent board now has the hero's points (three boards' worth), which ends with the Removal item.
+- A level now never changes with a weapon swap, so the old rule that a swap keeps health's share of the bar is moot for players (it still holds for any loadout change).
+
+**Next**
+
+- Classes (the progression cut's next item).
+- jump: crypt-first-room (kill until a level-up: does the toast read +10 health, +5 Magicka, +2 stamina, and do the blue and green bars visibly lengthen?).
+
 ## 2026-12-06: Session 397, the round map top right (the progression cut's HUD item, part)
 
 **What changed**

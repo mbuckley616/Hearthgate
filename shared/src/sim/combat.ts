@@ -1,10 +1,10 @@
 import { noteBossHit } from './attention';
 import { handAloft, hitOnGrip, palmResting, releaseGrip } from './gravehand';
 import { boundMult } from './mason';
-import { abilityTiming, enemyStats, tuning, type Style, type WeaponFamily } from '../config/tuning';
+import { abilityTiming, enemyStats, STYLES, tuning, type Style, type WeaponFamily } from '../config/tuning';
 import { championCombo, championDamage, championOpen, championPointsEarned, championPoise, slotted } from './champion';
 import { flowArmoured, gainFlow, harmonyBonus, loseFlowTier } from './flow';
-import { levelFor, xpForLevel } from './gear';
+import { heroLevel, heroXp, levelFor, xpForLevel } from './gear';
 import { damageTakenMult, familyOf, focused, parryWindowMs, talentDamage, talentFinisher, talentPoise } from './talents';
 import type { Combo, DamageType, EnemyState, HeroHit, PlayerState, SimState } from './types';
 import { ADD_WEAKNESS, GOBLINS, roleOf } from './roles';
@@ -75,21 +75,35 @@ export function styleDamageBonus(p: PlayerState, style: Style): number {
   return p.mods.damage[style] + talentDamage(p, style) + championDamage(p) + hench + focusBonus(p, style);
 }
 
-/** Add XP to a hero's style, announcing any level crossed. */
+/**
+ * Add XP, announcing any level crossed. A hero's goes to its one level whatever is in hand (the three
+ * weapons held equal, `oneHeroXp`); a henchman's to its kit, capped by its Tavern (P12).
+ */
 export function grantXp(state: SimState, p: PlayerState, style: Style, amount: number): void {
-  const before = levelFor(p.xp[style]);
-  p.xp[style] += amount;
-  // A henchman earns no XP past its Tavern's cap (P12).
-  if (p.henchman && p.brain?.cap) p.xp[style] = Math.min(p.xp[style], xpForLevel(p.brain.cap));
-  const after = levelFor(p.xp[style]);
-  for (let l = before + 1; l <= after; l++) state.events.push({ kind: 'levelUp', playerId: p.id, style, level: l });
-  // Past the top level in any weapon, every weapon's XP also banks toward champion points.
+  if (!p.henchman) {
+    const before = heroLevel(p);
+    const xp = heroXp(p.xp) + amount;
+    for (const s of STYLES) p.xp[s] = xp;
+    const after = heroLevel(p);
+    for (let l = before + 1; l <= after; l++) state.events.push({ kind: 'levelUp', playerId: p.id, style, level: l });
+  } else {
+    grantKitXp(state, p, style, amount);
+  }
+  // Past the top level, the XP also banks toward champion points.
   if (p.champion && championOpen(p.xp)) {
     const had = championPointsEarned(p.champion.xp);
     p.champion.xp += amount;
     const now = championPointsEarned(p.champion.xp);
     if (now > had) state.events.push({ kind: 'championPoint', playerId: p.id, points: now });
   }
+}
+
+function grantKitXp(state: SimState, p: PlayerState, style: Style, amount: number): void {
+  const before = levelFor(p.xp[style]);
+  p.xp[style] += amount;
+  if (p.brain?.cap) p.xp[style] = Math.min(p.xp[style], xpForLevel(p.brain.cap));
+  const after = levelFor(p.xp[style]);
+  for (let l = before + 1; l <= after; l++) state.events.push({ kind: 'levelUp', playerId: p.id, style, level: l });
 }
 
 const ATTACKING = new Set(['windup', 'slash1', 'between', 'slash2', 'aim', 'shoot']);

@@ -6,7 +6,7 @@ import { choiceLabel, type PortalChoice } from './portalChoice';
 import { HIRES, henchmanCard, henchmanCommand, henchmanLoadout, type HenchmanCard } from '../sim/henchman';
 import { wearableBy, type Worn } from '../sim/catalogue';
 import { partyOf } from '../sim/summons';
-import { xpForLevel } from '../sim/gear';
+import { oneHeroXp, xpForLevel } from '../sim/gear';
 import { PROTOCOL_VERSION, slotPlayerId, type Cheat, type ToHost, type ToPeer } from '../net/protocol';
 import { addPlayer, applyLoadout, removePlayer, slotsOpen } from '../sim/coop';
 import { refreshLevelHealth } from '../sim/player';
@@ -140,7 +140,8 @@ export class HostSession {
         this.between(() => this.dropHenchman(hench.id));
       }
       const id = this.freeId();
-      this.between(() => addPlayer(this.sim, this.world, id, msg.loadout, true));
+      // One hero level: a player's three weapons' XP is the hero's one, the highest of them.
+      this.between(() => addPlayer(this.sim, this.world, id, { ...msg.loadout, xp: oneHeroXp(msg.loadout.xp) }, true));
       this.remotes.set(peer, { id, slots: createSlots(slotConfig()) });
       const focus = this.awaitedFocus.get(peer);
       if (focus) {
@@ -177,7 +178,7 @@ export class HostSession {
         const p = this.sim.players.find((pl) => pl.id === r.id);
         if (!p) break;
         // Slotted perks change only in the village or a rest room (T6c); elsewhere the hero keeps its four.
-        const l = msg.loadout;
+        const l = { ...msg.loadout, xp: oneHeroXp(msg.loadout.xp) };
         if (l.champion && !slotsOpen(this.sim, !!this.world.level.village)) {
           const kept = p.champion?.slots;
           l.champion = { xp: l.champion.xp, ranks: l.champion.ranks, ...(kept ? { slots: [...kept] } : {}) };

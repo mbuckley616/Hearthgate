@@ -1,3 +1,5 @@
+import { magickaMax } from './magicka';
+import { staminaMax } from './stamina';
 import { tuning, type Style } from '../config/tuning';
 import { groundHeight, type World } from '../level/arena';
 import { hurtHero } from './combat';
@@ -75,6 +77,11 @@ export function applyLoadout(p: PlayerState, l: Loadout, refill: boolean): void 
   if (l.mastery && Object.keys(l.mastery).length > 0) p.mastery = { ...l.mastery };
   else delete p.mastery;
   p.hp = refill ? p.maxHp : Math.min(p.hp, p.maxHp);
+  // The blue and green bars grow with the hero's level; a refill (a join, between runs) fills them to it.
+  if (refill) {
+    p.magicka = magickaMax(p);
+    p.stamina = staminaMax(p);
+  }
 }
 
 /**

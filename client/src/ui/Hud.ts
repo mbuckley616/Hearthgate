@@ -244,7 +244,8 @@ export class Hud {
       if (ev.kind === 'block' && ev.playerId === localId && ev.broke) this.guardPop('Guard broken', 'broke');
       if (ev.kind === 'levelUp' && ev.playerId === localId) {
         const unlock = levelUnlock(ev.level) ? `${levelUnlock(ev.level)} unlocked · ` : '';
-        const hp = tuning.progression.healthPerLevel > 0 ? `  ·  +${Math.round(tuning.progression.healthPerLevel)} health` : '';
+        const g = tuning.progression;
+        const hp = [g.healthPerLevel > 0 && `+${Math.round(g.healthPerLevel)} health`, g.magickaPerLevel > 0 && `+${g.magickaPerLevel} Magicka`, g.staminaPerLevel > 0 && `+${g.staminaPerLevel} stamina`].filter(Boolean).map((t) => `  ·  ${t}`).join('');
         const me = sim.players.find((pl) => pl.id === localId);
         this.toast(`<b>${me ? heroTitle(me, ev.style) : heroTitle({}, ev.style)} reached level ${ev.level}</b><span>${unlock}+1 talent point${hp}</span>`, 'level');
       }

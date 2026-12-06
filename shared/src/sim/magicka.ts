@@ -1,4 +1,5 @@
 import { tuning, type AbilityKind } from '../config/tuning';
+import { heroLevel } from './gear';
 import type { PlayerState } from './types';
 
 /**
@@ -8,9 +9,9 @@ import type { PlayerState } from './types';
  * `magicka.regenPerS`, always. Plain state stepped in `stepPlayer`.
  */
 
-/** The bar's length. One hero level grows it (the progression cut's fourth item); today the tuning's. */
-export function magickaMax(_p: PlayerState): number {
-  return tuning.magicka.max;
+/** The bar's length: the tuning's, and `progression.magickaPerLevel` for each hero level past the first. */
+export function magickaMax(p: PlayerState): number {
+  return tuning.magicka.max + tuning.progression.magickaPerLevel * (heroLevel(p) - 1);
 }
 
 export function magickaCost(kind: AbilityKind): number {

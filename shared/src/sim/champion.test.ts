@@ -43,9 +43,9 @@ describe('champion points (T6b)', () => {
     }
   });
 
-  it('banks XP only once a weapon is at the top level, from any weapon', () => {
+  it('banks XP only once the hero is at the top level, from any weapon', () => {
     const below = party(emptyChampion(), 49);
-    grantXp(below.s, below.p, 'bow', 30000);
+    grantXp(below.s, below.p, 'bow', 10);
     expect(below.p.champion!.xp).toBe(0);
 
     const top = party(emptyChampion());

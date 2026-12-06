@@ -21,7 +21,7 @@ import {
   type GearItem,
   type Worn,
 } from '@hearthgate/shared/sim/catalogue';
-import { levelFor, type Item } from '@hearthgate/shared/sim/gear';
+import { levelFor, oneHeroXp, type Item } from '@hearthgate/shared/sim/gear';
 import type { Loadout } from '@hearthgate/shared/sim/coop';
 import { bagRoomOf, materialSpaces, roomFor, type Materials } from '@hearthgate/shared/sim/bagRoom';
 import { elementProblem, specInfo, specProblem, treeProblem, type Element, type SpecElements, type SpecId, type Specs, type SpecTree } from '@hearthgate/shared/sim/specs';
@@ -123,7 +123,7 @@ function fromSliceSave(raw: string): ProfileData | null {
     const v1 = JSON.parse(raw) as { version: number; xp: Record<Style, number>; inventory: Item[]; equipped: Record<string, string>; talents: Record<Style, TalentRanks>; runs: number; wins: number; name: string };
     if (v1.version !== 1) return null;
     const out = fresh();
-    out.xp = { ...out.xp, ...v1.xp };
+    out.xp = oneHeroXp({ ...out.xp, ...v1.xp });
     out.talents = { ...emptyTalents(), ...v1.talents };
     out.runs = v1.runs ?? 0;
     out.wins = v1.wins ?? 0;
@@ -193,7 +193,7 @@ export class Profile {
       return;
     }
     this.keys = { data: `hearthgate.jump.profile`, champion: `hearthgate.jump.champion`, village: `hearthgate.jump.village` };
-    this.data = { ...fresh(), name: Profile.load().name, xp: jumpXp(jump), worn: jumpWorn(jump), bag: emptyBag(), potions: jump.hero.potions };
+    this.data = { ...fresh(), name: Profile.load().name, xp: oneHeroXp(jumpXp(jump)), worn: jumpWorn(jump), bag: emptyBag(), potions: jump.hero.potions };
     this.champion = emptyChampion();
     this.village = jumpVillage(jump) ?? emptyVillage(`jump-${jump.id}`);
   }
@@ -269,7 +269,7 @@ export class Profile {
         const n = parsed.runes?.[k];
         if (typeof n === 'number' && Number.isFinite(n) && n >= 1) runes[k] = Math.min(99, Math.floor(n));
       }
-      return { ...fresh(), ...parsed, mastery, runes, bag, worn, xp: { ...fresh().xp, ...parsed.xp }, talents: { ...emptyTalents(), ...parsed.talents } };
+      return { ...fresh(), ...parsed, mastery, runes, bag, worn, xp: oneHeroXp({ ...fresh().xp, ...parsed.xp }), talents: { ...emptyTalents(), ...parsed.talents } };
     } catch {
       return fresh();
     }

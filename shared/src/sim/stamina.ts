@@ -1,4 +1,5 @@
 import { tuning } from '../config/tuning';
+import { heroLevel } from './gear';
 import { dodgeRechargeCut } from './talents';
 import type { PlayerState } from './types';
 
@@ -14,8 +15,8 @@ import type { PlayerState } from './types';
 export const IDLE_CAP = 5;
 
 /** The bar's length. One hero level grows it (the progression cut's fourth item); today the tuning's. */
-export function staminaMax(_p: PlayerState): number {
-  return tuning.stamina.max;
+export function staminaMax(p: PlayerState): number {
+  return tuning.stamina.max + tuning.progression.staminaPerLevel * (heroLevel(p) - 1);
 }
 
 /** Whether a dodge, sprint or heavy may start: something left and not run out. */
