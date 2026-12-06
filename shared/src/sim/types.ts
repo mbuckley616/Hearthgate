@@ -145,6 +145,11 @@ export interface PlayerState {
   downTime: number;
   /** Seconds of invulnerability left after getting up. */
   invulnTime: number;
+  /**
+   * Where a hero in the air last stood (dungeon scale 5): a fall from it deeper than `height.fallDepth`
+   * puts them back here. Set as they leave the ground (a jump, a step off an edge), gone as they land.
+   */
+  fallFrom?: { x: number; y: number; z: number };
   /** Soft-target enemy id for the current attack, or -1. */
   attackTarget: number;
   /** The last command's free-aim pitch (D12), for the shot that leaves later in the attack; absent without free aim. */
@@ -519,6 +524,10 @@ export type SimEvent =
   /** A collapsing tile (G5): a hero stepped on it and it starts to shake; then it falls, taking `caught` with it. */
   | { kind: 'tileCracked'; x: number; z: number }
   | { kind: 'tileFell'; x: number; z: number; caught: number; put: string[] }
+  /** A hero fell (dungeon scale 5) and was put back at (x, z), where they left the ground; the host charges them for it. */
+  | { kind: 'fell'; playerId: string; x: number; z: number }
+  /** An enemy knocked over a drop (dungeon scale 5): gone. */
+  | { kind: 'enemyFell'; enemyId: number; x: number; z: number }
   | { kind: 'block'; playerId: string; x: number; y: number; z: number; broke: boolean }
   | { kind: 'swing'; playerId: string; heavy: boolean; x: number; z: number; yaw: number; range: number; arcDeg: number }
   | { kind: 'fire'; playerId: string; projectile: 'arrow' | 'bolt' | 'burst' | 'blade'; heavy: boolean }

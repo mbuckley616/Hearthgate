@@ -11,6 +11,7 @@ import { chasmColliders, chasmFor, nearChasm, type ChasmHall } from './chasm';
 import { bladesFor, crumbleCollider, crumbleFor, CRUMBLE_SIZE, spikesFor, SPIKE_SIZE, type BladeTrap, type CrumbleTile, type SpikeTile } from './traps';
 import type { BoxCollider } from './geometry';
 import { daisesFor, daisRect, daisSurfaces, galleryFor, rectDistance, sarcCollider, sarcophagiFor, sarcRect, type Dais, type Sarcophagus } from './setPieces';
+import { galleryRoomFor, heightSurfaces, ledgeCollider, nearHeights, type HeightRoom } from './heights';
 import { secretsFor, secretWalls, treasureFor, type SecretRoom, type TreasureRoom } from './secrets';
 import { CELL, DOOR_H, DOOR_W, KIT, LANDING, OPPOSITE, SIDE_DIR, STEP_H, WALL_H, WALL_T, rotPoint, rotSide, type PieceKind, type Side } from './kit';
 
@@ -130,6 +131,8 @@ export interface FloorLayout {
   emberLake?: EmberLake | null;
   /** Grubnose's hall's loot heap (dungeon scale 4), on a Warrens run. */
   lootHeap?: LootHeap | null;
+  /** A room with height (dungeon scale 5, `heights.ts`): its ledges, stairs and pits. Only a jump's floor has one yet. */
+  heights?: HeightRoom | null;
 }
 
 /** The floor's own props, and a secret room's crack and chest (G5's C, `secrets.ts`). */
@@ -195,7 +198,7 @@ export function levelFromFloor(def: FloorDef): LevelDef {
     // Nobody wakes standing in it.
     room.spots = room.spots.filter((sp) => !lava.some((l) => sp.x > l.minX - 1 && sp.x < l.maxX + 1 && sp.z > l.minZ - 1 && sp.z < l.maxZ + 1));
   }
-  const spikes = spikesFor(def, pieces, lava);
+  let spikes = spikesFor(def, pieces, lava);
   // Nobody wakes standing on spikes either.
   for (const t of spikes) {
     const room = pieces[t.piece];
@@ -240,20 +243,43 @@ export function levelFromFloor(def: FloorDef): LevelDef {
   );
   // Nobody wakes over the drop.
   if (chasm) pieces[chasm.piece].spots = pieces[chasm.piece].spots.filter((sp) => !nearChasm(chasm, sp.x, sp.z, 1));
+  // Reads only the pieces, so it moves nothing placed before it; worked out here so the room with height keeps out of it.
+  const processional = processionalFor(def, pieces);
+  // The room with height (dungeon scale 5) takes a room no set piece did.
+  const heights = galleryRoomFor(
+    def,
+    pieces,
+    (p) =>
+      lava.some((l) => l.piece === p.id) || crumble.some((t) => t.piece === p.id) || sarcophagi.some((t) => t.piece === p.id) ||
+      daises.some((d) => d.piece === p.id) || chasm?.piece === p.id || processional?.piece === p.id || emberLake?.piece === p.id,
+    openMiddle,
+  );
+  // Its spikes go: a test room is about height alone.
+  if (heights) spikes = spikes.filter((t) => t.piece !== heights.piece);
+  // Nobody wakes over a pit, on a stair or against a ledge's side; the gallery's top is ground to take.
+  if (heights) pieces[heights.piece].spots = pieces[heights.piece].spots.filter((sp) => !nearHeights(heights, sp.x, sp.z, 1));
   let props: PropInfo[] = [];
   for (const info of pieces) propsFor(info, def.spec.seed, props, lava, spikes, sarcophagi);
   // Clusters out in the rooms (Michael, 4 Dec), after every wall prop so those keep their ids.
   for (const info of pieces) clustersFor(info, def.spec.seed, props, lava, spikes, sarcophagi, crumble, daises);
   // Nothing stands over the drop; ids stay each prop's place in the list.
   if (chasm) props = props.filter((pr) => pr.piece !== chasm.piece || !nearChasm(chasm, pr.x, pr.z, 0.8)).map((pr, id) => ({ ...pr, id }));
+  // Nothing stands in a pit, on a stair or against a ledge's side; what stands under a gallery stands on it.
+  if (heights) {
+    props = props
+      .filter((pr) => pr.piece !== heights.piece || !nearHeights(heights, pr.x, pr.z, 0.8))
+      .map((pr, id) => {
+        const on = pr.piece === heights.piece ? heights.ledges.find((l) => pr.x > l.minX && pr.x < l.maxX && pr.z > l.minZ && pr.z < l.maxZ) : undefined;
+        return { ...pr, id, ...(on ? { y: on.y } : {}) };
+      });
+  }
   // Nothing stands in the hoard either.
   const lootHeap = pieces.find((p) => p.lootHeap)?.lootHeap ?? null;
   if (lootHeap) props = props.filter((pr) => pr.piece !== lootHeap.piece || rectDistance(lootHeap, pr.x, pr.z) > 0.8).map((pr, id) => ({ ...pr, id }));
   // After everything else is placed, so a seed builds the same floor with a crack in it as without.
-  const secrets = secretsFor(def, pieces, lava, spikes, crumble, sarcophagi, daises);
+  // A crack behind a gallery would open under it: the room with height has none.
+  const secrets = secretsFor(def, pieces, lava, spikes, crumble, sarcophagi, daises).filter((sr) => !heights || sr.piece !== heights.piece);
   const treasure = treasureFor(def, pieces, secrets);
-  // Reads only the pieces, so it moves nothing placed before it.
-  const processional = processionalFor(def, pieces);
   const smashable = [...props, ...secrets.flatMap((sr) => [sr.crack, sr.chest]), ...treasure.map((t) => t.chest)];
   const bounds = {
     minX: Math.min(...pieces.map((p) => p.bounds.minX)),
@@ -283,8 +309,8 @@ export function levelFromFloor(def: FloorDef): LevelDef {
     torches: [],
     braziers: [],
     banners: [],
-    spawn: startSpot(def, pieces, { nave: processional?.piece, chasm: chasm?.piece, lake: emberLake?.piece }) ?? { x: mid.x - ahead.x * 3, z: mid.z - ahead.z * 3, yawDeg: (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI },
-    dungeon: { def, pieces, torches, bounds, props, lava, spikes, blades, crumble, crumbleWalls, sarcophagi, daises, secrets, treasure, smashable, processional, chasm, emberLake, lootHeap },
+    spawn: startSpot(def, pieces, { nave: processional?.piece, chasm: chasm?.piece, lake: emberLake?.piece, heights: heights?.piece }) ?? { x: mid.x - ahead.x * 3, z: mid.z - ahead.z * 3, yawDeg: (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI },
+    dungeon: { def, pieces, torches, bounds, props, lava, spikes, blades, crumble, crumbleWalls, sarcophagi, daises, secrets, treasure, smashable, processional, chasm, emberLake, lootHeap, heights },
   };
 }
 
@@ -293,12 +319,12 @@ export function levelFromFloor(def: FloorDef): LevelDef {
  * so the party walks into that room's fight. The doorway preferred is one whose far side is not a fight
  * room of its own (standing there would start that fight first), the one nearest the entrance on a tie.
  */
-function startSpot(def: FloorDef, pieces: readonly PieceInfo[], sets: Partial<Record<'nave' | 'chasm' | 'lake', number>>): { x: number; z: number; yawDeg: number } | null {
+function startSpot(def: FloorDef, pieces: readonly PieceInfo[], sets: Partial<Record<'nave' | 'chasm' | 'lake' | 'heights', number>>): { x: number; z: number; yawDeg: number } | null {
   const start = def.spec.start;
   if (!start) return null;
   const area = (p: PieceInfo) => (p.inner.maxX - p.inner.minX) * (p.inner.maxZ - p.inner.minZ);
   const fights = pieces.filter((p) => p.fight && p.id !== def.exit);
-  const set = start === 'nave' || start === 'chasm' || start === 'lake' ? sets[start] : undefined;
+  const set = start === 'nave' || start === 'chasm' || start === 'lake' || start === 'heights' ? sets[start] : undefined;
   const target =
     start === 'exit'
       ? pieces[def.exit]
@@ -660,9 +686,15 @@ export function buildFloorWorld(level: LevelDef): World {
   layout.sarcophagi.forEach((t, i) => colliders.push(sarcCollider(t, i)));
   // The dais (G5's B) is ground, not wall: two steps anyone walks up, so the camera and arrows pass over it.
   for (const d of layout.daises) surfaces.push(...daisSurfaces(d));
+  // A room with height (dungeon scale 5): its ledges are blocks with walkable tops, its stairs ramps onto them.
+  const h = layout.heights;
+  if (h) {
+    h.ledges.forEach((l, k) => colliders.push(ledgeCollider(l, k, h.piece)));
+    surfaces.push(...heightSurfaces(h));
+  }
   const roomColliders = gatesOf.map((g) => (g.length ? [...colliders, ...g] : colliders));
   const exitGates = (gatesOf[layout.def.exit] ?? []).map((g) => ({ ...g, id: g.id.replace('gate-', 'exitgate-') }));
-  return { level, colliders, collidersOpen: colliders, surfaces, roomColliders, exitGates, collidersLocked: [...colliders, ...exitGates] };
+  return { level, colliders, collidersOpen: colliders, surfaces, roomColliders, exitGates, collidersLocked: [...colliders, ...exitGates], ...(h?.pits.length ? { pits: h.pits } : {}) };
 }
 
 /** The piece a point stands in, or -1 (inside a wall between two). */

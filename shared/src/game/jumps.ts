@@ -36,6 +36,8 @@ export interface JumpPoint {
   village?: { tiers: VillageSave['tiers']; lumber: number; stone: number; hired: Style[]; henchLevel: number };
   /** Where the party stands on that floor (`FloorSpec.start`); the entrance when absent. */
   start?: FloorSpec['start'];
+  /** A room with height on that floor (`FloorSpec.heights`, dungeon scale 5): only a jump makes one until rooms with height ship. */
+  heights?: FloorSpec['heights'];
   hero: JumpHero;
   /** The company: henchmen by kit and level, at the hero's side from the start. */
   henchmen: { style: Style; level: number }[];
@@ -272,6 +274,19 @@ export const JUMPS: readonly JumpPoint[] = [
     start: 'lake',
     hero: KNIGHT(8, 'iron'),
     henchmen: [{ style: 'bow', level: 8 }],
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
+    id: 'height-gallery',
+    name: 'A room with height',
+    question: 'Do the gallery, its stair and the pit read, and does a fall feel fair?',
+    // Dungeon scale 5's test room (`level/heights.ts`): rooms with height ship in item 6, so only this jump makes one.
+    run: { ...crypt(1051), level: 5 },
+    floor: 1,
+    start: 'heights',
+    heights: 'gallery',
+    hero: KNIGHT(5, 'iron'),
+    henchmen: [{ style: 'bow', level: 5 }],
     demo: WALK_IN_AND_FIGHT,
   },
 ];
