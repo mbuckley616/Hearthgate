@@ -426,15 +426,16 @@ export class Game {
     this.sfx.onUnlock = (ctx, noise) => this.music.attach(ctx, noise);
     this.title = new TitleScreen(
       {
-        play: () => this.leaveTitle(),
-        host: () => {
-          if (this.solo) {
-            void Game.toServer();
-            return;
-          }
-          this.leaveTitle(false);
-          this.party.inviteNow();
-        },
+        play: () => this.withClass(() => this.leaveTitle()),
+        host: () =>
+          this.withClass(() => {
+            if (this.solo) {
+              void Game.toServer();
+              return;
+            }
+            this.leaveTitle(false);
+            this.party.inviteNow();
+          }),
         join: (code) => {
           location.href = `${location.origin}${location.pathname}?join=${code}`;
         },
@@ -1290,6 +1291,19 @@ export class Game {
   }
 
   /** Off the title screen into the level; lock the mouse unless a menu should stay up. */
+  /**
+   * Play and Host from the title go through the class screen first while the hero has no class (a new
+   * hero, and once for an old save, opening on its pick); the class is saved and sent before going on.
+   */
+  private withClass(then: () => void): void {
+    if (!this.profile.needsClass()) return then();
+    this.title.showClasses(this.profile.suggestedClass(), (cls) => {
+      this.profile.chooseClass(cls);
+      this.applyProfile(false);
+      then();
+    });
+  }
+
   private leaveTitle(lock = true): void {
     this.title.setVisible(false);
     const me = this.me();

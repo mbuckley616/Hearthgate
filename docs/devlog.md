@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-06: Session 403, the class screen (the classes item, part)
+
+**What changed**
+
+- Play and Host on the title open the class screen while the hero has no class (`Game.withClass`): the four two by two in the menu's place (Knight, Sorceress, Ranger, Rogue), each a card in its cover colour with one line of what it wields and wears, and Back. It opens on `suggestedClass()`: the Knight for a new hero, an old save's pick from its highest weapon (the Sorceress for a staff). S and W (or the stick) step, F, Enter, a click or a tap picks (rule 4); every card is at least 48 px (112) and nothing scrolls sideways at 390 px.
+- A pick saves the class through `chooseClass` (Session 402), sends the new loadout and goes on to play or host; the screen never opens again for that save. A join link, `?play` and a jump skip the title and so the screen, playing classless as before.
+- `tests/class-screen.e2e.ts`: a new hero at 1920x1080 and 390x844 (four cards, the Knight focused, 48 px, no sideways scroll, S then F takes the Sorceress), and an old save opening on the Sorceress with its staff put in hand, its staff XP kept, and Play going straight in after a reload. The title's other e2e tests still pass.
+
+check green; the e2e tests green.
+
+**Learned**
+
+- Four across did not fit the menu's column beside the cover at 1920 (Sorceress ran into Ranger's card); two by two fits both the desktop's column and a phone.
+
+**Next**
+
+- The crossed crest on what the class cannot wear in the bag, the class's look, the mismatch rule gone; a joiner with no class (a join link skips the title) is still classless.
+- jump: none fits (the screen opens on a real save's first Play); the hosted title at https://hearthgate-client.onrender.com/ in a private window shows it.
+
 ## 2026-12-06: Session 402, the class on the browser's save (the classes item, part)
 
 **What changed**

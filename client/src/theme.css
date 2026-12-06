@@ -257,6 +257,61 @@ body {
   padding: 18px 22px;
 }
 
+/* The class screen (the classes item): the four two by two in the menu's place, each a 48 px+ card in
+   its cover colour, kept to the menu's dark side of the cover and never wider than the page. */
+.class-pick {
+  flex-direction: column;
+  gap: 12px;
+  width: min(370px, calc(100vw - 32px));
+}
+
+.class-pick-head {
+  font-size: 22px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.class-pick-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.class-pick .class-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 112px;
+  padding: 12px;
+  text-align: left;
+  border-top: 6px solid var(--class-colour, var(--frame));
+}
+
+.class-card-name {
+  font-size: 20px;
+  color: var(--ink);
+}
+
+.class-card-line {
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--muted);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.class-knight { --class-colour: #3f6fd8; }
+.class-sorceress { --class-colour: #e8c35a; }
+.class-ranger { --class-colour: #4f9a4a; }
+.class-rogue { --class-colour: #b0283a; }
+
+.class-pick-back {
+  align-self: flex-start;
+  min-height: 48px;
+}
+
 /* In the menu's column, under the buttons and on the menu's dark side, never over the cover (menus 9). */
 .title-foot {
   margin: 14px 0 0 4px;
