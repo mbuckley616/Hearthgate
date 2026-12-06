@@ -53,6 +53,7 @@ export const keyboardBindings: Record<ButtonAction, string[]> = {
   map: ['KeyM'],
   zoomIn: ['WheelUp', 'Equal'],
   zoomOut: ['WheelDown', 'Minus'],
+  zoomCycle: [],
   menuBack: ['Escape'],
   pause: [],
 };
@@ -105,9 +106,10 @@ export const gamepadBindings: Partial<Record<ButtonAction, number[]>> = {
   menuReset: [3],
   // LT on the hero screen (it blocks in a fight, where the screen is shut): whose gear, in turn.
   wearerNext: [6],
-  // Off the hero screen, d-pad up and down move the camera in and out.
+  // Off the hero screen d-pad up is the blue potion in play (still zoom in on the menus that read it) and
+  // d-pad down steps the zoom through near, middle and far and back round (Michael, 6 Dec, A).
   zoomIn: [12],
-  zoomOut: [13],
+  zoomCycle: [13],
 };
 
 export const gamepadAxes = { moveX: 0, moveY: 1, lookX: 2, lookY: 3 };

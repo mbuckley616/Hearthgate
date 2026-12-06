@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { tuning } from '@hearthgate/shared/config/tuning';
+import { nextZoomStop } from './zoomStops';
 import { segmentTouches, sphereCast, type Collider, type Vec3 } from '@hearthgate/shared/level/geometry';
 
 const DEG = Math.PI / 180;
@@ -107,7 +108,18 @@ export class OrbitCamera {
   /** Zoom in (steps > 0) or out by whole steps; kept in the browser like the other settings. */
   zoomBy(steps: number): void {
     const c = tuning.camera;
-    this.zoom = Math.min(c.zoomMax, Math.max(c.zoomMin, this.zoom * Math.pow(c.zoomStep, -steps)));
+    this.setZoom(this.zoom * Math.pow(c.zoomStep, -steps));
+  }
+
+  /** The pad's d-pad down: the next of near, middle and far, and round again. */
+  cycleZoom(): void {
+    const c = tuning.camera;
+    this.setZoom(nextZoomStop(this.zoom, c.zoomNear, c.zoomFar));
+  }
+
+  private setZoom(z: number): void {
+    const c = tuning.camera;
+    this.zoom = Math.min(c.zoomMax, Math.max(c.zoomMin, z));
     try {
       localStorage.setItem(ZOOM_KEY, String(this.zoom));
     } catch {

@@ -3499,6 +3499,9 @@ export const tuning = {
     zoomMax: 2,
     /** Each wheel notch or press multiplies or divides the zoom by this. */
     zoomStep: 1.12,
+    /** The pad's d-pad down steps through near, middle (1) and far, and back round (Michael, 6 Dec, A). */
+    zoomNear: 0.7,
+    zoomFar: 1.5,
     /** How fast the camera eases to a new zoom (1/s). */
     zoomRate: 12,
     /**
@@ -5119,6 +5122,8 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'camera.zoomMin': [0.2, 1, 0.05],
   'camera.zoomMax': [1, 4, 0.05],
   'camera.zoomStep': [1.01, 1.5, 0.01],
+  'camera.zoomNear': [0.3, 1, 0.05],
+  'camera.zoomFar': [1, 3, 0.05],
   'camera.zoomRate': [1, 40, 0.5],
   'camera.pivotHeight': [0.5, 3, 0.05],
   'camera.fovDeg': [30, 100, 1],

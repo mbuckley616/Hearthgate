@@ -2,6 +2,85 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-06: Session 397, the round map top right (the progression cut's HUD item, part)
+
+**What changed**
+
+- The floor's corner map is round, gold-rimmed and top right (the progression note's HUD, the concept art's 03); M's whole floor stays the square map in the same corner. The bottom right is free again, and on a phone in landscape the map no longer sat partly off the top (at 640 x 360 it was at y -40 from the old `bottom: 196px` phone rule, now gone).
+- The run's clock, its cleared line and the toasts sit under the map through `--map-h`, which `Minimap` sets to the corner map's height while a floor is mapped and to 0 off one. In a short window (under 480 px) the toasts stand left of the map instead, where under it they ran off the bottom.
+- A phone held upright: the bars narrow to 130 px, the frames to 170, the bars' text lines end in an ellipsis and the clock tightens, so the column and the map keep apart (at 390 x 844: column right edge 206, map from 228; clock from 218).
+- `tests/menus-phone.e2e.ts` now counts the clock and the action bar in its portrait floor check and the clock and toasts in the landscape one. Shots in `docs/screenshots/hud/` retaken.
+
+check green; menus-phone e2e green (4).
+
+**Learned**
+
+- The 390 x 844 check passed before because it never listed the clock; listed, it would have caught the clock over the frames once the hero's block moved up.
+
+**Next**
+
+- The HUD item's rest: each frame's class crest (with the classes item), and the shots beside `docs/art/look/03` for the gate (`docs/screenshots/hud/` holds this run's three).
+- jump: crypt-crowd (does the round map top right read at a glance, and do the toasts under it stay out of the way?).
+
+## 2026-12-06: Session 396, the level on the portrait and a bar that says no (the progression cut's HUD item, part)
+
+**What changed**
+
+- The hero's level is a gold number on the portrait's corner with a thin XP line under the portrait (the progression note's HUD); the line beside it keeps the title and any unspent points.
+- A press the bar cannot pay for flashes that bar (a white rim and a small shake, 450 ms) with the refuse knock: an ability the Magicka bar cannot pay (the action bar's pip rule, `abilityShort`) flashes blue, a dodge while out of stamina (`staminaReady`, the sim's own rule) flashes green. The page only says why; the server and prediction turn the press down as before. Not on the hero screen, where 1 to 3 are its tabs.
+- `tests/hud-bar.ts`: the dodge's rule. Looked at in a browser on `crypt-crowd` (the badge reads 8, the flash fires from `hud.costShort`); menus-phone e2e still green at 390 x 844 and 844 x 390.
+
+check green.
+
+**Learned**
+
+- A held sprint or a heavy when out of stamina is not flashed: both are holds the sim quietly declines every tick, and a flash on each would never stop; the dodge is the press a player notices failing.
+
+**Next**
+
+- The HUD item's rest: each frame's class crest (with the classes item), the round map top right, then the shots beside `docs/art/look/03` for the gate.
+- jump: crypt-first-room (spend Magicka dry on 1 and 2, then press again: does the blue bar's flash and knock say why?).
+
+## 2026-12-06: Session 395, the HUD's corner and action bar (the progression cut's HUD item, part; the critic's phone bug)
+
+**What changed**
+
+- The hero's own portrait, level line and three bars (red, blue, green) moved from bottom left to top left, first in one column with the party's frames under them (`client/src/ui/corner.ts`, `topLeftColumn`). One column, so the frames can no longer sit over the hero's own bars at any size: the critic's 6 Dec bug (844 x 390, frames from (16, 16) over the level line, health and potions).
+- The action bar, bottom left: the two abilities and the off-hand's, then the belt as two slots, a red flask on G and a blue on V with the count in the corner, dimmed when empty (the potion lines under the bars are gone). An ability the Magicka bar cannot pay for now shows a blue pip and a dimmed icon (`abilityShort` in `Hud.ts`).
+- In a short window (a phone in landscape, under 480 px tall) the column keeps to what is read at a glance: the frames drop their class line and health numbers, smaller heads and portrait. In a narrow one (a phone upright) the bars shorten to 150 px.
+- `tests/hud-bar.ts` (check): the pip's rule. `tests/menus-phone.e2e.ts`: at 844 x 390 on `crypt-crowd` the hero's block, the frames, the action bar (with its names) and the map do not overlap and stay inside the window. Shots in `docs/screenshots/hud/` at 1920 x 1080, 844 x 390 and 390 x 844; measured at 640 x 360 too: the column ends at 247, the ability names start at 263.
+
+check green; menus-phone e2e green (4). test:net not needed (client UI only).
+
+**Learned**
+
+- `Hud`'s constructor appended its root to the body last thing, after it had placed it; a node moved by a later `append` leaves its column silently, so the corner prepends and nothing else touches the root.
+- The round map is still bottom right on a floor; the progression note puts it top right. The column now leaves that corner free.
+
+**Next**
+
+- The HUD item's rest: the level as a number on the portrait with the XP line under it, each frame's class crest, the bar flashing with a sound when a cost cannot be paid, the round map top right, then shots beside `docs/art/look/03` for the gate.
+- jump: crypt-crowd (on a phone in landscape, are your own bars, the party and the action bar all readable and apart?).
+
+## 2026-12-06: Session 394, the pad's zoom on d-pad down (Michael, 6 Dec, A)
+
+**What changed**
+
+- d-pad down is a new action, `zoomCycle`: each press takes the camera to the next of near, middle and far that is farther than now, and from far comes round to near (`nextZoomStop` in `client/src/camera/zoomStops.ts`, `OrbitCamera.cycleZoom`). The stops are `camera.zoomNear` (0.7) and `camera.zoomFar` (1.5) in tuning, with panel ranges; middle is 1, the default.
+- d-pad up stays the blue potion in play. d-pad down no longer only zooms out; the keeper's card and the village map read it as down as before. The keyboard is unchanged: the wheel, - and = zoom by steps, V and 5 drink blue.
+- `tests/controls-keys.ts`: the pad's two d-pad buttons, the keys unchanged, and the cycle near, middle, far, near, a wheel zoom between stops going on out, past far coming round.
+
+check green; test:net not needed (no server, shared game or net code).
+
+**Learned**
+
+- A zoom the wheel left between two stops goes on to the next one out rather than back, so a press always visibly moves the camera.
+
+**Next**
+
+- The HUD's three bars and the action bar, with the critic's phone bug (the party frames over the own HUD at 844 x 390) placed together.
+- jump: crypt-first-room (pad only: drink a blue potion on d-pad up, then press d-pad down four times: near, middle, far, near?).
+
 ## 2026-12-06: Session 393, height in the engine: the lag lab's gate (deep-work session, dungeon scale 5, 3 of 3)
 
 **What changed**

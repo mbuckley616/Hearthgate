@@ -11,7 +11,7 @@ export function menuDir(actions: ActionFrame): 'up' | 'down' | '' {
   const y = actions.move.y + (Math.abs(actions.look.y) > 0.001 ? Math.sign(actions.look.y) : 0);
   if (Math.abs(y) > 0.5) return y > 0 ? 'up' : 'down';
   if (actions.tapY) return actions.tapY > 0 ? 'up' : 'down';
-  return actions.pressed.has('zoomIn') ? 'up' : actions.pressed.has('zoomOut') ? 'down' : '';
+  return actions.pressed.has('zoomIn') ? 'up' : actions.pressed.has('zoomOut') || actions.pressed.has('zoomCycle') ? 'down' : '';
 }
 
 /** One of a keeper's buttons: what it does, and why it cannot be pressed now, if it cannot. */
