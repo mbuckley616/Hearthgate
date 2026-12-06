@@ -50,7 +50,7 @@ The approved notes' build cuts (Michael, 4 Dec), each item as its note writes it
 - [ ] **(local)** (the producer and the deep-work lane never edit the design doc) Solo first 2: the design doc's Architecture and Persistence paragraphs rewritten from rules 1 and 3 (Michael, 4 Dec, A); the deep-work session does not edit the design doc.
 - [ ] **(Fable)** Solo first 3: Invite moves the game to the server (`docs/solo-first.md` 3). After solo first 2.
 - [ ] Solo first 4 and 5: a party's server going away lands each player in a village in the browser; saves with export and import (`docs/solo-first.md` 4, 5). After solo first 3.
-- [ ] **(Fable)** Towns 1: the world save (`docs/towns.md`, "The build cut" 1).
+- [x] **(Fable)** Towns 1: the world save (`docs/towns.md`, "The build cut" 1). Session 391: `shared/src/game/worldSave.ts`, an old village save migrates as Hearthwick.
 - [ ] Towns 2 and 3: grave silver; the road kit (`docs/towns.md` 2, 3). After towns 1.
 - [ ] **(Fable)** Towns 4: roads as runs and towns as rooms (`docs/towns.md` 4). After solo first 1 and towns 1 to 3.
 - [ ] Towns 5 to 8: Mossford, the Druid Ruins roster, its story dungeons, the Hearthgate on the skyline (`docs/towns.md` 5 to 8). After towns 4.

@@ -2,6 +2,28 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-06: Session 391, the world save (deep-work session, towns-1)
+
+**What changed**
+
+- `shared/src/game/worldSave.ts`: the world save (`docs/towns.md`, the build cut 1). Plain JSON with `version: 1`: the towns (`hearthwick` always, the other three by id when opened, each its buildings' tiers), the purse (lumber, stone and the four materials: grave silver, heartwood, ember ore, rime crystal), the roads walked (`hearthwick-mossford` and on), each town's seal (`ember` or `full`), the companions (who is hired, their banked XP, their gear) and Marta's stash. Where each part sits follows the note: tiers are each town's, the purse is the player's ("one purse for all your towns"), the companions go where the player goes (the Tavern's tiers count "everywhere"), and the stash is one stash behind every town's strongbox.
+- `migrateVillage` turns an old village save into a world: its tiers become Hearthwick's, its lumber and stone the purse's, its hires, henchmen's XP and gear and stash carried over unchanged. It reads as leniently as `Profile.loadVillage` did (a bad part costs that part, a P1 save with only lumber and stone gains an id and every building), and that code moved into it. `readWorldSave` checks a stored world the same way: not an object, another version, no id or no Hearthwick is no world; past that a bad town, purse count, road, seal or companion part is dropped and the rest kept.
+- `villageOf(world, town)` is the `VillageSave` a room is sent for a town, and `withVillage` folds a room's answer (or the page's change) back in, keeping the other towns, the materials, roads and seals. So the wire is unchanged: the hello carries the same `VillageSave` and `validate.ts` checks it as before; the village message replaces what it always did.
+- `Profile` saves the world under `hearthgate.world.v1` (a jump's under `hearthgate.jump.world`). `profile.village` stays the working copy of the town being played, which every screen and the session read as before; `save()` folds it into the world. With no world saved it reads `hearthgate.village.v1` once and migrates it; the old key is never written or removed, so going back to an older build still finds the village as it was.
+- Tests: `shared/src/game/worldSave.test.ts` (8: a new world, an old save with tiers, hires, henchman XP and gear and a stash back whole as Hearthwick, a P1 save, bad parts, a JSON round trip with two towns, a road and seals, folding a room's answer, the hello unchanged) and `tests/world-save.ts` in check (the page's `Profile` over a stubbed storage: the old key opens as Hearthwick, a save writes the world and leaves the old key alone, a reload reads the world, an empty browser starts with plots). `smoke.e2e.ts` and `jumps.e2e.ts` look for the world key where they looked for the village's.
+
+check green (925 plus the checks, `world-save` among them), test:net green; e2e: `jumps.e2e.ts`, `bag-pocket.e2e.ts` and the smoke's offline solo, building and new-village tests pass.
+
+**Learned**
+
+- The village save already held two things the note calls the player's, not a town's: the purse and the companions. Keeping `VillageSave` as the wire shape and the world as the storage shape means no room changes until towns 4 makes a room per town; `villageOf` is the one place that decides what a town's room sees.
+- The Storehouse's tier still sizes the stash and the pocket from the town being played, which is Hearthwick alone today; the note keeps the Storehouse town one's, so when towns 4 plays another town the stash size reads Hearthwick's tiers, not that town's.
+
+**Next**
+
+- Towns 2 (grave silver drops and banks; tier III and IV prices name a material): the purse's `graveSilver` is where it lands, and the `banked` event and the village message gain it.
+- jump: none. Nothing here changes what a player sees; an old save loading is proven by `tests/world-save.ts`. To see it by hand in a dev build: with a village saved, remove `hearthgate.world.v1` in the browser's storage and reload; the village comes back as it was.
+
 ## 2026-12-06: Session 390, the party's three bars (the progression cut, item 4, first part)
 
 **What changed**
