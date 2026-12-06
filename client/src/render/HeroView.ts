@@ -6,6 +6,10 @@ import { BODY, buildArcher, buildKnight, buildMage, buildRogue, buildSkeleton, b
 import { ARROW_LENGTH, Bow, FORWARD, FROST, Palette, Staff, UP, buildArrow, buildQuiver, buildShield, buildSword, glowMaterial } from './props';
 import { buildFamilyWeapon, buildGearShield, dress, outfitParts, undress, weaponMaterial, type Look } from './wardrobe';
 import { lookSlots } from '@hearthgate/shared/sim/catalogue';
+import { CLASS_STYLE, type HeroClass } from '@hearthgate/shared/sim/classes';
+
+/** Each class's figure (look 3): the knight, ranger and sorceress are the styles' own, the rogue hers. */
+const CLASS_FIGURE: Record<HeroClass, Style | 'rogue'> = { ...CLASS_STYLE, rogue: 'rogue' };
 import {
   DEG,
   clamp01,
@@ -329,6 +333,12 @@ export class HeroView {
   private rogue: Outfit | null = null;
   /** The class figure the dressed outfit is drawn over (look 3), or null for the plain clothes. */
   private dressedFor: Style | 'rogue' | null = null;
+  /**
+   * The hero's class (the classes item, "the look follows the class"): with one, the class picks the
+   * figure, not the weapon in hand, so a bare-handed Rogue is still the rogue; absent (a henchman, a
+   * hero before the class screen), the weapon picks it as before.
+   */
+  private heroClass: HeroClass | undefined;
   /** A keeper's trade clothes (look 3), shown in place of every style's figure; no weapon with them. */
   private trade: Outfit | null = null;
   /** A Necromancer's skeleton's figure (sim/summons.ts), built the first time this hero is one. */
@@ -608,6 +618,7 @@ export class HeroView {
 
   /** The class figure a hero's armour is drawn over (look 3): the rogue for daggers or knives, else the style's. */
   private classOf(style: Style): Style | 'rogue' {
+    if (this.heroClass) return CLASS_FIGURE[this.heroClass];
     const family = this.clothed ? this.worn.weapon?.shape.family : undefined;
     return family === 'daggers' || family === 'knives' ? 'rogue' : style;
   }
@@ -619,6 +630,7 @@ export class HeroView {
 
   /** Daggers or knives in hand and no armour: the rogue's figure (look 3). */
   private rogueShown(): boolean {
+    if (this.heroClass) return this.clothed && !this.dressed && this.heroClass === 'rogue';
     const family = this.clothed && !this.dressed ? this.worn.weapon?.shape.family : undefined;
     return family === 'daggers' || family === 'knives';
   }
@@ -630,14 +642,16 @@ export class HeroView {
     const clothed = !bones && this.clothed;
     const rogue = !bones && this.rogueShown() ? this.rogue : null;
     const trade = !bones && !dressed && !rogue ? this.trade : null;
+    // A class's own figure whatever is in hand (a bare-handed Sorceress is still the sorceress).
+    const figure = this.heroClass && this.heroClass !== 'rogue' ? CLASS_STYLE[this.heroClass] : style;
     for (const [s, o] of Object.entries(this.outfits) as [Style, Outfit][]) {
-      this.showOutfit(o, !dressed && !bones && !rogue && !trade && s === style);
+      this.showOutfit(o, !dressed && !bones && !rogue && !trade && s === figure);
     }
     if (this.dressed) this.showOutfit(this.dressed, !bones);
     if (this.rogue) this.showOutfit(this.rogue, !!rogue);
     if (this.trade) this.showOutfit(this.trade, !!trade);
     if (this.bones) this.showOutfit(this.bones, !!bones);
-    this.outfit = bones ?? dressed ?? rogue ?? trade ?? this.outfits[style];
+    this.outfit = bones ?? dressed ?? rogue ?? trade ?? this.outfits[figure];
     // A dressed hero holds only the weapon they wear: with none in hand they fight bare-handed.
     const family = clothed ? this.worn.weapon?.shape.family : undefined;
     const held = (s: Style) => style === s && !trade && !family && (!clothed || this.worn.weapon?.shape.style === s);
@@ -671,7 +685,9 @@ export class HeroView {
     }
     const lookKey = curr.look ? curr.look.join(',') : null;
     // A dressed hero's class follows the style in hand (a weapon set swapped with the same look worn).
-    const relook = lookKey !== this.lookKey || (this.dressedFor !== null && this.classOf(curr.style) !== this.dressedFor);
+    const reclass = curr.heroClass !== this.heroClass;
+    this.heroClass = curr.heroClass;
+    const relook = reclass || lookKey !== this.lookKey || (this.dressedFor !== null && this.classOf(curr.style) !== this.dressedFor);
     if (relook) this.setLook(curr.look, lookKey, curr.style);
     const summoned = !!curr.summon;
     if (summoned && !this.bones) {

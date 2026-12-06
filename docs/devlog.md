@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-06: Session 408, the figure follows the class (the classes item, its builder part done)
+
+**What changed**
+
+- A hero with a class is drawn as that class's figure (look 3's four), not by the weapon in hand: a Rogue bare-handed or with only a ring is still the crimson-hooded rogue, a Sorceress fighting bare-handed is the sorceress rather than the knight, a Ranger the ranger. Armour is drawn over the class's figure slot by slot as before (`look.armourOverClass`). Changing class repicks the figure (`HeroView`, `CLASS_FIGURE`, from `PlayerState.heroClass`, Session 407).
+- A henchman, or a hero before the class screen, keeps the old rule: the weapon picks the figure, daggers or knives the rogue.
+- `tests/hero-draws.ts`: the bare Rogue, the bare Sorceress, a Ranger with no look, armour over the Rogue, a class change, and the classless daggers.
+
+check green (940).
+
+**Learned**
+
+- With strict classes the weapon in hand almost always named the class already; the cases that differed were a bare hand and a ring-only Rogue, which drew the knight.
+
+**Next**
+
+- The classes item is the design doc's Loadout paragraph only, a **(local)** session's. Next builder item: class abilities.
+- jump: party-four (the hero is now a Rogue by class, drawn as the rogue).
+
 ## 2026-12-06: Session 407, the class crests on the portraits (the HUD item, done)
 
 **What changed**
