@@ -5,7 +5,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { tuning } from '@hearthgate/shared/config/tuning';
 import { RetroPass } from './RetroPass';
-import { activeLook, lookMood } from './look';
+import { activeLook, lookMood, outdoors } from './look';
 import { freezeScene } from './freeze';
 
 /**
@@ -159,7 +159,8 @@ export class SceneRenderer {
   /** Apply live tuning changes from the debug panel. */
   private syncLook(): void {
     const look = activeLook();
-    const village = lookMood() === 'village';
+    // The road is under the same sky as the village (towns 3).
+    const village = lookMood() === 'village' || outdoors();
     this.sky.visible = village;
     if (village) {
       const v = tuning.villageLook;

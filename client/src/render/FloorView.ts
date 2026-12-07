@@ -84,8 +84,11 @@ export class FloorView {
     const torchColor = dungeonValue(this.lookKey, 'torchColor', tuning.look.torchColor);
     const floorTex = floorTextures(FLOOR_TILE);
     const wallTex = wallTextures(WALL_TILE, WALL_TILE);
-    const floorMat = (tint: number) => new THREE.MeshStandardMaterial({ map: floorTex.map, bumpMap: floorTex.bump, bumpScale: 1.5, roughness: 0.92, metalness: 0, color: new THREE.Color(tint).multiply(stoneTint) });
-    const wallMat = () => new THREE.MeshStandardMaterial({ map: wallTex.map, bumpMap: wallTex.bump, bumpScale: 2, roughness: 0.95, color: wallTint });
+    // A road (towns 3): bare earth and rock under the sky, not dressed stone (their own textures are the look pass's).
+    const outside = !!layout.def.spec.road;
+    const floorMat = (tint: number) =>
+      new THREE.MeshStandardMaterial({ map: outside ? null : floorTex.map, bumpMap: outside ? null : floorTex.bump, bumpScale: 1.5, roughness: 0.92, metalness: 0, color: new THREE.Color(tint).multiply(stoneTint) });
+    const wallMat = () => new THREE.MeshStandardMaterial({ map: outside ? null : wallTex.map, bumpMap: outside ? null : wallTex.bump, bumpScale: 2, roughness: 0.95, color: wallTint });
     // The rest room reads warm and the Warden's hall dark red; everything else is the arena's stone.
     const floors = { stone: floorMat(0xffffff), rest: floorMat(0xffd9a8), boss: floorMat(0xc98a80) };
     const sideMat = wallMat();
@@ -179,9 +182,20 @@ export class FloorView {
     // A treasure room's portcullis (G5's C), down until its key room is cleared.
     for (const t of layout.treasure) this.treasureGates.push({ key: t.key, gate: this.buildGate(t.gate, t.y, iron) });
 
-    // Pillars: shaft plus a plinth and capital, sharing one material so they fade together.
+    // Pillars: shaft plus a plinth and capital, sharing one material so they fade together. On a road
+    // (towns 3) they are the clearing's trees: a trunk the pillar's width, leaves above head height.
+    const road = !!layout.def.spec.road;
+    const bark = road ? new THREE.MeshStandardMaterial({ color: dungeonValue(this.lookKey, 'barkColor', 0x5a4030), roughness: 0.95 }) : null;
+    const leaves = road ? new THREE.MeshStandardMaterial({ color: dungeonValue(this.lookKey, 'leafColor', 0x4f7a3a), roughness: 0.85, flatShading: true }) : null;
     for (const p of layout.pieces) {
       p.pillars.forEach((pl, i) => {
+        if (bark && leaves) {
+          const tree = buildTree(pl.radius, bark, leaves);
+          tree.position.set(pl.x, p.y, pl.z);
+          this.group.add(tree);
+          this.faders.set(`pillar-${p.id}-${i}`, { materials: [bark, leaves], opacity: 1 });
+          return;
+        }
         // In a room that rises, the pillars run up to its vault (dungeon scale 2).
         const h = Math.max(5.5, p.wallH);
         const pt = pillarTextures(2 * Math.PI * pl.radius, h);
@@ -215,7 +229,8 @@ export class FloorView {
     // length, lost in the dark above the torches. Drawn only, one merged mesh a room, and hidden while
     // the camera is above its springing (zoomed out), so it never hangs between the camera and the hero.
     const vaultMat = new THREE.MeshStandardMaterial({ map: wallTex.map, roughness: 0.95, color: new THREE.Color(wallTint).multiplyScalar(0.75) });
-    for (const p of layout.pieces) {
+    // Open sky over a road: no vault.
+    for (const p of outside ? [] : layout.pieces) {
       const vault = buildVault(p);
       if (!vault) continue;
       const mesh = new THREE.Mesh(vault.geometry, vaultMat);
@@ -651,6 +666,29 @@ export class FloorView {
     this.group.add(holder);
     return { group, drop: 0 };
   }
+}
+
+/** A road's tree (towns 3) where a clearing's pillar stands: a trunk of its radius and three tiers of leaves, built once. */
+export function buildTree(radius: number, bark: THREE.Material, leaves: THREE.Material): THREE.Group {
+  const tree = new THREE.Group();
+  const trunkH = 3.2;
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.7, radius, trunkH, 8), bark);
+  trunk.position.y = trunkH / 2;
+  tree.add(trunk);
+  // Tiers narrowing upward, the lowest clear of a hero's head (about 1.8 m) so the trunk is what blocks.
+  [
+    [2.6, 2.4, 2.6],
+    [2.0, 2.2, 4.1],
+    [1.3, 2.0, 5.5],
+  ].forEach(([r, h, y]) => {
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 9), leaves);
+    cone.position.y = y;
+    tree.add(cone);
+  });
+  tree.traverse((o) => {
+    if (o instanceof THREE.Mesh) o.castShadow = o.receiveShadow = true;
+  });
+  return tree;
 }
 
 /**

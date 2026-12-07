@@ -3727,6 +3727,16 @@ export const tuning = {
     /** The processional nave's portcullis (dungeon scale 4): the violet light behind its bars, `03`'s glow. */
     processionalGlowColor: 0x9b5cff,
     processionalGlowOpacity: 0.6,
+    /**
+     * The road (towns 3): outdoors, lit by the village's sky and sun at the same time of day; only its
+     * ground, rock and fires are its own. No fog or fill of its own, so it is never a dungeon's look.
+     */
+    roadFloorColor: 0xa89a6a,
+    roadWallColor: 0x9a9484,
+    roadTorchColor: 0xffa860,
+    /** The trees standing in an ambush's clearing (the pieces' pillars on a road): bark and leaves. */
+    roadBarkColor: 0x5a4030,
+    roadLeafColor: 0x4f7a3a,
     /** A random Goblin Warrens: mud and smoke. */
     goblinWarrensFloorColor: 0xb09470,
     goblinWarrensWallColor: 0xa08460,

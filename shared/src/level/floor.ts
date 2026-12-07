@@ -188,7 +188,8 @@ export function levelFromFloor(def: FloorDef): LevelDef {
   const caveHall = tuning.dungeon.bossHalls && !def.spec.hand && def.spec.type === 'goblinWarrens';
   const pieces = def.pieces.map((p) => pieceInfo(p, def.spec.seed, caveHall));
   const torches: FloorLayout['torches'] = [];
-  for (const info of pieces) torches.push(...torchesFor(info, def.pieces[info.id]));
+  // A road (towns 3) is lit by the sun: no torches on its cliffs.
+  if (!def.spec.road) for (const info of pieces) torches.push(...torchesFor(info, def.pieces[info.id]));
   // A Forge floor's ember lake is its lava; every other floor keeps D6's strips.
   // A road (towns 3) is outdoors: none of the dungeon's traps, tombs or set pieces; its crates and barrels stay.
   const road = !!def.spec.road;

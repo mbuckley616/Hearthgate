@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 452, the road under the open sky (Towns 3, part)
+
+**What changed**
+
+- `render/look.ts`: a road's look key is `road` whatever its run's type, and `outdoors()` says the scene is on one. A road is lit as the village is, by `villageLight` at the village's time of day (same sky, same sun, same fog), so walking out of Hearthwick at dusk the road is at dusk too. Only its ground, rock and fires are its own: `tuning.dungeonLook.roadFloorColor`, `roadWallColor`, `roadTorchColor`, and `roadBarkColor` and `roadLeafColor` for its trees; it has no fog or fill, so it is never a dungeon look.
+- `SceneRenderer`: the sky dome and the sun's bearing show on a road as in the village.
+- `FloorView`: on a road the ground and walls are plain earth and rock (no tile or brick map or bump), there is no vault over a clearing, and a clearing's pillars are trees (`buildTree`: a trunk the pillar's width, three tiers of leaves above head height, fading as a pillar does). `level/floor.ts`: no torches on a road's walls.
+- Tests: `tests/dungeon-look.ts` (a road's key and its light are the village's at its time of day, its ground its own, a dungeon floor never outdoors), `tests/road-look.e2e.ts` (`?jump=road-stretch` plays with the sky up and no page error; its shot, for my own look, is in `test-results/`). check 845, test:net green.
+
+**Learned**
+
+- With the village's sky over it and the brick taken off, a stretch already reads as an open road at dusk in the shot; what still says dungeon is the walls' height and flat faces and the floor banner ("Haunted Crypt, floor 1 of 2"), which reads the run's type.
+
+**Next**
+
+- Towns 3's look, the rest: cliffs and tree lines for walls (their own geometry or textures, lower than a crypt's), a grass and dirt-track ground, the fallen tree or overturned cart drawn across an ambush's shut way in place of the portcullis, the camp's fire for the rest room, and the banner naming the road. Then the road's band (wolves, an ogre, bandits).
+- jump: road-stretch (the road under the village's sky, trees in each clearing).
+
 ## 2026-12-07: Session 451, the gatehouse ends the road, and a bot party runs it (Towns 3, part)
 
 **What changed**
