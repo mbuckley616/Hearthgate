@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 411, the cards' table and what a choice offers (the cards item, part)
+
+**What changed**
+
+- `shared/src/sim/cards.ts`: the note's 86 cards as data (twenty a class, six shared), each with its level, name, kind (ability, upgrade, passive, move, attunement), its one line, and for an upgrade what it waits on: another card (Wide Rush on Shield Rush) or an ability the class has without one (Long Shadow on Shadowstep, Shield Slam on the shield's Bash, Triple Shot on the hand crossbow's Quick Shot). Glide is marked for later, until floors have height.
+- `choiceLevels` (2, 4, 6, 8, 10, then every 5: 13 to 50) and `cardsOffered(class, level, learned)`: the class's and the shared list's, none learned, none waiting on what the hero does not know, the cards new since the last choice first, then the oldest left over, three at most. Pure, so the host and the browser will offer alike.
+- Nothing a player sees yet: no screen, no save key, no effects.
+- `cards.test.ts`: the counts and unique ids; the 13 levels; every upgrade's need reachable in its class at or before its level; level 2 offers two or three; across every class and three picking habits no upgrade is offered before what it needs; an unpicked card comes back; new cards first; never another class's, a learned one or Glide.
+
+check green (953).
+
+**Learned**
+
+- A Knight's first choice is Full Chain against Shield Rush; at 4 the two new cards fill two of the three places and the third is the oldest left over.
+
+**Next**
+
+- The rest of the cards item: the learned cards on the save and the loadout (checked against the level, as the talent board is), the card screen when a fight ends at a choice level, the Abilities tab and slotting where `slotsOpen` allows, the Sorceress's attunement; then each card's effect, moved from its specialization.
+- jump: none (nothing to see yet).
+
 ## 2026-12-07: Session 410, class abilities (the Rogue's Shadowstep and Fan of Knives as abilities of their own)
 
 **What changed**
