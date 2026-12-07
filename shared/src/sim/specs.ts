@@ -463,7 +463,8 @@ export function firing(p: Pick<PlayerState, 'abilityCard'>, id: string): boolean
  */
 function cataclysm(state: SimState, p: PlayerState): void {
   const s = tuning.specs;
-  const el = elementFor(p, 'staff') ?? 'fire';
+  // A Sorceress's worn attunement (the Cataclysm card), else the Sorcerer's element.
+  const el = (p.heroClass && p.attunement ? ATTUNEMENT_ELEMENT[p.attunement] : undefined) ?? elementFor(p, 'staff') ?? 'fire';
   state.events.push({ kind: 'attune', playerId: p.id, element: el, x: p.x, y: p.y + 1.1, z: p.z, radius: s.cataclysmRadius });
   for (const e of state.enemies) {
     if (!isTargetable(e) || Math.abs(e.y - p.y) > 1.2) continue;
@@ -528,6 +529,32 @@ export function specCrescendo(state: SimState, p: PlayerState): void {
   else if (specOf(p) === 'rogue') {
     // Thousand Cuts: the fan, and the priming a roll through an enemy would give.
     fanOfKnives(state, p);
+    primeShadow(state, p);
+  }
+}
+
+/**
+ * The Crescendo cards (the cards item): on its slot each fires its specialization's capstone as the
+ * ability it rides on goes off, so a hero with no specialization and Flow off still has it. Called
+ * from the ability's fire, on the server and in prediction alike, as the capstones always were.
+ */
+export function cardCrescendo(state: SimState, p: PlayerState): void {
+  const card = p.abilityCard;
+  if (!card || !p.heroClass) return;
+  const s = tuning.specs;
+  if (card === 'knight.judgement') judgement(state, p);
+  else if (card === 'knight.blade-tempest') bladeTempest(state, p);
+  else if (card === 'sorceress.cataclysm') cataclysm(state, p);
+  else if (card === 'sorceress.army-of-the-dead') armyOfTheDead(p);
+  else if (card === 'ranger.wildwood') seedBrambles(state, p, p.x, p.z, s.brambleRadius * s.wildwoodRadiusMult * (hasCard(p, 'ranger.thicket') ? s.treeThicketMult : 1));
+  else if (card === 'ranger.stormcaller') {
+    // A charged shot's mark on each, or a Scout's with the Marked card.
+    for (const e of state.enemies) {
+      if (isTargetable(e) && Math.abs(e.y - p.y) < 1.2 && Math.hypot(e.x - p.x, e.z - p.z) <= s.stormcallRadius) scoutMark(state, p, e, true);
+    }
+  } else if (card === 'rogue.thousand-cuts') {
+    // A second fan on the class's own, and the priming a roll through an enemy would give.
+    fanOfKnives(state, p, true);
     primeShadow(state, p);
   }
 }
@@ -613,7 +640,7 @@ function judgement(state: SimState, p: PlayerState): void {
 export function taunt(state: SimState, p: PlayerState, e: EnemyState, alone = false): void {
   const s = tuning.specs;
   // A Paladin's Charge, or the Shield Rush card's (the cards item).
-  if ((specOf(p) !== 'paladin' && !firing(p, 'knight.shield-rush')) || s.tauntSeconds <= 0) return;
+  if ((specOf(p) !== 'paladin' && !firing(p, 'knight.shield-rush') && !firing(p, 'knight.judgement')) || s.tauntSeconds <= 0) return;
   const seconds = hasNode(p, 'long-grudge') || hasCard(p, 'knight.long-grudge') ? s.treeTauntSeconds : s.tauntSeconds;
   e.taunt = { by: p.id, until: state.time + seconds };
   state.events.push({ kind: 'taunt', playerId: p.id, enemyId: e.id, x: e.x, z: e.z });
@@ -643,7 +670,7 @@ export function tauntedBy(state: SimState, e: EnemyState): PlayerState | null {
  */
 export function consecrate(state: SimState, p: PlayerState): void {
   // A Paladin's Whirlwind, or the Consecrate card's (the cards item).
-  if ((specOf(p) !== 'paladin' && !firing(p, 'knight.consecrate')) || tuning.specs.consecrateSeconds <= 0) return;
+  if ((specOf(p) !== 'paladin' && !firing(p, 'knight.consecrate') && !firing(p, 'knight.judgement')) || tuning.specs.consecrateSeconds <= 0) return;
   const s = tuning.specs;
   const kept = (state.consecrated ?? []).filter((g) => g.by !== p.id && g.until > state.time);
   // Hallowed Ground the card is the tree's Hallowed Ground and Sanctuary together.
@@ -1774,7 +1801,7 @@ export function masteryTwist(state: SimState, p: PlayerState, x: number, z: numb
 /** Whether this hero's frost ring is Grave Call (the Necromancer's): it raises a skeleton. */
 export function isGraveCall(p: PlayerState): boolean {
   // Or the Grave Call or Bone Step card on its slot (the cards item): the ring in shadow, or the Blink, raising one.
-  return (p.spec?.staff === 'necromancer' && p.style === 'staff') || firing(p, 'sorceress.grave-call') || firing(p, 'sorceress.bone-step');
+  return (p.spec?.staff === 'necromancer' && p.style === 'staff') || firing(p, 'sorceress.grave-call') || firing(p, 'sorceress.bone-step') || firing(p, 'sorceress.army-of-the-dead');
 }
 
 /**
@@ -1789,6 +1816,8 @@ export function askSkeleton(p: PlayerState, x: number, z: number): void {
 
 /** Grave Call: a skeleton a step ahead, or two either side of it with Grasping Dead. */
 export function graveCall(p: PlayerState): void {
+  // Army of the Dead's ring raises the whole legion itself (cardCrescendo).
+  if (firing(p, 'sorceress.army-of-the-dead')) return;
   const fx = Math.sin(p.yaw);
   const fz = Math.cos(p.yaw);
   if (!hasNode(p, 'grasping-dead')) return askSkeleton(p, p.x + fx * 1.5, p.z + fz * 1.5);

@@ -9,7 +9,7 @@ import { levelFor } from './gear';
 import { abilityRank, castSpeedBonus, cooldownMult } from './talents';
 import { spawnArrow } from './projectiles';
 import { smashArc, smashCircle } from './smash';
-import { hasCard, askSkeleton, graveCall, bladeStorm, blazingTrail, elementalStep, spectralBlades, brambleRain, consecrate, curseRing, elementalNova, novaElement, galeStep, isCurseRing, isThornRing, shadowSwap, thornRing, smokeBomb, snareTrap, fanOfKnives, shadowstep, taunt, wildGrowth } from './specs';
+import { cardCrescendo, hasCard, askSkeleton, graveCall, bladeStorm, blazingTrail, elementalStep, spectralBlades, brambleRain, consecrate, curseRing, elementalNova, novaElement, galeStep, isCurseRing, isThornRing, shadowSwap, thornRing, smokeBomb, snareTrap, fanOfKnives, shadowstep, taunt, wildGrowth } from './specs';
 import type { EnemyState, PlayerCommand, PlayerState, SimState } from './types';
 
 const DEG = Math.PI / 180;
@@ -377,6 +377,8 @@ function fire(state: SimState, p: PlayerState, kind: AbilityKind, cmd: PlayerCom
       break;
     }
   }
+  // A Crescendo card on the slot (the cards item) fires its capstone with the ability it rides on.
+  cardCrescendo(state, p);
 }
 
 /**

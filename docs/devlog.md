@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 424, the Crescendo cards as abilities (the cards item, part)
+
+**What changed**
+
+- Each Crescendo card on a slot fires its capstone as the ability it rides on goes off (`cardCrescendo`, called at the end of the ability's fire, server and prediction alike), with no specialization and Flow off: Judgement (the Whirlwind consecrates where it starts and turns every enemy in the ring), Blade Tempest (the trail and the blades' hit all round), Cataclysm (a burst in the worn attunement's element, fire with none), Army of the Dead (as many skeletons as may stand, in a ring; Grave Call's one is not asked as well), Wildwood (Bramble Rain's patch at his feet, twice as wide), Stormcaller (every enemy near marked, as a charged shot marks), Thousand Cuts (a second fan of knives on the class's own, and the next hit primed).
+- Before, a Crescendo card on its slot played the plain ability it rides on (Session 418's Learned).
+- `crescendoCards.test.ts`, 8 tests.
+
+check green (1020).
+
+**Learned**
+
+- Thousand Cuts' knives can spend the priming they bring in the same tick, so a test watches the `shadowPrimed` cue, not the state.
+
+**Next**
+
+- Quick Draw, then a jump for each class's cards (sorceress-, ranger-, rogue-cards, and Blazing Charge and Shield Slam on knight-cards), which closes what the item asks for in code; its gate (level 2 offers cards, a pick shows and slots, no upgrade before its ability, an unpicked card returns) is already proved by the tests of Sessions 411 to 415.
+- jump: knight-cards (Judgement wants a level-50 Knight; the jump's hero is 20).
+
 ## 2026-12-07: Session 423, the off-hand cards: Shield Slam, Triple Shot, Quick Riposte, Steady Guard (the cards item, part)
 
 **What changed**
