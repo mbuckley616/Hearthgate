@@ -445,6 +445,11 @@ export function hasCard(p: Pick<PlayerState, 'heroClass' | 'cards'>, id: string)
   return !!p.heroClass && !!p.cards?.includes(id);
 }
 
+/** A tree node of the style's specialization, or the card that carries it (the cards item). */
+function nodeOrCard(p: PlayerState, style: Style, node: string, card: string): boolean {
+  return hasStyleNode(p, style, node) || hasCard(p, card);
+}
+
 /** Whether the ability under way was started from this card on its slot. */
 export function firing(p: Pick<PlayerState, 'abilityCard'>, id: string): boolean {
   return p.abilityCard === id;
@@ -723,11 +728,11 @@ export function isRooted(state: SimState, e: EnemyState): boolean {
  * `specs.thornSlowS`. Called as the arrow lands; enemies are the server's, so only its copy holds.
  */
 export function thornshot(state: SimState, owner: PlayerState | undefined, e: EnemyState): void {
-  if (!owner || owner.spec?.bow !== 'ranger' || e.ai === 'dead') return;
+  if (!owner || (owner.spec?.bow !== 'ranger' && !hasCard(owner, 'ranger.thornshot')) || e.ai === 'dead') return;
   const s = tuning.specs;
-  const grasp = hasStyleNode(owner, 'bow', 'grasping-thorns') && roleOf(e.kind) !== 'boss';
+  const grasp = nodeOrCard(owner, 'bow', 'grasping-thorns', 'ranger.grasping-thorns') && roleOf(e.kind) !== 'boss';
   if (LIGHT_ROLES.has(roleOf(e.kind)) || grasp) {
-    const hold = hasStyleNode(owner, 'bow', 'deep-roots') ? s.treeThornRootS : s.thornRootS;
+    const hold = nodeOrCard(owner, 'bow', 'deep-roots', 'ranger.deep-roots') ? s.treeThornRootS : s.thornRootS;
     if (hold <= 0) return;
     const fresh = !isRooted(state, e);
     e.rootUntil = Math.max(e.rootUntil ?? 0, state.time + hold);
@@ -745,11 +750,11 @@ export function thornshot(state: SimState, owner: PlayerState | undefined, e: En
  */
 export function brambleRain(state: SimState, p: PlayerState, colliders: readonly Collider[]): void {
   const s = tuning.specs;
-  if (p.spec?.bow !== 'ranger' || p.style !== 'bow' || s.brambleSeconds <= 0) return;
+  if (((p.spec?.bow !== 'ranger' || p.style !== 'bow') && !firing(p, 'ranger.bramble-rain')) || s.brambleSeconds <= 0) return;
   const dir = { x: Math.sin(p.yaw), y: 0, z: Math.cos(p.yaw) };
   const free = sphereCast({ x: p.x, y: p.y + 1, z: p.z }, dir, s.brambleRange, 0.3, colliders, (c) => c.blocksMovement);
   const d = free >= s.brambleRange ? s.brambleRange : Math.max(0, free - 0.3);
-  seedBrambles(state, p, p.x + dir.x * d, p.z + dir.z * d, s.brambleRadius * (hasStyleNode(p, 'bow', 'thicket') ? s.treeThicketMult : 1));
+  seedBrambles(state, p, p.x + dir.x * d, p.z + dir.z * d, s.brambleRadius * (nodeOrCard(p, 'bow', 'thicket', 'ranger.thicket') ? s.treeThicketMult : 1));
 }
 
 /** A Ranger's bramble patch at (x, z), replacing their last; Overgrowth's lasts longer. */
@@ -757,7 +762,8 @@ function seedBrambles(state: SimState, p: PlayerState, x: number, z: number, rad
   const s = tuning.specs;
   const kept = (state.brambles ?? []).filter((g) => g.by !== p.id && g.until > state.time);
   const element = elementFor(p, 'bow') ?? 'nature';
-  const seconds = hasStyleNode(p, 'bow', 'overgrowth') ? s.treeBrambleSeconds : s.brambleSeconds;
+  // Thicket the card is the tree's Thicket and Overgrowth together.
+  const seconds = nodeOrCard(p, 'bow', 'overgrowth', 'ranger.thicket') ? s.treeBrambleSeconds : s.brambleSeconds;
   kept.push({ by: p.id, x, y: p.y, z, radius, until: state.time + seconds, element });
   state.brambles = kept;
 }
@@ -791,11 +797,12 @@ export function stepBrambles(state: SimState): void {
  */
 export function snareTrap(state: SimState, p: PlayerState): void {
   const s = tuning.specs;
-  if (p.spec?.bow !== 'ranger' || p.style !== 'bow' || s.snareSeconds <= 0) return;
+  if (((p.spec?.bow !== 'ranger' || p.style !== 'bow') && !firing(p, 'ranger.snare-trap')) || s.snareSeconds <= 0) return;
   const live = (state.snares ?? []).filter((g) => g.until > state.time);
   // One a Ranger, or two with Twin Snares: the newest of the old ones stays.
   const mine = live.filter((g) => g.by === p.id);
-  const keep = hasStyleNode(p, 'bow', 'twin-snares') ? mine.slice(-1) : [];
+  // Iron Jaws the card is the tree's Twin Snares and Iron Jaws together.
+  const keep = nodeOrCard(p, 'bow', 'twin-snares', 'ranger.iron-jaws') ? mine.slice(-1) : [];
   const kept = [...live.filter((g) => g.by !== p.id), ...keep];
   const element = elementFor(p, 'bow') ?? 'nature';
   kept.push({ by: p.id, x: p.x, y: p.y, z: p.z, radius: s.snareRadius, until: state.time + s.snareSeconds, element });
@@ -818,7 +825,7 @@ export function stepSnares(state: SimState): void {
       continue;
     }
     const owner = state.players.find((o) => o.id === g.by);
-    const hold = owner && hasStyleNode(owner, 'bow', 'iron-jaws') ? tuning.specs.treeSnareRootS : tuning.specs.snareRootS;
+    const hold = owner && nodeOrCard(owner, 'bow', 'iron-jaws', 'ranger.iron-jaws') ? tuning.specs.treeSnareRootS : tuning.specs.snareRootS;
     if (LIGHT_ROLES.has(roleOf(e.kind))) e.rootUntil = Math.max(e.rootUntil ?? 0, state.time + hold);
     else e.slowTime = Math.max(e.slowTime, hold);
     state.events.push({ kind: 'rooted', playerId: g.by, enemyId: e.id, x: e.x, z: e.z });
@@ -837,7 +844,7 @@ export function stepSnares(state: SimState): void {
  */
 export function scoutMark(state: SimState, owner: PlayerState | undefined, e: EnemyState, charged = false): void {
   if (!owner || tuning.specs.markSeconds <= 0 || !isTargetable(e)) return;
-  if (owner.spec?.bow !== 'scout') {
+  if (!marksLikeScout(owner)) {
     huntMark(state, owner, e, charged);
     return;
   }
@@ -846,12 +853,18 @@ export function scoutMark(state: SimState, owner: PlayerState | undefined, e: En
   if (fresh) state.events.push({ kind: 'scoutMarked', playerId: owner.id, enemyId: e.id, x: e.x, z: e.z });
 }
 
+/** Whether every arrow this hero lands marks (a Scout's, or a hero with the Marked card), not only a charged shot. */
+export function marksLikeScout(p: PlayerState): boolean {
+  return p.spec?.bow === 'scout' || hasCard(p, 'ranger.marked');
+}
+
 function huntMark(state: SimState, owner: PlayerState, e: EnemyState, charged: boolean): void {
   const c = tuning.combos;
   if (!charged || c.huntMarkSeconds <= 0) return;
   const m = e.scoutMark;
   const live = !!m && m.until > state.time;
-  if (live && m!.by !== owner.id && state.players.find((p) => p.id === m!.by)?.spec?.bow === 'scout') return;
+  const marker = state.players.find((p) => p.id === m?.by);
+  if (live && m!.by !== owner.id && marker && marksLikeScout(marker)) return;
   e.scoutMark = { by: owner.id, until: Math.max(live ? m!.until : 0, state.time + c.huntMarkSeconds) };
   if (!live) state.events.push({ kind: 'scoutMarked', playerId: owner.id, enemyId: e.id, x: e.x, z: e.z });
 }
@@ -872,10 +885,10 @@ export function markedMult(state: SimState, e: EnemyState, hero: PlayerState | u
   const s = tuning.specs;
   const marker = state.players.find((p) => p.id === m.by);
   // A hunter's mark (anyone's charged shot) pays the party and nothing more: the Flow and the tree are the Scout's.
-  if (marker?.spec?.bow !== 'scout') return 1 + s.markDamageBonus;
+  if (!marker || !marksLikeScout(marker)) return 1 + s.markDamageBonus;
   const scout = marker;
   gainFlow(scout, s.markFlowGain * (scout && hasStyleNode(scout, 'bow', 'rising-tempo') ? s.treeTempoFlowMult : 1));
-  return 1 + (scout && hasStyleNode(scout, 'bow', 'exposed') ? s.treeExposedBonus : s.markDamageBonus);
+  return 1 + (scout && nodeOrCard(scout, 'bow', 'exposed', 'ranger.exposed') ? s.treeExposedBonus : s.markDamageBonus);
 }
 
 /**
@@ -1020,10 +1033,12 @@ export function thornRing(state: SimState, p: PlayerState, e: EnemyState): void 
  */
 export function stormChain(state: SimState, owner: PlayerState | undefined, pr: ProjectileState, from: EnemyState): void {
   const s = tuning.specs;
-  if (!owner || owner.spec?.bow !== 'scout' || !pr.marks || s.stormChainDamage <= 0) return;
+  // A Scout's Volley arrows, or the Storm Volley card's (the cards item, carried on the arrow).
+  if (!owner || (owner.spec?.bow !== 'scout' && pr.card !== 'ranger.storm-volley') || !pr.marks || s.stormChainDamage <= 0) return;
   // Forked Lightning hops on from each enemy it reaches; never back to one the arrow or a hop has hit.
-  const hops = 1 + (hasStyleNode(owner, 'bow', 'forked-lightning') ? Math.round(s.treeForkHops) : 0);
-  const range = hasStyleNode(owner, 'bow', 'long-arc') ? s.treeArcRange : s.stormChainRange;
+  // Forked Lightning the card is the tree's Forked Lightning and Long Arc together.
+  const hops = 1 + (nodeOrCard(owner, 'bow', 'forked-lightning', 'ranger.forked-lightning') ? Math.round(s.treeForkHops) : 0);
+  const range = nodeOrCard(owner, 'bow', 'long-arc', 'ranger.forked-lightning') ? s.treeArcRange : s.stormChainRange;
   const struck = [from];
   let at = from;
   for (let h = 0; h < hops; h++) {
@@ -1067,14 +1082,14 @@ export function stormChain(state: SimState, owner: PlayerState | undefined, pr: 
  * step it, so prediction rolls at once.
  */
 export function galeStep(state: SimState, p: PlayerState, activeS: number): void {
-  if (p.spec?.bow !== 'scout' || p.style !== 'bow' || tuning.specs.galeWindowS <= 0) return;
-  p.galeUntil = state.time + activeS + (hasNode(p, 'tailwind') ? tuning.specs.treeGaleWindowS : tuning.specs.galeWindowS);
+  if (((p.spec?.bow !== 'scout' || p.style !== 'bow') && !firing(p, 'ranger.gale-step')) || tuning.specs.galeWindowS <= 0) return;
+  p.galeUntil = state.time + activeS + (hasNode(p, 'tailwind') || hasCard(p, 'ranger.tailwind') ? tuning.specs.treeGaleWindowS : tuning.specs.galeWindowS);
 }
 
 /** Whether this hero's second Gale Step press would roll now; a spent window is dropped. */
 export function galeReady(state: SimState, p: PlayerState): boolean {
   if (p.galeUntil === undefined) return false;
-  if (p.galeUntil > state.time && p.spec?.bow === 'scout' && p.style === 'bow') return true;
+  if (p.galeUntil > state.time && ((p.spec?.bow === 'scout' && p.style === 'bow') || hasCard(p, 'ranger.gale-step'))) return true;
   delete p.galeUntil;
   return false;
 }
@@ -1102,11 +1117,12 @@ export function deadeye(owner: PlayerState | undefined, pr: ProjectileState, e: 
  */
 export function venomVolley(state: SimState, owner: PlayerState | undefined, pr: ProjectileState, e: EnemyState): void {
   const s = tuning.specs;
-  if (!owner || owner.spec?.bow !== 'assassin' || !pr.marks || s.venomSeconds <= 0 || s.venomDamage <= 0 || !isTargetable(e)) return;
+  if (!owner || (owner.spec?.bow !== 'assassin' && pr.card !== 'ranger.venom-volley') || !pr.marks || s.venomSeconds <= 0 || s.venomDamage <= 0 || !isTargetable(e)) return;
   const v = e.venom && e.venom.until > state.time ? e.venom : undefined;
-  const cap = hasStyleNode(owner, 'bow', 'virulence') ? s.treeVenomStacks : s.venomMaxStacks;
+  // Lingering Venom the card is the tree's Virulence and Lingering Venom together.
+  const cap = nodeOrCard(owner, 'bow', 'virulence', 'ranger.lingering-venom') ? s.treeVenomStacks : s.venomMaxStacks;
   const stacks = Math.min(Math.max(1, Math.round(cap)), (v?.stacks ?? 0) + 1);
-  const seconds = hasStyleNode(owner, 'bow', 'lingering-venom') ? s.treeVenomSeconds : s.venomSeconds;
+  const seconds = nodeOrCard(owner, 'bow', 'lingering-venom', 'ranger.lingering-venom') ? s.treeVenomSeconds : s.venomSeconds;
   e.venom = { by: owner.id, stacks, until: state.time + seconds, next: v ? v.next : state.time + s.venomTickMs / 1000 };
   state.events.push({ kind: 'venom', playerId: owner.id, enemyId: e.id, stacks, x: e.x, y: e.y, z: e.z });
 }
@@ -1126,7 +1142,7 @@ export function stepVenom(state: SimState, e: EnemyState, height: number): void 
   if (state.time < v.next) return;
   v.next += Math.max(0.05, tuning.specs.venomTickMs / 1000);
   const owner = state.players.find((o) => o.id === v.by);
-  const bite = owner && hasStyleNode(owner, 'bow', 'toxic-bite') ? tuning.specs.treeVenomMult : 1;
+  const bite = owner && nodeOrCard(owner, 'bow', 'toxic-bite', 'ranger.toxic-bite') ? tuning.specs.treeVenomMult : 1;
   damageEnemy(state, e, {
     attackerId: v.by,
     damage: tuning.specs.venomDamage * v.stacks * bite,

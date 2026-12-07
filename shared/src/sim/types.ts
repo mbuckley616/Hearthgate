@@ -448,6 +448,8 @@ export interface ProjectileState {
   chained: boolean;
   /** Volley arrows mark what they hit for Detonate. */
   marks: boolean;
+  /** The card on the slot that loosed it (a Volley's arrows, the cards item), for its effect as it lands. */
+  card?: string;
   /** Already called out a combo (one callout per projectile). */
   comboed: boolean;
 }

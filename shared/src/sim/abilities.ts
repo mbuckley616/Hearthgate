@@ -284,7 +284,11 @@ function fire(state: SimState, p: PlayerState, kind: AbilityKind, cmd: PlayerCom
         spawnArrow(state, p, payload, u * a.volleySpreadDeg * DEG, tuning.rangedCombo.arrowSpeed, false);
       }
       // Detonate setup: volley arrows mark what they hit.
-      for (const pr of state.projectiles.slice(-n)) pr.marks = true;
+      for (const pr of state.projectiles.slice(-n)) {
+        pr.marks = true;
+        // Storm Volley's and Venom Volley's arrows carry their card, so a later press never changes what they do.
+        if (p.abilityCard) pr.card = p.abilityCard;
+      }
       brambleRain(state, p, colliders);
       break;
     }

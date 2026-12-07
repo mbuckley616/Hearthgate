@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 420, the Ranger's cards act (the cards item, part)
+
+**What changed**
+
+- On slot 1 or 2: Snare Trap leaves a trap where he leapt from (Iron Jaws, the tree's Twin Snares and Iron Jaws together: two wait at once, a sprung one holds longer); Bramble Rain seeds its patch (Thicket, the tree's Thicket and Overgrowth: wider and longer); Storm Volley's arrows arc on to the next enemy (Forked Lightning, the tree's Forked Lightning and Long Arc: further, two more); Venom Volley's arrows poison (Lingering Venom, the tree's Virulence and Lingering Venom: higher and longer; Toxic Bite harder); Gale Step opens the second leap (Tailwind longer). The class's own Volley and Disengage do none of it.
+- A Volley's arrows carry the card that loosed them (`ProjectileState.card`, optional, so the wire packs it in the row's tail), so pressing the other slot while they fly never changes what they do.
+- Once learned: Thornshot (a charged shot roots a light enemy, slows a heavier one; Deep Roots, Grasping Thorns), Marked (every arrow marks, as a Scout's; `marksLikeScout`; Exposed). `nodeOrCard` is the one check a tree node and its card share.
+- `rangerCards.test.ts`, 9 tests. No view changed: the snare, bramble, chain, venom and mark events already carry what the views draw.
+
+check green (1001); test:net green (the projectile row gained an optional field).
+
+**Learned**
+
+- An effect that lands later than its press (an arrow's) cannot read `abilityCard` as it lands; the card goes on the thing that carries the effect.
+
+**Next**
+
+- The Rogue's cards; then the new small ones (Shield Slam, Triple Shot, Quick Riposte, Quick Draw, Steady Guard) and the Crescendo cards as abilities of their own.
+- jump: none fits yet; a ranger-cards jump (Storm Volley and Snare Trap on the slots, Marked learned, in the Crypt crowd) wants adding with the Rogue's.
+
 ## 2026-12-07: Session 419, the Sorceress's cards act (the cards item, part)
 
 **What changed**
