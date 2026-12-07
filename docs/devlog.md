@@ -2,6 +2,28 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 442, a bot party clears the gallery room (Dungeon scale 6, part)
+
+**What changed**
+
+- The 7 Dec try at the gallery hall found a bot party that never cleared its room. Four causes, each fixed in the sim, so server and worker step the same:
+  - **Enemies slide along an edge** (`settle` in `sim/enemies.ts`): a step that would climb a ramp's side keeps whichever half of it stays on walkable ground. Undoing the whole step held a grunt walking slantwise at the stair's side pressed there for good.
+  - **Enemies keep to the gallery while their target is up there** (`keepUp`): circling for an attack token on a 4 m gallery stepped them off its front and back round to the stair's foot, over and over. An enemy whose target is below still drops off a ledge onto them.
+  - **A goal on a stair is reached by the stair's own end** (`heightWaypoint`): a henchman standing on the ramp read as floor level, and enemies beside the ramp pressed into its side.
+  - **Henchmen fight across the gallery's height** (`henchmanCommand`): the 1.5 m level filter is waived when either body is on a gallery or its stair, so a bow on the gallery shoots the floor (shots already pitch to their target) and a sword walks round by the stair. Before, a party on the gallery watched the room's last enemies below for good.
+  - **A body push stops at a pit's edge** (`settle`): a hero's shove left a cultist alive at a pit's bottom, 12 m down, and the room waited on it.
+- `heights.test.ts`: the bot-party clear (a hero in god mode and three henchmen, from the room's first spot and its last, the gallery's top or its floor, on the four seeds: 8 of 8 within 240 s), a grunt pressed to the stair's side reaching a hero on the gallery without stepping off it, a stair goal's waypoints, a bow on the gallery shooting a grunt below. A wider sweep (seeds 1000 to 1079, both ends) cleared 12 of 12 rooms; before the fixes it was 8 of 12 and the jump's own seed 1014 stuck.
+
+check green (833); test:net green.
+
+**Learned**
+
+- Every stall was a wait with no way out, not a fight lost: what the enemies could not reach, they stood beside. A bot-party sweep across seeds and start spots finds these in seconds; one seed from one spot found one of the five.
+
+**Next**
+
+- The gallery hall on a typed floor's share of seeds (`galleryRoomFor` today wants a bare fight room at least 16 m both ways: 2 of 60 Crypt floors at 24 pieces). jump: height-gallery (climb the gallery and fight from its top: enemies should come up the stair and along it, not mill at its foot).
+
 ## 2026-12-07: Session 441, one tab at a time (Solo first 5)
 
 **What changed**

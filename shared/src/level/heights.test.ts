@@ -324,6 +324,94 @@ describe('a room with height (dungeon scale 5)', () => {
     expect(pitWaypoint(h.pits, a, { x: a.x, z: a.z + 1 }, 0.5)).toBeNull();
   });
 
+  it('sends a body to a goal on the stair by the stair\'s own end on its level, never at the ramp\'s side', () => {
+    const { h } = roomOf(1051);
+    const l = h.ledges[0];
+    const st = h.stairs[0];
+    const mid = { x: (st.minX + st.maxX) / 2, z: (st.minZ + st.maxZ) / 2 };
+    const far = { x: st.foot.x + (st.foot.x - st.head.x) * 2, z: st.foot.z + (st.foot.z - st.head.z) * 2 };
+    const onLedge = { x: (l.minX + l.maxX) / 2, z: (l.minZ + l.maxZ) / 2 };
+    expect(heightWaypoint(h, far, mid)).toEqual(st.foot);
+    expect(heightWaypoint(h, onLedge, mid)).toEqual(st.head);
+    expect(heightWaypoint(h, st.foot, mid)).toBeNull();
+    expect(heightWaypoint(h, { x: mid.x + 0.3, z: mid.z + 0.3 }, mid)).toBeNull();
+  });
+
+  it('an enemy pressed slantwise to the stair\'s side slides along it to the foot and up, and keeps to the gallery while its hero is up there', () => {
+    tuning.debug.passiveEnemies = false;
+    for (const seed of SEEDS) {
+      const { level, world, h } = roomOf(seed);
+      const l = h.ledges[0];
+      const st = h.stairs[0];
+      const s = createSimState(level, [], world);
+      // The hero at the gallery's far end from the stair.
+      const ends = [
+        { x: l.minX + 1.2, z: l.minZ + 1.2 },
+        { x: l.maxX - 1.2, z: l.maxZ - 1.2 },
+      ];
+      const top = ends.reduce((a, b) => (Math.hypot(b.x - st.head.x, b.z - st.head.z) > Math.hypot(a.x - st.head.x, a.z - st.head.z) ? b : a));
+      const hero = heroAt(s, world, top.x, top.z);
+      // The grunt against the ramp's side, near its high end, on the floor; whichever side has floor.
+      const alongX = st.up === 'n' || st.up === 's';
+      const hiEnd = st.up === 'n' ? st.minZ + 1 : st.up === 's' ? st.maxZ - 1 : st.up === 'w' ? st.minX + 1 : st.maxX - 1;
+      const besides = alongX ? [{ x: st.minX - 0.6, z: hiEnd }, { x: st.maxX + 0.6, z: hiEnd }] : [{ x: hiEnd, z: st.minZ - 0.6 }, { x: hiEnd, z: st.maxZ + 0.6 }];
+      const at = besides.find((b) => Math.abs(groundHeight(world, b.x, b.z) - st.lowY) < 0.05 && !nearHeights(h, b.x, b.z, -0.3) && ledgeAt(h, b.x, b.z) < 0)!;
+      if (!at) continue;
+      const e = createEnemy(s, world, 'grunt', at.x, at.z, 0);
+      Object.assign(e, { ai: 'chase', aiTime: 0, cooldown: 0, x: at.x, z: at.z, y: st.lowY });
+      const hp = hero.hp;
+      let up = false;
+      let leftAfterUp = false;
+      for (let t = 0; t < 60 * 30 && hero.hp === hp; t++) {
+        stepEnemies(s, DT, worldNow(world, s));
+        if (e.y > l.y - 0.05) up = true;
+        else if (up && e.y < l.y - 1) leftAfterUp = true;
+      }
+      expect(hero.hp, `seed ${seed}: grunt at (${e.x.toFixed(1)}, ${e.y.toFixed(1)}, ${e.z.toFixed(1)})`).toBeLessThan(hp);
+      expect(leftAfterUp, `seed ${seed}: stepped off the gallery with its hero on it`).toBe(false);
+    }
+  });
+
+  it('a ranged henchman on the gallery shoots an enemy on the floor below', () => {
+    tuning.debug.passiveEnemies = true;
+    const { world, h, room } = roomOf(1051);
+    const host = new HostSession(world, () => {}, true, () => {});
+    host.onMessage('a', { k: 'hello', version: PROTOCOL_VERSION, loadout });
+    const me = host.sim.players[0];
+    const hench = host.addHenchman(me, 'bow')!;
+    const l = h.ledges[0];
+    const top = { x: (l.minX + l.maxX) / 2, z: (l.minZ + l.maxZ) / 2 };
+    Object.assign(me, { x: top.x, z: top.z, y: l.y });
+    Object.assign(hench, { x: top.x + 0.8, z: top.z, y: l.y });
+    host.sim.enemies.length = 0;
+    const m = openMiddle(room);
+    const e = createEnemy(host.sim, world, 'grunt', m.x, m.z, 0);
+    host.sim.enemies.push(e);
+    const hp = e.hp;
+    for (let t = 0; t < 60 * 10 && e.hp === hp; t++) host.tick();
+    expect(e.hp).toBeLessThan(hp);
+  });
+
+  it('is cleared by a bot party from either end of the room, the gallery\'s top or its floor: a hero and three henchmen', () => {
+    tuning.debug.godMode = true;
+    let cleared = 0;
+    for (const seed of SEEDS) {
+      for (const end of [0, 1]) {
+        const { world, room } = roomOf(seed);
+        const host = new HostSession(world, () => {}, true, () => {});
+        host.onMessage('a', { k: 'hello', version: PROTOCOL_VERSION, loadout });
+        const me = host.sim.players[0];
+        for (const kit of ['sword', 'bow', 'staff'] as const) host.addHenchman(me, kit);
+        const at = end ? room.spots[room.spots.length - 1] : room.spots[0];
+        for (const p of host.sim.players) Object.assign(p, { x: at.x + (p === me ? 0 : 0.8), z: at.z, y: groundHeight(world, at.x, at.z) });
+        for (let i = 0; i < 60 * 240 && !host.sim.floor!.cleared.includes(room.id); i++) host.tick();
+        expect(host.sim.floor!.cleared, `seed ${seed}, spot ${end ? 'last' : 'first'}: room ${room.id}`).toContain(room.id);
+        cleared++;
+      }
+    }
+    expect(cleared).toBe(SEEDS.length * 2);
+  });
+
   it('plays the same from the same inputs, and from a JSON copy taken halfway, with a hero falling and a grunt on the stair', () => {
     tuning.debug.passiveEnemies = false;
     const { level, world, h, room } = roomOf(1051);

@@ -2696,7 +2696,10 @@ export function stepEnemies(state: SimState, dt: number, world: World): void {
       e.x += e.vx * dt;
       e.z += e.vz * dt;
     }
-    settle(state, world, e, fromX, fromZ);
+    // On a floor, a walk keeps to the ledge it is on while its target is up there too: circling for a
+    // token on a 4 m gallery stepped it off the front, back to the stair's foot, over and over (7 Dec).
+    const keepUp = !!world.level.dungeon && !!target && target.y > e.y - tuning.combat.stepHeight;
+    settle(state, world, e, fromX, fromZ, keepUp);
   }
 
   stepLaunched(state);
@@ -2775,18 +2778,36 @@ export function separateBodies(e: EnemyState, p: PlayerState, world?: World): vo
  * Keep an enemy on walkable ground (no stepping up ledges or ramp sides),
  * out of walls and pillars, off the players, and archers on their ledge.
  */
-function settle(state: SimState, world: World, e: EnemyState, fromX: number, fromZ: number): void {
+function settle(state: SimState, world: World, e: EnemyState, fromX: number, fromZ: number, keepUp = false): void {
   const s = enemyStats(e.kind);
-  // Up nothing taller than a lip; down a ledge, but (dungeon scale 5) never by its own feet over a drop deep enough to fall.
-  const g = groundHeight(world, e.x, e.z);
-  if (g > e.y + tuning.combat.stepHeight || g < e.y - tuning.height.fallDepth) {
-    e.x = fromX;
-    e.z = fromZ;
+  // Up nothing taller than a lip; down a ledge, but (dungeon scale 5) never by its own feet over a drop deep
+  // enough to fall, nor (`keepUp`) off higher ground its target stands on.
+  const walkable = (x: number, z: number) => {
+    const g = groundHeight(world, x, z);
+    return g <= e.y + tuning.combat.stepHeight && g >= e.y - (keepUp ? tuning.combat.stepHeight : tuning.height.fallDepth);
+  };
+  if (!walkable(e.x, e.z)) {
+    // Slide along the edge: keep the step's share along it. Undoing the whole step held a body walking
+    // slantwise at a stair's side pressed there for good (a gallery room's party never reached, 7 Dec).
+    if (walkable(e.x, fromZ)) e.z = fromZ;
+    else if (walkable(fromX, e.z)) e.x = fromX;
+    else {
+      e.x = fromX;
+      e.z = fromZ;
+    }
   }
+  const safeX = e.x;
+  const safeZ = e.z;
   if (e.ai !== 'dead') {
     for (const p of state.players) separateBodies(e, p, world);
   }
   resolveCircle(e, s.radius, e.y + 0.3, e.y + s.height, world.colliders);
+  // A body's push stops at a drop (the edge rule): a hero's shove once left a cultist standing alive at
+  // a pit's bottom, and the room waited on it for good (7 Dec).
+  if (groundHeight(world, e.x, e.z) < e.y - tuning.height.fallDepth) {
+    e.x = safeX;
+    e.z = safeZ;
+  }
   if (e.kind === 'archer' && e.y > world.level.ledge.height - 0.1) {
     const l = world.level.ledge;
     e.x = clamp(e.x, l.minX + 0.6, l.maxX - 0.6);

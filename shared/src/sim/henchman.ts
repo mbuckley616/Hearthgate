@@ -1,7 +1,7 @@
 import { enemyStats, tuning, type Style } from '../config/tuning';
 import { readHenchWorn } from '../net/validate';
 import { chasmWaypoint, type ChasmHall } from '../level/chasm';
-import { heightWaypoint, pitWaypoint, type Heights } from '../level/heights';
+import { heightWaypoint, ledgeAt, pitWaypoint, type Heights } from '../level/heights';
 import { abilityReady } from './abilities';
 import { staminaReady } from './stamina';
 import { lookOf, wornMods, type GearItem, type Worn } from './catalogue';
@@ -262,10 +262,14 @@ export function henchmanCommand(state: SimState, h: PlayerState, chasm?: ChasmHa
   // The party it keeps to: its hirer, or the nearest standing player who is not a henchman.
   const leader = leaderOf(state, h);
 
+  // Up on a gallery or its stair, or with its enemy there (dungeon scale 6): a shot pitches to the foe
+  // and a sword walks round by the stair, so the level between counts for nothing. A party held up
+  // there once watched the room's last enemies below for good (7 Dec).
+  const raised = (b: { x: number; z: number }) => !!heights && (ledgeAt(heights, b.x, b.z) >= 0 || heights.stairs.some((s) => b.x > s.minX && b.x < s.maxX && b.z > s.minZ && b.z < s.maxZ));
   // Its enemy: the nearest that it or its leader is close to.
   const near = (e: EnemyState, x: number, z: number) => Math.hypot(e.x - x, e.z - z) <= c.aggroRange;
   const foes = state.enemies
-    .filter((e) => isTargetable(e) && Math.abs(e.y - h.y) < 1.5 && (near(e, h.x, h.z) || (leader && near(e, leader.x, leader.z))))
+    .filter((e) => isTargetable(e) && (Math.abs(e.y - h.y) < 1.5 || raised(e) || raised(h)) && (near(e, h.x, h.z) || (leader && near(e, leader.x, leader.z))))
     .sort((p, q) => Math.hypot(p.x - h.x, p.z - h.z) - Math.hypot(q.x - h.x, q.z - h.z));
   // Now and then it turns on one someone has set up (P6): a combo to pay off. Which ticks it does so
   // comes from the tick and its own id, so it needs no roll.

@@ -251,8 +251,17 @@ export function ledgeAt(h: Heights, x: number, z: number): number {
  */
 export function heightWaypoint(h: Heights, from: { x: number; z: number }, goal: { x: number; z: number }): { x: number; z: number } | null {
   if (!h.ledges.length) return null;
-  const want = ledgeAt(h, goal.x, goal.z);
   const on = h.stairs.find((s) => inRect(s, from.x, from.z));
+  // A goal on a stair is reached up or down the stair itself, from the end on the walker's level: from
+  // beside the ramp its side is a wall (enemies pressed into a henchman's stair, 7 Dec).
+  const onto = h.stairs.find((s) => inRect(s, goal.x, goal.z));
+  if (onto) {
+    if (on === onto) return null;
+    const end = ledgeAt(h, from.x, from.z) === onto.ledge ? onto.head : onto.foot;
+    if (Math.hypot(end.x - from.x, end.z - from.z) < 1.2) return null;
+    return heightWaypoint(h, from, end) ?? end;
+  }
+  const want = ledgeAt(h, goal.x, goal.z);
   if (on) return want === on.ledge ? on.head : on.foot;
   const at = ledgeAt(h, from.x, from.z);
   if (at === want) return null;
