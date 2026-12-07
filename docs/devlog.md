@@ -2,6 +2,22 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 440, the browser asked to keep the save (Solo first 5, part)
+
+**What changed**
+
+- Every start of the game page asks `navigator.storage.persist()` (`client/src/main.ts`), so a browser short of room does not clear the hero and village. A refusal (headless Chromium refuses a site with no engagement; Chrome grants a site the player returns to or has bookmarked) changes nothing, and Settings' exported file stays the backup. No errors on a page where it is refused.
+
+check green.
+
+**Learned**
+
+- One tab at a time was built and pulled before committing: a Web Lock's answer always comes on a later turn, so the game started a moment after the page loaded, and about twenty e2e files (smoke's `seen` among them) and the lag lab read `window.game` straight after `goto`. Two of smoke's tests failed on it.
+
+**Next**
+
+- One tab at a time, built so the game still starts at once: construct and start the `Game` as now; ask the lock (`hearthgate.save`, `ifAvailable`) beside it; if another tab holds it, make the Profile read-only (`save()` returns), pause, and show "Hearthgate is open in another tab" with Play here (F, a pad's A), which sets a `sessionStorage` flag and reloads so the page asks with `steal` and reads the save fresh; a tab whose lock is stolen goes read-only and shows the same card, no reload (two reloading tabs would race). A jump never asks. The e2e was written: two pages in one context, F takes over, the first shows the card, a jump beside them plays. No jump point (needs two tabs).
+
 ## 2026-12-07: Session 439, the save as a file (Solo first 5, part)
 
 **What changed**
