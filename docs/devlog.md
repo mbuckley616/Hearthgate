@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 427, Flow out (the removal item, part)
+
+**What changed**
+
+- Flow is gone (off since Session 301 by `flow.enabled`): `sim/flow.ts` and its test, `PlayerState.flow`, `tuning.flow` and its sliders, the beat judged on presses, the meter's gains (hits, perfect parries and dodges, combo payoffs), a tier lost to a hit, Flow I's speed, Flow III's armour, Harmony, and the Crescendo a charged heavy fired at a full meter (charge 3, with its damage multiple). Nothing a player meets today changes: the meter never filled with the switch off.
+- What rode on it went with it: the Druid's Bloom root at a Flow tier (`bloomRoot`, `specs.bloomRootTier`, `treeBloomRootTier`, `bloomRootS`), the Scout's Flow on marks (`markFlowGain`, `treeTempoFlowMult`), the HUD's Flow bar and its styles, the music's three Flow layers, the trail's brightening by tier.
+- The tests that exercised them lose those expectations (the Scout's and Druid's trees, the Marked and Bloom specs, the regen test's setup); the specializations themselves go in a later part of this item.
+
+check green (1011, after the 11 Flow tests left); test:net green.
+
+**Learned**
+
+- The champion half of this item (points refunded as coin, the key dropped) touches the same lines of `Profile.ts` that Towns 1 (PR #287, waiting on Michael's approval at a set commit) rewrites, the constructor's keys and the champion load; taking it now would send that PR back for another merge, so it waits for Towns 1 to land.
+
+**Next**
+
+- Focus out (the orb's ability and the hero's Focus), then combo mastery and runes, then the talent board and the specializations; champion points once Towns 1 is on main.
+
 ## 2026-12-07: Session 426, Quick Draw (the cards item closes)
 
 **What changed**

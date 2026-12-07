@@ -1,7 +1,6 @@
 import { heroAbilities } from './classes';
 import { ABILITIES, ABILITY_NAMES, FAMILY_STYLE, comboHit, familyHit, stringHit, tuning, type WeaponFamily, type AbilityKind, type ComboHit, type Style } from '../config/tuning';
 import { championArmour, championCooldown, championRecharge, championRecovery, championSpeed } from './champion';
-import { flowSpeed } from './flow';
 import { levelFor } from './gear';
 import type { PlayerState } from './types';
 
@@ -180,7 +179,7 @@ export function abilityRank(p: PlayerState, kind: AbilityKind): number {
 // --- Effects ---
 
 export function attackSpeed(p: PlayerState): number {
-  return 1 + rankOf(p, 'haste') * tuning.talents.hasteSpeedPerRank + flowSpeed(p) + (focused(p) ? tuning.abilities.focusSpeed : 0) + castSpeedBonus(p);
+  return 1 + rankOf(p, 'haste') * tuning.talents.hasteSpeedPerRank + (focused(p) ? tuning.abilities.focusSpeed : 0) + castSpeedBonus(p);
 }
 
 /** A quick-casting signature weapon (B6): its chain and its abilities' windups run faster. */

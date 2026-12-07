@@ -10,7 +10,6 @@ import { spawnArrow, spawnBolt, stepProjectiles } from './projectiles';
 import { bladeStorm, blazingTrail, stepTrails, brambleRain, elementalNova, isRooted, stepGroves, markedMult, snareTrap, stepBrambles, stepSnares, consecratedMult, fanOfKnives, elementFor, elementProblem, fadeConsecrated, specInfo, specProblem, specsFor, tauntedBy, heroTitle, abilityTitle } from './specs';
 import { damageEnemy, hurtHero } from './combat';
 import { emptyTalents } from './talents';
-import { newFlow } from './flow';
 import { idleCommand, type PlayerState, type SimState } from './types';
 import { createSimState } from './world';
 
@@ -677,7 +676,7 @@ describe('the Ranger is offered (the builds pass)', () => {
 describe("the Scout's Marked", () => {
   function scout(is: boolean) {
     const sc = scene(false);
-    Object.assign(sc.p, { style: 'bow', mode: 'move', yaw: Math.PI, spec: is ? { bow: 'scout' } : undefined, flow: newFlow() });
+    Object.assign(sc.p, { style: 'bow', mode: 'move', yaw: Math.PI, spec: is ? { bow: 'scout' } : undefined });
     return sc;
   }
   const arrow = (s: SimState, p: PlayerState) => {
@@ -695,14 +694,12 @@ describe("the Scout's Marked", () => {
     expect(s.events.some((ev) => ev.kind === 'scoutMarked' && ev.enemyId === e.id)).toBe(true);
   });
 
-  it("a friend's hit on the mark lands harder and fills the Scout's Flow", () => {
+  it("a friend's hit on the mark lands harder", () => {
     const { s, p, friend, e } = scout(true);
     arrow(s, p);
     const hp = e.hp;
-    const flow = p.flow!.v;
     damageEnemy(s, e, { attackerId: friend.id, damage: 10, poise: 0, knockback: 0, heavy: false, dirX: 0, dirZ: 1, x: e.x, y: 1, z: e.z });
     expect(hp - e.hp).toBeCloseTo(10 * (1 + tuning.specs.markDamageBonus));
-    expect(p.flow!.v).toBeCloseTo(flow + tuning.specs.markFlowGain);
   });
 
   it('a mark fades; anyone but a Scout marks nothing', () => {
@@ -1070,9 +1067,9 @@ describe('the Warlock is offered (the builds pass)', () => {
 
 describe("the Druid's Bloom", () => {
   /** A staff hero, a Druid or not, casts one bolt down the arena through a hurt friend at the grunt. */
-  function bolt(druid: boolean, flowV = 0) {
+  function bolt(druid: boolean) {
     const sc = scene(false);
-    Object.assign(sc.p, { style: 'staff', mode: 'move', yaw: Math.PI, spec: druid ? { staff: 'druid' } : undefined, flow: { ...newFlow(), v: flowV } });
+    Object.assign(sc.p, { style: 'staff', mode: 'move', yaw: Math.PI, spec: druid ? { staff: 'druid' } : undefined });
     Object.assign(sc.friend, { x: 0, z: 8, hp: 50 });
     spawnBolt(sc.s, sc.p, { damage: 10, poise: 0, knockback: 0, heavy: false }, 0);
     for (let i = 0; i < 60; i++) {
@@ -1091,14 +1088,6 @@ describe("the Druid's Bloom", () => {
     for (let i = 0; i < 60; i++) stepProjectiles(sc.s, DT, world.colliders);
     expect(sc.friend.hp).toBe(sc.friend.maxHp);
     expect(sc.s.events.some((ev) => ev.kind === 'bloom')).toBe(false);
-  });
-
-  it('at Flow II and up its bolt roots a light enemy; below, it does not', () => {
-    const third = tuning.flow.max / 3;
-    const high = bolt(true, third * tuning.specs.bloomRootTier + 1);
-    expect(isRooted(high.s, high.e)).toBe(true);
-    const low = bolt(true, third * tuning.specs.bloomRootTier - 1);
-    expect(isRooted(low.s, low.e)).toBe(false);
   });
 });
 

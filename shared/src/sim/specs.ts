@@ -6,7 +6,6 @@ import { damageEnemy, isTargetable, type HitSpec } from './combat';
 import { spawnArrow } from './projectiles';
 import { levelFor } from './gear';
 import { roleOf, type EnemyRole } from './roles';
-import { flowTier, gainFlow } from './flow';
 import { skeletonCap } from './summons';
 import type { BrambleGround, EnemyState, PlayerState, ProjectileState, SimState, TrailGround } from './types';
 
@@ -914,7 +913,6 @@ export function markedMult(state: SimState, e: EnemyState, hero: PlayerState | u
   // A hunter's mark (anyone's charged shot) pays the party and nothing more: the Flow and the tree are the Scout's.
   if (!marker || !marksLikeScout(marker)) return 1 + s.markDamageBonus;
   const scout = marker;
-  gainFlow(scout, s.markFlowGain * (scout && hasStyleNode(scout, 'bow', 'rising-tempo') ? s.treeTempoFlowMult : 1));
   return 1 + (scout && nodeOrCard(scout, 'bow', 'exposed', 'ranger.exposed') ? s.treeExposedBonus : s.markDamageBonus);
 }
 
@@ -1016,19 +1014,6 @@ export function bloomSelfHeal(state: SimState, owner: PlayerState | undefined, p
   if (healed <= 0) return;
   owner.hp += healed;
   state.events.push({ kind: 'bloom', playerId: owner.id, healedId: owner.id, x: owner.x, y: owner.y, z: owner.z, healed });
-}
-
-/**
- * Bloom's root: a Druid's bolt that lands while they are at Flow tier `specs.bloomRootTier` or above
- * roots a light enemy for `specs.bloomRootS`, as a Thornshot does (a heavier one is not slowed).
- */
-export function bloomRoot(state: SimState, owner: PlayerState | undefined, pr: ProjectileState, e: EnemyState): void {
-  const s = tuning.specs;
-  if (!owner || owner.spec?.staff !== 'druid' || pr.kind !== 'bolt' || s.bloomRootS <= 0 || e.ai === 'dead') return;
-  if (flowTier(owner) < (hasStyleNode(owner, 'staff', 'early-roots') ? s.treeBloomRootTier : s.bloomRootTier) || !LIGHT_ROLES.has(roleOf(e.kind))) return;
-  const fresh = !isRooted(state, e);
-  e.rootUntil = Math.max(e.rootUntil ?? 0, state.time + s.bloomRootS);
-  if (fresh) state.events.push({ kind: 'rooted', playerId: owner.id, enemyId: e.id, x: e.x, z: e.z });
 }
 
 /** Whether this hero's frost ring is a Druid's Thorn Ring: it roots, and freezes nothing. */

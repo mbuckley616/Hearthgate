@@ -5,12 +5,11 @@ import { readLoadout } from '../net/validate';
 import { addPlayer, applyLoadout, type Loadout } from './coop';
 import { createEnemy } from './enemies';
 import { emptyMods, xpForLevel } from './gear';
-import { attuneAfter, attuneHit, elementalNova, elementalStep, bloomRoot, stepGroves, thornRing, wildGrowth, curseRing, hexedMult, shadowSwap, warlockHex, deadeye, smokeBomb, stepVenom, venomVolley, galeStep, markedMult, scoutMark, stormChain, brambleRain, snareTrap, stepSnares, thornshot, bladeCount, bladeStorm, blazingTrail, consecrate, fanOfKnives, shadowStrike, shadowstep, holyPulse, specCrescendo, specInfo, spectralBlades, taunt, treeProblem, SPECS, TREE_LEVELS } from './specs';
+import { attuneAfter, attuneHit, elementalNova, elementalStep, stepGroves, thornRing, wildGrowth, curseRing, hexedMult, shadowSwap, warlockHex, deadeye, smokeBomb, stepVenom, venomVolley, galeStep, markedMult, scoutMark, stormChain, brambleRain, snareTrap, stepSnares, thornshot, bladeCount, bladeStorm, blazingTrail, consecrate, fanOfKnives, shadowStrike, shadowstep, holyPulse, specCrescendo, specInfo, spectralBlades, taunt, treeProblem, SPECS, TREE_LEVELS } from './specs';
 import { emptyTalents } from './talents';
 import type { PlayerState, SimState } from './types';
 import type { Element, SpecId } from './specs';
 import type { ProjectileState } from './types';
-import { newFlow } from './flow';
 import { createSimState } from './world';
 
 // The specialization trees (Michael's A, 8 Nov): two choices a row at 20, 30 and 40, a Crescendo at 50.
@@ -308,21 +307,17 @@ describe("the Scout's tree", () => {
   const scout = (level: number, tree?: string[]) => scene(level, tree, 'scout');
   const arrow = (damage: number) => ({ damage, marks: true, hitIds: [] as number[] }) as unknown as ProjectileState;
 
-  it("Hunter's Mark lasts longer; Exposed adds more; Rising Tempo fills Flow faster", () => {
+  it("Hunter's Mark lasts longer; Exposed adds more", () => {
     const plain = scout(30);
-    plain.p.flow = newFlow();
     const e = awake(plain.s, 0, 6);
     scoutMark(plain.s, plain.p, e);
     expect(e.scoutMark!.until).toBeCloseTo(plain.s.time + tuning.specs.markSeconds);
     expect(markedMult(plain.s, e, plain.friend, false)).toBeCloseTo(1 + tuning.specs.markDamageBonus);
-    const v0 = plain.p.flow.v;
     const all = scout(40, ['hunters-mark', 'exposed', 'rising-tempo']);
-    all.p.flow = newFlow();
     const f = awake(all.s, 0, 6);
     scoutMark(all.s, all.p, f);
     expect(f.scoutMark!.until).toBeCloseTo(all.s.time + tuning.specs.treeMarkSeconds);
     expect(markedMult(all.s, f, all.friend, false)).toBeCloseTo(1 + tuning.specs.treeExposedBonus);
-    expect(all.p.flow.v).toBeCloseTo(v0 * tuning.specs.treeTempoFlowMult);
   });
 
   it('Forked Lightning hops on twice more; Long Arc leaps further', () => {
@@ -456,22 +451,12 @@ describe("the Warlock's tree", () => {
 
 describe("the Druid's tree", () => {
   const druid = (level: number, tree?: string[]) => scene(level, tree, 'druid');
-  const bolt = { kind: 'bolt', style: 'staff', owner: 'p1' } as unknown as ProjectileState;
 
-  it('Strangling Thorns holds longer; Early Roots roots from Flow I', () => {
+  it('Strangling Thorns holds longer', () => {
     const thorns = druid(30, ['strangling-thorns']);
     const e = awake(thorns.s, 0, 6);
     thornRing(thorns.s, thorns.p, e);
     expect(e.rootUntil).toBeCloseTo(thorns.s.time + tuning.specs.treeThornRingRootS);
-    const tierOne = (tree?: string[]) => {
-      const { s, p } = druid(30, tree);
-      p.flow = { ...newFlow(), v: tuning.flow.max / 3 + 1 };
-      const f = awake(s, 0, 6);
-      bloomRoot(s, p, bolt, f);
-      return (f.rootUntil ?? 0) > s.time;
-    };
-    expect(tierOne()).toBe(false);
-    expect(tierOne(['rich-bloom', 'early-roots'])).toBe(true);
   });
 
   it('Deep Grove and Wide Grove make a bigger, longer grove; Lifespring heals faster', () => {

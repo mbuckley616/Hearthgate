@@ -3,7 +3,6 @@ import { tuning } from '../config/tuning';
 import { arena, buildWorld } from '../level/arena';
 import { addPlayer, type Loadout } from './coop';
 import { createEnemy } from './enemies';
-import { newFlow } from './flow';
 import { emptyMods, xpForLevel } from './gear';
 import { spawnBolt, stepProjectiles } from './projectiles';
 import { stepRegen } from './regen';
@@ -52,7 +51,7 @@ describe('self-heals only (heal.selfOnly)', () => {
 
   it("a Druid's bolt passes a hurt friend by and heals the Druid as it lands, once", () => {
     const { s, p, friend } = two({ staff: 'druid' });
-    Object.assign(p, { style: 'staff', mode: 'move', flow: newFlow() });
+    Object.assign(p, { style: 'staff', mode: 'move' });
     Object.assign(friend, { x: 0, z: 8 });
     const e = createEnemy(s, world, 'grunt', 0, 6, 0);
     Object.assign(e, { x: 0, z: 6, ai: 'chase', hp: 9999 });

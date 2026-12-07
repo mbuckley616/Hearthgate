@@ -5,7 +5,6 @@ import { ABILITY_NAMES, OFFHAND_ABILITY, STRING_MOVES, abilityTiming, tuning, ty
 import { levelUnlock, levelFor, levelProgress } from '@hearthgate/shared/sim/gear';
 import { gearLine, nameOf as itemNameOf } from './gearText';
 import { cooldownMult, pointsEarned, pointsSpent } from '@hearthgate/shared/sim/talents';
-import { flowTier } from '@hearthgate/shared/sim/flow';
 import { staminaMax } from '@hearthgate/shared/sim/stamina';
 import { canPayMagicka, magickaMax } from '@hearthgate/shared/sim/magicka';
 import { topLeftColumn } from './corner';
@@ -98,9 +97,6 @@ export class Hud {
   private toasts = document.createElement('div');
   private guardText = document.createElement('div');
   /** The Flow meter (C2), under the health bar. */
-  private flow = document.createElement('div');
-  private flowFill = document.createElement('div');
-  private flowLabel = document.createElement('div');
   private comboText = document.createElement('div');
   private slots: { root: HTMLDivElement; name: HTMLDivElement; sweep: HTMLDivElement; time: HTMLDivElement; icon: HTMLImageElement; wasReady: boolean }[] = [];
   /** Which ability slots cannot be paid for now: a blue pip on the slot (the progression note's HUD). */
@@ -126,13 +122,6 @@ export class Hud {
     this.focus.className = 'hud-focus';
     this.chill.className = 'hud-chill';
     this.held.className = 'hud-held';
-    this.flow.className = 'hud-flow';
-    this.flowFill.className = 'hud-flow-fill';
-    this.flowLabel.className = 'hud-flow-label';
-    const ticks = '<i style="left:33.33%"></i><i style="left:66.66%"></i>';
-    this.flow.innerHTML = ticks;
-    this.flow.prepend(this.flowFill);
-    this.flow.append(this.flowLabel);
     this.level.className = 'hud-level';
     this.levelXp.className = 'hud-level-xp';
     const xpTrack = document.createElement('div');
@@ -143,7 +132,7 @@ export class Hud {
     const face = document.createElement('div');
     face.className = 'hud-portrait-wrap';
     face.append(this.portrait, this.crest, this.levelBadge, xpTrack);
-    bars.append(this.level, hp, this.flow, this.magicka, this.pips, this.draught, this.focus, this.chill, this.held);
+    bars.append(this.level, hp, this.magicka, this.pips, this.draught, this.focus, this.chill, this.held);
     this.root.append(face, bars);
     // Top left, first in the corner's column: the party's frames go under it (`corner.ts`).
     topLeftColumn().prepend(this.root);
@@ -308,15 +297,6 @@ export class Hud {
     this.hpFill.style.width = `${frac * 100}%`;
     this.hpFill.classList.toggle('low', frac < 0.3);
     this.hpText.textContent = `${Math.ceil(p.hp)} / ${max}`;
-    // Flow (C2): the meter and its tier; full, it says how to spend it.
-    this.flow.style.display = p.flow ? 'block' : 'none';
-    if (p.flow) {
-      const tier = flowTier(p);
-      const full = p.flow.v >= tuning.flow.max;
-      this.flowFill.style.width = `${Math.min(100, (p.flow.v / tuning.flow.max) * 100)}%`;
-      this.flow.className = `hud-flow tier${tier}${full ? ' full' : ''}`;
-      this.flowLabel.textContent = full ? 'Crescendo: charge a heavy' : tier > 0 ? `Flow ${['', 'I', 'II', 'III'][tier]}` : '';
-    }
 
     // Stamina (the progression cut): a green bar where the dodge's pips were, dimmed while run out.
     // The HUD's three bars under the portrait are the cut's next item.

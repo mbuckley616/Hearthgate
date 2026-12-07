@@ -2835,35 +2835,6 @@ export const tuning = {
    * for the fight rooms cleared on that floor: coin to each player, lumber and stone to the village
    * the run set out from. Each floor deeper pays depthBonus more, and makes a rare drop that much likelier.
    */
-  /**
-   * Flow (C2; Michael, 28 Oct): a rhythm meter. Presses as the chain's next step opens are on the beat;
-   * the attack's earnings land with its first hit. Off since Session 301; goes with the progression cut.
-   */
-  flow: {
-    enabled: false,
-    max: 300,
-    beatEarlyMs: 120,
-    beatLateMs: 160,
-    lightOnBeat: 8,
-    lightOffBeat: 3,
-    heavyOnBeat: 14,
-    heavyOffBeat: 5,
-    /** The same chain a third time running earns this share. */
-    repeatFrac: 0.5,
-    /** A perfect parry, or a dodge that slips a hit. */
-    perfectGain: 20,
-    /** A combo payoff: a whole tier. */
-    comboGain: 100,
-    idleMs: 2500,
-    drainPerSec: 40,
-    /** Flow I and up: attacks this much faster. */
-    tier1Speed: 0.05,
-    /** Two players at Flow III: a combo payoff gains this. */
-    harmonyBonus: 0.2,
-    /** A Crescendo (a charged heavy at a full meter) hits this much harder again. */
-    crescendoDamage: 2,
-  },
-
   /** The host's village (P2, P4): its four starting buildings go up to this tier in Phase 2. */
   village: {
     maxTier: 4,
@@ -3241,7 +3212,6 @@ export const tuning = {
     treeExposedBonus: 0.2,
     treeArcRange: 9,
     treeGaleWindowS: 2.5,
-    treeTempoFlowMult: 2,
     stormcallRadius: 10,
     /** The Assassin's tree: Cold Eye's back arc, Virulence's stack cap, Thick Smoke's hide, Lingering Venom's time, Killing Blow's crit, Toxic Bite's multiple. */
     treeDeadeyeBackDeg: 90,
@@ -3257,9 +3227,8 @@ export const tuning = {
     treeHexDrain: 0.2,
     treeSwapReach: 4,
     doomRadius: 8,
-    /** The Druid's tree: Strangling Thorns' hold, Early Roots' Flow tier, Deep Grove's time, Wide Grove's width multiple, Lifespring's heal multiple (Rich Bloom doubles `heal.bloomSelf`). */
+    /** The Druid's tree: Strangling Thorns' hold, Deep Grove's time, Wide Grove's width multiple, Lifespring's heal multiple (Rich Bloom doubles `heal.bloomSelf`). */
     treeThornRingRootS: 3.5,
-    treeBloomRootTier: 1,
     treeGroveSeconds: 8,
     treeGroveRadiusMult: 1.5,
     treeGroveHealMult: 2,
@@ -3293,10 +3262,9 @@ export const tuning = {
     snareRadius: 1,
     snareSeconds: 12,
     snareRootS: 2,
-    /** Marked (the Scout's signature): a Scout's arrow marks for this long; party hits on the mark deal `markDamageBonus` more and give the Scout `markFlowGain` Flow. */
+    /** Marked (the Scout's signature): a Scout's arrow marks for this long; party hits on the mark deal `markDamageBonus` more. */
     markSeconds: 4,
     markDamageBonus: 0.1,
-    markFlowGain: 3,
     /** Storm Volley (the Scout's Volley): each Volley arrow that lands arcs to the nearest other enemy this close, for this share of its damage. */
     stormChainRange: 5,
     stormChainDamage: 0.5,
@@ -3322,9 +3290,6 @@ export const tuning = {
     curseRingHexS: 6,
     /** Shadow Swap (the Warlock's Blink): how much further than a Blink's reach a targeted enemy may stand to trade places; below 0, never. */
     swapReach: 1,
-    /** Bloom (the Druid's signature, a self-heal since 15 Nov: `heal.bloomSelf`): at this Flow tier and up a Druid's bolt roots a light enemy it hits this long. */
-    bloomRootTier: 2,
-    bloomRootS: 1,
     /** Thorn Ring (the Druid's frost ring): light enemies the ring reaches are rooted this long, heavier ones slowed as long, and nothing is frozen. */
     thornRingRootS: 2,
     /** Wild Growth (the Druid's Blink): where the Druid stood, a grove this wide for this long; every standing ally in it, the Druid too, heals this share of their health a second. */
@@ -4480,7 +4445,6 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'specs.treeExposedBonus': [0, 1, 0.05],
   'specs.treeArcRange': [0, 15, 0.5],
   'specs.treeGaleWindowS': [0, 5, 0.1],
-  'specs.treeTempoFlowMult': [1, 5, 0.1],
   'specs.stormcallRadius': [0, 20, 0.5],
   'specs.treeDeadeyeBackDeg': [0, 180, 5],
   'specs.treeVenomStacks': [1, 15, 1],
@@ -4495,7 +4459,6 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'specs.treeSwapReach': [0, 10, 0.25],
   'specs.doomRadius': [0, 20, 0.5],
   'specs.treeThornRingRootS': [0, 10, 0.25],
-  'specs.treeBloomRootTier': [0, 4, 1],
   'specs.treeGroveSeconds': [0, 20, 0.5],
   'specs.treeGroveRadiusMult': [1, 3, 0.1],
   'specs.treeGroveHealMult': [1, 5, 0.1],
@@ -4530,7 +4493,6 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'specs.snareRootS': [0, 5, 0.1],
   'specs.markSeconds': [0, 12, 0.5],
   'specs.markDamageBonus': [0, 0.5, 0.01],
-  'specs.markFlowGain': [0, 20, 1],
   'specs.stormChainRange': [0, 10, 0.5],
   'specs.stormChainDamage': [0, 2, 0.05],
   'specs.galeWindowS': [0, 3, 0.1],
@@ -4547,8 +4509,6 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'specs.hexDrain': [0, 0.5, 0.01],
   'specs.curseRingHexS': [0, 15, 0.5],
   'specs.swapReach': [-1, 8, 0.25],
-  'specs.bloomRootTier': [0, 3, 1],
-  'specs.bloomRootS': [0, 5, 0.1],
   'specs.thornRingRootS': [0, 6, 0.1],
   'specs.groveSeconds': [0, 12, 0.5],
   'specs.groveRadius': [0.5, 6, 0.1],
@@ -5010,21 +4970,6 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'warden.spawnMs': [0, 4500, 10],
   'warden.deathMs': [0, 9000, 10],
   'warden.knockbackTaken': [0, 2, 0.01],
-  'flow.max': [30, 900, 30],
-  'flow.beatEarlyMs': [0, 400, 10],
-  'flow.beatLateMs': [0, 400, 10],
-  'flow.lightOnBeat': [0, 50, 1],
-  'flow.lightOffBeat': [0, 50, 1],
-  'flow.heavyOnBeat': [0, 80, 1],
-  'flow.heavyOffBeat': [0, 80, 1],
-  'flow.repeatFrac': [0, 1, 0.05],
-  'flow.perfectGain': [0, 150, 1],
-  'flow.comboGain': [0, 300, 5],
-  'flow.idleMs': [0, 10000, 100],
-  'flow.drainPerSec': [0, 300, 5],
-  'flow.tier1Speed': [0, 0.3, 0.01],
-  'flow.harmonyBonus': [0, 1, 0.05],
-  'flow.crescendoDamage': [1, 5, 0.1],
   'village.maxTier': [1, 10, 1],
   'village.upgradeLumber': [0, 500, 5],
   'village.upgradeStone': [0, 500, 5],
@@ -5426,7 +5371,7 @@ export function stringHit(style: Style, key: string, speed = 1, charge = 1, fami
     ...base,
     windup: (t[`${k}WindupMs`] * c.durationScale) / 1000 / speed,
     // Charge 3 is a Crescendo (C2): a charged heavy at a full Flow meter.
-    damage: t[`${k}Damage`] * tuning.combat.baseDamage * (two ? c.charge2Damage : 1) * (charge >= 3 ? tuning.flow.crescendoDamage : 1),
+    damage: t[`${k}Damage`] * tuning.combat.baseDamage * (two ? c.charge2Damage : 1),
     poise: t[`${k}Poise`] * (two ? c.charge2Poise : 1),
     knockback: t[`${k}KnockbackM`],
     heavy: t[`${k}Heavy`] >= 1,
@@ -5441,7 +5386,7 @@ function familyHeavy(family: WeaponFamily, windupMs: number, damage: number, poi
   const dmg = f[`${family}HeavyDamage`];
   return {
     windup: (windupMs * f[`${family}HeavyWindup`] * c.durationScale) / 1000 / speed,
-    damage: damage * dmg * tuning.combat.baseDamage * (charge >= 2 ? c.charge2Damage : 1) * (charge >= 3 ? tuning.flow.crescendoDamage : 1),
+    damage: damage * dmg * tuning.combat.baseDamage * (charge >= 2 ? c.charge2Damage : 1),
     poise: poise * dmg * (charge >= 2 ? c.charge2Poise : 1),
   };
 }

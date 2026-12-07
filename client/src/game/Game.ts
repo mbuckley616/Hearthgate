@@ -40,7 +40,6 @@ import type { PlayerCommand, PlayerState, SimEvent, SimState } from '@hearthgate
 import { slotsOpen } from '@hearthgate/shared/sim/coop';
 import { worldNow } from '@hearthgate/shared/sim/world';
 import { clearsLeft } from '@hearthgate/shared/sim/floorRun';
-import { flowTier } from '@hearthgate/shared/sim/flow';
 import { CrtOverlay } from '../ui/CrtOverlay';
 import { EquipScreen } from '../ui/EquipScreen';
 import { Hud, abilityShort } from '../ui/Hud';
@@ -1295,7 +1294,6 @@ export class Game {
     if (draw) this.gfx.render();
     this.crt.update();
     this.music.setMood(Game.moodFor(world));
-    this.music.setFlow(flowTier(this.me() ?? undefined));
     this.music.update(realDt);
 
     this.debug.setExtra(

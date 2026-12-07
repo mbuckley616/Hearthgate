@@ -5,7 +5,6 @@ import type { AbilityKind, EnemyKind, Style } from '../config/tuning';
 import type { Item, Mods, Perk } from './gear';
 import type { GearItem } from './catalogue';
 import type { FloorRunState } from './floorRun';
-import type { FlowState } from './flow';
 import type { HeroClass } from './classes';
 import type { HenchmanBrain } from './henchman';
 import type { PropKind } from '../level/floor';
@@ -100,8 +99,6 @@ export interface PlayerState {
   attackHold?: number;
   /** The hold belongs to a press made during this attack, so it is for the next one, not this. */
   attackHoldNext?: boolean;
-  /** The Flow meter (C2), absent in the slice. */
-  flow?: FlowState;
   /** Seconds until the off-hand's ability is ready again (C4). */
   offhandCooldown?: number;
   /** A henchman (P3): the server plays it (henchman.ts); portals, banking and loot pass it by. */

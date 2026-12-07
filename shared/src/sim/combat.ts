@@ -3,7 +3,6 @@ import { handAloft, hitOnGrip, palmResting, releaseGrip } from './gravehand';
 import { boundMult } from './mason';
 import { abilityTiming, enemyStats, STYLES, tuning, type Style, type WeaponFamily } from '../config/tuning';
 import { championCombo, championDamage, championOpen, championPointsEarned, championPoise, slotted } from './champion';
-import { flowArmoured, gainFlow, harmonyBonus, loseFlowTier } from './flow';
 import { heroLevel, heroXp, levelFor, xpForLevel } from './gear';
 import { damageTakenMult, familyOf, focused, parryWindowMs, talentDamage, talentFinisher, talentPoise } from './talents';
 import type { Combo, DamageType, EnemyState, HeroHit, PlayerState, SimState } from './types';
@@ -25,8 +24,6 @@ export function comboWindow(hero: PlayerState | undefined): number {
 export function payCombo(state: SimState, combo: Combo, playerId: string, x: number, y: number, z: number): void {
   state.events.push({ kind: 'combo', combo, playerId, x, y, z });
   const p = state.players.find((pl) => pl.id === playerId);
-  // A combo payoff is worth a whole tier of Flow (C2).
-  gainFlow(p, tuning.flow.comboGain);
   // Rank V: the payer's specialization's twist, judged at the rank before this payoff counts.
   if (p && masteryTwists(p, combo)) masteryTwist(state, p, x, z);
   countPayoff(state, p, combo);
@@ -253,7 +250,7 @@ export function damageEnemy(state: SimState, e: EnemyState, hit: HitSpec): boole
   // Teamwork (T6c): a payoff on a setup an ally made.
   const setter = shatter ? e.shatterBy : hit.combo ? (hit.style === 'bow' ? e.skewerBy : e.detonateBy) : undefined;
   const teamwork = setter !== undefined && setter !== hero?.id && slotted(hero, 'teamwork') ? tuning.champion.teamworkBonus : 0;
-  const finisher = hero && hit.style && (shatter || uproot || hit.combo) ? talentFinisher(hero, hit.style) + championCombo(hero) + teamwork + harmonyBonus(state, hero) : 0;
+  const finisher = hero && hit.style && (shatter || uproot || hit.combo) ? talentFinisher(hero, hit.style) + championCombo(hero) + teamwork : 0;
   // From the shadows (the Rogue's signature): a primed hit crits and comes from behind, past a shield.
   const shadow = hero ? shadowStrike(state, hero, hit) : 1;
   if (shadow === 1 && shieldTakes(state, e, hit, hero)) return true;
@@ -288,11 +285,6 @@ export function damageEnemy(state: SimState, e: EnemyState, hit: HitSpec): boole
   e.lastHitAt = state.time;
   warlockHex(state, e, hero, hit, Math.min(damage, damage + e.hp), e.hex !== undefined);
   venomBlade(state, e, hero, hit);
-  // Flow (C2): an attack's earnings land with its first hit, so a swing at nothing earns nothing.
-  if (hero?.flow && hero.flow.pending > 0 && !hit.dot) {
-    gainFlow(hero, hero.flow.pending);
-    hero.flow.pending = 0;
-  }
   if (hero && hit.style) grantXp(state, hero, hit.style, Math.min(damage, damage + e.hp) * tuning.progression.xpPerDamage);
   // The states' setups, before a ground tick returns: Frost and Fire ground leave theirs too.
   // Shatter setup: magic that slows or freezes (with element states, Frost's chill from any style).
@@ -641,7 +633,6 @@ function parry(state: SimState, p: PlayerState, hit: HeroHit): void {
   // A successful parry re-arms straight away, so a rhythm of parries is possible.
   p.guardRaisedAt = -1000;
   p.hitstop = Math.max(p.hitstop, g.parryHitstopMs / 1000);
-  gainFlow(p, tuning.flow.perfectGain);
   // Counterstep gave back a dodge charge; with stamina it gives back a dodge's worth.
   if (slotted(p, 'counterstep')) p.stamina = Math.min(staminaMax(p), p.stamina + tuning.stamina.dodgeCost);
   const e = hit.enemyId !== undefined ? state.enemies.find((en) => en.id === hit.enemyId && isTargetable(en)) : undefined;
@@ -743,14 +734,7 @@ function hornTakes(p: PlayerState): boolean {
 }
 
 export function hurtHero(state: SimState, p: PlayerState, hit: HeroHit): HeroHitResult {
-  if (heroInvulnerable(p)) {
-    // A dodge that slips a hit is a perfect one (C2), paid once per dodge.
-    if (p.flow && p.mode === 'dodge' && p.invulnerable && !p.flow.dodged) {
-      p.flow.dodged = true;
-      gainFlow(p, tuning.flow.perfectGain);
-    }
-    return 'none';
-  }
+  if (heroInvulnerable(p)) return 'none';
   if (p.lagGrace > 0 && !hit.late) {
     state.pendingHits.push({ playerId: p.id, at: state.time, hit });
     return 'pending';
@@ -871,10 +855,7 @@ export function hurtHero(state: SimState, p: PlayerState, hit: HeroHit): HeroHit
     damage *= tuning.abilities.whirlwindDamageTaken;
     heavy = false;
   }
-  // Flow III (C2): a heavy hit lands but does not interrupt; any hit taken costs a tier.
-  if (p.flow && heavy && flowArmoured(p)) heavy = false;
   if (heavy && hit.charge && hornTakes(p)) heavy = false;
-  if (p.flow) loseFlowTier(p);
   if (p.hp > 0) p.hp = Math.max(0, p.hp - damage);
   state.events.push({ kind: 'heroHurt', playerId: p.id, damage, x: p.x, z: p.z, heavy, ...(hit.type ? { type: hit.type } : {}) });
   if (p.hp <= 0) knockDown(state, p);
