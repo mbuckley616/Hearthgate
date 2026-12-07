@@ -13,6 +13,12 @@ The towns note (approved as written, 4 Dec) prices Hearthwick's tier III in hear
 - **B.** On when the road to Mossford opens (towns 4); until then tiers III and IV keep today's lumber, stone and coin. *(recommended: nothing a player has today closes for weeks, and the rule lands with the town that pays it)*
 - **C.** Until Mossford, Hearthwick's tier III and IV ask grave silver in its place, so the new material has a use at once; heartwood takes over when Mossford opens.
 
+### 2026-12-07: The road's Priests, Wraiths and Knights (builder)
+The towns note gives the road "wolves, an ogre, bandits". Sessions 460 to 463 dress a road ambush's Skeleton Warriors, Archers, Shieldbearers, Hounds and Brutes as bandits, bandit archers, bandit shieldmen, wolves and the Cave Ogre, from the same draws. The room composer also buys Bone Priests (who raise fallen skeletons), Wraiths (casters) and Barrow Knights (the elite), and those still stand on a road as the Crypt's. Nothing on a road is bones for a Priest to raise.
+- **A.** On a road the composer buys none of the three; their share of the budget goes on bandits, archers, shieldmen and wolves, and the gatehouse's elite is a Bandit Captain (the Knight's brain, a bandit's dress). *(recommended: the road stays the note's band, one new figure)*
+- **B.** Each gets a road dressing: a horn-blower who rallies (a new leader brain, not a raise), a hedge witch on the Wraith's brain, a Bandit Captain. More variety, about three sessions more.
+- **C.** Leave the Crypt's three on the road.
+
 ## Answered
 
 ### 2026-12-06: Blocker — Towns 1 conflicts with main (producer)

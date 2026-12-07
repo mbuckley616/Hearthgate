@@ -1541,6 +1541,36 @@ export const tuning = {
   },
 
   /**
+   * A bandit shieldman (towns 3, the road's band): a dressing of the shield role on the Shieldbearer's
+   * brain, for the road. A round wooden shield, narrower than the Crypt's tall one, so it turns a
+   * little quicker and its guard covers a little less; it shoves a hero rather than bowls them over.
+   * On a road a room's Shieldbearers are bandit shieldmen (`ROAD_KINDS`).
+   */
+  banditGuard: {
+    maxHp: 80,
+    maxPoise: 9,
+    radius: 0.46,
+    height: 1.6,
+    moveSpeed: 2.9,
+    turnRateDeg: 170,
+    windupTurnRateDeg: 60,
+    attackRange: 1.9,
+    telegraphMs: 660,
+    bashReach: 2.5,
+    bashArcDeg: 40,
+    bashDamage: 11,
+    bashPush: 1.8,
+    bashActiveMs: 160,
+    recoveryMs: 850,
+    attackCooldownMs: 1400,
+    guardArcDeg: 115,
+    guardBreakMs: 2500,
+    spawnMs: 700,
+    deathMs: 1600,
+    knockbackTaken: 0.7,
+  },
+
+  /**
    * A grey wolf (towns 3, the road's band: "Wolves, an ogre, bandits", `docs/towns.md`): a dressing of
    * the charger role on the Crypt Hound's brain, for the road. Quicker on its feet and to turn than a
    * hound, a shorter, lower lunge that bites rather than bowls a hero over, and it comes again sooner:
@@ -4786,6 +4816,11 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'banditArcher.arrowSpeed': [4, 40, 0.5],
   'banditArcher.damage': [0, 60, 1],
   'banditArcher.cooldownMs': [200, 8000, 100],
+  'banditGuard.maxHp': [10, 500, 2],
+  'banditGuard.telegraphMs': [100, 2000, 10],
+  'banditGuard.bashDamage': [0, 60, 1],
+  'banditGuard.guardArcDeg': [30, 220, 5],
+  'banditGuard.attackCooldownMs': [200, 8000, 50],
   'cantor.chantMs': [500, 10000, 100],
   'cantor.raiseEveryMs': [500, 15000, 100],
   'warden.adds': [0, 3, 1],
@@ -5362,7 +5397,7 @@ export function abilityTiming(kind: AbilityKind): { windup: number; active: numb
   return { windup: ms('WindupMs'), active, recovery: ms('RecoveryMs'), cooldown: ms('CooldownMs') };
 }
 
-export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher';
+export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher' | 'banditGuard';
 
 /** Stats every enemy kind has, read from its tuning section. */
 export interface EnemyStats {

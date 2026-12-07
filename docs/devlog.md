@@ -2,6 +2,27 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 463, the road's bandit shieldmen (Towns 3, part)
+
+**What changed**
+
+- The Bandit Shieldman, a new kind `banditGuard` on the shield role and the Shieldbearer's brain with numbers of its own in `tuning.banditGuard` (80 health, a 115° guard to the Crypt shield's 130, turning at 170°/s to 140, a 660 ms bash wind-up to 700 for 11 to 12 and a 1.8 m shove to 2.2; panel ranges on health, wind-up, bash damage, guard arc and cooldown). `shieldNumbers` and `shieldTakes` read its numbers; its bash is blunt; no Bone Priest raises it.
+- `ROAD_KINDS` adds `shieldbearer: 'banditGuard'`.
+- Its look: the bandit's dress (`dressBandit` with its shield kept) and a round shield of planks, wider than the warrior's buckler.
+- Asked in `decisions.md` Pending: what of the composer's Priests, Wraiths and Knights on a road (A, none on a road and a Bandit Captain at the gatehouse, recommended).
+- Gate: `roadBand.test.ts` adds its role, type, name, numbers, guard and bash, a road's shields all shieldmen and five seeds' gatehouse bands with no Shieldbearer. `road.test.ts`'s bot clear holds.
+
+check green (854).
+
+**Learned**
+
+- `combat.ts`'s `shieldTakes` keeps its own copy of `shieldNumbers`' chain; a new shield kind goes in both.
+
+**Next**
+
+- Towns 3: the road's Priests, Wraiths and Knights once Michael answers. Then Towns 4 **(Fable)**.
+- jump: road-gatehouse (bandits, shieldmen, archers, wolves and an ogre at the gate).
+
 ## 2026-12-07: Session 462, the road's bandit archers (Towns 3, part)
 
 **What changed**

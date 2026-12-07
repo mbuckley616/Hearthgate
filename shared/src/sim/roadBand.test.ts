@@ -6,7 +6,7 @@ import { levelFromFloor } from '../level/floor';
 import { generateFloor, type FloorSpec } from '../level/generate';
 import { PROTOCOL_VERSION } from '../net/protocol';
 import { emptyMods } from './gear';
-import { createEnemy, raisable } from './enemies';
+import { createEnemy, raisable, shieldNumbers } from './enemies';
 import { NOT_BONES, attackType, dressing, roleOf, roomKindAt, roomKindIn } from './roles';
 
 // Towns 3, the road's band ("Wolves, an ogre, bandits", docs/towns.md): the first of it. A grey wolf
@@ -58,6 +58,8 @@ describe("the road's wolves", () => {
     expect([0, 1, 2, 3, 4].map((n) => roomKindAt('grunt', n, 'hauntedCrypt', true))).toEqual(['bandit', 'bandit', 'bandit', 'bandit', 'bandit']);
     // And its bows bandit archers, no Cultist among them.
     expect([0, 1, 2].map((n) => roomKindAt('archer', n, 'hauntedCrypt', true))).toEqual(['banditArcher', 'banditArcher', 'banditArcher']);
+    expect(roomKindIn('shieldbearer', 'hauntedCrypt', true)).toBe('banditGuard');
+    expect(roomKindIn('shieldbearer', 'goblinWarrens')).toBe('potlid');
     expect([0, 1, 2, 3].map((n) => roomKindAt('hound', n, 'hauntedCrypt', true))).toEqual(['wolf', 'wolf', 'wolf', 'wolf']);
     // Off the road, the Crypt and the Warrens keep their own.
     expect(roomKindIn('hound', 'hauntedCrypt')).toBe('hound');
@@ -84,6 +86,7 @@ describe("the road's wolves", () => {
     expect(seen.has('banditArcher')).toBe(true);
     expect(seen.has('archer')).toBe(false);
     expect(seen.has('cultist')).toBe(false);
+    expect(seen.has('shieldbearer')).toBe(false);
   });
 
   it('rushes for its own wind-up and bites for its own damage', () => {
@@ -174,5 +177,29 @@ describe("the road's bandits", () => {
       arrow = host.sim.projectiles.some((pr) => pr.hostile && pr.kind === 'arrow');
     }
     expect(arrow).toBe(true);
+  });
+
+  it('a bandit shieldman guards its front with a round shield, and bashes for its own numbers', () => {
+    expect(roleOf('banditGuard')).toBe('shield');
+    expect(attackType({ kind: 'banditGuard', attack: '' })).toBe('blunt');
+    expect(dressing('banditGuard').name).toBe('Bandit Shieldman');
+    expect(NOT_BONES.has('banditGuard')).toBe(true);
+    expect(shieldNumbers({ kind: 'banditGuard' })).toBe(tuning.banditGuard);
+    // A narrower guard than the Crypt's tall shield, and quicker to turn it.
+    expect(tuning.banditGuard.guardArcDeg).toBeLessThan(tuning.shieldbearer.guardArcDeg);
+    expect(tuning.banditGuard.turnRateDeg).toBeGreaterThan(tuning.shieldbearer.turnRateDeg);
+    const state = { enemies: [{ kind: 'priest', ai: 'chase' }], floor: null } as never;
+    expect(raisable(state, { kind: 'banditGuard', ai: 'dead' } as never)).toBe(false);
+    const { host, world } = gatehouse(road(1077));
+    const p = host.sim.players[0];
+    tuning.debug.godMode = false;
+    const guard = createEnemy(host.sim, world, 'banditGuard', p.x + 1.6, p.z, -Math.PI / 2);
+    const hp0 = p.hp;
+    for (let i = 0; i < 60 * 15 && p.hp === hp0; i++) {
+      for (const e of host.sim.enemies) if (e.id !== guard.id) Object.assign(e, { x: p.x + 60, z: p.z + 60, cooldown: 999, hasToken: false });
+      host.tick();
+    }
+    expect(hp0 - p.hp).toBeGreaterThan(0);
+    expect(hp0 - p.hp).toBeLessThanOrEqual(tuning.banditGuard.bashDamage * (guard.hitMult ?? 1) * 1.5 + 1e-9);
   });
 });
