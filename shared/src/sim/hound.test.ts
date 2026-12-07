@@ -5,13 +5,12 @@ import { addPlayer, type Loadout } from './coop';
 import { brainFor, createEnemy, stepEnemies } from './enemies';
 import { emptyMods } from './gear';
 import { roleOf, telegraphColour } from './roles';
-import { emptyTalents } from './talents';
 import type { EnemyState, PlayerState, SimState } from './types';
 import { createSimState } from './world';
 
 const world = buildWorld(arena);
 const DT = 1 / 60;
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const EDGE = arena.floorSize / 2;
 
 /** A Hound facing a hero six metres off, both on the arena's floor, the Hound's back to the middle and the wall beyond the hero. */

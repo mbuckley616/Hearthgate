@@ -7,7 +7,6 @@ import { PROTOCOL_VERSION } from '../net/protocol';
 import { addPlayer, type Loadout } from './coop';
 import { smashCircle, stepLoot } from './smash';
 import { emptyMods } from './gear';
-import { emptyTalents } from './talents';
 import { idleCommand, type PlayerCommand, type SimEvent, type SimState } from './types';
 import { createSimState, stepSim } from './world';
 
@@ -25,7 +24,7 @@ afterAll(() => {
 
 /** Lumber, stone and coin as drops (Michael, 29 Oct): a smashed prop sprays them, a player walks over them. */
 
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const spec = { seed: 202, pieces: 18, floor: 1, floors: 3 };
 const level = floorLevel(spec);
 const world = buildWorld(level);

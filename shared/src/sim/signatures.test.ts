@@ -10,7 +10,6 @@ import { signatureDrops, type FloorRunState } from './floorRun';
 import { emptyMods } from './gear';
 import { ADD_WEAKNESS } from './roles';
 import { SIGNATURES, offerFor, signatureItem, type SignaturePiece } from './signatures';
-import { emptyTalents } from './talents';
 import type { EnemyState, PlayerState, SimState } from './types';
 import { createSimState } from './world';
 
@@ -70,7 +69,7 @@ describe('signature pieces by job (B6)', () => {
 
 describe('job scores and the signature drop (B6, part three)', () => {
   const world = buildWorld(arena);
-  const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+  const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
   const floorState = (): FloorRunState => ({ room: -1, cleared: [], fights: 0, rested: false, carried: {}, broken: [], found: { lumber: 0, stone: 0, coin: 0 }, potions: [] });
   afterEach(() => {
     delete SIGNATURES.warden;

@@ -18,12 +18,11 @@ export const BUTTON_ACTIONS = [
   'drink',
   // Drink a blue (Magicka) potion (the progression cut's Magicka item).
   'drinkBlue',
-  // The hero screen's three tabs (C3: 1, 2 and 3 are abilities in a fight; the screen keeps them for its tabs).
+  // The hero screen's two tabs (C3: 1 and 2 are abilities in a fight; the screen keeps them for its tabs).
   'tab1',
   'tab2',
-  'tab3',
   // The hero screen on a pad (Michael, 2 Nov): LB and RB step through the tabs, the d-pad moves the
-  // cursor, X drops or takes a rank off and Y (twice) resets a board. Pad-only, so Q, E and the keys stay as they were.
+  // cursor and X drops. Pad-only, so Q, E and the keys stay as they were.
   'tabPrev',
   'tabNext',
   'menuUp',
@@ -31,7 +30,6 @@ export const BUTTON_ACTIONS = [
   'menuLeft',
   'menuRight',
   'menuTake',
-  'menuReset',
   // The bag and body tab's subtabs (Michael, 4 Dec): you, then each henchman you lead, in turn.
   'wearerNext',
   'lockOn',

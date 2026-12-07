@@ -1,16 +1,12 @@
 import type { BagRoom } from './bagRoom';
-import type { ChampionState } from './champion';
-import type { ComboMastery } from './mastery';
 import type { AbilityKind, EnemyKind, Style } from '../config/tuning';
 import type { Item, Mods, Perk } from './gear';
 import type { GearItem } from './catalogue';
 import type { FloorRunState } from './floorRun';
-import type { FlowState } from './flow';
-import type { HeroClass } from './classes';
+import type { HenchKit, HeroClass } from './classes';
 import type { HenchmanBrain } from './henchman';
 import type { PropKind } from '../level/floor';
-import type { TalentRanks } from './talents';
-import type { Element, SpecElements, Specs, SpecTree } from './specs';
+import type { Element } from './specs';
 
 /**
  * Simulation state. Everything here must stay plain, serializable data
@@ -100,8 +96,6 @@ export interface PlayerState {
   attackHold?: number;
   /** The hold belongs to a press made during this attack, so it is for the next one, not this. */
   attackHoldNext?: boolean;
-  /** The Flow meter (C2), absent in the slice. */
-  flow?: FlowState;
   /** Seconds until the off-hand's ability is ready again (C4). */
   offhandCooldown?: number;
   /** A henchman (P3): the server plays it (henchman.ts); portals, banking and loot pass it by. */
@@ -115,8 +109,6 @@ export interface PlayerState {
   potions?: number;
   /** Blue potions on the belt (`docs/progression.md`, "The three bars"): each gives back half the Magicka bar; up to loop.potionMax. */
   bluePotions?: number;
-  /** B7, focus (`sim/focus.ts`): floors of a run gone through in one style, lost on a swap; absent until one is. */
-  styleFocus?: { style: Style; floors: number };
   /** Room in the browser's bag for lumber, stone and finds (Michael, 31 Oct, A: sim/bagRoom.ts), from the loadout; absent in the slice. */
   bagRoom?: BagRoom;
   /** Seconds until another potion can be drunk (D4). */
@@ -197,16 +189,14 @@ export interface PlayerState {
    * crest; absent on a hero with no class yet, and on a henchman (its kit is its class).
    */
   heroClass?: HeroClass;
-  /** The player's champion points (T6b), shared by their characters; absent in the slice. */
-  champion?: ChampionState;
-  /** Their specializations (the builds pass), one a style from level 10; absent in the slice and below it. */
-  spec?: Specs;
-  /** The element each of those specializations was given, where it offers a choice (the Spellblade's four); absent, its first. */
-  elements?: SpecElements;
-  /** The tree nodes picked for each of those specializations (Michael's A, 8 Nov); absent, none. */
-  tree?: SpecTree;
-  /** Payoffs landed per combo (combo mastery): the player's, from the loadout, counted by the server. */
-  mastery?: ComboMastery;
+  /** Slots 1 and 2 (the cards item): the class's own abilities or ability cards learned, by id; absent, the class's two. */
+  slotted?: [string, string];
+  /** The Sorceress's worn attunement (an attunement card's id); absent, plain bolts. */
+  attunement?: string;
+  /** The cards learned (the cards item), from the loadout: the passives and upgrades act on them. */
+  cards?: string[];
+  /** The ability card on the slot that started the ability under way, so its effect acts and the base's alone does not. */
+  abilityCard?: string;
   /** A Rogue's roll went through an enemy: their next hit crits from behind until this sim time (From the shadows). */
   shadowUntil?: number;
   /** The parrying dagger's Riposte parried a hit: the next blow before this sim time crits. Absent otherwise. */
@@ -221,8 +211,6 @@ export interface PlayerState {
   galeUntil?: number;
   /** Smoke Bomb (the Assassin's Disengage): no enemy targets this hero before this sim time. Absent otherwise. */
   hiddenUntil?: number;
-  /** Talent ranks per hero, from the saved profile. */
-  talents: Record<Style, TalentRanks>;
   /** Sim time this hero last landed a finisher (heavy hit), for the dodge-refund perk. */
   lastFinisherAt: number;
   /** Seconds left in a heavy-hit interrupt, and the shove that comes with it. */
@@ -371,16 +359,12 @@ export interface EnemyState {
   hex?: { by: string; until: number };
   /** A Frost Sorcerer's Chill (Attunement, the builds pass): bolts landed while it holds, until `until`; the next that reaches the count freezes. The server's alone. */
   attuneChill?: { hits: number; until: number };
-  /** Who made each setup, for Teamwork (T6c); kept only for heroes with champion points, so never in the slice. */
-  shatterBy?: string;
-  skewerBy?: string;
-  detonateBy?: string;
 }
 
 /** Arrows, magic bolts and bursts. Bursts sit still and expand. */
 export interface ProjectileState {
   id: number;
-  kind: 'arrow' | 'bolt' | 'burst' | 'blade';
+  kind: 'arrow' | 'bolt' | 'burst';
   owner: string;
   x: number;
   y: number;
@@ -409,20 +393,10 @@ export interface ProjectileState {
   hitIds: number[];
   /** The heroes a Druid's bolt has healed passing through them (Bloom), each once. */
   healedIds?: string[];
-  /** Rune of Draining: a staff heavy's orb, giving its caster back a share of what it deals. */
-  drains?: boolean;
-  /** Rune of Splitting: a staff light finisher's orb, which breaks into smaller bolts where it lands. */
-  splits?: boolean;
-  /** Rune of Echoes: a ghost of a bow light finisher's arrow, drawn pale. */
-  echo?: boolean;
-  /** Rune of Embers: a charged shot that bursts in a ring of fire where it stops. */
-  embers?: boolean;
   /** The Gravehand's shatter flick (H3): a shard that splits in two where it lands, unless it hits a hero. */
   shatters?: true;
   /** A Goblin Slinger's stone (E1i): an enemy arrow that falls under `slinger.lobGravity` too, and lands blunt. */
   stone?: true;
-  /** Seconds before it flies: until then it stands still where it was loosed, unseen, hitting nothing. */
-  waits?: number;
   /** Burst only: slow applied to enemies caught in it (seconds). */
   slowTime: number;
   /** Burst damage has been applied. */
@@ -440,6 +414,8 @@ export interface ProjectileState {
   chained: boolean;
   /** Volley arrows mark what they hit for Detonate. */
   marks: boolean;
+  /** The card on the slot that loosed it (a Volley's arrows, the cards item), for its effect as it lands. */
+  card?: string;
   /** Already called out a combo (one callout per projectile). */
   comboed: boolean;
 }
@@ -504,8 +480,6 @@ export type SimEvent =
   | { kind: 'chilled'; playerId: string; x: number; z: number }
   | { kind: 'rooted'; playerId: string; enemyId: number; x: number; z: number }
   | { kind: 'scoutMarked'; playerId: string; enemyId: number; x: number; z: number }
-  /** A player's mastery of a combo reached a new rank, I to V (the builds pass: combo mastery). */
-  | { kind: 'masteryRank'; playerId: string; combo: Combo; rank: number }
   | { kind: 'bloom'; playerId: string; healedId: string; x: number; y: number; z: number; healed: number }
   /** A Sorcerer's bolt lands in its element (Attunement): Fire's burst `radius` wide, Air's arc on to `toX`, `toZ`. */
   | { kind: 'attune'; playerId: string; element: Element; x: number; y: number; z: number; radius: number; toX?: number; toZ?: number }
@@ -536,14 +510,8 @@ export type SimEvent =
   | { kind: 'enemyFell'; enemyId: number; x: number; z: number }
   | { kind: 'block'; playerId: string; x: number; y: number; z: number; broke: boolean }
   | { kind: 'swing'; playerId: string; heavy: boolean; x: number; z: number; yaw: number; range: number; arcDeg: number }
-  | { kind: 'fire'; playerId: string; projectile: 'arrow' | 'bolt' | 'burst' | 'blade'; heavy: boolean }
+  | { kind: 'fire'; playerId: string; projectile: 'arrow' | 'bolt' | 'burst'; heavy: boolean }
   | { kind: 'land'; playerId: string; x: number; z: number; radius: number }
-  /** Rune of the Whip: a sword heavy's fire whip, from the hero along `yaw` for `length` metres (stopped by a wall). */
-  | { kind: 'whip'; playerId: string; x: number; z: number; yaw: number; length: number }
-  /** Rune of Draining: a heavy's orb gave its caster back `amount` health, drawn from (x, y, z). */
-  | { kind: 'runeDrain'; playerId: string; x: number; y: number; z: number; amount: number }
-  /** Rune of Embers: a charged shot burst in a ring of fire, this wide; `y` is the floor under it. */
-  | { kind: 'embers'; playerId: string; x: number; y: number; z: number; radius: number }
   | { kind: 'enemyTelegraph'; enemyId: number }
   | { kind: 'enemySwing'; enemyId: number }
   | { kind: 'enemySpawn'; enemyId: number; x: number; z: number }
@@ -570,7 +538,6 @@ export type SimEvent =
   | { kind: 'runWon'; time: number }
   | { kind: 'runLost'; wave: number }
   | { kind: 'levelUp'; playerId: string; style: Style; level: number }
-  | { kind: 'championPoint'; playerId: string; points: number }
   | { kind: 'dropSpawned'; owner: string; x: number; z: number; rarity: Item['rarity'] }
   | { kind: 'combo'; combo: Combo; playerId: string; x: number; y: number; z: number }
   | { kind: 'revived'; playerId: string; by: string; draught?: boolean }
@@ -612,7 +579,8 @@ export type SimEvent =
       stone: number;
       floor: number;
       /** The henchmen's XP now banked (P12), by kit: the village keeps it, and so does its owner's browser. */
-      hench?: { style: Style; xp: number }[];
+      /** Each henchman's kit (a style, or the Rogue) and XP. */
+      hench?: { style: HenchKit; xp: number }[];
     }
   /** A wipe lost a player's unbanked finds (P1). */
   | { kind: 'findsLost'; playerId: string; count: number }
@@ -625,7 +593,7 @@ export type SimEvent =
   | { kind: 'bagLost'; playerId: string }
   | { kind: 'perk'; playerId: string; perk: Perk; x: number; z: number };
 
-export type Combo = 'shatter' | 'skewer' | 'detonate' | 'uproot' | 'fan';
+export type Combo = 'shatter' | 'skewer' | 'detonate' | 'uproot';
 
 /** An enemy attack reaching a hero. */
 /** What a hit on a hero is (B3, `docs/bosses.md` 1.5): blunt and edge melee, pierce ranged, magic magic. */

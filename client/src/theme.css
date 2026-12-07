@@ -484,6 +484,35 @@ body.on-title .run-banner {
   min-width: 300px;
 }
 
+/* Your save (Solo first 5): export and import under the sliders. */
+.settings-save {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--frame-inner);
+  max-width: 340px;
+}
+
+.settings-save-title {
+  font-size: 14px;
+  color: var(--gold);
+}
+
+.settings-save-line {
+  margin: 6px 0 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.settings-save-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.settings-save-buttons .menu-btn {
+  min-height: 48px;
+}
+
 .settings-row {
   display: grid;
   grid-template-columns: 1fr 120px 44px;
@@ -692,13 +721,18 @@ body.on-title .run-banner {
   color: var(--gold);
 }
 
+/* A name stays inside its own slot and half the gap (8 px) each side, so two never meet: a two-word name
+   takes two lines upward from the slot, and one long word is shrunk to fit (`fitAbilityName`). */
 .hud-ability-name {
   position: absolute;
-  left: -10px;
-  right: -10px;
-  top: -17px;
+  left: -4px;
+  right: -4px;
+  bottom: calc(100% + 3px);
   margin: 0;
-  font-size: 14px;
+  font-size: 13px;
+  line-height: 1.05;
+  white-space: normal;
+  overflow-wrap: normal;
   color: var(--muted);
   text-shadow: 0 1px 0 #000;
 }
@@ -1288,15 +1322,6 @@ body.on-title .run-banner {
   color: var(--ink);
   border: 1px solid var(--muted);
   border-radius: 3px;
-}
-
-/* Focus (B7): one style through a run's floors, gold, under the belt. */
-.hud-focus {
-  display: none;
-  margin-top: 6px;
-  font: 600 11px/1 ui-monospace, Consolas, monospace;
-  color: #f2c75c;
-  text-shadow: 0 1px 0 #000;
 }
 
 /* Held in the Gravehand's grip (H2): warning red, under the belt. */

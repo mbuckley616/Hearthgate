@@ -3,7 +3,7 @@ import type { Card, CardKind } from '@hearthgate/shared/sim/cards';
 import { PromptStrip } from './prompts';
 
 /** The kind's mark, on the card's corner and large as its picture until the cards have art of their own. */
-const KIND_MARK: Record<CardKind, string> = {
+export const KIND_MARK: Record<CardKind, string> = {
   ability: '✦',
   upgrade: '▲',
   passive: '●',
@@ -11,7 +11,7 @@ const KIND_MARK: Record<CardKind, string> = {
   attunement: '◆',
 };
 
-const KIND_WORD: Record<CardKind, string> = {
+export const KIND_WORD: Record<CardKind, string> = {
   ability: 'Ability',
   upgrade: 'Upgrade',
   passive: 'Passive',

@@ -1,20 +1,15 @@
 import { FAMILY_STYLE, OFFHAND_ABILITY, STYLES, tuning, type EnemyKind, type OffhandKind, type Style, type WeaponFamily } from '../config/tuning';
 import type { Loadout } from '../sim/coop';
 import { emptyMods, heroLevel, type Perk, type StatKind } from '../sim/gear';
-import { BAG_SIZE, BODY_SLOTS, CATALOGUE, entryOf, socketsOf, wearableBy, type BodySlot, type GearItem, type Worn } from '../sim/catalogue';
-import { TALENT_IDS, boardProblem, type TalentRanks } from '../sim/talents';
-import { cardsProblem } from '../sim/cards';
-import { readMastery } from '../sim/mastery';
-import { CHAMPION_IDS, SLOTTED_IDS, championProblem, type ChampionRanks, type ChampionState, type SlottedId } from '../sim/champion';
+import { BAG_SIZE, BODY_SLOTS, CATALOGUE, entryOf, wearableBy, type BodySlot, type GearItem, type Worn } from '../sim/catalogue';
+import { attunementProblem, cardsProblem, slotsProblem } from '../sim/cards';
 import { DAMAGE_TYPES, type DamageType, type PlayerCommand } from '../sim/types';
 import { KIND_ROLE } from '../sim/roles';
-import { ELEMENT_IDS, SPEC_IDS, elementProblem, specProblem, treeProblem, type Element, type SpecElements, type SpecId, type Specs, type SpecTree } from '../sim/specs';
 import { checkHandDungeon, readDungeon } from '../level/handmade';
 import { BUILDINGS, readVillageSave, type BuildingId } from '../game/villageSave';
 import { readPortalChoice } from '../game/portalChoice';
 import { CHEATS, type Cheat, type SeqCommand, type ToHost } from './protocol';
-import { MAX_SOCKETS, RUNES, isRuneKind } from '../sim/runes';
-import { HERO_CLASSES, canWear, type HeroClass } from '../sim/classes';
+import { HENCH_KITS, HERO_CLASSES, canWear, isHenchKit, type HenchKit, type HeroClass } from '../sim/classes';
 
 /**
  * The server's checks on what a player sends. In the slice the host trusted its friends' browsers;
@@ -86,20 +81,7 @@ export function readLoadout(v: unknown): Loadout | null {
   if (typeof v.name !== 'string' || !isNum(v.maxHp) || v.maxHp < 1 || v.maxHp > 100000) return null;
   const xp = readStyleNumbers(v.xp, 0, 1e9);
   if (!xp) return null;
-  if (!isObj(v.talents)) return null;
-  const talents = {} as Record<Style, TalentRanks>;
-  for (const s of STYLES) {
-    const t = v.talents[s];
-    if (!isObj(t)) return null;
-    const ranks: TalentRanks = {};
-    for (const [id, n] of Object.entries(t)) {
-      if (!TALENT_IDS.includes(id as never) || !isNum(n) || n < 0 || n > 100) return null;
-      ranks[id as keyof TalentRanks] = Math.trunc(n);
-    }
-    // The board must be one the XP could have bought (plan 3a: the browser keeps it until Phase 2's saves).
-    if (boardProblem(xp[s], ranks)) return null;
-    talents[s] = ranks;
-  }
+  // The talent board is gone (the removal item): an old page's `talents` is passed by, not refused.
   const m = v.mods;
   if (!isObj(m)) return null;
   const mods = emptyMods();
@@ -126,15 +108,7 @@ export function readLoadout(v: unknown): Loadout | null {
     if (m.ammo !== 'frost' && m.ammo !== 'barbed') return null;
     mods.ammo = m.ammo;
   }
-  // Runes (the builds pass): known kinds, each once, no more than a weapon's sockets, of the
-  // style the weapon in hand fights with (its family's, or the sword with none).
-  if (m.runes !== undefined) {
-    if (!Array.isArray(m.runes) || m.runes.length === 0 || m.runes.length > MAX_SOCKETS) return null;
-    if (!m.runes.every(isRuneKind) || new Set(m.runes).size !== m.runes.length) return null;
-    const style = mods.family ? FAMILY_STYLE[mods.family] : null;
-    if (style && !m.runes.every((r) => RUNES[r].style === style)) return null;
-    mods.runes = [...m.runes];
-  }
+  // Runes are gone (the removal item): an old page's `runes` is passed by, not refused.
   // Worn armour (T5b): a share of damage taken, never more than the most the catalogue allows.
   if (m.armour !== undefined) {
     if (!isNum(m.armour) || m.armour < 0 || m.armour > 0.9) return null;
@@ -178,31 +152,8 @@ export function readLoadout(v: unknown): Loadout | null {
     if (m.hornCharges !== true) return null;
     mods.hornCharges = true;
   }
-  const loadout: Loadout = { name: v.name.replace(/[^\w \-']/g, '').trim().slice(0, 16), xp, talents, mods, maxHp: v.maxHp };
-  // Champion points (T6b): the banked XP must have bought every rank.
-  if (v.champion !== undefined) {
-    const c = v.champion;
-    if (!isObj(c) || !isNum(c.xp) || c.xp < 0 || c.xp > 1e12 || !isObj(c.ranks)) return null;
-    const ranks: ChampionRanks = {};
-    for (const [id, n] of Object.entries(c.ranks)) {
-      if (!CHAMPION_IDS.includes(id as never) || !isNum(n) || n < 0) return null;
-      ranks[id as keyof ChampionRanks] = Math.trunc(n);
-    }
-    const champion: ChampionState = { xp: c.xp, ranks };
-    // Slotted perks (T6c): known ids; championProblem counts them.
-    if (c.slots !== undefined) {
-      if (!Array.isArray(c.slots) || c.slots.length > SLOTTED_IDS.length || !c.slots.every((id) => SLOTTED_IDS.includes(id as never))) return null;
-      champion.slots = [...(c.slots as SlottedId[])];
-    }
-    if (championProblem(champion)) return null;
-    loadout.champion = champion;
-  }
-  // Combo mastery: counts the player's own save holds (accepted until Phase 3, as XP is).
-  if (v.mastery !== undefined) {
-    const mastery = readMastery(v.mastery);
-    if (!mastery) return null;
-    if (Object.keys(mastery).length > 0) loadout.mastery = mastery;
-  }
+  const loadout: Loadout = { name: v.name.replace(/[^\w \-']/g, '').trim().slice(0, 16), xp, mods, maxHp: v.maxHp };
+  // Champion points are gone (the removal item): an old page's are passed by, as its runes and board are.
   // What the hero wears (T5c): catalogue ids, at most one a slot. Only drawn, never fought with.
   if (v.look !== undefined) {
     if (!Array.isArray(v.look) || v.look.length > BODY_SLOTS.length) return null;
@@ -228,6 +179,17 @@ export function readLoadout(v: unknown): Loadout | null {
     if (cardsProblem(loadout.heroClass, heroLevel(loadout), v.cards as string[])) return null;
     if (v.cards.length > 0) loadout.cards = [...(v.cards as string[])];
   }
+  // Slots 1 and 2 and the attunement (the cards item): only with a class, each one the hero knows.
+  if (v.slotted !== undefined) {
+    if (!loadout.heroClass || !Array.isArray(v.slotted) || !v.slotted.every((id) => typeof id === 'string')) return null;
+    if (slotsProblem(loadout.heroClass, loadout.cards ?? [], v.slotted as string[])) return null;
+    loadout.slotted = [v.slotted[0] as string, v.slotted[1] as string];
+  }
+  if (v.attunement !== undefined) {
+    if (!loadout.heroClass || typeof v.attunement !== 'string') return null;
+    if (attunementProblem(loadout.cards ?? [], v.attunement)) return null;
+    loadout.attunement = v.attunement;
+  }
   // The potion belt (D4): a count, never past what a belt holds.
   if (v.potions !== undefined) {
     if (!isNum(v.potions) || v.potions < 0) return null;
@@ -251,39 +213,7 @@ export function readLoadout(v: unknown): Loadout | null {
     if (spaces === null || lumber === null || stone === null) return null;
     loadout.bagRoom = { spaces, lumber, stone };
   }
-  // Specializations (the builds pass): a style's own, built, and earned by that style's level.
-  if (v.spec !== undefined) {
-    if (!isObj(v.spec)) return null;
-    const spec: Specs = {};
-    for (const [style, id] of Object.entries(v.spec)) {
-      if (!STYLES.includes(style as Style) || !SPEC_IDS.includes(id as SpecId)) return null;
-      spec[style as Style] = id as SpecId;
-    }
-    if (specProblem(xp, spec)) return null;
-    if (Object.keys(spec).length > 0) loadout.spec = spec;
-  }
-  // A specialization's element (the Spellblade's four): a chosen specialization's, and one it offers.
-  if (v.elements !== undefined) {
-    if (!isObj(v.elements)) return null;
-    const elements: SpecElements = {};
-    for (const [style, el] of Object.entries(v.elements)) {
-      if (!STYLES.includes(style as Style) || !ELEMENT_IDS.includes(el as Element)) return null;
-      elements[style as Style] = el as Element;
-    }
-    if (elementProblem(loadout.spec ?? {}, elements)) return null;
-    if (Object.keys(elements).length > 0) loadout.elements = elements;
-  }
-  // A specialization's tree (Michael's A, 8 Nov): node ids of a chosen specialization's tree, one a row, opened by level.
-  if (v.tree !== undefined) {
-    if (!isObj(v.tree)) return null;
-    const tree: SpecTree = {};
-    for (const [style, ids] of Object.entries(v.tree)) {
-      if (!STYLES.includes(style as Style) || !Array.isArray(ids) || ids.length > 3 || !ids.every((x) => typeof x === 'string')) return null;
-      if (ids.length > 0) tree[style as Style] = [...(ids as string[])];
-    }
-    if (treeProblem(xp, loadout.spec ?? {}, tree)) return null;
-    if (Object.keys(tree).length > 0) loadout.tree = tree;
-  }
+  // An old page's specializations, elements and tree (the removal item) are passed by, never refused.
   return loadout;
 }
 
@@ -310,11 +240,7 @@ export function readGearItem(v: unknown): GearItem | null {
     if (typeof v.name !== 'string' || v.name.length > 40) return null;
     item.name = v.name;
   }
-  if (v.runes !== undefined) {
-    const r = v.runes;
-    if (!Array.isArray(r) || r.length === 0 || r.length > socketsOf(item) || !r.every(isRuneKind) || new Set(r).size !== r.length) return null;
-    item.runes = [...r];
-  }
+  // An old save's runes in a weapon (the removal item) are passed by: the item comes without them.
   // A boss's signature piece (B6): one property, a cast or a bane only on a weapon.
   if (v.signature !== undefined) {
     const s = v.signature;
@@ -340,7 +266,7 @@ export function readGearItem(v: unknown): GearItem | null {
  * `wearableBy`). The server makes the mods and the look from it itself (henchmanLoadout), so nothing
  * the browser says about what gear adds up to is taken on trust.
  */
-export function readHenchWorn(v: unknown, kit: Style): Worn | null {
+export function readHenchWorn(v: unknown, kit: HenchKit): Worn | null {
   if (!isObj(v)) return null;
   const worn: Worn = {};
   for (const [slot, raw] of Object.entries(v)) {
@@ -353,10 +279,10 @@ export function readHenchWorn(v: unknown, kit: Style): Worn | null {
 }
 
 /** Every kit's worn gear from a village save; a kit whose gear fails the check is left out, the rest kept. */
-export function readHenchGear(v: unknown): Partial<Record<Style, Worn>> | undefined {
+export function readHenchGear(v: unknown): Partial<Record<HenchKit, Worn>> | undefined {
   if (!isObj(v)) return undefined;
-  const out: Partial<Record<Style, Worn>> = {};
-  for (const kit of STYLES) {
+  const out: Partial<Record<HenchKit, Worn>> = {};
+  for (const kit of HENCH_KITS) {
     const worn = v[kit] === undefined ? null : readHenchWorn(v[kit], kit);
     if (worn && Object.keys(worn).length > 0) out[kit] = worn;
   }
@@ -420,19 +346,19 @@ export function readToHost(v: unknown): ToHost | null {
       return dungeon && checkHandDungeon(dungeon).playable ? { k: 'destination', dungeon } : null;
     }
     case 'hire': {
-      if (!STYLES.includes(v.kit as Style) || !isNum(v.coin) || v.coin < 0) return null;
-      const kit = v.kit as Style;
+      if (!isHenchKit(v.kit) || !isNum(v.coin) || v.coin < 0) return null;
+      const kit = v.kit;
       if (v.worn === undefined) return { k: 'hire', kit, coin: Math.floor(v.coin) };
       const worn = readHenchWorn(v.worn, kit);
       return worn ? { k: 'hire', kit, coin: Math.floor(v.coin), worn } : null;
     }
     case 'henchGear': {
-      if (!STYLES.includes(v.kit as Style)) return null;
-      const worn = readHenchWorn(v.worn, v.kit as Style);
-      return worn ? { k: 'henchGear', kit: v.kit as Style, worn } : null;
+      if (!isHenchKit(v.kit)) return null;
+      const worn = readHenchWorn(v.worn, v.kit);
+      return worn ? { k: 'henchGear', kit: v.kit, worn } : null;
     }
     case 'dismiss':
-      return STYLES.includes(v.kit as Style) ? { k: 'dismiss', kit: v.kit as Style } : null;
+      return isHenchKit(v.kit) ? { k: 'dismiss', kit: v.kit } : null;
     case 'buy':
       return typeof v.uid === 'string' && v.uid.length <= 40 && isNum(v.coin) && v.coin >= 0 ? { k: 'buy', uid: v.uid, coin: Math.floor(v.coin) } : null;
     case 'sell': {

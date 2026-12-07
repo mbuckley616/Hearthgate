@@ -10,13 +10,12 @@ import { guardRoomOf } from './floorRun';
 import { emptyMods } from './gear';
 import { raisable } from './enemies';
 import { attackType, dressing, roleOf, roomKindAt } from './roles';
-import { emptyTalents } from './talents';
 
 // Michael, 4 Dec, B on "More varied enemies": the Crypt's residents that are not bones, one a session.
 // The Crypt Ghoul is the first: fodder on the Skeleton Warrior's brain with its own numbers, taking a
 // share of a Crypt room's Skeleton Warriors without a draw from the seeded stream.
 
-const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const share = tuning.ghoul.share;
 afterEach(() => {
   tuning.ghoul.share = share;

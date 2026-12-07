@@ -2,37 +2,23 @@ import { noteBossHit } from './attention';
 import { handAloft, hitOnGrip, palmResting, releaseGrip } from './gravehand';
 import { boundMult } from './mason';
 import { abilityTiming, enemyStats, STYLES, tuning, type Style, type WeaponFamily } from '../config/tuning';
-import { championCombo, championDamage, championOpen, championPointsEarned, championPoise, slotted } from './champion';
-import { flowArmoured, gainFlow, harmonyBonus, loseFlowTier } from './flow';
 import { heroLevel, heroXp, levelFor, xpForLevel } from './gear';
-import { damageTakenMult, familyOf, focused, parryWindowMs, talentDamage, talentFinisher, talentPoise } from './talents';
+import { damageTakenMult, familyOf, focused } from './talents';
 import type { Combo, DamageType, EnemyState, HeroHit, PlayerState, SimState } from './types';
 import { ADD_WEAKNESS, GOBLINS, roleOf } from './roles';
 import { jobFor, noteJob } from './signatures';
-import { focusBonus } from './focus';
 import { pilferOn, spillSack } from './pilfer';
-import { spendStamina, staminaMax } from './stamina';
-import { countPayoff, masteryPayoffMult, masteryTwists } from './mastery';
-import { consecratedMult, elementFor, guardHoldsHeavy, hexedMult, inStance, holyPulse, isRooted, markedMult, masteryTwist, shadowStrike, warlockHex } from './specs';
+import { spendStamina } from './stamina';
+import { consecratedMult, guardHoldsHeavy, hasCard, hexedMult, inStance, holyPulse, isRooted, markedMult, shadowStrike, venomBlade, warlockHex } from './specs';
 
-/** Seconds a combo setup stays open: Long fuse (T6c) stretches the setter's. */
-export function comboWindow(hero: PlayerState | undefined): number {
-  const cb = tuning.combos;
-  return slotted(hero, 'longFuse') ? (cb.windowMs / 1000) * tuning.champion.longFuseWindowMult : cb.windowMs / 1000;
+/** Seconds a combo setup stays open. */
+export function comboWindow(): number {
+  return tuning.combos.windowMs / 1000;
 }
 
-/** A combo paid off: the callout, and Momentum's cut to the payer's cooldowns (T6c). */
+/** A combo paid off: the callout. */
 export function payCombo(state: SimState, combo: Combo, playerId: string, x: number, y: number, z: number): void {
   state.events.push({ kind: 'combo', combo, playerId, x, y, z });
-  const p = state.players.find((pl) => pl.id === playerId);
-  // A combo payoff is worth a whole tier of Flow (C2).
-  gainFlow(p, tuning.flow.comboGain);
-  // Rank V: the payer's specialization's twist, judged at the rank before this payoff counts.
-  if (p && masteryTwists(p, combo)) masteryTwist(state, p, x, z);
-  countPayoff(state, p, combo);
-  if (!p || !slotted(p, 'momentum')) return;
-  const cut = tuning.champion.momentumCooldownMs / 1000;
-  for (const cds of Object.values(p.cooldowns)) for (let i = 0; i < cds.length; i++) cds[i] = Math.max(0, cds[i] - cut);
 }
 
 /** What a single hit carries (from a swing, projectile or burst). */
@@ -68,11 +54,11 @@ export interface HitSpec {
   area?: boolean;
 }
 
-/** Damage multiplier for a hero's style: level 4 bonus, gear and the might talent. */
+/** Damage multiplier for a hero's style: gear and a henchman's level. */
 export function styleDamageBonus(p: PlayerState, style: Style): number {
-  // A henchman has no talents to spend: its level is its build (P12).
+  // A henchman's level is its build (P12).
   const hench = p.henchman ? tuning.hirelings.damagePerLevel * (levelFor(p.xp[style]) - 1) : 0;
-  return p.mods.damage[style] + talentDamage(p, style) + championDamage(p) + hench + focusBonus(p, style);
+  return p.mods.damage[style] + hench;
 }
 
 /**
@@ -88,13 +74,6 @@ export function grantXp(state: SimState, p: PlayerState, style: Style, amount: n
     for (let l = before + 1; l <= after; l++) state.events.push({ kind: 'levelUp', playerId: p.id, style, level: l });
   } else {
     grantKitXp(state, p, style, amount);
-  }
-  // Past the top level, the XP also banks toward champion points.
-  if (p.champion && championOpen(p.xp)) {
-    const had = championPointsEarned(p.champion.xp);
-    p.champion.xp += amount;
-    const now = championPointsEarned(p.champion.xp);
-    if (now > had) state.events.push({ kind: 'championPoint', playerId: p.id, points: now });
   }
 }
 
@@ -242,7 +221,7 @@ export function damageEnemy(state: SimState, e: EnemyState, hit: HitSpec): boole
   const hero = state.players.find((p) => p.id === hit.attackerId);
   if (hero) noteBossHit(state, e, hero);
   const bonus = hero && hit.style ? styleDamageBonus(hero, hit.style) : 0;
-  const poiseBonus = hero && hit.style ? hero.mods.poise[hit.style] + talentPoise(hero, hit.style) + championPoise(hero) : 0;
+  const poiseBonus = hero && hit.style ? hero.mods.poise[hit.style] : 0;
   // Shatter: a melee finisher on a slowed or frozen enemy (brief: cross-style combos).
   const cb = tuning.combos;
   const shatter = shatterPays(hit) && e.shatterUntil >= state.time;
@@ -250,10 +229,6 @@ export function damageEnemy(state: SimState, e: EnemyState, hit: HitSpec): boole
   // Uproot (Rooted as a state): an area attack cashes in a Rooted enemy and spends the root.
   const uproot = uprootPays(state, e, hit);
   if (uproot) delete e.rootUntil;
-  // Teamwork (T6c): a payoff on a setup an ally made.
-  const setter = shatter ? e.shatterBy : hit.combo ? (hit.style === 'bow' ? e.skewerBy : e.detonateBy) : undefined;
-  const teamwork = setter !== undefined && setter !== hero?.id && slotted(hero, 'teamwork') ? tuning.champion.teamworkBonus : 0;
-  const finisher = hero && hit.style && (shatter || uproot || hit.combo) ? talentFinisher(hero, hit.style) + championCombo(hero) + teamwork + harmonyBonus(state, hero) : 0;
   // From the shadows (the Rogue's signature): a primed hit crits and comes from behind, past a shield.
   const shadow = hero ? shadowStrike(state, hero, hit) : 1;
   if (shadow === 1 && shieldTakes(state, e, hit, hero)) return true;
@@ -271,8 +246,6 @@ export function damageEnemy(state: SimState, e: EnemyState, hit: HitSpec): boole
   const backstab = hero && !hit.dot && !hit.projectile && familyOf(hero) === 'daggers' && fromBehind(e, hero) ? tuning.families.daggersBackstabMult : 1;
   // Focus (the focus orb): a cast lands harder while it lasts; a burn's tick does not.
   const focus = hero && !hit.dot && hit.style === 'staff' && focused(hero) ? tuning.abilities.focusDamageMult : 1;
-  // Combo mastery (Michael's A, 10 Nov): the payer's rank in this payoff's combo, read before it counts.
-  const mastery = shatter ? masteryPayoffMult(hero, 'shatter') : uproot ? masteryPayoffMult(hero, 'uproot') : 1;
   // A partner's heavy, or enough damage, opens the Gravehand's grip (H2).
   if (e.grip) hitOnGrip(state, e, hit.attackerId, hit.damage, hit.heavy);
   // Its palm resting on the floor after a slam is the punish window (H1).
@@ -281,31 +254,19 @@ export function damageEnemy(state: SimState, e: EnemyState, hit: HitSpec): boole
   const bound = boundMult(state, e);
   // A Silver Ring's ward on the hand (H2) halves what reaches it.
   const warded = e.kind === 'gravehand' && state.enemies.some((o) => o.kind === 'silverRing' && o.ai === 'chant') ? tuning.gravehand.wardTaken : 1;
-  const damage = bound * warded * resting * baneMult(state, hero, e) * bracerMult(hero, e, hit) * weakness * focus * riposte * backstab * hexed * marked * shadow * hit.damage * (1 + bonus) * (staggered ? 1 + c.staggerDamageBonus : 1) * (shatter ? 1 + cb.shatterDamageBonus : 1) * (uproot ? 1 + cb.rootedAreaBonus : 1) * (1 + finisher) * mastery;
+  const damage = bound * warded * resting * baneMult(state, hero, e) * bracerMult(hero, e, hit) * weakness * focus * riposte * backstab * hexed * marked * shadow * hit.damage * (1 + bonus) * (staggered ? 1 + c.staggerDamageBonus : 1) * (shatter ? 1 + cb.shatterDamageBonus : 1) * (uproot ? 1 + cb.rootedAreaBonus : 1);
   // The job this hit did (B6), as far as it went: what a boss's signature drop is offered by.
   noteJob(state, hero, jobFor(e), Math.min(damage, Math.max(0, e.hp)));
   e.hp -= damage;
   e.lastHitAt = state.time;
-  warlockHex(state, e, hero, hit, Math.min(damage, damage + e.hp), e.hex !== undefined);
-  // Flow (C2): an attack's earnings land with its first hit, so a swing at nothing earns nothing.
-  if (hero?.flow && hero.flow.pending > 0 && !hit.dot) {
-    gainFlow(hero, hero.flow.pending);
-    hero.flow.pending = 0;
-  }
+  warlockHex(hero, hit, Math.min(damage, damage + e.hp), e.hex !== undefined);
+  venomBlade(state, e, hero, hit);
   if (hero && hit.style) grantXp(state, hero, hit.style, Math.min(damage, damage + e.hp) * tuning.progression.xpPerDamage);
   // The states' setups, before a ground tick returns: Frost and Fire ground leave theirs too.
   // Shatter setup: magic that slows or freezes (with element states, Frost's chill from any style).
   if (chills(hero, hit)) {
-    e.shatterUntil = state.time + comboWindow(hero);
-    if (hero?.champion) e.shatterBy = hero.id;
+    e.shatterUntil = state.time + comboWindow();
   }
-  // Detonate setup: with element states, Fire leaves an enemy Burning (the slice's is a volley's mark).
-  if (hero && burns(hero, hit)) {
-    e.detonateUntil = state.time + comboWindow(hero);
-    if (hero.champion) e.detonateBy = hero.id;
-  }
-  // Burning's spread: Air on a Burning enemy fans the flames on to the enemies around it.
-  if (hero && fansFlames(state, e, hero, hit)) fanFlames(state, e, hero);
   // One call and one Flow tier for an area attack however many roots it spends (events are a tick's).
   if (uproot && hero && !state.events.some((ev) => ev.kind === 'combo' && ev.combo === 'uproot' && ev.playerId === hero.id)) {
     payCombo(state, 'uproot', hero.id, e.x, e.y + 1, e.z);
@@ -323,7 +284,7 @@ export function damageEnemy(state: SimState, e: EnemyState, hit: HitSpec): boole
     // Bleed perk: finishers with the sword open a wound.
     // The axe's heavies (the builds pass) open the same wound, its own without the perk.
     if (hit.style === 'sword' && (hero.mods.perks.includes('bleed') || (familyOf(hero) === 'axe' && !hit.projectile))) {
-      e.bleedTicks = slotted(hero, 'deepWounds') ? Math.round(tuning.gear.bleedTicks * tuning.champion.deepWoundsTicksMult) : tuning.gear.bleedTicks;
+      e.bleedTicks = tuning.gear.bleedTicks;
       e.bleedTimer = tuning.gear.bleedTickMs / 1000;
       e.bleedOwner = hero.id;
       state.events.push({ kind: 'perk', playerId: hero.id, perk: 'bleed', x: e.x, z: e.z });
@@ -356,9 +317,8 @@ export function damageEnemy(state: SimState, e: EnemyState, hit: HitSpec): boole
     if (e.poise <= 0 && e.ai !== 'roar') {
       staggerEnemy(state, e);
       // Skewer setup: a melee stagger (with element states, an Earth stagger from any style too).
-      if (skewerSets(hero, hit)) {
-        e.skewerUntil = state.time + comboWindow(hero);
-        if (hero?.champion) e.skewerBy = hero.id;
+      if (skewerSets(hit)) {
+        e.skewerUntil = state.time + comboWindow();
       }
     } else if (isLight(e) && (push > 0.2 || hit.freezeTime) && ATTACKING.has(e.ai)) {
       // Knockback breaks a light enemy's attack and gives the player an opening.
@@ -415,18 +375,12 @@ export function shatterPays(hit: HitSpec): boolean {
 }
 
 /**
- * Whether a hit leaves an enemy Chilled, open to Shatter. The slice's setup was a staff hit that slows
- * or freezes; here it is any hero's hit that slows or freezes (frost arrows,
- * the Hunter's charged shot, a Frost Sorcerer's bolts and Nova), and any hit in a hero's Frost
- * element that is ground rather than a swing (a Frost Spellblade's or Sorcerer's trail), so Frost
- * leaves the state wherever it lands. A Frost Spellblade's own chain does not chill: otherwise it
- * would set up and pay off every Shatter alone, and the state is meant to join two players.
+ * Whether a hit leaves an enemy Chilled, open to Shatter: any hero's hit that slows or freezes (frost
+ * arrows, a charged shot, a frost bolt or ring). A specialization's Frost ground chilled too until
+ * the removal item took the specializations out.
  */
 export function chills(hero: PlayerState | undefined, hit: HitSpec): boolean {
-  if (!hit.style) return false;
-  if (!hero) return false;
-  if (hit.slowTime || hit.freezeTime) return true;
-  return !!hit.dot && elementFor(hero, hit.style) === 'frost';
+  return !!hit.style && !!hero && !!(hit.slowTime || hit.freezeTime);
 }
 
 /**
@@ -436,25 +390,8 @@ export function chills(hero: PlayerState | undefined, hit: HitSpec): boolean {
  * element counts from any style, so an Earth Sorcerer's bolts or Cataclysm and an Earth Ranger's
  * or Druid's hits set up a friend's bow as a sword does.
  */
-export function skewerSets(hero: PlayerState | undefined, hit: HitSpec): boolean {
-  if (hit.style === 'sword') return true;
-  if (!hero || !hit.style) return false;
-  return elementFor(hero, hit.style) === 'earth';
-}
-
-/**
- * Whether a hit leaves an enemy Burning, open to Detonate (the states, Michael's A, 8 Nov: Fire's
- * bursts Detonate a Burning enemy). A hero's Fire ground (a Fire
- * Spellblade's Blazing Charge, a Fire Sorcerer's Elemental Step) and their light Fire bolts and
- * Attunement bursts set it, so the next magic burst to catch the enemy detonates, the Sorcerer's own
- * included, as Shatter's Chill pays any heavy. A swing never does (a Fire Spellblade's chain would
- * mark every enemy it touched), nor a payoff's own hits, nor a heavy, so a burst does not light the
- * enemy it has just detonated for the next. The slice has no Burning: its Detonate is the volley's mark.
- */
-export function burns(hero: PlayerState | undefined, hit: HitSpec): boolean {
-  if (!hero || !hit.style || hit.combo || hit.heavy) return false;
-  if (!hit.dot && !hit.projectile) return false;
-  return elementFor(hero, hit.style) === 'fire';
+export function skewerSets(hit: HitSpec): boolean {
+  return hit.style === 'sword';
 }
 
 /**
@@ -470,49 +407,12 @@ export function uprootPays(state: SimState, e: EnemyState, hit: HitSpec): boolea
   return isRooted(state, e);
 }
 
-/**
- * Whether a hit fans a Burning enemy's flames (the states, Michael's A on more states, 10 Nov; the
- * design doc's Burning: consumed by Oil or Wind, spread to a group): a
- * hit in a hero's Air element (a Scout's arrows, an Air Spellblade's chain, an Air Sorcerer's bolts,
- * Nova and Attunement) on a Burning enemy. A tick of ground, poison or a bleed never does. No Oil
- * exists yet, so Wind is the whole rule.
- */
-export function fansFlames(state: SimState, e: EnemyState, hero: PlayerState | undefined, hit: HitSpec): boolean {
-  if (!hero || !hit.style || hit.dot || e.detonateUntil < state.time) return false;
-  return elementFor(hero, hit.style) === 'air';
-}
-
-/**
- * Burning's spread: every standing enemy within `combos.burnSpreadRadius` catches the Burning, for
- * what is left of it (a fan never makes a fire last longer, so it cannot keep a room alight alone),
- * credited to whoever lit it, so the next magic burst detonates the group. The `fan` call and its
- * Flow tier go to the fanner once a tick, and only when the fire reached someone new.
- */
-function fanFlames(state: SimState, e: EnemyState, hero: PlayerState): void {
-  // Mastery of Wildfire carries the fire further: its payoff is the spread, not damage.
-  const r = tuning.combos.burnSpreadRadius * masteryPayoffMult(hero, 'fan');
-  let caught = false;
-  for (const o of state.enemies) {
-    if (o === e || !isTargetable(o) || o.detonateUntil >= e.detonateUntil || Math.abs(o.y - e.y) > 1.2) continue;
-    if (Math.hypot(o.x - e.x, o.z - e.z) > r + enemyStats(o.kind).radius) continue;
-    if (o.detonateUntil < state.time) caught = true;
-    o.detonateUntil = e.detonateUntil;
-    if (e.detonateBy !== undefined) o.detonateBy = e.detonateBy;
-    else delete o.detonateBy;
-  }
-  if (caught && !state.events.some((ev) => ev.kind === 'combo' && ev.combo === 'fan' && ev.playerId === hero.id)) {
-    payCombo(state, 'fan', hero.id, e.x, e.y + 1, e.z);
-  }
-}
-
 /** Shatter payoff: the finisher bursts out into the enemies around. */
 function shatterAround(state: SimState, e: EnemyState, hit: HitSpec): void {
   const cb = tuning.combos;
-  const hero = state.players.find((p) => p.id === hit.attackerId);
-  // Mastery grows the burst as it grows the finisher, at the rank before this payoff counts.
-  const splash = hit.damage * cb.shatterSplashFrac * masteryPayoffMult(hero, 'shatter');
+  const splash = hit.damage * cb.shatterSplashFrac;
   payCombo(state, 'shatter', hit.attackerId, e.x, e.y + 1, e.z);
-  const radius = slotted(hero, 'wideShatter') ? cb.shatterRadius * tuning.champion.wideShatterRadiusMult : cb.shatterRadius;
+  const radius = cb.shatterRadius;
   for (const o of state.enemies) {
     if (o === e || !isTargetable(o) || Math.abs(o.y - e.y) > 1.2) continue;
     const dx = o.x - e.x;
@@ -640,9 +540,6 @@ function parry(state: SimState, p: PlayerState, hit: HeroHit): void {
   // A successful parry re-arms straight away, so a rhythm of parries is possible.
   p.guardRaisedAt = -1000;
   p.hitstop = Math.max(p.hitstop, g.parryHitstopMs / 1000);
-  gainFlow(p, tuning.flow.perfectGain);
-  // Counterstep gave back a dodge charge; with stamina it gives back a dodge's worth.
-  if (slotted(p, 'counterstep')) p.stamina = Math.min(staminaMax(p), p.stamina + tuning.stamina.dodgeCost);
   const e = hit.enemyId !== undefined ? state.enemies.find((en) => en.id === hit.enemyId && isTargetable(en)) : undefined;
   if (e) {
     e.hitstop = Math.max(e.hitstop, g.parryHitstopMs / 1000);
@@ -742,14 +639,7 @@ function hornTakes(p: PlayerState): boolean {
 }
 
 export function hurtHero(state: SimState, p: PlayerState, hit: HeroHit): HeroHitResult {
-  if (heroInvulnerable(p)) {
-    // A dodge that slips a hit is a perfect one (C2), paid once per dodge.
-    if (p.flow && p.mode === 'dodge' && p.invulnerable && !p.flow.dodged) {
-      p.flow.dodged = true;
-      gainFlow(p, tuning.flow.perfectGain);
-    }
-    return 'none';
-  }
+  if (heroInvulnerable(p)) return 'none';
   if (p.lagGrace > 0 && !hit.late) {
     state.pendingHits.push({ playerId: p.id, at: state.time, hit });
     return 'pending';
@@ -765,7 +655,9 @@ export function hurtHero(state: SimState, p: PlayerState, hit: HeroHit): HeroHit
   // The buckler's deflect (C5): while it is up, every hit is parried.
   if (p.mode === 'ability' && p.ability === 'deflect') {
     const t = abilityTiming('deflect');
-    if (p.abilityTime >= t.windup && p.abilityTime < t.windup + t.active) {
+    // Steady Guard (the Ranger's card): it holds a moment longer.
+    const steady = hasCard(p, 'ranger.steady-guard') ? tuning.abilities.steadyGuardMs / 1000 : 0;
+    if (p.abilityTime >= t.windup && p.abilityTime < t.windup + t.active + steady) {
       parry(state, p, hit);
       return 'parried';
     }
@@ -810,7 +702,7 @@ export function hurtHero(state: SimState, p: PlayerState, hit: HeroHit): HeroHit
     // The tank's job (B6): a boss's blow taken on the guard, parried or blocked or broken through.
     const from = hit.enemyId !== undefined ? state.enemies.find((e) => e.id === hit.enemyId) : undefined;
     if (from && roleOf(from.kind) === 'boss') noteJob(state, p, 'tank', hit.damage);
-    if (p.parryOpen && p.guardTime * 1000 <= parryWindowMs(p)) {
+    if (p.parryOpen && p.guardTime * 1000 <= tuning.guard.parryWindowMs) {
       parry(state, p, hit);
       return 'parried';
     }
@@ -845,7 +737,6 @@ export function hurtHero(state: SimState, p: PlayerState, hit: HeroHit): HeroHit
     } else if (!heavy) {
       // Blocked: chip damage and a small shove, the guard holds.
       damage *= g.blockDamageFrac;
-      if (slotted(p, 'bulwark')) damage *= tuning.champion.bulwarkChipMult;
       p.vx = dirX * g.blockPushM * tuning.combat.knockbackFriction;
       p.vz = dirZ * g.blockPushM * tuning.combat.knockbackFriction;
       state.events.push({ kind: 'block', playerId: p.id, ...at, broke: false });
@@ -868,10 +759,7 @@ export function hurtHero(state: SimState, p: PlayerState, hit: HeroHit): HeroHit
     damage *= tuning.abilities.whirlwindDamageTaken;
     heavy = false;
   }
-  // Flow III (C2): a heavy hit lands but does not interrupt; any hit taken costs a tier.
-  if (p.flow && heavy && flowArmoured(p)) heavy = false;
   if (heavy && hit.charge && hornTakes(p)) heavy = false;
-  if (p.flow) loseFlowTier(p);
   if (p.hp > 0) p.hp = Math.max(0, p.hp - damage);
   state.events.push({ kind: 'heroHurt', playerId: p.id, damage, x: p.x, z: p.z, heavy, ...(hit.type ? { type: hit.type } : {}) });
   if (p.hp <= 0) knockDown(state, p);

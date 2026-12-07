@@ -1,13 +1,15 @@
 import { enemyStats, tuning, type Style } from '../config/tuning';
 import { readHenchWorn } from '../net/validate';
 import { chasmWaypoint, type ChasmHall } from '../level/chasm';
-import { heightWaypoint, pitWaypoint, type Heights } from '../level/heights';
+import { heightWaypoint, ledgeAt, pitWaypoint, type Heights } from '../level/heights';
 import { abilityReady } from './abilities';
-import { lookOf, wornMods, type Worn } from './catalogue';
+import { staminaReady } from './stamina';
+import { lookOf, wornMods, type GearItem, type Worn } from './catalogue';
+import { KIT_CLASS, isHenchKit, kitOf, type HenchKit } from './classes';
 import type { Loadout } from './coop';
 import { emptyMods } from './gear';
-import { emptyTalents } from './talents';
 import { isTargetable, nextRandom } from './combat';
+import { roleOf } from './roles';
 import { idleCommand, type EnemyState, type PlayerCommand, type PlayerState, type SimState } from './types';
 
 /**
@@ -50,17 +52,25 @@ export interface HenchmanBrain {
   walkSince?: number;
 }
 
-/** The Tavern's hires (P10; Michael's mockup), one of each kit: who stands by Old Fenn's hearth. */
-export const HIRES: Record<Style, { name: string; title: string }> = {
-  sword: { name: 'Garrick', title: 'Sellsword' },
-  bow: { name: 'Bryn', title: 'Archer' },
-  staff: { name: 'Tamsin', title: 'Hedge-mage' },
+/**
+ * The Tavern's hires (P10; Michael's mockup), one of each kit: who stands by Old Fenn's hearth. A class
+ * each since the henchmen-as-classes item (`docs/progression.md`, "Henchmen are a class each").
+ */
+export const HIRES: Record<HenchKit, { name: string; title: string }> = {
+  sword: { name: 'Garrick', title: 'Knight' },
+  bow: { name: 'Bryn', title: 'Ranger' },
+  staff: { name: 'Tamsin', title: 'Sorceress' },
+  rogue: { name: 'Sable', title: 'Rogue' },
 };
+
+/** What the Rogue fights with when its hirer has given it no weapon: plain daggers (the gate: "a Rogue henchman fights with daggers"). */
+const ROGUE_DAGGERS: GearItem = { uid: 'tavern-daggers', id: 'bronze-daggers', rarity: 'common', perk: null, bonus: null };
 
 /** A henchman as it travels from room to room (P10): who it is, not where it stands. */
 export interface HenchmanCard {
   name: string;
-  style: Style;
+  /** Its kit (henchmen as classes): a style, or the Rogue. The field keeps its old name so an older room's card still reads. */
+  style: HenchKit;
   xp: number;
   quick?: boolean;
   /** The Tavern's cap on its level (P12). */
@@ -74,18 +84,20 @@ export interface HenchmanCard {
 }
 
 /**
- * The loadout a henchman fights with: its name and XP, no talents, and what it wears made into mods
- * and a look by the player's own rules (wornMods, lookOf), so a sword on Garrick counts as it would
- * in the player's hand and is drawn on him the same way.
+ * The loadout a henchman fights with: its name, XP and class (its kit's), no talents, and what it
+ * wears made into mods and a look by the player's own rules (wornMods, lookOf), so a sword on Garrick
+ * counts as it would in the player's hand and is drawn on him the same way. A Rogue with no weapon given
+ * holds the Tavern's plain daggers.
  */
-export function henchmanLoadout(name: string, xp: Record<Style, number>, worn: Worn | undefined): Loadout {
-  const mods = worn ? wornMods(worn) : emptyMods();
-  const look = worn ? lookOf(worn) : [];
-  return { name, xp: { ...xp }, talents: emptyTalents(), mods, maxHp: tuning.combat.heroMaxHp + mods.maxHp, ...(look.length > 0 ? { look } : {}) };
+export function henchmanLoadout(name: string, xp: Record<Style, number>, worn: Worn | undefined, kit?: HenchKit): Loadout {
+  const held = kit === 'rogue' && !worn?.weapon ? { ...worn, weapon: ROGUE_DAGGERS } : worn;
+  const mods = held ? wornMods(held) : emptyMods();
+  const look = held ? lookOf(held) : [];
+  return { name, xp: { ...xp }, mods, maxHp: tuning.combat.heroMaxHp + mods.maxHp, ...(kit ? { heroClass: KIT_CLASS[kit] } : {}), ...(look.length > 0 ? { look } : {}) };
 }
 
 export function henchmanCard(p: PlayerState): HenchmanCard {
-  return { name: p.name, style: p.style, xp: p.xp[p.style], ...(p.brain?.quick ? { quick: true } : {}), ...(p.brain?.cap ? { cap: p.brain.cap } : {}) };
+  return { name: p.name, style: kitOf(p), xp: p.xp[p.style], ...(p.brain?.quick ? { quick: true } : {}), ...(p.brain?.cap ? { cap: p.brain.cap } : {}) };
 }
 
 /**
@@ -111,7 +123,7 @@ export function readHenchmanCards(v: unknown): HenchmanCard[] {
   return v.flatMap((c) => {
     if (typeof c !== 'object' || c === null) return [];
     const o = c as Record<string, unknown>;
-    if (typeof o.name !== 'string' || !(o.style === 'sword' || o.style === 'bow' || o.style === 'staff') || typeof o.xp !== 'number' || !Number.isFinite(o.xp)) return [];
+    if (typeof o.name !== 'string' || !isHenchKit(o.style) || typeof o.xp !== 'number' || !Number.isFinite(o.xp)) return [];
     const cap = typeof o.cap === 'number' && Number.isInteger(o.cap) && o.cap >= 1 ? { cap: o.cap } : {};
     const leader = typeof o.leader === 'string' && o.leader.length > 0 && o.leader.length <= 64 ? { leader: o.leader } : {};
     const hp = typeof o.hp === 'number' && Number.isFinite(o.hp) && o.hp > 0 ? { hp: o.hp } : {};
@@ -208,7 +220,8 @@ export function henchmanCommand(state: SimState, h: PlayerState, chasm?: ChasmHa
     }
     if (b.answered !== threat.id && (state.time - b.seenAt) * 1000 >= c.reactMs * (b.quick ? c.quickReact : 1)) {
       b.answered = threat.id;
-      if (nextRandom(state) < c.dodgeChance) {
+      // A dodge it cannot pay (out of stamina) is a guard instead, as a player's would have to be.
+      if (nextRandom(state) < c.dodgeChance && staminaReady(h)) {
         const away = toward(threat.x, threat.z);
         cmd.moveX = -away.x;
         cmd.moveZ = -away.z;
@@ -241,7 +254,7 @@ export function henchmanCommand(state: SimState, h: PlayerState, chasm?: ChasmHa
         const go = walkTo(down.x, down.z);
         cmd.moveX = go.x;
         cmd.moveZ = go.z;
-        cmd.sprint = at.d > 4;
+        cmd.sprint = at.d > 4 && canSprint(h);
       } else cmd.interact = true;
       return cmd;
     }
@@ -250,10 +263,16 @@ export function henchmanCommand(state: SimState, h: PlayerState, chasm?: ChasmHa
   // The party it keeps to: its hirer, or the nearest standing player who is not a henchman.
   const leader = leaderOf(state, h);
 
+  // Up on a gallery or its stair, or with its enemy there (dungeon scale 6): a shot pitches to the foe
+  // and a sword walks round by the stair, so the level between counts for nothing. A party held up
+  // there once watched the room's last enemies below for good (7 Dec).
+  const raised = (b: { x: number; z: number }) => !!heights && (ledgeAt(heights, b.x, b.z) >= 0 || heights.stairs.some((s) => b.x > s.minX && b.x < s.maxX && b.z > s.minZ && b.z < s.maxZ));
   // Its enemy: the nearest that it or its leader is close to.
-  const near = (e: EnemyState, x: number, z: number) => Math.hypot(e.x - x, e.z - z) <= c.aggroRange;
+  const shoots = (e: EnemyState) => roleOf(e.kind) === 'archer' || roleOf(e.kind) === 'caster';
+  // One that shoots counts as far as it can shoot, or it holds past the aggro range and is never answered.
+  const near = (e: EnemyState, x: number, z: number) => Math.hypot(e.x - x, e.z - z) <= (shoots(e) ? Math.max(c.aggroRange, c.answerShotRange) : c.aggroRange);
   const foes = state.enemies
-    .filter((e) => isTargetable(e) && Math.abs(e.y - h.y) < 1.5 && (near(e, h.x, h.z) || (leader && near(e, leader.x, leader.z))))
+    .filter((e) => isTargetable(e) && (Math.abs(e.y - h.y) < 1.5 || raised(e) || raised(h)) && (near(e, h.x, h.z) || (leader && near(e, leader.x, leader.z))))
     .sort((p, q) => Math.hypot(p.x - h.x, p.z - h.z) - Math.hypot(q.x - h.x, q.z - h.z));
   // Now and then it turns on one someone has set up (P6): a combo to pay off. Which ticks it does so
   // comes from the tick and its own id, so it needs no roll.
@@ -275,7 +294,7 @@ export function henchmanCommand(state: SimState, h: PlayerState, chasm?: ChasmHa
       const go = walkTo(target.x, target.z);
       cmd.moveX = go.x;
       cmd.moveZ = go.z;
-      cmd.sprint = at.d > range + 6;
+      cmd.sprint = at.d > range + 6 && canSprint(h);
     }
     spread(state, h, cmd);
     const inReach = at.d <= range + (ranged ? 1 : 0);
@@ -301,11 +320,20 @@ export function henchmanCommand(state: SimState, h: PlayerState, chasm?: ChasmHa
       cmd.moveZ = go.z;
       cmd.aimX = at.x;
       cmd.aimZ = at.z;
-      cmd.sprint = at.d > 8;
+      cmd.sprint = at.d > 8 && canSprint(h);
     }
   }
   spread(state, h, cmd);
   return cmd;
+}
+
+/**
+ * The three bars (the henchmen-as-classes item): a henchman sprints only while its stamina stays above
+ * `hirelings.sprintKeep`, so a run to catch up never leaves it without the dodge a telegraph asks for.
+ * Its abilities already wait on Magicka (`abilityReady`).
+ */
+export function canSprint(h: PlayerState): boolean {
+  return staminaReady(h) && h.stamina > tuning.hirelings.sprintKeep;
 }
 
 /**

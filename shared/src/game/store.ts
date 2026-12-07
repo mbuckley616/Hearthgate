@@ -1,5 +1,6 @@
 import { tuning } from '../config/tuning';
 import { CATALOGUE, entryOf, type CatalogueEntry, type GearItem } from '../sim/catalogue';
+import { canWear, type HeroClass } from '../sim/classes';
 import { storeStock } from './villageSave';
 
 /**
@@ -45,9 +46,12 @@ const WEAPON_KINDS = ['melee', 'ranged', 'magic'] as const;
  * store's (to the catalogue's fifth); the first three are a weapon for each kind, so there is always
  * something for a hero who wants to try another, then any slot. Each place on the shelf is rolled from
  * the whole catalogue and brought down to the best material the store can get of that shape, so a
- * higher tier keeps the same things in better materials, and adds more.
+ * higher tier keeps the same things in better materials, and adds more. With the village's classes
+ * given (its owner's and its hired henchmen's: the progression cut's store item), each place is
+ * `village.storeClassShare` likely to be something one of them can wear (a weapon place, any weapon
+ * of theirs); the rest roll as without them, so another class's piece still turns up.
  */
-export function dailyStock(day: number, storeTier: number): GearItem[] {
+export function dailyStock(day: number, storeTier: number, classes: readonly HeroClass[] = []): GearItem[] {
   const rand = seeded(Math.imul(day, 0x9e3779b1) ^ 0x51ed27);
   const top = Math.min(5, storeTier + 1);
   const all = [...CATALOGUE.values()];
@@ -56,7 +60,12 @@ export function dailyStock(day: number, storeTier: number): GearItem[] {
   const count = storeStock(storeTier);
   for (let i = 0; i < count; i++) {
     const kind = WEAPON_KINDS[i];
-    const entry = capTier(kind ? pick(all.filter((e) => e.slot === 'weapon' && e.kind === kind)) : pick(all), top);
+    const pool = kind ? all.filter((e) => e.slot === 'weapon' && e.kind === kind) : all;
+    // Rolled whether or not it is used, so the day's other places fall the same with any classes.
+    const ours = rand() < tuning.village.storeClassShare;
+    // A weapon place leaning to the classes takes any weapon they hold, whatever its kind.
+    const theirs = ours ? (kind ? all.filter((e) => e.slot === 'weapon') : all).filter((e) => classes.some((c) => canWear(c, e.id))) : [];
+    const entry = capTier(pick(theirs.length > 0 ? theirs : pool), top);
     out.push({ uid: `store-${day}-${i}`, id: entry.id, rarity: 'common', perk: null, bonus: null });
   }
   return out;

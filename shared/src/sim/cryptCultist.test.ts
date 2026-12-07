@@ -10,13 +10,12 @@ import { guardRoomOf } from './floorRun';
 import { emptyMods } from './gear';
 import { raisable } from './enemies';
 import { attackType, dressing, roleOf, roomKindAt, telegraphTell } from './roles';
-import { emptyTalents } from './talents';
 
 // Michael, 4 Dec, B on "More varied enemies": the Crypt's second resident that is not bones. The Crypt
 // Cultist is an archer on the Skeleton Archer's brain that hurls a violet hex bolt (magic) for an arrow,
 // taking a share of a Crypt room's Skeleton Archers without a draw from the seeded stream.
 
-const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const kept = { cultist: tuning.cultist.share, ghoul: tuning.ghoul.share };
 afterEach(() => {
   tuning.cultist.share = kept.cultist;

@@ -174,27 +174,23 @@ export function restartRun(state: SimState, world: World): void {
   // A summon does not outlive the run it was raised in.
   state.players = state.players.filter((p) => !p.summon).map((p, i) => {
     const fresh = createPlayer(p.id, level.spawn.x + i * 1.5, level.spawn.z, yaw);
-    // Heroes keep who they are (levels, talents, gear); everything else resets.
+    // Heroes keep who they are (levels, gear); everything else resets.
     fresh.style = p.style;
     fresh.name = p.name;
     fresh.xp = p.xp;
-    fresh.talents = p.talents;
     fresh.mods = p.mods;
     fresh.maxHp = p.maxHp;
     fresh.hp = p.maxHp;
     fresh.lagGrace = p.lagGrace;
     // Hearthgate's own parts of who a hero is (none of them the slice's, so absent on a bare hero):
-    // the browser sends no loadout after a restart, so whatever is not carried here is gone for the session,
-    // and a fresh mastery count would overwrite the save's at the next run's end (critic, 12 Nov).
+    // the browser sends no loadout after a restart, so whatever is not carried here is gone for the session.
     if (p.hpBase !== undefined) fresh.hpBase = p.hpBase;
     if (p.look) fresh.look = p.look;
     if (p.heroClass) fresh.heroClass = p.heroClass;
-    if (p.champion) fresh.champion = p.champion;
+    if (p.slotted) fresh.slotted = p.slotted;
+    if (p.attunement) fresh.attunement = p.attunement;
+    if (p.cards) fresh.cards = p.cards;
     if (p.bagRoom) fresh.bagRoom = p.bagRoom;
-    if (p.spec) fresh.spec = p.spec;
-    if (p.elements) fresh.elements = p.elements;
-    if (p.tree) fresh.tree = p.tree;
-    if (p.mastery) fresh.mastery = p.mastery;
     if (p.potions !== undefined) fresh.potions = p.potions;
     if (p.bluePotions !== undefined) fresh.bluePotions = p.bluePotions;
     if (p.henchman) fresh.henchman = p.henchman;

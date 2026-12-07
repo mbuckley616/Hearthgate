@@ -3,7 +3,6 @@ import { tuning } from '../config/tuning';
 import { HostSession } from '../game/HostSession';
 import { PROTOCOL_VERSION } from '../net/protocol';
 import { emptyMods } from '../sim/gear';
-import { emptyTalents } from '../sim/talents';
 import { buildWorld } from './arena';
 import type { DungeonType } from './dungeonTypes';
 import { floorLevel, openMiddle } from './floor';
@@ -12,7 +11,7 @@ import type { FloorSpec } from './generate';
 // Dungeon scale 4's first set piece (`docs/dungeon-scale.md`, Michael, 4 Dec, A): the Crypt's nave
 // with its glowing portcullis, the fight coming down the hall from it.
 
-const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const kept = { processional: tuning.dungeon.processional, god: tuning.debug.godMode };
 afterEach(() => {
   tuning.dungeon.processional = kept.processional;

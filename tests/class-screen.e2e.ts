@@ -11,7 +11,6 @@ const oldSave = {
   xp: { sword: 400, bow: 0, staff: 900 },
   bag: [{ uid: "b-staff", id: "ash-staff", rarity: "common", perk: null, bonus: null }],
   worn: { weapon: { uid: "w-sword", id: "steel-sword", rarity: "common", perk: null, bonus: null } },
-  talents: {},
   runs: 0,
   wins: 0,
   coin: 0,

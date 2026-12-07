@@ -1,5 +1,5 @@
 import type { Loadout } from '../sim/coop';
-import type { Style } from '../config/tuning';
+import type { HenchKit } from '../sim/classes';
 import type { PortalState } from '../game/portal';
 import type { FloorSpec } from '../level/generate';
 import type { HandDungeon } from '../level/handmade';
@@ -62,13 +62,13 @@ export type ToHost =
    * Hire one of the Tavern's henchmen by kit (P10), saying the coin held, and what the player's save
    * has them wear (Michael, 4 Dec); or let one go.
    */
-  | { k: 'hire'; kit: Style; coin: number; worn?: Worn }
-  | { k: 'dismiss'; kit: Style }
+  | { k: 'hire'; kit: HenchKit; coin: number; worn?: Worn }
+  | { k: 'dismiss'; kit: HenchKit }
   /**
    * The hero screen changed what the player's henchman of this kit wears (Michael, 4 Dec): the whole
    * set, from the browser's save. Any room; only the henchman this player leads takes it.
    */
-  | { k: 'henchGear'; kit: Style; worn: Worn }
+  | { k: 'henchGear'; kit: HenchKit; worn: Worn }
   /**
    * Solo first 3: this player's browser can host them alone (it has a worker of its own) and they are
    * alone again after a party (on), or a friend is back (off). A room on the server that has only them
@@ -108,7 +108,7 @@ export type ToPeer =
   /** A sale went through (P5): which item left the bag, and the coin it brought. */
   | { k: 'sold'; uid: string; coin: number }
   /** A hire went through (P10): the browser pays its coin. */
-  | { k: 'hired'; kit: Style; coin: number };
+  | { k: 'hired'; kit: HenchKit; coin: number };
 
 /** The kinds of room: the host's village, the slice's arena (the tests and the lab), and a generated dungeon floor (T4). */
 export type LevelKind = 'village' | 'arena' | 'floor';

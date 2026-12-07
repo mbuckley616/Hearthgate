@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { villageDayTime, villageLight } from './look';
-import { tuning, type Style } from '@hearthgate/shared/config/tuning';
+import { tuning } from '@hearthgate/shared/config/tuning';
 import { HIRES } from '@hearthgate/shared/sim/henchman';
+import { HENCH_KITS, KIT_CLASS, KIT_STYLE, type HenchKit } from '@hearthgate/shared/sim/classes';
 import type { World } from '@hearthgate/shared/level/arena';
 import { plotSpot, type Building, type InteriorDef, type Villager } from '@hearthgate/shared/level/village';
 import { buildingLook } from '@hearthgate/shared/game/villageSave';
@@ -84,7 +85,7 @@ export class VillageView {
   private villagers: VillagerFigure[] = [];
   private buildings: readonly Building[] = [];
   /** The Tavern's hires standing by the hearth (P10), hidden while one is with the party. */
-  private hires: { kit: Style; view: HeroView; state: PlayerState }[] = [];
+  private hires: { kit: HenchKit; view: HeroView; state: PlayerState }[] = [];
   /** Candle and hearth light in the interiors, wobbling a little each frame. */
   private flickers: { light: THREE.PointLight; base: number; amount: number; seed: number }[] = [];
   /** The fountain's falling water (look 4), shimmered in update. */
@@ -149,13 +150,14 @@ export class VillageView {
     this.buildDust();
     if (tuning.look.villageMerge) this.mergeStill(h);
 
-    // The Rusted Stag's three for hire, in a row before the bar (Michael's mockup: the companions in the room).
+    // The Rusted Stag's four for hire, in a row before the bar (Michael's mockup: the companions in the room), each its class's figure.
     const tavern = v.interiors.find((r) => r.building === 'tavern');
     if (tavern) {
       const cx = (tavern.minX + tavern.maxX) / 2;
-      (['sword', 'bow', 'staff'] as const).forEach((kit, i) => {
-        const state = createPlayer(`hire-${kit}`, cx - 2.4 + i * 2.4, tavern.minZ + 8.3, 0);
-        state.style = kit;
+      HENCH_KITS.forEach((kit, i) => {
+        const state = createPlayer(`hire-${kit}`, cx - 3.6 + i * 2.4, tavern.minZ + 8.3, 0);
+        state.style = KIT_STYLE[kit];
+        state.heroClass = KIT_CLASS[kit];
         state.name = HIRES[kit].name;
         const view = new HeroView(palette);
         view.bareHeaded = true;
@@ -1125,7 +1127,7 @@ export class VillageView {
   }
 
   /** Who is with the party (P10): their figure leaves the tavern's row. */
-  setHired(kits: ReadonlySet<Style>): void {
+  setHired(kits: ReadonlySet<HenchKit>): void {
     for (const h of this.hires) {
       const away = kits.has(h.kit);
       h.view.root.visible = !away;

@@ -4,7 +4,6 @@ import { PROTOCOL_VERSION, type ToHost, type ToPeer } from '../../net/protocol';
 import type { Loadout } from '../../sim/coop';
 import type { Purse } from '../../sim/floorRun';
 import { emptyMods } from '../../sim/gear';
-import { emptyTalents } from '../../sim/talents';
 import type { SimEvent } from '../../sim/types';
 import { upgradeCost, type VillageSave } from '../villageSave';
 import { FloorRules } from './FloorRules';
@@ -74,7 +73,7 @@ beforeEach(() => {
   };
 });
 
-const loadout = (name: string): Loadout => ({ name, xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 });
+const loadout = (name: string): Loadout => ({ name, xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 });
 const save = (over: Partial<VillageSave> = {}): VillageSave => ({ id: 'v-1', lumber: 0, stone: 0, tiers: { shrine: 1, store: 1, storehouse: 1, tavern: 1 }, ...over });
 
 function join(room: FakeRoom, peer: string, village?: VillageSave) {
@@ -170,6 +169,33 @@ describe('the village rules (P2, P4, P5, P10)', () => {
     expect(henchmen(v).map((h) => [h.style, h.xp.bow])).toEqual([
       ['bow', 500],
       ['staff', 0],
+    ]);
+  });
+
+  it('hires the Rogue (henchmen as classes) beside a Knight of the old sword kit, each its own, and a save keeps both', () => {
+    const v = make('village');
+    join(v, 'a', save({ tiers: { shrine: 1, store: 1, storehouse: 1, tavern: 3 }, hench: { sword: 300, rogue: 200 } }));
+    const coin = tuning.village.hireCoin;
+    say(v, 'a', { k: 'hire', kit: 'rogue', coin });
+    say(v, 'a', { k: 'hire', kit: 'sword', coin });
+    // The Rogue fights in the sword's style, but it is not the sword kit: both are hired, once each.
+    say(v, 'a', { k: 'hire', kit: 'rogue', coin });
+    expect(henchmen(v).map((h) => [h.name, h.style, h.heroClass])).toEqual([
+      ['Sable', 'sword', 'rogue'],
+      ['Garrick', 'sword', 'knight'],
+    ]);
+    expect(village(v).hired).toEqual(['rogue', 'sword']);
+    say(v, 'a', { k: 'dismiss', kit: 'rogue' });
+    expect(henchmen(v).map((h) => h.name)).toEqual(['Garrick']);
+    expect(village(v).hired).toEqual(['sword']);
+  });
+
+  it('welcomes a hired Rogue back at its banked XP, and an old save\'s sword XP is the Knight\'s', () => {
+    const v = make('village');
+    join(v, 'a', save({ tiers: { shrine: 1, store: 1, storehouse: 1, tavern: 4 }, hired: ['sword', 'rogue'], hench: { sword: 500, rogue: 120 } }));
+    expect(henchmen(v).map((h) => [h.name, h.heroClass, h.xp.sword])).toEqual([
+      ['Garrick', 'knight', 500],
+      ['Sable', 'rogue', 120],
     ]);
   });
 
@@ -380,7 +406,7 @@ describe('moving between hosts (Solo first 3)', () => {
     expect(to(floor, 'a', 'handoff')[0].reservation).toEqual({ away: { kind: 'village', options: {} } });
   });
 
-  it('reads a carry for shape and bounds alone', () => {
+  it('reads a carry for shape and bounds alone, an old focus ignored', () => {
     const f = make('floor', { seed: 7, carry: { purse: { coin: -5, lumber: 1, stone: 1 }, hp: 'lots', focus: { style: 'axe', floors: 2 } } });
     expect(f.rules.host.sim.floor!.purse).toBeUndefined();
     join(f, 'a');

@@ -3,12 +3,12 @@ import type { World } from '../level/arena';
 import { floorLevel, insidePiece } from '../level/floor';
 import { SIDE_DIR } from '../level/kit';
 import { PROTOCOL_VERSION, type ToPeer } from '../net/protocol';
+import { readLoadout } from '../net/validate';
 import { CATALOGUE } from '../sim/catalogue';
 import { emptyMods, xpForLevel } from '../sim/gear';
 import { bossOf, clearsLeft } from '../sim/floorRun';
 
 const MOSSGATE_FLOOR2 = { seed: 5101, floors: 2, size: 'small', difficulty: 1, story: 'mossgate', type: 'hauntedCrypt', floor: 2 };
-import { emptyTalents } from '../sim/talents';
 import { JUMPS, jumpById, jumpClass, jumpLoadout, jumpVillage } from './jumps';
 import { canWear } from '../sim/classes';
 import { VillageRules } from './room/VillageRules';
@@ -43,7 +43,7 @@ function floorRoom(options: Record<string, unknown>) {
   rules.open(options);
   const join = (peer: string) => {
     peers.push(peer);
-    const starter = { name: peer, xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+    const starter = { name: peer, xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
     rules.onMessage(peer, { k: 'hello', version: PROTOCOL_VERSION, loadout: starter });
   };
   return { rules, sent, join };
@@ -71,6 +71,22 @@ describe('jump points', () => {
       for (const id of Object.values(j.hero.worn)) expect(canWear(cls, id), `${j.id}: ${cls} in ${id}`).toBe(true);
     }
     expect(jumpClass(jumpById('party-four')!)).toBe('rogue');
+  });
+
+  it("give every hero a loadout the server takes, the knight-cards hero its cards on its slots", () => {
+    for (const j of JUMPS) expect(readLoadout(JSON.parse(JSON.stringify(jumpLoadout(j, 'p')))), j.id).not.toBeNull();
+    const l = readLoadout(JSON.parse(JSON.stringify(jumpLoadout(jumpById('knight-cards')!, 'p'))));
+    expect(l?.slotted).toEqual(['knight.shield-rush', 'knight.consecrate']);
+    expect(l?.cards).toContain('knight.wide-rush');
+    for (const [id, cls, slotted] of [
+      ['sorceress-cards', 'sorceress', ['sorceress.thorn-ring', 'sorceress.wild-growth']],
+      ['ranger-cards', 'ranger', ['ranger.storm-volley', 'ranger.snare-trap']],
+      ['rogue-cards', 'rogue', ['shadowstep', 'rogue.smoke-bomb']],
+    ] as const) {
+      const j = jumpById(id)!;
+      expect(jumpClass(j), id).toBe(cls);
+      expect(readLoadout(JSON.parse(JSON.stringify(jumpLoadout(j, 'p'))))?.slotted, id).toEqual(slotted);
+    }
   });
 
   it('gravehand: Mossgate Barrow floor 2, the party just outside the boss hall, facing in', () => {
@@ -148,6 +164,17 @@ describe('jump points', () => {
     }
   });
 
+  it('gallery-hall: a Crypt floor that takes the gallery hall by its seed, no spec asking, the party outside its door', () => {
+    const w = worldOf(floorRoom({ jump: 'gallery-hall' }).rules);
+    const layout = w.level.dungeon!;
+    expect(layout.def.spec.heights).toBeUndefined();
+    const h = layout.heights!;
+    expect(h.ledges.length).toBe(1);
+    const room = layout.pieces[h.piece];
+    const d = Math.min(...room.doors.filter((dr) => dr.open).map((dr) => Math.hypot(dr.x - w.level.spawn.x, dr.z - w.level.spawn.z)));
+    expect(d).toBeLessThan(3.5);
+  });
+
   it('a village jump: the table village, its hires back at their level, and a floor room ignores it', () => {
     const sent: ToPeer[] = [];
     const peers: string[] = [];
@@ -155,7 +182,7 @@ describe('jump points', () => {
     const v = new VillageRules(link);
     v.open({ jump: 'village-built' });
     peers.push('a');
-    const starter = { name: 'a', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+    const starter = { name: 'a', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
     v.onMessage('a', { k: 'hello', version: PROTOCOL_VERSION, loadout: starter, village: { id: 'mine', lumber: 1, stone: 1, tiers: { shrine: 1, store: 1, storehouse: 1, tavern: 1 } } });
     expect(v.village).toMatchObject({ id: 'jump-village-built', tiers: { shrine: 4, store: 4, storehouse: 4, tavern: 4 } });
     const hench = v.host.sim.players.filter((p) => p.henchman && !p.summon);

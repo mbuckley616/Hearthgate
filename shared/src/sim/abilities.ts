@@ -1,14 +1,15 @@
 import { OFFHAND_ABILITY, abilityTiming, enemyStats, tuning, type AbilityKind } from '../config/tuning';
 import { canPayMagicka, spendMagicka } from './magicka';
 import { heroAbilities } from './classes';
+import { cardById } from './cards';
 import type { PropInfo } from '../level/floor';
 import { sphereCast, type Collider } from '../level/geometry';
 import { damageEnemy, hitstopFor, isTargetable, type HitSpec } from './combat';
 import { levelFor } from './gear';
-import { abilityRank, castSpeedBonus, cooldownMult } from './talents';
+import { castSpeedBonus, cooldownMult } from './talents';
 import { spawnArrow } from './projectiles';
 import { smashArc, smashCircle } from './smash';
-import { askSkeleton, graveCall, bladeStorm, blazingTrail, elementalStep, spectralBlades, brambleRain, consecrate, curseRing, elementalNova, novaElement, galeStep, isCurseRing, isThornRing, shadowSwap, thornRing, smokeBomb, snareTrap, fanOfKnives, shadowstep, taunt, wildGrowth } from './specs';
+import { cardCrescendo, hasCard, askSkeleton, graveCall, bladeStorm, blazingTrail, elementalStep, spectralBlades, brambleRain, consecrate, curseRing, elementalNova, novaElement, galeStep, isCurseRing, isThornRing, shadowSwap, thornRing, smokeBomb, snareTrap, fanOfKnives, shadowstep, taunt, wildGrowth } from './specs';
 import type { EnemyState, PlayerCommand, PlayerState, SimState } from './types';
 
 const DEG = Math.PI / 180;
@@ -33,9 +34,15 @@ export function startAbility(state: SimState, p: PlayerState, slot: 0 | 1 | 2, c
   p.abilityTicks = 0;
   p.abilityHitIds = [];
   p.abilitySeq++;
+  // The card on the slot (the cards item), whose effect acts as the ability plays out.
+  const card = slot === 2 || !p.heroClass ? undefined : p.slotted?.[slot];
+  if (card && cardById(card)) p.abilityCard = card;
+  else delete p.abilityCard;
   p.attackQueued = false;
   spendMagicka(p, kind);
-  if (slot === 2) p.offhandCooldown = timing.cooldown * cooldownMult(p);
+  // Quick Riposte (the Rogue's card): the riposte comes back sooner.
+  const quick = kind === 'riposte' && hasCard(p, 'rogue.quick-riposte') ? tuning.abilities.quickRiposteCooldownMult : 1;
+  if (slot === 2) p.offhandCooldown = timing.cooldown * cooldownMult(p) * quick;
   else p.cooldowns[p.style][slot] = timing.cooldown * cooldownMult(p);
   p.vx = 0;
   p.vz = 0;
@@ -71,8 +78,6 @@ export function stepAbility(
   const kind = p.ability;
   const timing = abilityTiming(kind);
   const a = tuning.abilities;
-  const tl = tuning.talents;
-  const rank = abilityRank(p, kind);
   const t0 = p.abilityTime;
   p.abilityTime = abilityClock(p, t0, dt, timing.windup);
   const t = p.abilityTime;
@@ -96,10 +101,10 @@ export function stepAbility(
       const stepped = t0 < timing.windup ? shadowstep(state, p, colliders, own) : null;
       const sx = stepped ? Math.sin(p.yaw) : fx;
       const sz = stepped ? Math.cos(p.yaw) : fz;
-      const chargeDamage = (own ? a.shadowstepDamage : a.chargeDamage) * (1 + rank * tl.chargeDamagePerRank) * tuning.combat.baseDamage;
+      const chargeDamage = (own ? a.shadowstepDamage : a.chargeDamage) * tuning.combat.baseDamage;
       if (!stepped) {
         // Dash, stopping at the first enemy it meets, which staggers.
-        const distance = (own ? a.shadowstepDistance : a.chargeDistance) + rank * tl.chargeDistancePerRank;
+        const distance = (own ? a.shadowstepDistance : a.chargeDistance);
         const step = (distance / Math.max(1e-3, timing.active)) * Math.min(dt, t - Math.max(t0, timing.windup));
         const fromX = p.x;
         const fromZ = p.z;
@@ -145,25 +150,25 @@ export function stepAbility(
         p.x += (cmd.moveX / mag) * speed * mag * dt;
         p.z += (cmd.moveZ / mag) * speed * mag * dt;
       }
-      const reach = a.whirlwindRadius + rank * tl.whirlwindRadiusPerRank;
-      const whirl = a.whirlwindDamage * (1 + rank * tl.whirlwindDamagePerRank) * tuning.combat.baseDamage;
+      const reach = a.whirlwindRadius;
+      const whirl = a.whirlwindDamage * tuning.combat.baseDamage;
       const spin = Math.max(1e-3, timing.active);
       spectralBlades(state, p, Math.max(0, t0 - timing.windup) / spin, Math.min(1, (t - timing.windup) / spin), reach, whirl);
       const due = Math.floor((t - timing.windup) / (a.whirlwindTickMs / 1000)) + 1;
       if (p.abilityTicks < due) {
         p.abilityTicks = due;
         state.events.push({ kind: 'whirlTick', playerId: p.id });
-        smashCircle(state, props, p.id, p.x, p.y, p.z, a.whirlwindRadius + rank * tl.whirlwindRadiusPerRank);
+        smashCircle(state, props, p.id, p.x, p.y, p.z, a.whirlwindRadius);
         for (const e of state.enemies) {
           if (!isTargetable(e) || Math.abs(e.y - p.y) > 1.2) continue;
           const er = enemyStats(e.kind).radius;
           const dx = e.x - p.x;
           const dz = e.z - p.z;
           const d = Math.hypot(dx, dz);
-          if (d > a.whirlwindRadius + rank * tl.whirlwindRadiusPerRank + er) continue;
+          if (d > a.whirlwindRadius + er) continue;
           damageEnemy(state, e, {
             attackerId: p.id,
-            damage: a.whirlwindDamage * (1 + rank * tl.whirlwindDamagePerRank) * tuning.combat.baseDamage,
+            damage: a.whirlwindDamage * tuning.combat.baseDamage,
             poise: 0.8,
             knockback: 0,
             heavy: false,
@@ -203,8 +208,6 @@ export function stepAbility(
 
 function fire(state: SimState, p: PlayerState, kind: AbilityKind, cmd: PlayerCommand, colliders: readonly Collider[], props?: readonly PropInfo[]): void {
   const a = tuning.abilities;
-  const tl = tuning.talents;
-  const rank = abilityRank(p, kind);
   const base = tuning.combat.baseDamage;
   switch (kind) {
     case 'whirlwind':
@@ -229,7 +232,9 @@ function fire(state: SimState, p: PlayerState, kind: AbilityKind, cmd: PlayerCom
       // The hand crossbow (C5): two bolts from the off hand, a little apart.
       state.events.push({ kind: 'fire', playerId: p.id, projectile: 'arrow', heavy: false });
       const payload = { damage: a.quickShotDamage * base, poise: 1, knockback: 0, heavy: false };
-      for (const u of [-0.04, 0.04]) spawnArrow(state, p, payload, u, tuning.rangedCombo.arrowSpeed, false);
+      // Triple Shot (the Rogue's card): three, a little wider.
+      const spread = a.tripleShotSpread;
+      for (const u of hasCard(p, 'rogue.triple-shot') ? [-spread, 0, spread] : [-0.04, 0.04]) spawnArrow(state, p, payload, u, tuning.rangedCombo.arrowSpeed, false);
       break;
     }
     case 'bash': {
@@ -238,22 +243,27 @@ function fire(state: SimState, p: PlayerState, kind: AbilityKind, cmd: PlayerCom
       smashArc(state, props, p, p.x, p.z, a.bashRangeM, a.bashArcDeg, true);
       const fx = Math.sin(p.yaw);
       const fz = Math.cos(p.yaw);
+      // Shield Slam (the Knight's card): every enemy in the arc, not only the nearest.
+      const slam = hasCard(p, 'knight.shield-slam');
       let best: EnemyState | null = null;
       let bestD = Infinity;
+      const struck: EnemyState[] = [];
       for (const e of state.enemies) {
         if (!isTargetable(e) || Math.abs(e.y - p.y) > 1.2) continue;
         const dx = e.x - p.x;
         const dz = e.z - p.z;
         const d = Math.hypot(dx, dz);
-        if (d > a.bashRangeM + enemyStats(e.kind).radius || d >= bestD) continue;
+        if (d > a.bashRangeM + enemyStats(e.kind).radius || (!slam && d >= bestD)) continue;
         const off = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - p.yaw), Math.cos(Math.atan2(dx, dz) - p.yaw)));
         if (off > (a.bashArcDeg * DEG) / 2) continue;
         best = e;
         bestD = d;
+        if (slam) struck.push(e);
       }
-      if (best) {
-        const r = enemyStats(best.kind).radius;
-        damageEnemy(state, best, {
+      if (!slam && best) struck.push(best);
+      for (const hitE of struck) {
+        const r = enemyStats(hitE.kind).radius;
+        damageEnemy(state, hitE, {
           attackerId: p.id,
           damage: a.bashDamage * base,
           poise: 1000,
@@ -262,9 +272,9 @@ function fire(state: SimState, p: PlayerState, kind: AbilityKind, cmd: PlayerCom
           style: p.style,
           dirX: fx,
           dirZ: fz,
-          x: best.x - fx * r,
-          y: best.y + 1,
-          z: best.z - fz * r,
+          x: hitE.x - fx * r,
+          y: hitE.y + 1,
+          z: hitE.z - fz * r,
         });
         p.hitstop = hitstopFor(true);
       }
@@ -272,21 +282,25 @@ function fire(state: SimState, p: PlayerState, kind: AbilityKind, cmd: PlayerCom
     }
     case 'volley': {
       state.events.push({ kind: 'fire', playerId: p.id, projectile: 'arrow', heavy: true });
-      const payload = { damage: a.volleyDamage * (1 + rank * tl.volleyDamagePerRank) * base, poise: 0.8, knockback: 0, heavy: false };
-      const n = Math.max(1, Math.round(a.volleyArrows + rank * tl.volleyArrowsPerRank));
+      const payload = { damage: a.volleyDamage * base, poise: 0.8, knockback: 0, heavy: false };
+      const n = Math.max(1, Math.round(a.volleyArrows));
       for (let i = 0; i < n; i++) {
         const u = n > 1 ? i / (n - 1) - 0.5 : 0;
         spawnArrow(state, p, payload, u * a.volleySpreadDeg * DEG, tuning.rangedCombo.arrowSpeed, false);
       }
       // Detonate setup: volley arrows mark what they hit.
-      for (const pr of state.projectiles.slice(-n)) pr.marks = true;
+      for (const pr of state.projectiles.slice(-n)) {
+        pr.marks = true;
+        // Storm Volley's and Venom Volley's arrows carry their card, so a later press never changes what they do.
+        if (p.abilityCard) pr.card = p.abilityCard;
+      }
       brambleRain(state, p, colliders);
       break;
     }
     case 'disengage': {
       state.events.push({ kind: 'fire', playerId: p.id, projectile: 'arrow', heavy: false });
-      const payload = { damage: a.disengageDamage * (1 + rank * tl.disengageDamagePerRank) * base, poise: 1, knockback: 0, heavy: false };
-      spawnArrow(state, p, payload, 0, tuning.rangedCombo.powerArrowSpeed, false, (a.disengageSlowMs + rank * tl.disengageSlowMsPerRank) / 1000);
+      const payload = { damage: a.disengageDamage * base, poise: 1, knockback: 0, heavy: false };
+      spawnArrow(state, p, payload, 0, tuning.rangedCombo.powerArrowSpeed, false, a.disengageSlowMs / 1000);
       // Fired before the backflip moves the hero, so the trap is where they stood.
       snareTrap(state, p);
       galeStep(state, p, abilityTiming('disengage').active);
@@ -294,7 +308,7 @@ function fire(state: SimState, p: PlayerState, kind: AbilityKind, cmd: PlayerCom
       break;
     }
     case 'frostRing': {
-      const radius = a.frostRingRadius + rank * tl.frostRingRadiusPerRank;
+      const radius = a.frostRingRadius;
       // Curse Ring (the Warlock's): the same ring in shadow, hexing where it would freeze.
       const curse = isCurseRing(p);
       // Thorn Ring (the Druid's): thorns that root where the ring would freeze.
@@ -321,7 +335,7 @@ function fire(state: SimState, p: PlayerState, kind: AbilityKind, cmd: PlayerCom
           x: e.x,
           y: e.y + 1,
           z: e.z,
-          freezeTime: curse || thorns ? undefined : (a.frostFreezeMs + rank * tl.frostFreezeMsPerRank) / 1000,
+          freezeTime: curse || thorns ? undefined : a.frostFreezeMs / 1000,
           area: true,
         };
         elementalNova(p, hit);
@@ -335,7 +349,7 @@ function fire(state: SimState, p: PlayerState, kind: AbilityKind, cmd: PlayerCom
     }
     case 'blink': {
       // A Warlock's Blink trades places with its target instead (Shadow Swap); the bolt after still crits.
-      if (shadowSwap(state, p, a.blinkDistance + rank * tl.blinkDistancePerRank)) {
+      if (shadowSwap(state, p, a.blinkDistance)) {
         p.nextBoltCrit = true;
         break;
       }
@@ -343,7 +357,7 @@ function fire(state: SimState, p: PlayerState, kind: AbilityKind, cmd: PlayerCom
       const mag = Math.hypot(cmd.moveX, cmd.moveZ);
       const dir = mag > 0.1 ? { x: cmd.moveX / mag, y: 0, z: cmd.moveZ / mag } : { x: Math.sin(p.yaw), y: 0, z: Math.cos(p.yaw) };
       const origin = { x: p.x, y: 1, z: p.z };
-      const free = sphereCast(origin, dir, a.blinkDistance + rank * tl.blinkDistancePerRank, tuning.movement.radius, colliders, (c) => c.blocksMovement);
+      const free = sphereCast(origin, dir, a.blinkDistance, tuning.movement.radius, colliders, (c) => c.blocksMovement);
       const dist = Math.max(0, free - 0.05);
       const from = { x: p.x, z: p.z };
       p.x += dir.x * dist;
@@ -359,6 +373,8 @@ function fire(state: SimState, p: PlayerState, kind: AbilityKind, cmd: PlayerCom
       break;
     }
   }
+  // A Crescendo card on the slot (the cards item) fires its capstone with the ability it rides on.
+  cardCrescendo(state, p);
 }
 
 /**

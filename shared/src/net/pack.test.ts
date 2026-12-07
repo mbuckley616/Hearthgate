@@ -6,7 +6,6 @@ import { floorLevel } from '../level/floor';
 import { createEnemy } from '../sim/enemies';
 import { emptyMods } from '../sim/gear';
 import { stepPlayer } from '../sim/player';
-import { emptyTalents } from '../sim/talents';
 import { idleCommand, type PlayerCommand, type SimState } from '../sim/types';
 import { worldNow } from '../sim/world';
 import { fromWire, packState, toWire, unpackState } from './pack';
@@ -17,7 +16,7 @@ import { PROTOCOL_VERSION, type ToPeer } from './protocol';
 // against a different world than the server's and correct for nothing.
 
 type Snap = Extract<ToPeer, { k: 'snap' }>;
-const loadout = (name: string) => ({ name, xp: { sword: 4000, bow: 900, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 });
+const loadout = (name: string) => ({ name, xp: { sword: 4000, bow: 900, staff: 0 }, mods: emptyMods(), maxHp: 100 });
 const KINDS: EnemyKind[] = ['grunt', 'archer', 'brute', 'shieldbearer', 'hound', 'priest', 'knight', 'wraith'];
 
 /** A small LCG for the test's own button mashing, apart from the sim's rng. */

@@ -1,14 +1,15 @@
 import { tuning } from '../config/tuning';
 import { dungeonTypeOf } from './dungeonTypes';
 import type { FloorDef } from './generate';
-import type { BoxCollider } from './geometry';
 import type { PieceInfo, Rect } from './floor';
+import { PIT_DEPTH, type Pit } from './heights';
 
 /**
  * The chasm hall (dungeon scale 4, the Warrens'; `docs/dungeon-scale.md`, "Set-piece rooms"): a fight
- * room split by a drop into darkness, crossed by one or two stone bridges 4 m wide. On today's flat
- * kit the drop blocks as a fallen tile's hole does, low enough that shots fly over it, and is drawn as
- * a drop; height (step 2) makes it real. Every doorway's line to the room's middle (the way a bot
+ * room split by a drop into darkness, crossed by one or two stone bridges 4 m wide. Since dungeon
+ * scale 6 the drop is real: pits as a room with height has (`heights.ts`), so a hero who walks in falls
+ * and is put back on the edge a quarter lighter, an enemy knocked in is gone, a knockback stops at the
+ * edge, and shots fly over. Every doorway's line to the room's middle (the way a bot
  * walks, `walkRoute`) crosses on a bridge, and the bridges are named points that enemies and
  * henchmen head for (`chasmWaypoint`). Level data from the seed on its own hash stream.
  */
@@ -32,8 +33,6 @@ export const CHASM_WIDTH = 5;
 export const BRIDGE_WIDTH = 4;
 /** Room kept between a walking line and a bridge's edge (m): a body's radius and a little. */
 const LINE_CLEAR = 0.7;
-/** The drop's top above the room's floor (m): a walker is held, a shot or a jump passes over. */
-export const CHASM_TOP = 0.6;
 /** Floor kept between the band and the walls it does not touch (m), so each side is a place to stand. */
 const SIDE_FLOOR = 4;
 
@@ -156,17 +155,9 @@ export function chasmFor(def: FloorDef, pieces: readonly PieceInfo[], avoid: (p:
   return mine[Math.floor(chasmHash(spec.seed, 3) * mine.length)];
 }
 
-/** The drop's colliders: from the ground to `CHASM_TOP` over the room's floor, so a walker is held and a shot flies over. */
-export function chasmColliders(c: ChasmHall): BoxCollider[] {
-  return c.drops.map((r, k) => ({
-    kind: 'box',
-    id: `chasm-${c.piece}-${k}`,
-    min: { x: r.minX, y: 0, z: r.minZ },
-    max: { x: r.maxX, y: c.y + CHASM_TOP, z: r.maxZ },
-    blocksMovement: true,
-    blocksCamera: false,
-    fadeable: false,
-  }));
+/** The drop: pits as deep as a room with height's, so going in is a fall and nothing climbs out. */
+export function chasmPits(c: ChasmHall): Pit[] {
+  return c.drops.map((r) => ({ minX: r.minX, maxX: r.maxX, minZ: r.minZ, maxZ: r.maxZ, bottom: c.y - PIT_DEPTH }));
 }
 
 /** Is (x, z) within `margin` of the drop? */

@@ -7,7 +7,6 @@ import { clearsLow } from './combat';
 import { addPlayer, type Loadout } from './coop';
 import { emptyMods, type Mods } from './gear';
 import { SIGNATURES, offerFor, signatureItem } from './signatures';
-import { emptyTalents } from './talents';
 import { createSimState } from './world';
 
 // W1, part one (docs/bosses.md 2.3): the Warden's signature drops by job, the tank's tower against
@@ -16,7 +15,7 @@ import { createSimState } from './world';
 const world = buildWorld(arena);
 const list = SIGNATURES.warden!;
 const piece = (name: string) => list.find((p) => p.name === name)!;
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 /** A hero in the air `height` over the ground, in `mods`. */
 function jumper(height: number, mods: Partial<Mods> = {}) {
   const s = createSimState(arena, [], world);

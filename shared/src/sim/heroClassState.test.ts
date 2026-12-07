@@ -3,7 +3,6 @@ import { arena, buildWorld } from '../level/arena';
 import { addPlayer, applyLoadout, type Loadout } from './coop';
 import { emptyMods } from './gear';
 import { restartRun } from './run';
-import { emptyTalents } from './talents';
 import { createSimState } from './world';
 import { packState, unpackState } from '../net/pack';
 
@@ -11,7 +10,6 @@ const world = buildWorld(arena);
 const loadout = (o: Partial<Loadout> = {}): Loadout => ({
   name: 'p',
   xp: { sword: 0, bow: 0, staff: 0 },
-  talents: emptyTalents(),
   mods: emptyMods(),
   maxHp: 100,
   ...o,

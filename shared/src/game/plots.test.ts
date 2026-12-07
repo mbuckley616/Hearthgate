@@ -5,7 +5,6 @@ import { doorBuilding, village } from '../level/village';
 import { addPlayer, type Loadout } from '../sim/coop';
 import { emptyMods } from '../sim/gear';
 import { stepDoors } from '../sim/player';
-import { emptyTalents } from '../sim/talents';
 import { idleCommand } from '../sim/types';
 import { createSimState } from '../sim/world';
 import { applyUpgrade, emptyVillage, henchmanCap, plotsOf, pocketSpaces, readVillageSave, stashSpaces, storeStock, tavernHenchmen, tierGives, upgradeCost, upgradeProblem, villageView } from './villageSave';
@@ -60,7 +59,7 @@ describe('empty plots', () => {
     const front = v.doors.find((d) => doorBuilding(v, d) === 'store')!;
     expect(v.doors.filter((d) => doorBuilding(v, d) !== null)).toHaveLength(4);
     const s = createSimState(village, [], world);
-    const p = addPlayer(s, world, 'p1', { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 } satisfies Loadout, false);
+    const p = addPlayer(s, world, 'p1', { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 } satisfies Loadout, false);
     s.plots = ['store'];
     p.x = front.x;
     p.z = front.z;

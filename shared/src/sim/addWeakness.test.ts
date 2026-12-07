@@ -6,7 +6,6 @@ import { addPlayer, type Loadout } from './coop';
 import { createEnemy } from './enemies';
 import { emptyMods } from './gear';
 import { ADD_WEAKNESS, weakTo } from './roles';
-import { emptyTalents } from './talents';
 import type { EnemyState, SimState } from './types';
 import { createSimState } from './world';
 
@@ -15,7 +14,7 @@ import { createSimState } from './world';
 // so each test lends one: the skeleton warrior plate, the Wraith a ward.
 
 const world = buildWorld(arena);
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 afterEach(() => {
   delete ADD_WEAKNESS.grunt;
   delete ADD_WEAKNESS.wraith;

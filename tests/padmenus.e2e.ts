@@ -2,10 +2,9 @@ import { expect, test } from "@playwright/test";
 
 /**
  * Menus with an Xbox pad (Michael, 30 Oct): B closes the hero screen without the hero dodging,
- * RB resets a talent board only on a second press inside the window, and A picks a bag item up and
- * puts it down elsewhere.
+ * and A picks a bag item up and puts it down elsewhere.
  */
-test("B closes the hero screen without a dodge, and RB resets a board only on a second press, and A moves bag items", async ({ page }) => {
+test("B closes the hero screen without a dodge, and A moves bag items", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   // A stand-in pad: B (button 1) is down while window.__padB is true.
@@ -21,37 +20,6 @@ test("B closes the hero screen without a dodge, and RB resets a board only on a 
   await page.evaluate(() => localStorage.clear());
   await page.goto("/?play");
   await expect.poll(() => page.evaluate(() => (window as unknown as { game: any }).game.session.playing), { timeout: 20_000 }).toBe(true);
-
-  // RB on the talents, driven straight through the screen's handler so no frame is missed.
-  const resets = await page.evaluate(() => {
-    const g = (window as unknown as { game: any }).game;
-    let n = 0;
-    const reset = g.profile.resetTalents.bind(g.profile);
-    g.profile.resetTalents = (s: string) => {
-      n++;
-      reset(s);
-    };
-    g.equip.setVisible(true);
-    g.equip.setTab("talents");
-    const press = (a: string) => g.equip.handle({ move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, held: new Set([a]), pressed: new Set([a]) }, 0.016);
-    const idle = (dt: number) => g.equip.handle({ move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, held: new Set(), pressed: new Set() }, dt);
-    const counts: number[] = [];
-    press("ability2");
-    counts.push(n); // armed, not reset
-    const armed = !!document.querySelector(".talent-armed");
-    press("ability2");
-    counts.push(n); // reset
-    press("ability2");
-    idle(3);
-    press("ability2");
-    counts.push(n); // the window ran out: armed again, not reset
-    idle(0.016);
-    g.equip.handle({ move: { x: 1, y: 0 }, look: { x: 0, y: 0 }, held: new Set(), pressed: new Set() }, 0.016);
-    press("ability2");
-    counts.push(n); // moving disarmed it
-    return { counts, armed };
-  });
-  expect(resets).toEqual({ counts: [0, 1, 1, 1], armed: true });
 
   // A picks a bag item up and puts it down: in another bag space, on the slot it fits, never on another;
   // B puts a held item back. Driven straight through the screen's handler, as above.
@@ -150,7 +118,7 @@ test("Michael's pad layout: Start pauses and resumes, d-pad right opens the vill
   expect(errors).toEqual([]);
 });
 
-test("the hero screen on a pad: the d-pad moves the cursor, LB and RB change tab, X drops, Y twice resets (Michael, 2 Nov)", async ({ page }) => {
+test("the hero screen on a pad: the d-pad moves the cursor, LB and RB change tab, X drops (Michael, 2 Nov)", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/?play");
@@ -162,12 +130,6 @@ test("the hero screen on a pad: the d-pad moves the cursor, LB and RB change tab
     const { gamepadBindings } = await import("/src/input/bindings.ts");
     const actionsOf = (button: number) => Object.entries(gamepadBindings as Record<string, number[]>).filter(([, b]) => b.includes(button)).map(([a]) => a);
     const g = (window as unknown as { game: any }).game;
-    let resets = 0;
-    const reset = g.profile.resetTalents.bind(g.profile);
-    g.profile.resetTalents = (s: string) => {
-      resets++;
-      reset(s);
-    };
     const press = (button: number) => {
       const a = actionsOf(button);
       g.equip.handle({ move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, held: new Set(a), pressed: new Set(a) }, 0.016);
@@ -188,18 +150,12 @@ test("the hero screen on a pad: the d-pad moves the cursor, LB and RB change tab
     press(14); // d-pad left
     press(12); // d-pad up
     r.back = g.equip.cursor === first && g.equip.tab === "gear";
-    press(4); // LB: round to the last tab, dropping nothing
-    r.lb = g.equip.tab === "champion" && bag() === bag0;
-    press(5); // RB
+    press(4); // LB: round to the last tab, the Abilities, dropping nothing
+    r.lb = g.equip.tab === "abilities" && bag() === bag0;
+    press(5); // RB: round to the bag, then the Abilities tab again
+    r.rb = g.equip.tab === "gear";
     press(5);
-    r.rb = g.equip.tab === "talents" && resets === 0;
-    press(5);
-    press(4);
-    r.noReset = g.equip.tab === "talents" && resets === 0;
-    press(3); // Y arms
-    r.armed = resets === 0 && !!document.querySelector(".talent-armed");
-    g.equip.handle({ move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, held: new Set(actionsOf(3)), pressed: new Set(actionsOf(3)) }, 0.016);
-    r.reset = resets === 1;
+    r.rb = r.rb && g.equip.tab === "abilities";
     // X drops the bag item under the cursor.
     g.equip.setTab("gear");
     g.equip.cursor = first;
@@ -208,6 +164,6 @@ test("the hero screen on a pad: the d-pad moves the cursor, LB and RB change tab
     g.equip.setVisible(false);
     return r;
   });
-  expect(out).toEqual({ right: true, down: true, back: true, lb: true, rb: true, noReset: true, armed: true, reset: true, drop: true });
+  expect(out).toEqual({ right: true, down: true, back: true, lb: true, rb: true, drop: true });
   expect(errors).toEqual([]);
 });

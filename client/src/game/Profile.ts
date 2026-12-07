@@ -1,5 +1,3 @@
-import { readMastery, type ComboMastery } from '@hearthgate/shared/sim/mastery';
-import { RUNES, RUNE_KINDS, isRuneKind, type RuneKind } from '@hearthgate/shared/sim/runes';
 import { tuning, type Style } from '@hearthgate/shared/config/tuning';
 import {
   BAG_SIZE,
@@ -9,9 +7,6 @@ import {
   fromSliceItem,
   isGearItem,
   starterGear,
-  socketRune,
-  socketsOf,
-  unsocketRune,
   lookOf,
   wornMods,
   wornStyle,
@@ -20,35 +15,24 @@ import {
   type GearItem,
   type Worn,
 } from '@hearthgate/shared/sim/catalogue';
-import { heroLevel, levelFor, oneHeroXp, type Item } from '@hearthgate/shared/sim/gear';
-import { cardsProblem, keepableCards } from '@hearthgate/shared/sim/cards';
-import { HERO_CLASSES, canWear, classFromSave, type HeroClass } from '@hearthgate/shared/sim/classes';
+import { heroLevel, oneHeroXp, type Item } from '@hearthgate/shared/sim/gear';
+import { attunementProblem, cardsProblem, defaultSlots, keepableCards, slotsProblem } from '@hearthgate/shared/sim/cards';
+import { HERO_CLASSES, canWear, classFromSave, type HenchKit, type HeroClass } from '@hearthgate/shared/sim/classes';
 import type { Loadout } from '@hearthgate/shared/sim/coop';
 import { bagRoomOf, materialSpaces, roomFor, type Materials } from '@hearthgate/shared/sim/bagRoom';
-import { elementProblem, specInfo, specProblem, treeProblem, type Element, type SpecElements, type SpecId, type Specs, type SpecTree } from '@hearthgate/shared/sim/specs';
-import { TALENT_IDS, emptyTalents, maxRanks, pointsEarned, pointsSpent, talentLevel, type TalentId, type TalentRanks } from '@hearthgate/shared/sim/talents';
 import type { PlayerState } from '@hearthgate/shared/sim/types';
 import { jumpClass, jumpVillage, jumpWorn, jumpXp, type JumpPoint } from '@hearthgate/shared/game/jumps';
 import { emptyVillage, pocketSpaces, stashSpaces, type VillageSave } from '@hearthgate/shared/game/villageSave';
 import { emptyWorld, migrateVillage, readWorldSave, villageOf, withVillage, type WorldSave } from '@hearthgate/shared/game/worldSave';
-import {
-  CHAMPION_IDS,
-  SLOTTED_IDS,
-  championMaxRanks,
-  championPointsEarned,
-  championPointsSpent,
-  emptyChampion,
-  slotCount,
-  slottedUnlocked,
-  type ChampionId,
-  type ChampionState,
-  type SlottedId,
-} from '@hearthgate/shared/sim/champion';
+import { championPointsEarned } from '@hearthgate/shared/sim/champion';
 
 const STORAGE_KEY = 'hearthgate.profile.v2';
 /** The slice's save, read once and carried into the bag and body (T5b). */
 const SLICE_KEY = 'combat-slice.profile.v1';
-/** Champion points are the player's, not the hero's (shared across characters, decisions.md 27 Oct), so they keep a key of their own. */
+/**
+ * Champion points' own key while they lasted (T6b). Gone with the removal item: an old one is read once,
+ * its earned points paid back as coin to the hero, and removed, so the refund is paid only once.
+ */
 const CHAMPION_KEY = 'hearthgate.champion.v1';
 /**
  * The village save before the world (P1 to towns 1). Read once, when no world is saved yet, and never
@@ -70,8 +54,6 @@ export interface ProfileData {
   /** BAG_SIZE spaces, each an item or empty. */
   bag: (GearItem | null)[];
   worn: Worn;
-  /** Talent ranks per weapon kind (the slice's heroes became styles). */
-  talents: Record<Style, TalentRanks>;
   runs: number;
   wins: number;
   /** Earned by banking a floor (P1). */
@@ -91,6 +73,10 @@ export interface ProfileData {
   heroClass?: HeroClass;
   /** The cards learned (the cards item), by id, oldest first; kept only while the class and the level allow them. */
   cards?: string[];
+  /** Slots 1 and 2 (the cards item): the class's own abilities or ability cards learned; absent, the class's two. */
+  slotted?: [string, string];
+  /** The Sorceress's worn attunement, an attunement card learned; absent, plain bolts. */
+  attunement?: string;
   /** Health potions on the belt (D4): the server's count, saved so the next room starts with them. */
   potions?: number;
   /** Blue (Magicka) potions on the belt, the same way. */
@@ -104,16 +90,14 @@ export interface ProfileData {
    * bag's last empty spaces, always carried (they go to the village when the run banks, or with the bag).
    */
   mats?: Materials;
-  /** Specializations (the builds pass), one a weapon kind from level 10. */
-  spec?: Specs;
-  /** The element chosen for each of those that offers more than one (the Spellblade's four). */
-  elements?: SpecElements;
-  /** Tree picks for each specialization (Michael's A, 8 Nov): node ids, one a row. */
-  tree?: SpecTree;
-  /** Payoffs landed per combo (combo mastery): the server's count, saved so the next room counts on from it. */
-  mastery?: ComboMastery;
-  /** Runes taken out of weapons (the builds pass), by kind; items, so the browser's until Phase 3's ledger. */
-  runes?: Partial<Record<RuneKind, number>>;
+}
+
+/** An old save's weapon with its runes taken out (the removal item: runes are gone, the weapon stays). */
+function unruned(item: GearItem): GearItem {
+  if (!('runes' in item)) return item;
+  const out = { ...item } as GearItem & { runes?: unknown };
+  delete out.runes;
+  return out;
 }
 
 function emptyBag(): (GearItem | null)[] {
@@ -124,7 +108,7 @@ function fresh(): ProfileData {
   const start = starterGear();
   const bag = emptyBag();
   start.bag.forEach((item, i) => (bag[i] = item));
-  return { version: 2, xp: { sword: 0, bow: 0, staff: 0 }, bag, worn: start.worn, talents: emptyTalents(), runs: 0, wins: 0, coin: 0, name: '' };
+  return { version: 2, xp: { sword: 0, bow: 0, staff: 0 }, bag, worn: start.worn, runs: 0, wins: 0, coin: 0, name: '' };
 }
 
 /** A village's id: only its own browser knows it, so only that browser keeps what its room sends back. */
@@ -136,15 +120,14 @@ function newUid(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-/** A slice save (v1: four slots and a list of finds) as a bag and a body; its levels, talents, runs and name carry over. */
+/** A slice save (v1: four slots and a list of finds) as a bag and a body; its levels, runs and name carry over. */
 function fromSliceSave(raw: string): ProfileData | null {
   try {
-    const v1 = JSON.parse(raw) as { version: number; xp: Record<Style, number>; inventory: Item[]; equipped: Record<string, string>; talents: Record<Style, TalentRanks>; runs: number; wins: number; name: string };
+    const v1 = JSON.parse(raw) as { version: number; xp: Record<Style, number>; inventory: Item[]; equipped: Record<string, string>; runs: number; wins: number; name: string };
     if (v1.version !== 1) return null;
     const out = fresh();
     out.weaponXp = { ...out.xp, ...v1.xp };
     out.xp = oneHeroXp(out.weaponXp);
-    out.talents = { ...emptyTalents(), ...v1.talents };
     out.runs = v1.runs ?? 0;
     out.wins = v1.wins ?? 0;
     out.name = v1.name ?? '';
@@ -183,7 +166,7 @@ export interface Space {
 }
 
 /** Whose worn gear the hero screen shows (Michael, 4 Dec): the player's own, or their henchman's of a kit. */
-export type Wearer = 'me' | Style;
+export type Wearer = 'me' | HenchKit;
 
 /** Each class's plain starter weapon, for a hero whose class leaves nothing in hand. */
 const CLASS_STARTER: Record<HeroClass, string> = { knight: 'bronze-sword', sorceress: 'ash-staff', ranger: 'ash-shortbow', rogue: 'bronze-daggers' };
@@ -229,9 +212,14 @@ export type OwnVillage = VillageSave & { stash?: (GearItem | null)[] };
  */
 export class Profile {
   data: ProfileData;
-  champion: ChampionState;
   /** This browser's own village (P2): sent in the hello when joining one, and what its room sends back. */
   village: OwnVillage;
+
+  /**
+   * Set when another tab holds the save (one tab at a time, `tabLock.ts`): this tab stops writing, so the
+   * tab playing is the only one that saves and nothing it saves is overwritten by a stale copy.
+   */
+  readOnly = false;
 
   /**
    * The world save (towns 1) the village is town one of. `village` is the working copy of the town
@@ -242,7 +230,7 @@ export class Profile {
   private world: WorldSave;
 
   /** Where it saves: the player's own keys, or a jump's throwaway ones (docs/jump-ins.md rule 2). */
-  private readonly keys = { data: STORAGE_KEY, champion: CHAMPION_KEY, world: WORLD_KEY };
+  private readonly keys = { data: STORAGE_KEY, world: WORLD_KEY };
 
   /**
    * A jump (docs/jump-ins.md) plays on a throwaway hero and village built from its table, saved under
@@ -251,14 +239,13 @@ export class Profile {
   constructor(jump?: JumpPoint) {
     if (!jump) {
       this.data = Profile.load();
-      this.champion = Profile.loadChampion();
+      Profile.refundChampion(this.data);
       this.world = Profile.loadWorld();
       this.village = Profile.townOf(this.world);
       return;
     }
-    this.keys = { data: `hearthgate.jump.profile`, champion: `hearthgate.jump.champion`, world: `hearthgate.jump.world` };
-    this.data = { ...fresh(), name: Profile.load().name, xp: oneHeroXp(jumpXp(jump)), worn: jumpWorn(jump), bag: emptyBag(), potions: jump.hero.potions, heroClass: jumpClass(jump) };
-    this.champion = emptyChampion();
+    this.keys = { data: `hearthgate.jump.profile`, world: `hearthgate.jump.world` };
+    this.data = { ...fresh(), name: Profile.load().name, xp: oneHeroXp(jumpXp(jump)), worn: jumpWorn(jump), bag: emptyBag(), potions: jump.hero.potions, heroClass: jumpClass(jump), ...(jump.hero.cards ? { cards: [...jump.hero.cards] } : {}), ...(jump.hero.slotted ? { slotted: [...jump.hero.slotted] as [string, string] } : {}) };
     this.village = jumpVillage(jump) ?? emptyVillage(`jump-${jump.id}`);
     this.world = withVillage(emptyWorld(this.village.id), this.village);
   }
@@ -277,28 +264,40 @@ export class Profile {
   private static loadWorld(): WorldSave {
     try {
       const raw = localStorage.getItem(WORLD_KEY);
-      const world = raw === null ? null : readWorldSave(JSON.parse(raw));
-      if (world) return world;
       const old = localStorage.getItem(VILLAGE_KEY);
-      return old === null ? emptyWorld(newVillageId()) : migrateVillage(JSON.parse(old), newVillageId());
+      const world = (raw === null ? null : readWorldSave(JSON.parse(raw))) ?? (old === null ? emptyWorld(newVillageId()) : migrateVillage(JSON.parse(old), newVillageId()));
+      // Runes are gone (the removal): a stashed weapon comes out of its sockets bare.
+      if (world.stash) world.stash = world.stash.map((i) => (i ? unruned(i) : null));
+      return world;
     } catch {
       return emptyWorld(newVillageId());
     }
   }
 
-  private static loadChampion(): ChampionState {
+  /**
+   * Champion points are gone (the removal item; the progression note: "points already earned are refunded
+   * as coin"). An old save's points, spent or not, are paid as coin onto the hero once, and the key goes.
+   * The hero is written first, so a page closed in between pays at most once and never loses the coin.
+   */
+  private static refundChampion(data: ProfileData): void {
     try {
       const raw = localStorage.getItem(CHAMPION_KEY);
-      if (!raw) return emptyChampion();
-      const parsed = JSON.parse(raw) as ChampionState;
-      const ranks: ChampionState['ranks'] = {};
-      for (const id of CHAMPION_IDS) if (Number.isFinite(parsed.ranks?.[id])) ranks[id] = parsed.ranks[id];
-      const slots = Array.isArray(parsed.slots) ? [...new Set(parsed.slots.filter((id) => SLOTTED_IDS.includes(id)))].slice(0, slotCount()) : [];
-      return { xp: Number.isFinite(parsed.xp) ? Math.max(0, parsed.xp) : 0, ranks, slots };
+      if (raw === null) return;
+      let xp = 0;
+      try {
+        const parsed = JSON.parse(raw) as { xp?: unknown } | null;
+        if (parsed && typeof parsed.xp === 'number' && Number.isFinite(parsed.xp)) xp = Math.max(0, parsed.xp);
+      } catch {
+        // A damaged key pays nothing and still goes.
+      }
+      data.coin += championPointsEarned(xp) * tuning.village.championRefundCoinPerPoint;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      localStorage.removeItem(CHAMPION_KEY);
     } catch {
-      return emptyChampion();
+      // Storage can be unavailable (private windows): nothing to refund from.
     }
   }
+
 
   private static load(): ProfileData {
     try {
@@ -309,30 +308,26 @@ export class Profile {
       }
       const parsed = JSON.parse(raw) as ProfileData;
       if (parsed.version !== 2) return fresh();
-      // A weapon keeps only the runes its sockets can hold (the builds pass), so an old or edited save
-      // never sends a loadout the server would refuse.
-      const known = (i: GearItem | null | undefined) => {
-        if (!i || !CATALOGUE.has(i.id)) return null;
-        if (i.runes === undefined) return i;
-        const runes = i.runes.filter((r, n) => isRuneKind(r) && i.runes!.indexOf(r) === n).slice(0, socketsOf(i));
-        const kept: GearItem = { ...i, runes };
-        if (runes.length === 0) delete kept.runes;
-        return kept;
-      };
+      const known = (i: GearItem | null | undefined) => (i && CATALOGUE.has(i.id) ? unruned(i) : null);
       const bag = emptyBag();
       (parsed.bag ?? []).slice(0, BAG_SIZE).forEach((i, n) => (bag[n] = known(i)));
       const worn: Worn = {};
-      for (const [slot, item] of Object.entries(parsed.worn ?? {})) if (known(item)) worn[slot as BodySlot] = item;
-      const mastery = parsed.mastery === undefined ? undefined : (readMastery(parsed.mastery) ?? undefined);
-      const runes: Partial<Record<RuneKind, number>> = {};
-      for (const k of RUNE_KINDS) {
-        const n = parsed.runes?.[k];
-        if (typeof n === 'number' && Number.isFinite(n) && n >= 1) runes[k] = Math.min(99, Math.floor(n));
+      for (const [slot, item] of Object.entries(parsed.worn ?? {})) {
+        const kept = known(item);
+        if (kept) worn[slot as BodySlot] = kept;
       }
       const xp = { ...fresh().xp, ...parsed.xp };
       const weaponXp = parsed.weaponXp ?? (new Set(Object.values(xp)).size > 1 ? { ...xp } : undefined);
       const heroClass = HERO_CLASSES.includes(parsed.heroClass as HeroClass) ? parsed.heroClass : undefined;
-      const out: ProfileData = { ...fresh(), ...parsed, mastery, runes, bag, worn, weaponXp, xp: oneHeroXp(xp), talents: { ...emptyTalents(), ...parsed.talents } };
+      const out: ProfileData = { ...fresh(), ...parsed, bag, worn, weaponXp, xp: oneHeroXp(xp) };
+      // Combo mastery is gone (the progression cut's removal): an old save's counts are dropped, not kept.
+      delete (out as { mastery?: unknown }).mastery;
+      // So are runes: the pouch goes, and a weapon comes out of its sockets bare (see `unruned`).
+      delete (out as { runes?: unknown }).runes;
+      // And the talent board: its ranks are dropped, nothing refunded (the progression note refunds only champion points).
+      delete (out as { talents?: unknown }).talents;
+      // And the specializations with their elements and trees, nothing refunded (they were free to pick).
+      for (const key of ['spec', 'elements', 'tree'] as const) delete (out as { [k in typeof key]?: unknown })[key];
       if (heroClass) {
         out.heroClass = heroClass;
         // An edited save wearing what its class may not is put right here, so the server never refuses it.
@@ -345,6 +340,7 @@ export class Profile {
       const kept = out.heroClass ? keepableCards(out.heroClass, heroLevel(out), cards) : [];
       if (kept.length > 0) out.cards = kept;
       else delete out.cards;
+      settleSlots(out);
       return out;
     } catch {
       return fresh();
@@ -352,9 +348,9 @@ export class Profile {
   }
 
   save(): void {
+    if (this.readOnly) return;
     try {
       localStorage.setItem(this.keys.data, JSON.stringify(this.data));
-      localStorage.setItem(this.keys.champion, JSON.stringify(this.champion));
       const { stash, ...town } = this.village;
       this.world = { ...withVillage(this.world, town), ...(stash ? { stash } : {}) };
       localStorage.setItem(this.keys.world, JSON.stringify(this.world));
@@ -365,7 +361,6 @@ export class Profile {
 
   reset(): void {
     this.data = fresh();
-    this.champion = emptyChampion();
     this.world = emptyWorld(newVillageId());
     this.village = Profile.townOf(this.world);
     this.save();
@@ -402,7 +397,7 @@ export class Profile {
   }
 
   /** What a henchman wears, to send: a copy, without an empty set left behind in the save. */
-  henchWorn(kit: Style): Worn {
+  henchWorn(kit: HenchKit): Worn {
     return structuredClone(this.village.gear?.[kit] ?? {});
   }
 
@@ -435,7 +430,47 @@ export class Profile {
     if (this.data.heroClass !== cls && this.data.cards) this.data.cards = keepableCards(cls, heroLevel(this.data), this.data.cards);
     this.data.heroClass = cls;
     settleWorn(this.data, cls, this.stash());
+    settleSlots(this.data);
     this.save();
+  }
+
+  /** Slots 1 and 2 as the hero has them: what was put there, or the class's two. */
+  get slots(): readonly [string, string] | null {
+    const cls = this.data.heroClass;
+    return cls ? (this.data.slotted ?? defaultSlots(cls)) : null;
+  }
+
+  /**
+   * Put an ability the hero knows on slot 1 or 2 (the Abilities tab); one already on the other slot
+   * changes places with what was here. False when it is not one this hero knows.
+   */
+  slotAbility(slot: 0 | 1, id: string): boolean {
+    const cls = this.data.heroClass;
+    const now = this.slots;
+    if (!cls || !now) return false;
+    const next: [string, string] = [now[0], now[1]];
+    if (next[1 - slot] === id) next[1 - slot] = next[slot];
+    next[slot] = id;
+    if (slotsProblem(cls, this.cards, next)) return false;
+    const plain = defaultSlots(cls);
+    if (next[0] === plain[0] && next[1] === plain[1]) delete this.data.slotted;
+    else this.data.slotted = next;
+    this.save();
+    return true;
+  }
+
+  /** The attunement worn, or none. */
+  get attunement(): string | undefined {
+    return this.data.attunement;
+  }
+
+  /** Wear an attunement learned, or none (`undefined`). False when it is not one learned. */
+  attune(id: string | undefined): boolean {
+    if (id !== undefined && attunementProblem(this.cards, id)) return false;
+    if (id === undefined) delete this.data.attunement;
+    else this.data.attunement = id;
+    this.save();
+    return true;
   }
 
   /** The cards learned, oldest first. */
@@ -542,42 +577,6 @@ export class Profile {
     this.spaceOf(at)[at.i] = null;
     this.save();
     return true;
-  }
-
-  /** The runes in the pouch (the builds pass), in the order the catalogue names them. */
-  runePouch(): [RuneKind, number][] {
-    return RUNE_KINDS.flatMap((k): [RuneKind, number][] => ((this.data.runes?.[k] ?? 0) > 0 ? [[k, this.data.runes![k]!]] : []));
-  }
-
-  /**
-   * E or Y on a weapon (the builds pass): set the first rune from the pouch that fits it (its style's,
-   * not already in it) into its next free socket; when none can go in, take all its runes out into the
-   * pouch. The item changes where it lies, bag, body or stash. Words for the hero screen.
-   */
-  turnRune(item: GearItem): string {
-    const sockets = socketsOf(item);
-    if (sockets === 0) return entryOf(item).slot === 'weapon' ? 'No sockets: a rare weapon has two, a common one of steel or better one.' : 'Only weapons take runes.';
-    if (this.isCarried(item)) return 'Bank it first: a carried find is lost with its runes if the party wipes.';
-    const pouch = (this.data.runes ??= {});
-    const held = item.runes ?? [];
-    const style = entryOf(item).shape.style;
-    const fit = held.length < sockets ? RUNE_KINDS.find((k) => (pouch[k] ?? 0) > 0 && RUNES[k].style === style && !held.includes(k)) : undefined;
-    if (fit) {
-      item.runes = socketRune(item, fit, held.length)!.runes;
-      if (--pouch[fit]! <= 0) delete pouch[fit];
-      this.save();
-      return `Set ${RUNES[fit].name}.`;
-    }
-    if (held.length === 0) return 'No rune in your pouch fits it.';
-    let left: GearItem = item;
-    while (left.runes?.length) {
-      const out = unsocketRune(left, left.runes.length - 1);
-      pouch[out.rune!] = (pouch[out.rune!] ?? 0) + 1;
-      left = out.item;
-    }
-    delete item.runes;
-    this.save();
-    return `Took out ${held.map((r) => RUNES[r].name).join(' and ')}: in your pouch.`;
   }
 
   /** Whether this item is a carried find (D3), not yet banked. */
@@ -801,182 +800,40 @@ export class Profile {
     return (['sword', 'bow', 'staff'] as Style[]).filter((s) => styles.has(s));
   }
 
-  /** Unspent talent points for a style. */
-  pointsLeft(style: Style): number {
-    return pointsEarned(this.data.xp[style]) - pointsSpent(this.data.talents[style]);
-  }
-
-  /** Spend (+1) or refund (-1) a rank. */
-  changeRank(style: Style, id: TalentId, delta: 1 | -1): void {
-    const ranks = this.data.talents[style];
-    const rank = ranks[id] ?? 0;
-    if (delta > 0 && (rank >= maxRanks(id) || this.pointsLeft(style) <= 0 || levelFor(this.data.xp[style]) < talentLevel(id))) return;
-    if (delta < 0 && rank <= 0) return;
-    ranks[id] = rank + delta;
-    this.save();
-  }
-
-  resetTalents(style: Style): void {
-    this.data.talents[style] = {};
-    this.save();
-  }
-
-  /** Unspent champion points. */
-  championLeft(): number {
-    return championPointsEarned(this.champion.xp) - championPointsSpent(this.champion.ranks);
-  }
-
-  /**
-   * Spend (+1) or take back (-1) a champion point. Taking one back costs village.respecCoinPerPoint
-   * coin (P5; decisions.md 27 Oct: free until coin came); false if there is not the coin.
-   */
-  changeChampion(id: ChampionId, delta: 1 | -1): boolean {
-    const rank = this.champion.ranks[id] ?? 0;
-    if (delta > 0 && (rank >= championMaxRanks(id) || this.championLeft() <= 0)) return false;
-    if (delta < 0 && rank <= 0) return false;
-    if (delta < 0 && !this.pay(tuning.village.respecCoinPerPoint)) return false;
-    this.champion.ranks[id] = rank + delta;
-    this.save();
-    return true;
-  }
-
-  /** Take back every champion point, at the same price a point. False if there is not the coin. */
-  resetChampion(): boolean {
-    if (!this.pay(championPointsSpent(this.champion.ranks) * tuning.village.respecCoinPerPoint)) return false;
-    this.champion.ranks = {};
-    this.save();
-    return true;
-  }
-
-  /** Pay coin from the save, if there is enough. */
-  private pay(coin: number): boolean {
-    if (this.data.coin < coin) return false;
-    this.data.coin -= coin;
-    return true;
-  }
-
-  /**
-   * Slot an open perk into a free slot, or take it out (T6c). A slotted perk whose constellation later
-   * loses the points stays slotted and does nothing until they are back, as on the server.
-   */
-  toggleSlot(id: SlottedId): void {
-    const slots = (this.champion.slots ??= []);
-    const at = slots.indexOf(id);
-    if (at >= 0) slots.splice(at, 1);
-    else if (slots.length < slotCount() && slottedUnlocked(this.champion.ranks, id)) slots.push(id);
-    else return;
-    this.save();
-  }
-
-  /** What this player brings into a fight (their own, also in co-op): levels, talents, worn gear and name. */
+  /** What this player brings into a fight (their own, also in co-op): levels, worn gear and name. */
   loadout(): Loadout {
-    const talents = structuredClone(this.data.talents);
-    // Ranks past a lowered cap (tuning changes) simply don't count.
-    for (const s of Object.keys(talents) as Style[]) for (const id of TALENT_IDS) if ((talents[s][id] ?? 0) > maxRanks(id)) talents[s][id] = maxRanks(id);
     const mods = wornMods(this.data.worn);
-    const ranks = { ...this.champion.ranks };
-    for (const id of CHAMPION_IDS) if ((ranks[id] ?? 0) > championMaxRanks(id)) ranks[id] = championMaxRanks(id);
     return {
       name: this.data.name || 'Player',
       xp: { ...this.data.xp },
       ...(this.data.heroClass ? { heroClass: this.data.heroClass } : {}),
       ...(this.data.heroClass && this.data.cards?.length ? { cards: [...this.data.cards] } : {}),
-      talents,
+      ...(this.data.heroClass && this.data.slotted ? { slotted: [this.data.slotted[0], this.data.slotted[1]] as [string, string] } : {}),
+      ...(this.data.heroClass && this.data.attunement ? { attunement: this.data.attunement } : {}),
       mods,
       maxHp: tuning.combat.heroMaxHp + mods.maxHp,
       look: lookOf(this.data.worn),
-      champion: { xp: this.champion.xp, ranks, slots: (this.champion.slots ?? []).slice(0, slotCount()) },
       ...(this.data.potions ? { potions: this.data.potions } : {}),
       ...(this.data.bluePotions ? { bluePotions: this.data.bluePotions } : {}),
       bagRoom: bagRoomOf(this.emptyPastPocket(), this.materials()),
-      ...(Object.keys(this.specs()).length > 0 ? { spec: this.specs() } : {}),
-      ...(Object.keys(this.elements()).length > 0 ? { elements: this.elements() } : {}),
-      ...(Object.keys(this.tree()).length > 0 ? { tree: this.tree() } : {}),
-      ...(this.data.mastery && Object.keys(this.data.mastery).length > 0 ? { mastery: { ...this.data.mastery } } : {}),
     };
-  }
-
-  /** The specializations this hero may bring: each its kind's, built, and earned (the server checks the same). */
-  specs(): Specs {
-    const out: Specs = {};
-    for (const [s, id] of Object.entries(this.data.spec ?? {}) as [Style, SpecId][]) {
-      if (!specProblem(this.data.xp, { [s]: id })) out[s] = id;
-    }
-    return out;
-  }
-
-  /** The elements this hero may bring: each for a specialization they may bring, and one it offers. */
-  elements(): SpecElements {
-    const specs = this.specs();
-    const out: SpecElements = {};
-    for (const [s, el] of Object.entries(this.data.elements ?? {}) as [Style, Element][]) {
-      if (!elementProblem(specs, { [s]: el })) out[s] = el;
-    }
-    return out;
-  }
-
-  /** Choose a weapon kind's specialization and, where it offers a choice, its element (none: its first). */
-  setSpecElement(style: Style, id: SpecId | null, element: Element | null): boolean {
-    if (!this.setSpec(style, id)) return false;
-    const elements = { ...(this.data.elements ?? {}) };
-    if (id && element && !elementProblem({ [style]: id }, { [style]: element })) elements[style] = element;
-    else delete elements[style];
-    this.data.elements = elements;
-    this.save();
-    return true;
-  }
-
-  /** The tree picks this hero may bring: each a node of a specialization they may bring, one a row, opened by level. */
-  tree(): SpecTree {
-    const specs = this.specs();
-    const out: SpecTree = {};
-    for (const [s, ids] of Object.entries(this.data.tree ?? {}) as [Style, string[]][]) {
-      const kept: string[] = [];
-      for (const id of ids) if (!treeProblem(this.data.xp, specs, { [s]: [...kept, id] })) kept.push(id);
-      if (kept.length > 0) out[s] = kept;
-    }
-    return out;
-  }
-
-  /** Pick a node in row `row` of a weapon kind's specialization tree, or clear the row. Returns whether it took. */
-  setTreeNode(style: Style, row: number, node: string | null): boolean {
-    const id = this.specs()[style];
-    const rows = id ? specInfo(id).tree : undefined;
-    if (!rows || !rows[row]) return false;
-    const others = (this.tree()[style] ?? []).filter((n) => !rows[row].some((x) => x.id === n));
-    const next = node ? [...others, node] : others;
-    if (node && treeProblem(this.data.xp, this.specs(), { [style]: next })) return false;
-    const tree = { ...(this.data.tree ?? {}) };
-    if (next.length > 0) tree[style] = next;
-    else delete tree[style];
-    this.data.tree = tree;
-    this.save();
-    return true;
-  }
-
-  /** Choose a weapon kind's specialization (or none). Returns whether it took. */
-  setSpec(style: Style, id: SpecId | null): boolean {
-    if (id && specProblem(this.data.xp, { [style]: id })) return false;
-    // Another specialization's tree is another tree: the picks go with the old one.
-    if (this.data.spec?.[style] !== id && this.data.tree?.[style]) {
-      const tree = { ...this.data.tree };
-      delete tree[style];
-      this.data.tree = tree;
-    }
-    const spec = { ...(this.data.spec ?? {}) };
-    if (id) spec[style] = id;
-    else delete spec[style];
-    this.data.spec = spec;
-    this.save();
-    return true;
   }
 
   /** Pull XP earned in the sim back into the profile. */
   syncFrom(p: PlayerState): void {
     this.data.xp = { ...p.xp };
-    if (p.champion) this.champion.xp = p.champion.xp;
     this.data.potions = p.potions ?? 0;
     this.data.bluePotions = p.bluePotions ?? 0;
-    if (p.mastery) this.data.mastery = { ...p.mastery };
   }
+}
+
+/**
+ * Slots and the attunement an edited or outgrown save could not have are put back to the class's two
+ * and plain bolts, so the server never refuses the loadout (as the cards themselves are kept above).
+ */
+function settleSlots(d: ProfileData): void {
+  const cls = d.heroClass;
+  const slotted = Array.isArray(d.slotted) && d.slotted.length === 2 && d.slotted.every((id) => typeof id === 'string') ? d.slotted : undefined;
+  if (!cls || !slotted || slotsProblem(cls, d.cards ?? [], slotted)) delete d.slotted;
+  if (!cls || typeof d.attunement !== 'string' || attunementProblem(d.cards ?? [], d.attunement)) delete d.attunement;
 }

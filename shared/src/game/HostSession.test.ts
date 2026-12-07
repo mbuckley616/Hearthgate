@@ -5,12 +5,11 @@ import { floorLevel } from '../level/floor';
 import { PROTOCOL_VERSION, type ToPeer } from '../net/protocol';
 import type { Loadout } from '../sim/coop';
 import { emptyMods } from '../sim/gear';
-import { emptyTalents } from '../sim/talents';
 import { idleCommand, type PlayerCommand } from '../sim/types';
 import { HostSession, slotConfig } from './HostSession';
 
 const world = buildWorld(arena);
-const loadout = (name: string): Loadout => ({ name, xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 });
+const loadout = (name: string): Loadout => ({ name, xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 });
 const cmd = (over: Partial<PlayerCommand> = {}): PlayerCommand => ({ ...idleCommand(), aimX: 0, aimZ: -1, ...over });
 
 let sent: { msg: ToPeer; peer?: string }[];

@@ -12,7 +12,6 @@ import { SIGNATURES, offerFor, signatureItem } from './signatures';
 import { CATALOGUE, wornMods } from './catalogue';
 import { stepProjectiles } from './projectiles';
 import { readGearItem, readLoadout } from '../net/validate';
-import { emptyTalents } from './talents';
 import { idleCommand, type EnemyState, type PlayerCommand, type PlayerState, type SimState } from './types';
 import { createSimState, stepSim } from './world';
 
@@ -22,7 +21,7 @@ import { createSimState, stepSim } from './world';
 
 const world = buildWorld(arena);
 const DT = 1 / 60;
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const kept = { ...tuning.gravehand, passive: tuning.debug.passiveEnemies };
 afterEach(() => {
   const { passive, ...g } = kept;

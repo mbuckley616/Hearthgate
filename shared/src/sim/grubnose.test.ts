@@ -11,7 +11,6 @@ import { ADD_WEAKNESS, GOBLINS, attackType, roleOf, roomKindIn, telegraphColour,
 import { STORY, readPortalChoice } from '../game/portalChoice';
 import { DUNGEON_TYPES } from '../level/dungeonTypes';
 import { floorSpecFor, planChoice } from '../game/runPlan';
-import { emptyTalents } from './talents';
 import type { EnemyState, PlayerState, SimState } from './types';
 import { createSimState } from './world';
 
@@ -19,7 +18,7 @@ import { createSimState } from './world';
 
 const world = buildWorld(arena);
 const DT = 1 / 60;
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const EDGE = arena.floorSize / 2;
 
 function scene(): { s: SimState; p: PlayerState; boss: EnemyState } {

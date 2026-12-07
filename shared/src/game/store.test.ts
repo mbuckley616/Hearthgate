@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { tuning } from '../config/tuning';
 import { readToHost } from '../net/validate';
 import { entryOf, type GearItem } from '../sim/catalogue';
+import { canWear, type HeroClass } from '../sim/classes';
 import { buyPrice, dailyStock, sellPrice, storeDay } from './store';
 import { storeStock } from './villageSave';
 
@@ -57,5 +58,28 @@ describe('the General Store (P5)', () => {
     expect(readToHost({ k: 'buy', uid: 'x', coin: -1 })).toBeNull();
     expect(readToHost({ k: 'sell', item: sword })).toEqual({ k: 'sell', item: sword });
     expect(readToHost({ k: 'sell', item: { ...sword, id: 'excalibur' } })).toBeNull();
+  });
+
+  it('leans to the village\'s classes: a Knight with a hired Sorceress finds mostly what they can wear, a Knight alone mostly Knight gear', () => {
+    const share = (classes: HeroClass[], fit: HeroClass[]) => {
+      let n = 0;
+      let ok = 0;
+      for (let day = 20000; day < 20200; day++) {
+        for (const it of dailyStock(day, 3, classes)) {
+          n++;
+          if (fit.some((c) => canWear(c, it.id))) ok++;
+        }
+      }
+      return ok / n;
+    };
+    const plain = share([], ['knight']);
+    const knight = share(['knight'], ['knight']);
+    const party = share(['knight', 'sorceress'], ['knight', 'sorceress']);
+    expect(knight).toBeGreaterThan(0.75);
+    expect(knight).toBeGreaterThan(plain + 0.2);
+    expect(party).toBeGreaterThan(0.85);
+    // Still the same shelves all day for the same classes, and as many of them.
+    expect(dailyStock(20001, 3, ['knight'])).toEqual(dailyStock(20001, 3, ['knight']));
+    expect(dailyStock(20001, 3, ['knight'])).toHaveLength(dailyStock(20001, 3).length);
   });
 });

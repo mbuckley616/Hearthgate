@@ -1,7 +1,8 @@
-import { tuning, type Style } from '../../config/tuning';
+import { tuning } from '../../config/tuning';
 import { village } from '../../level/village';
 import { PROTOCOL_VERSION, type ToHost, type ToPeer } from '../../net/protocol';
 import type { GearItem } from '../../sim/catalogue';
+import { KIT_CLASS, kitOf, type HenchKit, type HeroClass } from '../../sim/classes';
 import type { HenchmanCard } from '../../sim/henchman';
 import { choiceDifficulty, maxDifficulty, randomOpen } from '../portalChoice';
 import { planChoice, planRun } from '../runPlan';
@@ -38,6 +39,10 @@ export class VillageRules<Seat = unknown> extends RoomRules<Seat> {
   /** The General Store's shelves (P5): the day they were rolled for, at which tier, and what is left. */
   private stockDay = -1;
   private stockTier = 0;
+  /** The classes the stock was rolled for: the owner's and their hires', as a key. */
+  private stockFor = '';
+  /** The owner's class as their hello last gave it; the store leans to it. */
+  private ownerClass: HeroClass | undefined;
   private stock: GearItem[] = [];
   /** Today's items bought already, by uid, so raising the store's tier does not put them back. */
   private readonly boughtToday = new Set<string>();
@@ -103,7 +108,7 @@ export class VillageRules<Seat = unknown> extends RoomRules<Seat> {
   private onHire(peer: string, msg: Extract<ToHost, { k: 'hire' }>) {
     const tier = this.save?.tiers.tavern ?? 1;
     const hench = this.host.sim.players.filter((p) => p.henchman && !p.summon);
-    if (hench.length >= tavernHenchmen(tier) || hench.some((p) => p.style === msg.kit)) return;
+    if (hench.length >= tavernHenchmen(tier) || hench.some((p) => kitOf(p) === msg.kit)) return;
     if (msg.coin < tuning.village.hireCoin) return;
     // In what the player's save has them wear (Michael, 4 Dec), checked with the message.
     const h = this.host.addHenchman(this.host.playerOf(peer), msg.kit, { quick: tier >= 4, xp: 0, ...(msg.worn ? { worn: msg.worn } : {}) });
@@ -119,7 +124,7 @@ export class VillageRules<Seat = unknown> extends RoomRules<Seat> {
   }
 
   /** Dismissed at the Tavern: gone from the party and, when the owner sends them off, from the save. */
-  private onDismiss(peer: string, kit: Style) {
+  private onDismiss(peer: string, kit: HenchKit) {
     this.host.dismissHenchman(kit);
     if (!this.save?.hired?.includes(kit) || !this.owners.has(peer)) return;
     this.save.hired = this.save.hired.filter((k) => k !== kit);
@@ -149,10 +154,14 @@ export class VillageRules<Seat = unknown> extends RoomRules<Seat> {
     const day = storeDay(this.link.now());
     const tier = this.save?.tiers.store ?? 1;
     if (day !== this.stockDay) this.boughtToday.clear();
-    if (day !== this.stockDay || tier !== this.stockTier) {
+    // The owner's class and their hires' (the progression cut's store item): mostly what the village can wear.
+    const classes = [...new Set([...(this.ownerClass ? [this.ownerClass] : []), ...(this.save?.hired ?? []).map((k) => KIT_CLASS[k])])];
+    const key = classes.join(',');
+    if (day !== this.stockDay || tier !== this.stockTier || key !== this.stockFor) {
       this.stockDay = day;
       this.stockTier = tier;
-      this.stock = dailyStock(day, tier).filter((i) => !this.boughtToday.has(i.uid));
+      this.stockFor = key;
+      this.stock = dailyStock(day, tier, classes).filter((i) => !this.boughtToday.has(i.uid));
     }
     return this.stock;
   }
@@ -206,6 +215,7 @@ export class VillageRules<Seat = unknown> extends RoomRules<Seat> {
     if (this.save && msg.village?.id === this.save.id) {
       this.owners.add(peer);
       this.ownerName = msg.loadout.name;
+      this.ownerClass = msg.loadout.heroClass;
       // The owner's first hello in this room brings their hires back (a carried village's too).
       if (!this.hiresWelcomed) {
         this.hiresWelcomed = true;
@@ -224,7 +234,7 @@ export class VillageRules<Seat = unknown> extends RoomRules<Seat> {
    * A floor of this village's run banked (P1, P2): its lumber and stone are the village's, and the XP
    * its henchmen have earned is theirs to keep (P12).
    */
-  credit(lumber: number, stone: number, hench: readonly { style: Style; xp: number }[] = []) {
+  credit(lumber: number, stone: number, hench: readonly { style: HenchKit; xp: number }[] = []) {
     if (!this.save) return;
     const kept = bankHenchmen(this.save, hench);
     if (lumber <= 0 && stone <= 0 && !kept) return;

@@ -6,7 +6,6 @@ import { CLASS_ABILITIES, heroAbilities, type HeroClass } from './classes';
 import { addPlayer, applyLoadout, type Loadout } from './coop';
 import { createEnemy } from './enemies';
 import { abilityTitle } from './specs';
-import { emptyTalents } from './talents';
 import { idleCommand, type PlayerCommand, type PlayerState, type SimState } from './types';
 import { createSimState, stepSim } from './world';
 
@@ -26,7 +25,6 @@ function loadout(cls: HeroClass, weapon: string): Loadout {
   return {
     name: 'p',
     xp: { sword: XP, bow: XP, staff: XP },
-    talents: emptyTalents(),
     mods: wornMods({ weapon: item(weapon) }),
     maxHp: 100,
     heroClass: cls,

@@ -7,10 +7,9 @@ import { PROTOCOL_VERSION } from '../net/protocol';
 import { grantXp, styleDamageBonus } from './combat';
 import { emptyMods, levelFor, xpForLevel } from './gear';
 import { henchmanCard, readHenchmanCards } from './henchman';
-import { emptyTalents } from './talents';
 
 const world = buildWorld(arena);
-const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 
 function party() {
   const host = new HostSession(world, () => {}, true);

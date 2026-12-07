@@ -1,4 +1,5 @@
-import { STYLES, tuning, type Style } from '../config/tuning';
+import { tuning } from '../config/tuning';
+import { HENCH_KITS, isHenchKit, type HenchKit } from '../sim/classes';
 import type { Building } from '../level/village';
 import type { GearItem, Worn } from '../sim/catalogue';
 import { DIFFICULTIES, maxDifficulty } from './portalChoice';
@@ -27,19 +28,19 @@ export interface VillageSave {
    * The Tavern's henchmen's XP, by kit (P12; one name a kit, HIRES): banked with a floor as finds are,
    * so a hire comes back at the level it banked. Absent until one has banked.
    */
-  hench?: Partial<Record<Style, number>>;
+  hench?: Partial<Record<HenchKit, number>>;
   /**
    * The kits the owner has hired at the Tavern and not dismissed (3 Dec playtest: "I am constantly having
    * to re-hire companions"). A fresh village room welcomes them back at their banked XP for no coin.
    */
-  hired?: Style[];
+  hired?: HenchKit[];
   /**
    * What each kit's henchman wears (Michael, 4 Dec: "allow you to place your items on your henchmen"),
    * put on from the owner's bag on the hero screen. Kept in the owner's browser; the room reads it
    * from the hello (validate.ts, readHenchGear) only to dress the hires a fresh room welcomes back,
    * and never sends it to anyone. Never lost on a wipe, as a player's worn gear is not.
    */
-  gear?: Partial<Record<Style, Worn>>;
+  gear?: Partial<Record<HenchKit, Worn>>;
 }
 
 /** What every player in the village is sent: the save without its owner's id, and the store's shelves today (P5). */
@@ -93,21 +94,21 @@ export function readVillageSave(v: unknown): VillageSave | null {
 }
 
 /** The kits hired, from a save: each a kit there is, once; undefined when absent, null when wrong. */
-function readHired(v: unknown): Style[] | undefined | null {
+function readHired(v: unknown): HenchKit[] | undefined | null {
   if (v === undefined) return undefined;
-  if (!Array.isArray(v) || v.length > STYLES.length) return null;
-  if (v.some((k, i) => !STYLES.includes(k as Style) || v.indexOf(k) !== i)) return null;
-  return [...(v as Style[])];
+  if (!Array.isArray(v) || v.length > HENCH_KITS.length) return null;
+  if (v.some((k, i) => !isHenchKit(k) || v.indexOf(k) !== i)) return null;
+  return [...(v as HenchKit[])];
 }
 
 /** Henchmen's XP from a save: whole, within bounds, by a kit there is; undefined when absent, null when wrong. */
-function readHench(v: unknown): Partial<Record<Style, number>> | undefined | null {
+function readHench(v: unknown): Partial<Record<HenchKit, number>> | undefined | null {
   if (v === undefined) return undefined;
   if (typeof v !== 'object' || v === null) return null;
-  const out: Partial<Record<Style, number>> = {};
+  const out: Partial<Record<HenchKit, number>> = {};
   for (const [k, x] of Object.entries(v)) {
-    if (!STYLES.includes(k as Style) || typeof x !== 'number' || !Number.isFinite(x) || x < 0 || x > MAX_STOCK * 100) return null;
-    out[k as Style] = Math.floor(x);
+    if (!isHenchKit(k) || typeof x !== 'number' || !Number.isFinite(x) || x < 0 || x > MAX_STOCK * 100) return null;
+    out[k] = Math.floor(x);
   }
   return out;
 }
@@ -126,7 +127,7 @@ export function henchmanCap(tavernTier: number): number {
  * A floor banked with henchmen in the party (P12): each kit keeps the most XP it has banked. Their XP
  * is capped in the fight already, so what comes here is never past the Tavern's cap.
  */
-export function bankHenchmen(save: VillageSave, hench: readonly { style: Style; xp: number }[]): boolean {
+export function bankHenchmen(save: VillageSave, hench: readonly { style: HenchKit; xp: number }[]): boolean {
   let changed = false;
   for (const h of hench) {
     const xp = Math.floor(h.xp);

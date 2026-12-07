@@ -7,7 +7,6 @@ import { arena, buildWorld } from '../level/arena';
 import { hurtHero } from './combat';
 import { emptyMods, rollItem } from './gear';
 import { createSimState } from './world';
-import { emptyTalents } from './talents';
 
 const item = (id: string, over: Partial<GearItem> = {}): GearItem => ({ uid: id, id, rarity: 'common', perk: null, bonus: null, ...over });
 
@@ -117,7 +116,7 @@ describe('the item catalogue (T5b)', () => {
     expect(lookSlots(look).body?.name).toBe('Black platebody');
     expect(lookSlots(look).head?.name).toBe('Iron full helm');
 
-    const loadout = (look: unknown) => ({ name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100, look });
+    const loadout = (look: unknown) => ({ name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100, look });
     expect(readLoadout(loadout(look))?.look).toEqual(look);
     expect(readLoadout(loadout(['iron-fullHelm', 'steel-medHelm']))).toBeNull();
     expect(readLoadout(loadout(['mithril-platebody']))).toBeNull();
@@ -135,7 +134,7 @@ describe('the item catalogue (T5b)', () => {
   });
 
   it('lets the server take worn armour, but no more than the most there is', () => {
-    const loadout = (armour: number) => ({ name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: { ...emptyMods(), armour }, maxHp: 100 });
+    const loadout = (armour: number) => ({ name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: { ...emptyMods(), armour }, maxHp: 100 });
     expect(readLoadout(loadout(0.2))?.mods.armour).toBe(0.2);
     expect(readLoadout(loadout(5))).toBeNull();
     expect('armour' in readLoadout({ ...loadout(0), mods: emptyMods() })!.mods).toBe(false);

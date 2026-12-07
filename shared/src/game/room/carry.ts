@@ -1,4 +1,3 @@
-import { STYLES, type Style } from '../../config/tuning';
 import { readHenchGear } from '../../net/validate';
 import type { Purse } from '../../sim/floorRun';
 import { readVillageSave, type VillageSave } from '../villageSave';
@@ -11,7 +10,7 @@ import type { RoomKind } from './RoomRules';
  * hosts share no lobby, so the hand-off cannot reserve a seat in a room the other has made: it sends
  * the page an away seat instead, the room to make on the other host and the create options to make it
  * with, and the page makes it there. What a hand-off inside one host keeps beside the room (the run's
- * purse, a player's health and focus, the henchmen's hirer) rides those options as a `carry`.
+ * purse, a player's health, the henchmen's hirer) rides those options as a `carry`.
  *
  * A carry comes from a browser, so it is trusted as the hello's save and loadout are: checked for
  * shape and bounds only. A player who edits one makes their own run easier, which is the risk the
@@ -22,9 +21,8 @@ import type { RoomKind } from './RoomRules';
 export interface Carry {
   /** The run's unbanked pay (Michael, 31 Oct): the deeper ring's purse. */
   purse?: Purse;
-  /** The player's health and focus (B7) from the floor before; the room gives them to its first hello. */
+  /** The player's health from the floor before; the room gives it to its first hello. */
   hp?: number;
-  focus?: { style: Style; floors: number };
   /** The session the party's henchmen follow on the host they left: renamed to the first hello here. */
   leader?: string;
   /** The village the run belongs to, made on this host as the run's home (the page adds it). */
@@ -63,10 +61,6 @@ export function readCarry(v: unknown): Carry {
     if (coin !== null && lumber !== null && stone !== null) out.purse = { coin, lumber, stone };
   }
   if (typeof o.hp === 'number' && Number.isFinite(o.hp) && o.hp > 0) out.hp = o.hp;
-  if (typeof o.focus === 'object' && o.focus !== null) {
-    const f = o.focus as Record<string, unknown>;
-    if (STYLES.includes(f.style as Style) && typeof f.floors === 'number' && Number.isInteger(f.floors) && f.floors >= 0 && f.floors <= 100) out.focus = { style: f.style as Style, floors: f.floors };
-  }
   if (typeof o.leader === 'string' && o.leader.length > 0 && o.leader.length <= 64) out.leader = o.leader;
   const village = readVillageSave(o.village);
   if (village) {

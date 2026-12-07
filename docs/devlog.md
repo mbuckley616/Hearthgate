@@ -2,6 +2,668 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 447, champion points out of the fight (the removal item, done)
+
+**What changed**
+
+- The sim: champion points' nine ranked perks (Precision, Heft, Exploit, Vitality, Toughness, Steady hands, Will, Light step, Stride) and nine slotted ones (Wide shatter, Teamwork, Deep wounds, Counterstep, Bulwark, Lifeline, Long fuse, Momentum, Magnet) are gone from `combat.ts`, `coop.ts`, `talents.ts` and `drops.ts`, with `PlayerState.champion`, `Loadout.champion`, the `championPoint` event, the setters kept for Teamwork (`shatterBy`, `skewerBy`, `detonateBy`) and `HostSession`'s rule keeping slotted perks away from the village. `comboWindow` takes no hero. A drop the hero put down still waits until they are two pickup radii away, now `gear.dropAwayMult` (it borrowed Magnet's radius).
+- `readLoadout` passes an old page's champion points by instead of checking them, as it does runes and the board.
+- `champion.ts` keeps only `championXpFor` and `championPointsEarned`, and `tuning.champion` only `pointXp` and `pointXpGrowth`, which price an old save's refund (Session 446).
+- The hero screen's `tab3` and `menuReset` actions and `input.resetConfirmSec` went with the last board that used them.
+- Tests: `slotted.test.ts` retired; `champion.test.ts` now pins the pricing and that an old loadout's points are passed by and no XP banks or announces any; `dodge.test.ts` and `restart.test.ts` lose Light step and the champion field. check 834 (from 847).
+
+**Learned**
+
+- No fight changes for anyone: since Session 446 no page sends points, so every perk already read zero. The replays (no champion in any) hash as before.
+
+**Next**
+
+- The removal item is done; its gate is `tests/removal-save.ts`. Next in the section: Towns 2 and 3 (grave silver; the road kit), now that Towns 1 is on main, or Dungeon scale 6's pillar lake and split hall.
+- jump: none (nothing to see beyond Session 446's two tabs).
+
+## 2026-12-07: Session 446, champion points out, refunded as coin (the removal item, part)
+
+**What changed**
+
+- `client/src/game/Profile.ts`: the champion board is gone from the browser. An old `hearthgate.champion.v1` is read once as the save loads: every point its XP earned, spent or not, comes back as `village.championRefundCoinPerPoint` coin (15, the price a point was taken back for while they lasted; it replaces `respecCoinPerPoint` on the panel), the hero is written, then the key removed, so a page closed between the two pays at most once. A damaged key pays nothing and goes. The loadout no longer carries `champion`; `changeChampion`, `resetChampion`, `toggleSlot`, `championLeft` and the jump's champion key went with it.
+- `client/src/ui/EquipScreen.ts`: the hero screen is Bag and body and Abilities; the Champion tab, its board, its slot bar, the reset-twice arming and the shrine rule are out. The hero's and the henchmen's levels, which only the Champion tab showed, now head the Abilities tab. 1 and 2, LB and RB still change tab.
+- `Game.ts`: Keeper Wren's "Champion points back" line and the shrine reach are gone. `Hud.ts`: the champion point toast.
+- Tests: `tests/removal-save.ts` gains the refund (four points earned pay 60 coin, the key goes, a reload pays nothing more, a damaged key pays nothing); `padmenus.e2e.ts` drops the champion board's reset and walks the two tabs (3/3); `menus-shots.ts` shoots the two tabs. The merge of main (Towns 1) into `auto/build` was the producer's (a334066); this session adds only the save-file e2e's world key.
+
+**Learned**
+
+- With no page sending points, the sim's champion code is inert but still compiled in: `PlayerState.champion` is absent for everyone, so every champion gain reads zero. Taking it out is a separate, mechanical part; it changes nothing a player sees.
+
+**Next**
+
+- The removal's last part: `champion.ts` and its hooks in `combat.ts`, `talents.ts`, `drops.ts`, `projectiles.ts`, `run.ts`; `Loadout.champion` and `readLoadout`'s check (passing an old page's points by, as runes and the board were); the `championPoint` event; the `tab3` action. Then the item's gate is met.
+- jump: rogue-cards (Tab: two tabs, the levels at the top of Abilities).
+
+## 2026-12-07: Session 445, the chasm with a real drop (Dungeon scale 6, part)
+
+**What changed**
+
+- The Warrens' chasm hall drops for real. Its band (less the bridges) was a 0.6 m block a walker met and a shot flew over; it is now ground 12 m below the room's floor, as a gallery hall's pit (`chasmPits` in `level/chasm.ts`, added to `World.pits` in `floor.ts`), so everything the pits already do holds there: a hero who walks or rolls in falls and is put back on the edge a quarter of their health lighter (a henchman only put back), a knockback or a body push stops at the lip, an enemy a blow throws in is gone (a boss stops at the lip), and shots still fly over. Bots go by the bridges as before (`chasmWaypoint`).
+- The view: the room's floor is built with the drop cut out and each drop drawn as a pit's shaft into black with a worn lip (`FloorView.buildShafts`, the gallery hall's pits and the chasm alike), in place of the flat black plane.
+- Two things a sweep of every chasm hall in 60 Warrens seeds found, fixed in the sim (server and worker alike):
+  - **A War Pig's charge went over the lip** and the pig stood alive at the drop's bottom, so the room never cleared: a charge now stops at a drop as at a wall (the edge rule: an enemy's own movement never takes it over).
+  - **A Slinger held on the far lip, unanswered.** An archer on a floor holds at up to 14 m and drifts across the line; henchmen took foes only within 12 m of themselves or their leader. Across the drop it drifted into the corner of the lip and the wall and shot the party from 12.7 m for good. Now an archer's drift turns the other way at a drop's lip, and henchmen count an archer or caster within `hirelings.answerShotRange` (16 m, on the panel) as a foe.
+- `chasm.test.ts`: the drop test (a hero walking square at it falls, is put back on the near side, a quarter lighter, and a shot passes over), a War Pig charging at the drop stops at its lip (fails without the fix), and the bot-party clear now includes seed 56's Slinger hall. The sweep: 22 of 22 chasm halls in seeds 1 to 60 cleared by a god-mode hero and three henchmen, 17 to 65 s.
+
+check green (839); test:net green.
+
+**Learned**
+
+- The 0.6 m block hid a pre-existing gap: archers hold farther out (14 m) than henchmen look (12 m), and only a wall to slide along kept them wandering back in. A sweep over every hall finds these where four seeds did not.
+- Henchmen fall in the drop now and then (up to 13 times in a 65 s fight), all dodges rolled over the lip; they are put back unhurt. Worth watching in play.
+
+**Next**
+
+- The pillar lake and the split hall; then the double jump and the glide. jump: chasm-hall (walk off the lip: do you fall and come back on the edge, and can you knock goblins in?).
+
+## 2026-12-07: Session 444, the way through a gallery hall on the base move (Dungeon scale 6, part)
+
+**What changed**
+
+- The build cut's gate for rooms with height asks for a test that every floor's way through is walkable on the base jump. `heights.test.ts` ("lets a hero walk from every doorway to every other on the base move alone"): every gallery hall among Crypt seeds 1 to 200 at 24 pieces, and the jump's four test rooms, 28 rooms in all; a hero walks from 1.5 m inside each open doorway to the room's open middle and on to each other doorway, 102 walks, stepped through `stepSim` with no jump pressed. Each must arrive within 20 s, never fall, never stand on the gallery or its stair (its height stays the room's floor) and never stand over a pit. All 102 pass; no level change was needed.
+- Height lives only in the room with height (every other room is the flat kit as before), so walking that room's doorways to each other through its middle is the floor's way through.
+
+check green (838); test:net not needed (a shared test only).
+
+**Learned**
+
+- The walk is not vacuous: routed over the gallery's middle instead, the first hall's hero is stopped at the ledge's side and the test fails. What keeps the doorways' lines clear is `placeGallery`'s 1.2 m margin and the pit's doorway-line rule, which this now pins.
+
+**Next**
+
+- The pillar lake, the chasm with a real drop, the split hall; then the double jump and the glide. Nothing new to look at in play (a test only).
+
+## 2026-12-07: Session 443, the gallery hall on Crypt floors (Dungeon scale 6, part)
+
+**What changed**
+
+- The room with height is no longer a jump's alone. On a typed floor (a portal's Crypt or Warrens) a share of seeds (`dungeon.galleryShare`, 0.5, on the panel; `dungeon.galleryHall` switches it off) turns the largest bare fight room no set piece took into the gallery hall: a 2.4 m gallery along a wall with no doorway and its stair (`wantsGallery`, `galleryRoomFor` in `level/heights.ts`). A pit goes in only where one fits, clear of every doorway's line to the middle; the jump's test room (`FloorSpec.heights`) still must have one. A typeless or hand-built floor builds what it always did.
+- How often: 24 of 200 Crypt floors at 24 pieces (12%); a three-floor run sees one a little under half the time. None in the Warrens: its rooms all have masonry or outcrops, and the gallery stands only in a bare room. Before, with the pit required, 11 of 60 floors had a room it fit; without it, 27.
+- Jump `gallery-hall`: Crypt seed 1014, floor 1, a 35 by 29 m hall with a gallery and a pit, the party (a level 6 Knight and three henchmen) outside its door.
+- Tests: `heights.test.ts`'s gallery hall: the share, never typeless or switched off; spots, props and the middle kept off it; a bot party (god mode, three henchmen) clears the first four halls from each end of the room. `jumps.test.ts`: `gallery-hall` builds its hall with no spec asking. The dungeon scale 5 test now switches the hall off to compare a plain floor.
+
+check green (837); test:net green.
+
+**Learned**
+
+- The 16 m minimum was never the limit: every bare fight room in the Crypt kit is 17 m or more across. What stopped the gallery was the pit's margins (3 m off walls, the gallery, the stair and the middle, and clear of the doorway lines), which a 17 m room almost never has room for.
+
+**Next**
+
+- The pillar lake, the chasm with a real drop, the split hall; a sim walk through every gallery floor on the base jump; then the double jump and the glide. jump: gallery-hall (does the gallery make the hall feel bigger, and do enemies come up the stair and along it?).
+
+## 2026-12-07: Session 442, a bot party clears the gallery room (Dungeon scale 6, part)
+
+**What changed**
+
+- The 7 Dec try at the gallery hall found a bot party that never cleared its room. Four causes, each fixed in the sim, so server and worker step the same:
+  - **Enemies slide along an edge** (`settle` in `sim/enemies.ts`): a step that would climb a ramp's side keeps whichever half of it stays on walkable ground. Undoing the whole step held a grunt walking slantwise at the stair's side pressed there for good.
+  - **Enemies keep to the gallery while their target is up there** (`keepUp`): circling for an attack token on a 4 m gallery stepped them off its front and back round to the stair's foot, over and over. An enemy whose target is below still drops off a ledge onto them.
+  - **A goal on a stair is reached by the stair's own end** (`heightWaypoint`): a henchman standing on the ramp read as floor level, and enemies beside the ramp pressed into its side.
+  - **Henchmen fight across the gallery's height** (`henchmanCommand`): the 1.5 m level filter is waived when either body is on a gallery or its stair, so a bow on the gallery shoots the floor (shots already pitch to their target) and a sword walks round by the stair. Before, a party on the gallery watched the room's last enemies below for good.
+  - **A body push stops at a pit's edge** (`settle`): a hero's shove left a cultist alive at a pit's bottom, 12 m down, and the room waited on it.
+- `heights.test.ts`: the bot-party clear (a hero in god mode and three henchmen, from the room's first spot and its last, the gallery's top or its floor, on the four seeds: 8 of 8 within 240 s), a grunt pressed to the stair's side reaching a hero on the gallery without stepping off it, a stair goal's waypoints, a bow on the gallery shooting a grunt below. A wider sweep (seeds 1000 to 1079, both ends) cleared 12 of 12 rooms; before the fixes it was 8 of 12 and the jump's own seed 1014 stuck.
+
+check green (833); test:net green.
+
+**Learned**
+
+- Every stall was a wait with no way out, not a fight lost: what the enemies could not reach, they stood beside. A bot-party sweep across seeds and start spots finds these in seconds; one seed from one spot found one of the five.
+
+**Next**
+
+- The gallery hall on a typed floor's share of seeds (`galleryRoomFor` today wants a bare fight room at least 16 m both ways: 2 of 60 Crypt floors at 24 pieces). jump: height-gallery (climb the gallery and fight from its top: enemies should come up the stair and along it, not mill at its foot).
+
+## 2026-12-07: Session 441, one tab at a time (Solo first 5)
+
+**What changed**
+
+- The game page holds the Web Lock `hearthgate.save` for as long as it is open (`client/src/game/tabLock.ts`). The game still starts at once: the lock is asked beside it (`ifAvailable`), never waited for, so `window.game` is there straight after loading as before.
+- A second tab is told on the lock's answer: its Profile goes read-only (`Profile.readOnly`, `save()` returns), a solo world pauses (`setPaused`), the keys stop, and a card says "Hearthgate is open in another tab" with **Play here** (F, a pad's A, Enter on the focused button, a click or tap; 48 px). Play here sets a `sessionStorage` flag and reloads; the reloaded page asks with `steal`, reads the save fresh and plays. The tab it was taken from is told by its rejected request and shows the same card, with no reload, so two tabs never reload against each other.
+- A jump never asks for the lock (its save is a throwaway). A browser without Web Locks plays as before.
+- `tests/tab-lock.ts` (check): a fake lock manager, the first tab holding, the second told and writing nothing, Play here stealing and spending its flag, the first told once, no Web Locks. `tests/tab-lock.e2e.ts`: two pages in one Chromium context, F takes over, the first shows the card, a jump beside them plays. Smoke and save-file e2e rerun green (14 of 14), the two smoke tests Session 440's first try broke among them.
+
+check green (829 and the new check).
+
+**Learned**
+
+- The steal is told to the losing tab only as its `request` promise rejecting (AbortError); the callback's held promise never settles, which is what keeps the lock for the page's life.
+
+**Next**
+
+- Solo first 5 is built: its gate (export, clear, import) was Session 439's e2e. Left in the current section for the builder: champion points refunded as coin once Towns 1 (#287) is on main. jump: none (needs two tabs: open the hosted game twice in one browser).
+
+## 2026-12-07: Session 440, the browser asked to keep the save (Solo first 5, part)
+
+**What changed**
+
+- Every start of the game page asks `navigator.storage.persist()` (`client/src/main.ts`), so a browser short of room does not clear the hero and village. A refusal (headless Chromium refuses a site with no engagement; Chrome grants a site the player returns to or has bookmarked) changes nothing, and Settings' exported file stays the backup. No errors on a page where it is refused.
+
+check green.
+
+**Learned**
+
+- One tab at a time was built and pulled before committing: a Web Lock's answer always comes on a later turn, so the game started a moment after the page loaded, and about twenty e2e files (smoke's `seen` among them) and the lag lab read `window.game` straight after `goto`. Two of smoke's tests failed on it.
+
+**Next**
+
+- One tab at a time, built so the game still starts at once: construct and start the `Game` as now; ask the lock (`hearthgate.save`, `ifAvailable`) beside it; if another tab holds it, make the Profile read-only (`save()` returns), pause, and show "Hearthgate is open in another tab" with Play here (F, a pad's A), which sets a `sessionStorage` flag and reloads so the page asks with `steal` and reads the save fresh; a tab whose lock is stolen goes read-only and shows the same card, no reload (two reloading tabs would race). A jump never asks. The e2e was written: two pages in one context, F takes over, the first shows the card, a jump beside them plays. No jump point (needs two tabs).
+
+## 2026-12-07: Session 439, the save as a file (Solo first 5, part)
+
+**What changed**
+
+- Settings (the title's cog and the pause card's) ends in **Your save**: Export save downloads one `.json` (`hearthgate-<hero>-<day>.json`) with every key the browser keeps under `hearthgate.`: the hero and bag, the champion points, the village and Marta's stash, the editor's dungeons, and whatever later saves add (Towns 1's world save among them) with no change here. A jump's throwaway keys never ride it.
+- Import save takes a file, reads it (`readSaveFile`: Hearthgate's, version 1, every value stored JSON, a hero in it; otherwise "That file is not a Hearthgate save.", "That save file is damaged." or "has no hero in it", and nothing changes), then asks in the panel: Replace my save (focused, so Enter or F answers) or Keep mine. Replacing removes every save key the file lacks, writes the file's and reloads, so an import is the file's game, never a mix of two. The Profile checks what it loads as it checks any stored save.
+- The confirm is two buttons in the panel, not `window.confirm`, which a pad cannot answer. Every button 48 px.
+- `client/src/game/saveFile.ts` works on any `Storage`-shaped store; `tests/save-file.ts` (check): a Ranger with a rare piece, coin, lumber and a stashed piece exported, storage cleared, imported, the same hero, bag and village; refusals. `tests/save-file.e2e.ts`: the gate in Chromium, through the buttons, the download and the file chooser.
+
+check green.
+
+**Learned**
+
+- Storing each key as its stored text keeps the file format free of the save's shape, which Towns 1 (PR #287) is changing as this lands.
+
+**Next**
+
+- The rest of Solo first 5: `navigator.storage.persist()` and one tab at a time (a Web Lock, "Hearthgate is open in another tab" with Take over). jump: none (the title's Settings; no moment in play to jump to).
+
+## 2026-12-07: Session 438, a dropped party lands in the browser (Solo first 4)
+
+**What changed**
+
+- A game that began on the server (a join to a friend's code, a jump, `?host=server`) now has a way home too: `ClientSession.makeHome` makes the browser's own worker host when the server's room closes under it, and the page moves into a village there at once, its own village save and hires, instead of waiting on a server that is mid-deploy or gone. Solo first 3 gave this to a game that began in the worker; this closes the rest. The village shows "The run was cut short" as before.
+- The worker is made only then (`Game` sets the factory; nothing changes while the server is up), so a join does not start a second host it never uses; once made it is the page's worker, so Invite works from it as from any solo village.
+- A page with no Web Worker keeps the old path, a fresh server village once one answers.
+- `tests/server-restart.ts`: a joiner in a friend's server village lands in a browser village with the server still down, one host made, none before. Seen in Chromium too: a joiner at `?join=CODE`, the dev server killed, playing in its own village about 10 s later (the dev build compiles the worker on first use).
+
+check green (839); test:net green.
+
+**Learned**
+
+- Nearly all of item 4 came with Solo first 3's `homeLink`; only a page that never had a worker was left on the retry path.
+
+**Next**
+
+- Solo first 5: `persist()`, one tab at a time (a Web Lock), export and import on the settings screen; gate an e2e that exports, clears storage, imports. No jump: needs a party's server stopped, nothing a link can show.
+
+## 2026-12-07: Session 437, the ability names keep to their slots (critic)
+
+**What changed**
+
+- An action-bar name (`.hud-ability-name`, theme.css) is now its slot's width and half the 8 px gap each side, anchored on the slot's top and growing upward: two words take two lines ("Smoke / Bomb", "Fan of / Knives") and one word too long for the box (Shadowstep) is stepped down from 13 px to as small as 9 px until it fits (`fitAbilityName` in `Hud.ts`, measured only when the name changes). No two names can meet.
+- `menus-phone.e2e.ts` measures the names' own tops instead of assuming 17 px; `hud-names.e2e.ts` checks every name fits its box and clears its neighbour at 844 x 390.
+
+check green; both e2e files green.
+
+**Learned**
+
+- Shadowstep lands at about 10 px, small but clear; a wider slot or shorter name is the alternative if Michael finds it too small.
+
+**Next**
+
+- Solo first 4 and 5; champion points out once Towns 1 is on main. jump: rogue-cards
+
+## 2026-12-07: Session 436, the portrait names the class (critic)
+
+**What changed**
+
+- `heroTitle(style, heroClass?)` (`shared/src/sim/specs.ts`) gives the class's name when the hero has one, the style's (Knight, Archer, Mage) only for a hero with none yet. The HUD's level line, the level-up toast and a player's party frame pass the class, so `?jump=rogue-cards` reads "Rogue · Level 40" over the Rogue's crest, a Ranger reads Ranger, a Sorceress Sorceress.
+- Tests: `classes.test.ts` (the four titles, the style's with no class); `tests/hud-names.e2e.ts` reads "Rogue" on the portrait.
+
+check green.
+
+**Learned**
+
+- `STYLE_TITLES` is now only the fallback for a save that has not met the class screen; it goes with the style titles once every save has a class.
+
+**Next**
+
+- The ability names overrunning each other, the critic's other bug from the same screenshot. jump: rogue-cards
+
+## 2026-12-07: Session 435, the Rogue for hire (henchmen as classes)
+
+**What changed**
+
+- The Tavern offers four: Garrick the Knight, Bryn the Ranger, Tamsin the Sorceress and a new hire, Sable the Rogue (crimson on Old Fenn's board, "Daggers; steps behind and strikes."). The four stand in a row before the bar, each drawn as their class's figure.
+- A henchman's kit is `HenchKit` (`sim/classes.ts`): the three styles the save already used, plus `rogue`. An old save's `hench`, `hired` and `gear` keep their keys, so the sword's XP is the Knight's, the bow's the Ranger's and the staff's the Sorceress's with no migration. `KIT_STYLE` gives the style it fights in (the Rogue's is the sword's) and `kitOf` reads the kit back from the hero, so a hired Rogue and a hired Knight, both in the sword's style, are told apart everywhere a kit was the style: the hire and dismiss rules, the hirer's gear, the Tavern's banked XP, the banked event, the cards that carry the party between rooms and hosts, the party frame's title and crest, the hero screen's henchman subtabs, and the tavern's row.
+- Every henchman now has its class on the hero (`henchmanLoadout` sets `heroClass`), so it fights with its class's two abilities: for three kits the same as before, for the Rogue Shadowstep and Fan of Knives. With no weapon given, the Rogue holds the Tavern's plain bronze daggers (not saved as worn); its hirer may give it daggers or throwing knives (`wearableBy`).
+- `hire`, `dismiss`, `henchGear` and `hired` take `rogue`; a village save may hold it.
+- New jump: `rogue-henchman`, a crowded Crypt room with Sable at a level 8 Knight's side.
+- Tests: `rogueHire.test.ts` (the four and their classes, the daggers, a card round trip, banking, the messages, and a Rogue alone killing grunts with its own blows) and two in `rooms.test.ts` (the Rogue hired beside Garrick, once each; welcomed back at banked XP).
+
+check green (827); test:net green, jumps 4/4 on `rogue-henchman`.
+
+**Learned**
+
+- Keeping the old style keys and adding one was the whole save story: nothing to migrate, and the progression note's "XP carried over" holds by the table alone. Renaming them to classes would have touched the lines Towns 1 (PR #287) rewrites.
+- The party frame's head icon is still by style, so Sable shows Garrick's head beside a crimson crest; a rogue head in `pixelArt.ts` is a small item of its own.
+
+**Next**
+
+- The item's gate is met in tests; Michael's eyes: `jump: rogue-henchman`. Then Solo first 4 and 5; champion points out once Towns 1 is on main.
+
+## 2026-12-07: Session 434, henchmen on the three bars (henchmen as classes, part)
+
+**What changed**
+
+- A henchman spends its bars as a player must: one out of stamina answers a telegraph with its guard, never a dodge the bar cannot pay (before, it pressed dodge, was refused, and stood in the hit), and it sprints to catch up only while its stamina stays above `hirelings.sprintKeep` (40, on the panel), so a run back to its leader leaves a dodge in hand (`canSprint`).
+- Its abilities already waited on Magicka through `abilityReady`; a test now pins it.
+- `henchman.test.ts`: three tests (guard when out, sprint only above the reserve, cast only what Magicka pays).
+
+check green (819).
+
+**Learned**
+
+- The henchmen's kits are keyed by `Style` everywhere (the save's `hench`, `hired` and `gear`, `HIRES`, `HenchmanCard.style`, the Tavern screen), and a Rogue fights in the sword's style with daggers, so the fourth hire needs the kits keyed by class, with the old saves' `sword`, `bow` and `staff` read as Knight, Ranger and Sorceress: the rest of this item.
+
+**Next**
+
+- The Rogue hire: henchmen keyed by class (save, cards, Tavern), the old kits carried over, the Rogue in daggers. No jump yet for the bars alone; `?jump=party-four` has henchmen in a fight.
+
+## 2026-12-07: Session 433, the store by class
+
+**What changed**
+
+- Aldous's shelves lean to the village: each place is `village.storeClassShare` (0.75, on the panel) likely to be rolled from what the owner's class or a hired henchman's kit can wear (a weapon place then takes any weapon of theirs, whatever its kind); the rest roll as before, so another class's piece still turns up. Over 200 days at a tier 3 store, a Knight alone finds 83% Knight gear (35% before), a Knight with a hired Sorceress 91% that one of them can wear (`store.test.ts`).
+- The room rolls for the classes it knows: the owner's from their hello, the hires from the save; the shelves are rolled again when either changes (`VillageRules.shelves`), what was bought today staying sold.
+- The shelves show the crossed crest on a piece the hero's class cannot wear, as the bag does.
+- `KIT_CLASS` (a henchman's kit as its class) moved from the client's crest to `shared/src/sim/classes.ts` so the room can use it.
+- Drops: Michael's note on the answer ("Drops can be randomized. Up to player to decide if they want to keep & bank, or keep and sell") stands over the gate's "only Knight and Sorceress gear in drops", so drops stay as Session 312 made them, random and leaning to the enemy's kind.
+
+check green (816); test:net green.
+
+**Learned**
+
+- The first three places were a weapon of each kind; for a Knight two of those can never fit, which held the lean to 65% until a leaning weapon place could take any weapon of the class.
+
+**Next**
+
+- Henchmen as classes; champion points out once Towns 1 (PR #287) is on main. No jump fits the store (jumps are floor rooms); it is in the village at Aldous's counter.
+
+## 2026-12-07: Session 432, the specializations out (the removal item, part)
+
+**What changed**
+
+- The specializations are gone: the ten of them (Paladin, Spellblade, Rogue, Ranger, Scout, Assassin, Warlock, Druid, Sorcerer, Necromancer), their elements, their trees and their Crescendos as data (`SPECS`, `specInfo`, `specsFor`, `TREE_LEVELS`, `CRESCENDO_LEVEL`), the checks (`specProblem`, `elementProblem`, `treeProblem`), `PlayerState.spec`, `elements` and `tree`, the same on `Loadout`, the restart's carry, and the slot-lock's hold on them in `HostSession`.
+- Every card keeps its mechanic: each effect read "the specialization, or its tree node, or the card", and now reads the card alone (`hasCard`, `firing`). What only a specialization or tree gave goes: the Warlock's hex on every staff hit and its drain, the Sorcerer's element on bolts and the Nova, the Spellblade's chosen element on the blade's trail and blades, Grasping Dead's second skeleton, Marrow, Thick Bones, Deep Hex, Long Curse, Far Swap and their sliders (fifteen in `tuning.specs` and `tuning.necro`).
+- The element states had no other setter, so they go too: Frost ground's chill, an Earth stagger's Skewer, Fire's Burning (`burns`) and Air fanning it (`fansFlames`, the `fan` combo called Wildfire, its sound, ring and `combos.burnSpreadRadius`). A slow or freeze still chills, a blade's stagger still opens Skewer, and the volley's mark still sets Detonate.
+- The hero screen loses the Talents tab: 3 (and LB, RB) now opens the Champion board, which shows the hero's and the henchmen's levels at its top as the Talents tab did. The spec rows' styles left the stylesheet.
+- The save: `spec`, `elements` and `tree` are dropped as it loads, nothing refunded (they were free to pick); the server passes an old page's by. `tests/removal-save.ts` proves both.
+- Tests: `specs.test.ts`, `specTree.test.ts`, `tests/necromancer.e2e.ts` and `tests/spec-tree.e2e.ts` are gone (the cards' own tests cover Grave Call, Bone Step, Legion and Corpse Burst); `states.test.ts`, `regen.test.ts`, `stance.test.ts`, `summons.test.ts` and `restart.test.ts` test the cards' way. `padmenus.e2e.ts` steps three tabs.
+
+check green (815, after the spec tests left); test:net green; padmenus and abilities-tab e2e 6/6.
+
+**Learned**
+
+- A hero with a class never had a specialization (nothing sets one since the cards item), so for every hero made since Session 403 the fight is unchanged; only an old save that had chosen one fights without it.
+- `heroTitle` still names the style the slice's way (Knight, Archer, Mage) beside the level; the class's name would read better there, a small item of its own.
+
+**Next**
+
+- Champion points out, refunded as coin, once Towns 1 (PR #287) is on main; then the removal item's gate.
+
+## 2026-12-07: Session 431, the talent board out (the removal item, part)
+
+**What changed**
+
+- The talent board is gone: its twelve talents and 49 ranks (Might, Haste, Armour, Fleet foot, Focus, the Q and E upgrades, and the Weight, Finisher, Riposte, Second wind and Mastery rows), `tuning.talents` and its sliders, `PlayerState.talents`, `Loadout.talents` and the server's check that the XP could have bought the board (`boardProblem`), the points and their reset on the Profile, every rank's term in the fight (damage, poise, payoffs, the parry window, stamina regen, a roll's recovery, damage taken, run speed, cooldowns, and Charge, Whirlwind, Volley, Disengage, the frost ring and Blink's upgrades), the level toast's "+1 talent point", the HUD's unspent count and the levels' "talent point to spend".
+- `sim/talents.ts` keeps its name and what is left in it: `heroHit`, attack speed, and the speed, armour, regen and cooldown sums from gear and the champion perks.
+- The Talents tab keeps only the specializations and their trees, which go next; its cursor starts on the specialization. E or Y still resets the champion board, twice.
+- The save: a board is dropped as it loads, nothing refunded (the progression note refunds only champion points); the server passes an old page's board by. `tests/removal-save.ts` proves both. `talents.test.ts` is now `levels.test.ts` (levels to 50, what a level unlocks without talent rows).
+- A hero who had spent points fights a little softer: a full Might was +35% damage, and Haste, Armour, Fleet foot and the rows go with it. The progression note brings Fleet back as a card.
+- `tests/padmenus.e2e.ts` tries RB's two-press reset on the champion board now, and `tests/spec-tree.e2e.ts` counts the tree's rows from the specialization.
+
+check green (958); test:net green; padmenus and spec-tree e2e 4/4.
+
+**Learned**
+
+- The replay scenario's loadout carried a board; it hashed the same both ways with or without it, so determinism held through the removal.
+- CLAUDE.md's Progression (T6) line still says `readLoadout` refuses a board its XP could not have bought; the builder leaves that file for the producer or a local session.
+
+**Next**
+
+- The specializations and their trees out, with the Talents tab; champion points (refunded as coin) once Towns 1 (PR #287) is on main.
+
+## 2026-12-07: Session 430, runes out (the removal item, part)
+
+**What changed**
+
+- Runes are gone: `sim/runes.ts`, `sim/runeWhip.ts` and their seven test files, `tuning.runes` and its twenty sliders, sockets on weapons (`socketsOf`, `socketRune`, `unsocketRune`), the rune a rare weapon was found with, `GearItem.runes`, `Mods.runes`, and all six runes' effects: Blades' spectral swords, the Whip's fire lash, Draining's heal, Splitting's bolts, Echoes' ghost arrows and Embers' fire ring, with their projectile flags (`drains`, `splits`, `echo`, `embers`, `waits`), the `blade` projectile, the `whip`, `runeDrain` and `embers` events, their sounds and effects, and `isLightFinisher`, which only the runes asked.
+- The hero screen loses the Runes button, E or Y on a weapon, the pouch line and the sockets line in an item's words. E or Y still resets a board.
+- The save: the pouch key is dropped and a socketed weapon comes out bare wherever it lies (worn, bag, Marta's stash), keeping everything else. The server's readers pass an old page's runes by, on a loadout's mods and on an item, rather than refusing it. `tests/removal-save.ts` proves both; `tests/rune-pouch.ts` is gone.
+- A rare drop no longer draws its rune last, so the dice after a rare weapon's roll fall one step sooner: drops still come from the seed, just not the same ones as before.
+
+check green (960, after the seven rune test files left); test:net green.
+
+**Learned**
+
+- The Spellblade's spectral blades are their own (`specs`), not the Rune of Blades' `blade` projectile, so the projectile kind could go whole.
+
+**Next**
+
+- The talent board, then the specializations and their trees; champion points once Towns 1 (PR #287) is on main.
+
+## 2026-12-07: Session 429, combo mastery out (the removal item, part)
+
+**What changed**
+
+- Combo mastery is gone: `sim/mastery.ts` and its test, `tuning.mastery` and its fourteen sliders, the count on each payoff, ranks I to IV's +6% to Shatter's finisher and splash, Skewer's shot, Detonate's burst, Uproot's hit and Wildfire's reach, every rank V twist (`masteryTwist` in `specs.ts`, the Paladin's heal to the Necromancer's skeletons), the `masteryRank` event and its toast, the Talents tab's mastery row and its styles, `PlayerState.mastery`, `Loadout.mastery` and the reader's check of it, the restart's carry and the prediction's guard against counting twice.
+- The combos themselves stay: their callout names move to `sim/comboNames.ts`, and every payoff lands at its plain bonus.
+- The save: an old save's `mastery` key is dropped as it loads and no loadout carries one; the server's reader passes an old page's counts by rather than refusing it. `tests/removal-save.ts` (in check) proves both, the first part of the item's gate.
+
+check green (995, after mastery.test.ts's and two others' tests left); test:net green.
+
+**Learned**
+
+- The mastery lines of `Profile.ts` lie outside the hunks Towns 1 (PR #287) changes, so this part could go now; the champion load is the one that waits.
+
+**Next**
+
+- Runes out (sockets, the pouch, the four sword and staff runes and the bow's two), then the talent board and the specializations; champion points once Towns 1 is on main.
+
+## 2026-12-07: Session 428, Focus out (the removal item, part)
+
+**What changed**
+
+- The hero's Focus (B7) is gone: `sim/focus.ts` and its test, `PlayerState.styleFocus`, `bosses.focus`, `focusPerFloor` and `focusMaxFloors` and their sliders, the floor's earning as the deeper ring is taken, the loss on a swap, its damage in `damageMult`, the HUD's gold "Focus +N%" line and its style.
+- The hand-offs no longer carry it: `HostSession.focusOf` and `awaitFocus`, the deeper ring's and the away seat's focus, and `Carry.focus` (an old carry's focus is read past, as any unknown field; `rooms.test.ts` keeps one in its bounds test). The netcode smoke's check that a floor of focus rode the hand-off goes with it.
+- The focus orb's Focus (an off-hand ability the Sorceress keeps, the progression note's Classes table) is untouched.
+
+check green (1008, after focus.test.ts's tests left); test:net green.
+
+**Learned**
+
+- The progression note's "Focus" is B7's alone; the orb's ability of the same name stays, so a grep for "focus" is mostly menus and the orb.
+
+**Next**
+
+- Combo mastery and runes out, then the talent board and the specializations; champion points once Towns 1 is on main.
+
+## 2026-12-07: Session 427, Flow out (the removal item, part)
+
+**What changed**
+
+- Flow is gone (off since Session 301 by `flow.enabled`): `sim/flow.ts` and its test, `PlayerState.flow`, `tuning.flow` and its sliders, the beat judged on presses, the meter's gains (hits, perfect parries and dodges, combo payoffs), a tier lost to a hit, Flow I's speed, Flow III's armour, Harmony, and the Crescendo a charged heavy fired at a full meter (charge 3, with its damage multiple). Nothing a player meets today changes: the meter never filled with the switch off.
+- What rode on it went with it: the Druid's Bloom root at a Flow tier (`bloomRoot`, `specs.bloomRootTier`, `treeBloomRootTier`, `bloomRootS`), the Scout's Flow on marks (`markFlowGain`, `treeTempoFlowMult`), the HUD's Flow bar and its styles, the music's three Flow layers, the trail's brightening by tier.
+- The tests that exercised them lose those expectations (the Scout's and Druid's trees, the Marked and Bloom specs, the regen test's setup); the specializations themselves go in a later part of this item.
+
+check green (1011, after the 11 Flow tests left); test:net green.
+
+**Learned**
+
+- The champion half of this item (points refunded as coin, the key dropped) touches the same lines of `Profile.ts` that Towns 1 (PR #287, waiting on Michael's approval at a set commit) rewrites, the constructor's keys and the champion load; taking it now would send that PR back for another merge, so it waits for Towns 1 to land.
+
+**Next**
+
+- Focus out (the orb's ability and the hero's Focus), then combo mastery and runes, then the talent board and the specializations; champion points once Towns 1 is on main.
+
+## 2026-12-07: Session 426, Quick Draw (the cards item closes)
+
+**What changed**
+
+- Quick Draw (the Ranger's level-40 passive) acts: with a bow in hand, the hold that turns a step heavy and the hold to its second charge are `abilities.quickDrawMult` (0.6, a panel slider 0.2 to 1) of the usual, so a charged shot comes at 150 ms instead of 250 and its second charge 270 ms later instead of 450. `heavyLine(p)` in `sim/player.ts` gives both lines; `holdForHeavy` and `waitingOnHold` read it.
+- `?jump=ranger-cards`'s hero learns Quick Draw too, and its question names it.
+- `quickDraw.test.ts`: a held bow turns heavy and reaches charge 2 sooner with the card, by the panel's share to within a tick; a sword or a Ranger without the card keeps the plain line.
+- The cards item is checked: every card the note lists acts (Glide waits for floors with height, as the item says), and its gate was proved by Sessions 411 to 415's tests.
+
+check green (1022).
+
+**Learned**
+
+- The backlog worried that Quick Draw would move a heavy line the browser's HUD reads. Nothing in `client/` reads `combo.heavyHoldMs`: the line is crossed in `stepPlayer` on the hero's own cards and style, so prediction and host agree to the tick, and the input slots only count ticks held (`holdTicks`).
+
+**Next**
+
+- The removal item: the talent board, specializations and their trees, champion points (refunded as coin), Flow, Focus, combo mastery and runes out, with their screens and save keys.
+- jump: ranger-cards (its hero now carries Quick Draw: hold attack on the bow and the charged shot comes sooner).
+
+## 2026-12-07: Session 425, a jump for each class's cards
+
+**What changed**
+
+- `?jump=sorceress-cards`: a level-40 Sorceress in silk with a yew staff, Thorn Ring on 1 and Wild Growth on 2, Bloom, Strangling Thorns, Curse Ring and Leech learned, in the big room of the Crypt crowd's floor (the knight-cards run, at 40).
+- `?jump=ranger-cards`: a level-40 Ranger in hard leather with a yew shortbow, Storm Volley on 1 and Snare Trap on 2, Marked, Thornshot, Iron Jaws and Forked Lightning learned.
+- `?jump=rogue-cards`: a level-40 Rogue with steel daggers, Shadowstep on 1 and Smoke Bomb on 2, From the Shadows, Venom Blades, Long Shadow, Thick Smoke and Deep Cut learned.
+- Each asks whether its cards feel like the class. `jumps.test.ts`: each hero's class, and its slots through `readLoadout`.
+
+check green (1020); test:net green (its jump check walks every jump).
+
+**Learned**
+
+- A jump's hero cannot wear an attunement yet (`JumpHero` has cards and slots only), so the Sorceress's jump shows plain bolts; Fire Bolts there wants `JumpHero.attunement` carried to the room's loadout and the page's profile alike.
+
+**Next**
+
+- Quick Draw, the cards item's last card; then the removal item (the talent board, specializations, champion points refunded as coin, Flow, Focus, mastery and runes out).
+- jump: sorceress-cards, ranger-cards, rogue-cards
+
+## 2026-12-07: Session 424, the Crescendo cards as abilities (the cards item, part)
+
+**What changed**
+
+- Each Crescendo card on a slot fires its capstone as the ability it rides on goes off (`cardCrescendo`, called at the end of the ability's fire, server and prediction alike), with no specialization and Flow off: Judgement (the Whirlwind consecrates where it starts and turns every enemy in the ring), Blade Tempest (the trail and the blades' hit all round), Cataclysm (a burst in the worn attunement's element, fire with none), Army of the Dead (as many skeletons as may stand, in a ring; Grave Call's one is not asked as well), Wildwood (Bramble Rain's patch at his feet, twice as wide), Stormcaller (every enemy near marked, as a charged shot marks), Thousand Cuts (a second fan of knives on the class's own, and the next hit primed).
+- Before, a Crescendo card on its slot played the plain ability it rides on (Session 418's Learned).
+- `crescendoCards.test.ts`, 8 tests.
+
+check green (1020).
+
+**Learned**
+
+- Thousand Cuts' knives can spend the priming they bring in the same tick, so a test watches the `shadowPrimed` cue, not the state.
+
+**Next**
+
+- Quick Draw, then a jump for each class's cards (sorceress-, ranger-, rogue-cards, and Blazing Charge and Shield Slam on knight-cards), which closes what the item asks for in code; its gate (level 2 offers cards, a pick shows and slots, no upgrade before its ability, an unpicked card returns) is already proved by the tests of Sessions 411 to 415.
+- jump: knight-cards (Judgement wants a level-50 Knight; the jump's hero is 20).
+
+## 2026-12-07: Session 423, the off-hand cards: Shield Slam, Triple Shot, Quick Riposte, Steady Guard (the cards item, part)
+
+**What changed**
+
+- Shield Slam (Knight): the shield's bash knocks down every enemy in its arc, not only the nearest.
+- Triple Shot (Rogue): the hand crossbow's Quick Shot looses three bolts, the outer two `abilities.tripleShotSpread` apart.
+- Quick Riposte (Rogue): the parrying dagger's Riposte cools down in `abilities.quickRiposteCooldownMult` (0.6) of its time.
+- Steady Guard (Ranger): the buckler's deflect parries `abilities.steadyGuardMs` (150 ms) past its own window.
+- All on the panel; each in `startAbility`, the ability's own case or `hurtHero`, so the server and prediction agree. `smallCards.test.ts`, 4 tests.
+
+check green (1012).
+
+**Learned**
+
+- Quick Draw (charged shots sooner) moves the line between a tap and a heavy, which the slots' `holdTicks` and the browser's charge cue both read; it is left for its own session rather than squeezed in.
+
+**Next**
+
+- Quick Draw; then the Crescendo cards (Judgement, Blade Tempest, Army of the Dead, Cataclysm, Wildwood, Stormcaller, Thousand Cuts) as abilities of their own on their slot; then jumps for each class's cards.
+- jump: knight-cards for Shield Slam once a jump carries it (the knight-cards hero has a shield, not the card).
+
+## 2026-12-07: Session 422, Venom Blades and Vanish (the cards item, part)
+
+**What changed**
+
+- Venom Blades, once learned: every blow of a Rogue's daggers and every knife that lands adds a stack of Venom Volley's poison (`venomBlade` after a hit's damage in `damageEnemy`, `addVenom` the one stacking rule both share); a poison's own tick adds nothing. The Rogue's Lingering Venom builds higher and lasts longer, Toxic Bite bites harder.
+- Vanish, once learned: every dodge hides him from enemies for `specs.vanishSeconds` (0.75 s, on the panel), in a puff of the Smoke Bomb's smoke, never cutting a longer smoke short. Stepped as the dodge starts, so prediction agrees.
+- `rogueCards.test.ts` gains 2 tests (7).
+
+check green (1008).
+
+**Learned**
+
+- Every class's cards now act but the new small ones; the venom rule was one function in two places, so it is one now.
+
+**Next**
+
+- Shield Slam, Triple Shot, Quick Riposte, Quick Draw and Steady Guard (each new, each small); then the Crescendo cards (Judgement, Blade Tempest, Army of the Dead, Cataclysm, Wildwood, Stormcaller, Thousand Cuts) as abilities of their own; then jumps for the classes' cards.
+- jump: party-four (the hero is a Rogue) shows none of these until a jump carries the cards; a rogue-cards jump comes with the jumps session.
+
+## 2026-12-07: Session 421, the Rogue's cards act (the cards item, part)
+
+**What changed**
+
+- From the Shadows, once learned: a roll through an enemy primes the next hit to crit from behind (Patient Blade waits longer, Deep Cut hits harder). A priming from Vanishing Step (Shadowstep) or Smoke Step counts for any Rogue.
+- Smoke Bomb on its slot (the Disengage's place) hides him from enemies (Thick Smoke longer; Smoke Step, new, primes From the Shadows as the smoke bursts). The class's own abilities are unchanged.
+- The Rogue's own Shadowstep and Fan of Knives take their upgrades: Long Shadow reaches further, Vanishing Step primes, Knife Storm throws twice the knives, Honed Knives hit harder.
+- Deadeye, once learned: any knife in an enemy's back crits (not only a charged shot, which a Rogue's knives do not have); Cold Eye a wider back, Killing Blow harder.
+- `rogueCards.test.ts`, 5 tests.
+
+check green (1006).
+
+**Learned**
+
+- A Rogue fights in sword style with daggers and bow style with knives, so every Rogue card is checked by `hasCard` alone, never by the style's specialization.
+
+**Next**
+
+- Venom Blades (a dagger's hit or a knife's adds a venom stack, as Venom Volley's arrows do) with Lingering Venom and Toxic Bite; Vanish (a dodge leaves smoke); then Shield Slam, Triple Shot, Quick Riposte, Quick Draw, Steady Guard; then the Crescendo cards as abilities.
+- jump: none fits yet; the cards item's jumps (sorceress-, ranger-, rogue-cards) are worth one session once the effects are in.
+
+## 2026-12-07: Session 420, the Ranger's cards act (the cards item, part)
+
+**What changed**
+
+- On slot 1 or 2: Snare Trap leaves a trap where he leapt from (Iron Jaws, the tree's Twin Snares and Iron Jaws together: two wait at once, a sprung one holds longer); Bramble Rain seeds its patch (Thicket, the tree's Thicket and Overgrowth: wider and longer); Storm Volley's arrows arc on to the next enemy (Forked Lightning, the tree's Forked Lightning and Long Arc: further, two more); Venom Volley's arrows poison (Lingering Venom, the tree's Virulence and Lingering Venom: higher and longer; Toxic Bite harder); Gale Step opens the second leap (Tailwind longer). The class's own Volley and Disengage do none of it.
+- A Volley's arrows carry the card that loosed them (`ProjectileState.card`, optional, so the wire packs it in the row's tail), so pressing the other slot while they fly never changes what they do.
+- Once learned: Thornshot (a charged shot roots a light enemy, slows a heavier one; Deep Roots, Grasping Thorns), Marked (every arrow marks, as a Scout's; `marksLikeScout`; Exposed). `nodeOrCard` is the one check a tree node and its card share.
+- `rangerCards.test.ts`, 9 tests. No view changed: the snare, bramble, chain, venom and mark events already carry what the views draw.
+
+check green (1001); test:net green (the projectile row gained an optional field).
+
+**Learned**
+
+- An effect that lands later than its press (an arrow's) cannot read `abilityCard` as it lands; the card goes on the thing that carries the effect.
+
+**Next**
+
+- The Rogue's cards; then the new small ones (Shield Slam, Triple Shot, Quick Riposte, Quick Draw, Steady Guard) and the Crescendo cards as abilities of their own.
+- jump: none fits yet; a ranger-cards jump (Storm Volley and Snare Trap on the slots, Marked learned, in the Crypt crowd) wants adding with the Rogue's.
+
+## 2026-12-07: Session 419, the Sorceress's cards act (the cards item, part)
+
+**What changed**
+
+- The rings on slot 1 or 2: Thorn Ring roots light enemies and slows heavier ones, freezing nothing (Strangling Thorns holds longer); Curse Ring hexes all it reaches, freezing nothing; Grave Call is the ring in shadow and raises a skeleton a step ahead. The class's own Frost Ring still freezes and does none of these.
+- The Blinks on their slot: Wild Growth grows a grove where she stood (Lifespring the tree's Wide Grove and Lifespring together, wider and twice the heal); Shadow Swap trades places with the target (Binding Swap hexes it); Bone Step raises a skeleton where she stood; Fire Step leaves Blazing Charge's strip in fire.
+- Once learned: Bloom (her bolts heal her as they land), Leech (her staff hits on an enemy someone's Curse Ring hexed drain `specs.treeHexDrain`; it hexes nothing itself), Legion (the tree's Long Dead and Restless Dead: a longer life and one more standing), Corpse Burst.
+- The attunement worn gives her bolts its element through the Sorcerer's Attunement code (`ATTUNEMENT_ELEMENT`): Fire Bolts burst, Frost Bolts chill then freeze, Storm Bolts are Air's knock and arc, Stone Bolts Earth's stagger. Worn, it comes before a Sorcerer specialization's element.
+- `sorceressCards.test.ts`, 11 tests: each against a hero without it and the slotted card against the class's own. No view changed: the ring, Blink, grove, trail and attune events already carry what the views draw.
+
+check green (992).
+
+**Learned**
+
+- Every staff specialization's gate also checked `p.style === 'staff'`; a card's path drops it, since a Sorceress fights only in staff (its families included).
+- The arena's pillars stop a bolt about 5 m ahead of the start, so a test that shoots one keeps its enemies closer.
+
+**Next**
+
+- The Ranger's cards, then the Rogue's; Shield Slam, Triple Shot and Quick Riposte; the Crescendo cards (Judgement, Blade Tempest, Army of the Dead, Cataclysm) as abilities of their own.
+- jump: none fits yet; a sorceress-cards jump (a level-40 Sorceress with Thorn Ring and Wild Growth on her slots and Fire Bolts worn) is worth adding with the Ranger's.
+
+## 2026-12-07: Session 418, the Knight's Spellblade cards act (the cards item, part)
+
+**What changed**
+
+- Blazing Charge and Frost Charge on their slot lay the Spellblade's trail behind the Charge, fire and frost (the class's own Charge lays none); Lingering Flame makes it wider and longer (the tree's Wide Wake and Lingering Flame together). Blade Storm on its slot draws light enemies in through the spin; Eye of the Storm from `treeStormRadius`. Spectral Blades, once learned, circle every spin the Knight makes (the class's Whirlwind, Consecrate, Blade Storm), drawn by `SpectralBladesView` too (`hasSpectralBlades`); Third Blade adds one, Keen Edges hits harder. Numbers are the specialization's, on the panel.
+- That is every Knight card but Shield Slam (new), Judgement and Blade Tempest (the Crescendos, which fire as a Flow Crescendo lands and Flow is off; they want their own trigger as abilities).
+- `knightCards.test.ts`: each against a hero without it and the slotted card against the class's own.
+
+check green (973).
+
+**Learned**
+
+- The Crescendo cards are abilities on the note's list, but today they fire only from Flow's Crescendo, which is off since 3 Dec; on a slot they spin a plain Whirlwind until they get a press of their own.
+
+**Next**
+
+- The Sorceress's cards (the Warlock's, Druid's, Sorcerer's and Necromancer's), then the Ranger's and the Rogue's; Shield Slam, Triple Shot and Quick Riposte; the Crescendo cards as abilities of their own.
+- jump: knight-cards (Bulwark, Mercy and Wide Rush there; the Spellblade's half wants a level-40 Knight, so the jump gains Blazing Charge when it is rebuilt with the next class's).
+
+## 2026-12-07: Session 417, the knight-cards jump
+
+**What changed**
+
+- A jump's hero may carry cards and slots (`JumpHero.cards`, `slotted`), on the room's loadout and the page's throwaway profile alike, so a jump can stand a hero with cards in a fight (a jump's room puts its own loadout in place of every one the page sends, so a card learned in a jump never reaches the fight).
+- `?jump=knight-cards`: a level-20 steel Knight in the big room of the Crypt crowd's floor with Shield Rush on 1 and Consecrate on 2, Bulwark, Mercy and Wide Rush learned; its question asks whether turning a crowd onto you and standing in the ring feels like the Knight.
+- Tests: `jumps.test.ts` (every jump's loadout is one the server takes; knight-cards' slots and cards come through `readLoadout`); `abilities-tab.e2e.ts` (on the jump the server's hero has the two on its slots, the action bar names Shield Rush, the Abilities tab shows them and the three always on). The tab's own test now presses S again when a slow headless frame misses the tap, as the smoke test holds its keys.
+
+check green (969); test:net green; abilities-tab and jumps e2e green.
+
+**Learned**
+
+- Every jump's loadout already passed `readLoadout`; now a test says so, since a jump with cards is the first that could fail it.
+
+**Next**
+
+- The Spellblade's half of the Knight's cards (Blazing Charge, Blade Storm, Spectral Blades and their upgrades), then the other classes' cards, one class a session.
+- jump: knight-cards
+
+## 2026-12-07: Session 416, the Knight's Paladin cards act (the cards item, part)
+
+**What changed**
+
+- A hero carries the cards it learned (`PlayerState.cards`, from the checked loadout, kept through a restart) and the card on the slot that started the ability under way (`PlayerState.abilityCard`, set in `startAbility` on the server and in prediction alike). `hasCard` and `firing` in `specs.ts` are the two checks every card's effect uses.
+- The Knight's Paladin cards act with no specialization: Shield Rush on its slot turns the enemy its Charge hits on the Knight (the class's own Charge does not); Long Grudge holds the turn for `treeTauntSeconds`; Wide Rush turns the enemies within `treeWideRushRadius` of the one hit; Consecrate on its slot leaves the holy ring where its spin ends (the plain Whirlwind does not); Hallowed Ground makes the ring wider and longer (the tree's Hallowed Ground and Sanctuary together); Bulwark's block holds a heavy; Mercy's perfect block heals, Oath of Mercy twice as much, Rallying Light reaches further (still the Knight alone, Michael's 15 Nov A). The numbers are the specialization's, on the panel as before.
+- A Paladin specialization still does all of it until the removal item takes the specializations.
+- `knightCards.test.ts`: each card against a hero without it, and the slotted ability against the class's own.
+
+check green (968).
+
+**Learned**
+
+- Every specialization effect is gated in one function with a `specOf` line, so a card's effect is one more condition there; the Spellblade's (Blazing Charge, Blade Storm, Spectral Blades and their upgrades) and the other classes' go the same way.
+
+**Next**
+
+- The Spellblade's half of the Knight's cards, then the Sorceress's, the Ranger's and the Rogue's, one class a session; Shield Slam, Triple Shot and Quick Riposte are new and smaller.
+- jump: card-choice (learn Shield Rush, put it on slot 1 in the Abilities tab; a jump's room keeps its own loadout, so the fight needs a run started from the village after a real level 2).
+
+## 2026-12-07: Session 415, the Abilities tab (the cards item, part)
+
+**What changed**
+
+- The hero screen's 2 is now the Abilities tab (`EquipScreen.abilitiesHtml`): slots 1, 2 and the off-hand's 3 across the top with their icons, then every ability the hero knows (the class's two, then each ability card learned), each marked "on 1" or "on 2" with a 48 px button for either slot; then, for a Sorceress who has learned one, plain bolts and each attunement with Wear; then the passives, moves and upgrades learned as "Always on".
+- Keys and a pad first: up and down choose, F or A puts the chosen on slot 1, J or RT on slot 2 (an ability already on the other slot changes places), F or A wears an attunement; the prompt strip says so. A click or a tap on a row's button does the same. Outside the village, a reached rest room or the antechamber the buttons are off and the tab says where to change them, as the server keeps them there (Session 414).
+- Talents moved to 3; the champion board is reached by [ and ] (new keys for the tabs' LB and RB) or a click, until the removal item takes both boards.
+- Tests: `tests/abilities-tab.e2e.ts` at 1920x1080 and 390x844 (a Knight learns Shield Rush and Consecrate on `?jump=card-choice`, Tab then 2 lists four, every button at least 48 px and on screen, S S F puts Shield Rush on 1, a click puts Consecrate on 2, the save keeps both); `padmenus.e2e` and `smoke.e2e` step to the talents a tab later.
+
+check green (964); abilities-tab, card-screen, padmenus and the smoke's bag test green.
+
+**Learned**
+
+- A jump's room puts the table's loadout in place of every `loadout` message, not only the hello (rule 1), so nothing a page changes in a jump reaches the server; the room's half of slotting is proved by `abilitySlots.test.ts` instead.
+
+**Next**
+
+- Each card's effect, moved from its specialization onto the slotted card or the learned passive (Shield Rush's taunt first), then cards with pictures of their own.
+- jump: card-choice (learn two, then Tab and 2: put a card on a slot).
+
+## 2026-12-07: Session 414, slots 1 and 2 hold what the hero knows (the cards item, part)
+
+**What changed**
+
+- What goes on slots 1 and 2 is the hero's choice: `Loadout.slotted` and `PlayerState.slotted` (ids: the class's own two, or an ability card learned), checked by `readLoadout` with `slotsProblem` (two, different, each in `slottable`), and the Sorceress's worn attunement, `Loadout.attunement` and `PlayerState.attunement` (an attunement card learned, `attunementProblem`). Absent, the class's two and plain bolts, so nothing changes for anyone who has slotted nothing.
+- `heroAbilities` reads the slots, so a slotted ability fires on its slot on the server and in prediction alike, with its own cooldown as before. An ability card fires the ability it turns (`CARD_ABILITY_BASE`, from the note's "From" column: Shield Rush and Blazing Charge a Charge, Thorn Ring a Frost Ring, Smoke Bomb a Disengage) until its own effect is built; the action bar names it for the card (`abilityTitle`).
+- They change only where slotted perks and specializations do (`slotsOpen`: the village, a rest room reached, the antechamber); elsewhere `HostSession` keeps the hero's, and a restart keeps them.
+- The browser's save: `ProfileData.slotted` and `attunement`, `Profile.slots`, `slotAbility(slot, id)` (one already on the other slot changes places), `attune(id)`; the loadout carries them; a new class or an edited save puts back what it could not have (`settleSlots`). No screen sets them yet.
+- Tests: `abilitySlots.test.ts` (every ability card and only those has a base; the list; each refusal; `readLoadout`; a Knight with Whirlwind on 1 and Shield Rush on 2 fires them in that order; the room keeps the slots mid-fight and takes them in the antechamber); `tests/class-save.ts` (a Sorceress slots Thorn Ring, swaps it, wears Fire Bolts; the server takes it, a reload keeps it; an edited save's unknown slot goes back).
+
+check green (964); test:net green.
+
+**Learned**
+
+- Every ability card is a specialization's version of its class's Q or E, or its Crescendo, so the slot can fire the base ability today and each card's effect can later switch on the slotted id instead of on a specialization, with nothing else to move.
+
+**Next**
+
+- The Abilities tab on the hero screen: the learned list, the two slots at the top (keys and a pad first), the Sorceress's attunement row, open where `slotsOpen` allows and read-only elsewhere; then each card's effect.
+- jump: none (nothing to see until the tab).
+
 ## 2026-12-07: Session 401, merge: Towns 1 takes main (the class work and the cards, Builder 398–413) (deep-work session, towns-1-main)
 
 **What changed.** `origin/main` merged into `auto/fable-towns-1` after Michael's approval at c73cd47, which main had since overtaken with one hero level, the classes and the class screen, Solo first 3 and the first cards (Builder 398–413). Three files conflicted. `client/src/game/Profile.ts`: main's jump profile (one hero level from the jump's XP, the jump's class) kept with Towns 1's jump key for the world save (`hearthgate.jump.world`); the imports are the union, less `readVillageSave` and `readHenchGear`, which only the old village loader used and the world save's migration now calls in `shared/`. The class screen's `chooseClass` settles what a class may not wear into Marta's stash through `stash()`, which is `this.village.stash`, and `save()` writes that stash into the world save, so the class work needed no change to fit. `package.json`: main's check list (with `class-save.ts`, `class-crest.ts`) and test:net (with `invite.ts`), plus Towns 1's `world-save.ts`. This devlog: every entry kept, Session 401 back in its place between 402 and 400. No new session number: the builder has claimed up to 424 on `auto/build`, and this is Session 401's merge, not new work.
@@ -245,7 +907,7 @@ check green; the e2e tests green.
 - A save loads its class only if it names one of the four; one wearing what its class may not is put right on load, and one with no room to do so loses the class so the screen opens and settles it with the stash.
 - `tests/class-save.ts` (in check): the old save's suggestion, the Sorceress taking her staff, the loadout read back by `readLoadout`, the sword refused, a reload, a Rogue with a full bag, an edited Knight with a bow, an unknown class.
 
-check green; test:net green.
+check green (839); test:net green.
 
 (Session 401 is the deep-work lane's Towns 1 on its own branch, so this entry skips it.)
 
@@ -748,7 +1410,7 @@ The lag lab on the server path, here, 30 s a row (the pump's arithmetic moved in
 - `render.yaml`: the server service takes `HEARTHGATE_TIMING: "1"` (Michael, 4 Dec, A on "Crowd lag on the hosted server"), with a comment saying it is for a day and how to take it out. Once merged, every hosted room prints one `timing {json}` line every 5 s into Render's logs (`server/src/rooms/timing.ts`: tick, `toWire` packing, broadcast, the gap between sends, catch-up bursts). `render.yaml` is in the server's deploy filter, so the merge redeploys the server once and drops whoever is playing at that moment; removing it later does the same.
 - No game code. Checked: the YAML parses with the three env vars; `npm run bench:crowd` locally (which sets the same variable) prints the server's lines: crowd tick p50 1.4 to 1.6 ms, p99 3.2 to 4.8, sends 33.3 ms apart, no catch-up bursts.
 
-check green; test:net green.
+check green (839); test:net green.
 
 **Learned**
 
