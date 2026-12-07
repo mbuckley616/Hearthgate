@@ -2,6 +2,28 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 413, the card screen (the cards item, part)
+
+**What changed**
+
+- `nextChoice(class, level, learned)` in `shared/src/sim/cards.ts`: the first choice a hero has not made (each card learned is one choice made), offered as at its own level, so an old save at 20 with no cards walks its choices from 2 one at a time; none when nothing is left to offer.
+- The card screen (`client/src/ui/CardScreen.ts`): "Level N: learn one" over two or three cards side by side, each the kind's mark as its picture and on its corner, a name and one line; left and right (A and D, the arrows, the stick or d-pad) choose, F or A takes, a click or a tap takes at once, Esc or B is Later. Cards are 300 px tall on a desktop, stacked rows at least 76 px on a phone; the first card is chosen on open.
+- `Game.offerCards`: it opens when no fight is on (`fightOn`), never over another screen, the pause card, the run's card or a downed hero; Later waits for the next fight to end. A pick goes on the save (`Profile.learnCard`), plays the fanfare and sends the loadout, which the room checks (`cardsProblem`). A pick with another choice waiting keeps the pointer free, and a pointer lock that lands while the screen is up is let go, so a mouse can take the second card.
+- Jumps are set moments, so only a jump marked `cardChoice` opens it: the new `card-choice` jump stands a level-4 Knight in a fresh village with two choices waiting.
+- Cards still do nothing in the fight, and there is no Abilities tab yet.
+- Tests: `cards.test.ts` (none at 1, one at 2 and none once made, every class's missed choices walked one at a time from 20); `tests/card-screen.e2e.ts` (at 1920x1080 and 390x844: keys take the level-2 choice, a click the level-4 one, both saved, then nothing waiting; Later learns nothing; another jump never opens it).
+
+check green (958); test:net green; card-screen, jumps, class-screen, smoke and menus-focus e2e green.
+
+**Learned**
+
+- A pointer lock asked for on a pick is granted after the next frame opened the next choice, so the mouse was captured on the second screen; the lock is now let go whenever it lands with the screen up.
+
+**Next**
+
+- The Abilities tab on the hero screen: the learned list, slots 1 and 2 where `slotsOpen` allows, the Sorceress's attunement; then each card's effect, moved from its specialization; cards with pictures of their own.
+- jump: card-choice
+
 ## 2026-12-07: Session 412, the cards learned on the save and the loadout (the cards item, part)
 
 **What changed**

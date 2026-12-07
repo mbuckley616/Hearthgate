@@ -2791,3 +2791,91 @@ small {
     right: calc(26px + var(--map-h, 0px));
   }
 }
+
+/* The card screen (the cards item): two or three cards side by side, the kind's mark as the picture and on the corner. */
+.card-screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 16px;
+  background: rgba(10, 6, 16, 0.55);
+  z-index: 16;
+}
+.card-screen-head {
+  color: var(--gold);
+  font: 700 24px/1.3 Georgia, serif;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+}
+.card-screen-row {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  max-width: 100%;
+}
+.learn-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 220px;
+  min-height: 300px;
+  padding: 18px 14px 16px;
+  background: var(--panel);
+  border: 2px solid var(--frame);
+  border-radius: 2px;
+  box-shadow: 0 0 0 2px var(--frame-dark), inset 0 0 0 2px var(--frame-inner), 0 8px 30px rgba(0, 0, 0, 0.6);
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+}
+.learn-card.chosen {
+  border-color: var(--gold);
+  background: linear-gradient(rgba(255, 207, 106, 0.12), rgba(255, 207, 106, 0.12)), var(--panel-solid);
+  transform: translateY(-6px);
+}
+.learn-card-kind {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  color: var(--gold);
+  font-size: 18px;
+}
+.learn-card-pic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 128px;
+  height: 128px;
+  border: 2px solid var(--frame-inner);
+  background: rgba(122, 72, 196, 0.18);
+  color: var(--gold);
+  font-size: 72px;
+}
+.learn-card.kind-passive .learn-card-pic { color: #8fd18a; }
+.learn-card.kind-move .learn-card-pic { color: #7fc6ff; }
+.learn-card.kind-upgrade .learn-card-pic { color: var(--ember); }
+.learn-card.kind-attunement .learn-card-pic { color: #c79bff; }
+.learn-card-name {
+  color: var(--gold);
+  font: 700 18px/1.3 Georgia, serif;
+}
+.learn-card-line {
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: center;
+}
+/* A phone: the cards stack, shorter, so all three and the strip stay on screen. */
+@media (max-width: 720px) {
+  .card-screen { justify-content: flex-start; overflow-y: auto; }
+  .card-screen-row { flex-direction: column; align-items: center; gap: 10px; }
+  .learn-card { display: grid; grid-template-columns: 56px 1fr; column-gap: 12px; row-gap: 2px; width: min(340px, calc(100vw - 32px)); min-height: 0; text-align: left; padding: 10px 12px; }
+  .learn-card.chosen { transform: none; }
+  .learn-card-pic { grid-row: 1 / span 2; width: 56px; height: 56px; font-size: 32px; }
+  .learn-card-name { align-self: end; }
+  .learn-card-line { text-align: left; }
+}

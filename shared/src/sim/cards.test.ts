@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { tuning } from '../config/tuning';
 import { readLoadout } from '../net/validate';
-import { CARDS, CARDS_A_CHOICE, cardById, cardsOffered, cardsProblem, choiceLevels, keepableCards, knownWithoutCards } from './cards';
+import { CARDS, CARDS_A_CHOICE, cardById, cardsOffered, cardsProblem, choiceLevels, keepableCards, knownWithoutCards, nextChoice } from './cards';
 import { emptyMods, xpForLevel } from './gear';
 import { emptyTalents } from './talents';
 import { HERO_CLASSES, type HeroClass } from './classes';
@@ -119,5 +119,29 @@ describe('the cards on a loadout (the cards item: the save and the server)', () 
   it('keeps what an outgrown or edited save may still have, an upgrade read before its need included', () => {
     expect(keepableCards('knight', 20, ['knight.wide-rush', 'rogue.smoke-bomb', 'knight.shield-rush', 'shared.full-chain'])).toEqual(['knight.shield-rush', 'shared.full-chain', 'knight.wide-rush']);
     expect(keepableCards('sorceress', 20, ['knight.shield-rush', 'shared.full-chain'])).toEqual(['shared.full-chain']);
+  });
+});
+
+describe('the choice waiting (the card screen)', () => {
+  it('has none at level 1, one at 2, and none once it is made', () => {
+    expect(nextChoice('knight', 1, [])).toBeNull();
+    const first = nextChoice('knight', 2, []);
+    expect(first?.level).toBe(2);
+    expect(first?.cards.map((c) => c.id)).toEqual(cardsOffered('knight', 2, []).map((c) => c.id));
+    expect(nextChoice('knight', 3, [first!.cards[0]!.id])).toBeNull();
+  });
+
+  it('walks an old save\'s missed choices one at a time, each as at its own level', () => {
+    for (const cls of HERO_CLASSES) {
+      const learned: string[] = [];
+      for (let n = 0; n < choiceLevels(20).length; n++) {
+        const c = nextChoice(cls, 20, learned);
+        expect(c?.level).toBe(choiceLevels(20)[n]);
+        for (const card of c!.cards) expect(card.level).toBeLessThanOrEqual(c!.level);
+        learned.push(c!.cards[c!.cards.length - 1]!.id);
+        expect(cardsProblem(cls, 20, learned)).toBeNull();
+      }
+      expect(nextChoice(cls, 20, learned)).toBeNull();
+    }
   });
 });

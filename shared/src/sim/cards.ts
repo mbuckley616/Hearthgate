@@ -198,3 +198,22 @@ export function keepableCards(cls: HeroClass, level: number, cards: readonly str
   for (const id of cards) if (!kept.includes(id) && !cardsProblem(cls, level, [...kept, id])) kept.push(id);
   return kept;
 }
+
+/** A choice the hero has yet to make: the level it belongs to and the cards it offers. */
+export interface PendingChoice {
+  level: number;
+  cards: Card[];
+}
+
+/**
+ * The first choice a hero of `cls` at `level` has not made, or null: each card learned is one choice
+ * made, so a hero with fewer cards than choice levels reached has one waiting, offered as at its own
+ * level (an old save at 20 with none walks them from 2, one at a time). A choice with nothing left to
+ * offer is no choice. Pure, so the card screen and any later host check agree.
+ */
+export function nextChoice(cls: HeroClass, level: number, learned: readonly string[]): PendingChoice | null {
+  const at = choiceLevels(level)[learned.length];
+  if (at === undefined) return null;
+  const cards = cardsOffered(cls, at, learned);
+  return cards.length > 0 ? { level: at, cards } : null;
+}
