@@ -6,6 +6,7 @@ import type { SimEvent } from '../../sim/types';
 import { HostSession } from '../HostSession';
 import { jumpById, jumpHenchmen, jumpLoadout, jumpVillage, type JumpPoint } from '../jumps';
 import type { PortalTo } from '../portal';
+import { readCarry, type AwaySeat, type Carry } from './carry';
 
 /*
  * The rules of a room (Solo first 1, docs/solo-first.md): what the village, a floor and the arena
@@ -59,6 +60,12 @@ export interface Lobby<Seat = unknown> {
    * a browser can send for itself.
    */
   readonly purses: Map<string, Purse>;
+  /**
+   * Solo first 3: true while every party this host moves on is to go to the other host instead (a
+   * solo game's worker whose player has invited: the next ring opens on the server). Left out on the
+   * server, whose rooms decide by player (`solo`).
+   */
+  away?(): boolean;
 }
 
 /** One room's plumbing, as the rules see it. */
@@ -91,6 +98,10 @@ export abstract class RoomRules<Seat = unknown> {
   private handingOff = false;
   /** Players being sent home on their own from the end card (D10), so a second press does nothing. */
   private readonly leaving = new Set<string>();
+  /** Players whose browser can host them alone and who are alone again after a party (Solo first 3, `solo`). */
+  private readonly soloPeers = new Set<string>();
+  /** What the party brought from the other host (Solo first 3), until the first hello takes it. */
+  protected carry: Carry = {};
 
   abstract get kind(): LevelKind;
 
@@ -126,6 +137,7 @@ export abstract class RoomRules<Seat = unknown> {
   open(options: Record<string, unknown>): void {
     // A village jump names itself in the create options (a floor's reads them before it is built).
     if (!this.jump && this.kind === 'village') this.jump = jumpById(options.jump)?.village ? jumpById(options.jump)! : null;
+    this.carry = readCarry(options.carry);
     const hench = readHenchmanCards(options.henchmen);
     if (hench.length > 0) this.welcomeHenchmen(hench);
   }
@@ -135,6 +147,12 @@ export abstract class RoomRules<Seat = unknown> {
 
   /** A message from a player, already checked by validate.ts. */
   onMessage(peer: string, msg: ToHost): void {
+    if (msg.k === 'solo') {
+      if (msg.on) this.soloPeers.add(peer);
+      else this.soloPeers.delete(peer);
+      return;
+    }
+    if (msg.k === 'hello' && !this.host.hasPeer(peer)) this.takeCarry(peer);
     const j = this.jump;
     if (j && (msg.k === 'hello' || msg.k === 'loadout')) {
       // A jump's hero is the table's, whatever the browser sent (rule 1); its company comes with the first.
@@ -159,6 +177,59 @@ export abstract class RoomRules<Seat = unknown> {
   onLeave(peer: string): void {
     this.host.onPeerLeft(peer);
     this.leaving.delete(peer);
+    this.soloPeers.delete(peer);
+  }
+
+  /**
+   * The first player in brings what the party carried from the other host (Solo first 3): their health
+   * and focus from the floor before, and the henchmen who follow them, as a hand-off on one host
+   * arranges before it sends the seat.
+   */
+  private takeCarry(peer: string): void {
+    const c = this.carry;
+    if (c.hp === undefined && !c.focus && c.leader === undefined) return;
+    this.carry = { ...(c.purse ? { purse: c.purse } : {}), ...(c.village ? { village: c.village } : {}) };
+    if (c.hp !== undefined) this.host.awaitHealth(peer, c.hp);
+    if (c.focus) this.host.awaitFocus(peer, c.focus);
+    if (c.leader !== undefined) this.host.renameAwaitedLeader(c.leader, peer);
+  }
+
+  /**
+   * Whether the party's next room is on the other host (Solo first 3): in a worker whose player has
+   * invited, always; on the server, when the one player here is alone again after a party and their
+   * browser can host them.
+   */
+  protected goesAway(): boolean {
+    const lobby = this.link.lobby;
+    if (lobby.away) return lobby.away();
+    const peers = this.link.peers();
+    return peers.length === 1 && this.soloPeers.has(peers[0]);
+  }
+
+  /**
+   * The party leaves this host (Solo first 3): each player is sent an away seat, the room to make on
+   * the other host and what to make it with, carrying what a hand-off here would have arranged (the
+   * henchmen, the player's health and focus down a run, the purse the floor put in `createOptions.carry`).
+   * A run's home village is not reachable from the other host, so `home` stays behind; the page adds
+   * its village save, from which that host makes the run a home of its own.
+   */
+  private handAway(kind: RoomKind, level: LevelKind, createOptions: Record<string, unknown>, henchmen: readonly HenchmanCard[]): void {
+    const peers = [...this.link.peers()];
+    const options: Record<string, unknown> = { ...createOptions };
+    delete options.home;
+    for (const peer of peers) {
+      const carry: Carry = { ...readCarry(createOptions.carry), leader: peer };
+      if (level === 'floor') {
+        const focus = this.host.focusOf(peer);
+        if (focus) carry.focus = focus;
+        const hp = this.host.healthOf(peer);
+        if (hp !== undefined) carry.hp = hp;
+      }
+      // A village is made from the save the player's hello brings, its hires with it: only a floor takes henchmen.
+      const away: AwaySeat = { away: { kind, options: kind === 'floor' ? { ...options, henchmen, carry } : {} } };
+      this.link.send({ k: 'handoff', reservation: away, level }, peer);
+    }
+    this.link.log(`handed ${peers.length} away to a ${kind} on the other host`);
   }
 
   /** The party's henchmen arriving here (P10); the village sets them to what they have banked (P12). */
@@ -179,6 +250,11 @@ export abstract class RoomRules<Seat = unknown> {
     // The party's henchmen go with it (P10): into the new room's options, or straight to the one that is open.
     // The ring to the next floor heals nobody (Michael, 4 Dec); home to the village, they arrive whole.
     const henchmen = this.host.takeHenchmen(level === 'floor');
+    if (this.goesAway()) {
+      this.handAway(kind, level, createOptions, henchmen);
+      this.handingOff = false;
+      return null;
+    }
     try {
       const target = code ?? (await lobby.create(kind, { ...createOptions, henchmen }));
       if (code && henchmen.length > 0) lobby.find(code)?.welcomeHenchmen(henchmen);
@@ -213,6 +289,12 @@ export abstract class RoomRules<Seat = unknown> {
     const lobby = this.link.lobby;
     // The last player to go home takes the party's henchmen with them (P10).
     const henchmen = this.link.peers().length <= 1 ? this.host.takeHenchmen() : [];
+    if (this.goesAway()) {
+      const away: AwaySeat = { away: { kind: 'village', options: {} } };
+      this.link.send({ k: 'handoff', reservation: away, level: 'village' }, peer);
+      this.link.log(`sent ${peer} home to a village on the other host`);
+      return;
+    }
     try {
       const target = code ?? (await lobby.create('village', { henchmen }));
       if (code && henchmen.length > 0) lobby.find(code)?.welcomeHenchmen(henchmen);

@@ -39,7 +39,9 @@ export type PageToHost =
   | { t: 'seat'; seat: LocalSeat }
   | { t: 'msg'; d: unknown }
   | { t: 'leave' }
-  | { t: 'pause'; on: boolean };
+  | { t: 'pause'; on: boolean }
+  /** Solo first 3: the player has invited and the server is awake, so the next ring opens there (on), or not (off). */
+  | { t: 'away'; on: boolean };
 
 /** The host's side: the same events ServerLink raises. */
 export type HostToPage =
@@ -88,6 +90,8 @@ export class LocalHost {
   private at: { room: LocalRoom; peer: string } | null = null;
   private nextPeer = 1;
   private paused = false;
+  /** Every party this host moves on goes to the server instead (Solo first 3: the player invited during a run). */
+  private awayNext = false;
   /** Bumped on every tuning edit, as the server's process does; each room resends the set when it moves. */
   private tuningVersion = 0;
   private readonly lobby: Lobby<LocalSeat>;
@@ -117,6 +121,7 @@ export class LocalHost {
         return { seat: { code, peer }, peer };
       },
       purses: new Map<string, Purse>(),
+      away: () => host.awayNext,
     };
   }
 
@@ -124,6 +129,7 @@ export class LocalHost {
   onPage(m: PageToHost): void {
     switch (m.t) {
       case 'create': {
+        this.awayNext = false;
         this.leave();
         const room = this.make(m.kind === 'dungeon' ? 'arena' : m.kind, m.options);
         this.enter(room, this.newPeer());
@@ -154,6 +160,9 @@ export class LocalHost {
         break;
       case 'pause':
         this.setPaused(m.on);
+        break;
+      case 'away':
+        this.awayNext = m.on;
         break;
     }
   }
