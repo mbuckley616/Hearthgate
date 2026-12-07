@@ -79,6 +79,8 @@ export function applyLoadout(p: PlayerState, l: Loadout, refill: boolean): void 
   else delete p.slotted;
   if (l.heroClass && l.attunement) p.attunement = l.attunement;
   else delete p.attunement;
+  if (l.heroClass && l.cards?.length) p.cards = [...l.cards];
+  else delete p.cards;
   if (l.champion) p.champion = structuredClone(l.champion);
   else delete p.champion;
   if (l.bagRoom) p.bagRoom = { ...l.bagRoom };

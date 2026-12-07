@@ -440,6 +440,16 @@ export function hasNode(p: PlayerState, node: string): boolean {
   return !!specOf(p) && !!p.tree?.[p.style]?.includes(node);
 }
 
+/** Whether a hero with a class learned this card (the cards item): its passives and upgrades act on it. */
+export function hasCard(p: Pick<PlayerState, 'heroClass' | 'cards'>, id: string): boolean {
+  return !!p.heroClass && !!p.cards?.includes(id);
+}
+
+/** Whether the ability under way was started from this card on its slot. */
+export function firing(p: Pick<PlayerState, 'abilityCard'>, id: string): boolean {
+  return p.abilityCard === id;
+}
+
 /**
  * Cataclysm (the Sorcerer's Crescendo): every standing enemy within `specs.cataclysmRadius` takes
  * `specs.cataclysmDamage` of a Charge's hit, shaped by the Sorcerer's element as an Attuned bolt's
@@ -592,12 +602,13 @@ function judgement(state: SimState, p: PlayerState): void {
  */
 export function taunt(state: SimState, p: PlayerState, e: EnemyState, alone = false): void {
   const s = tuning.specs;
-  if (specOf(p) !== 'paladin' || s.tauntSeconds <= 0) return;
-  const seconds = hasNode(p, 'long-grudge') ? s.treeTauntSeconds : s.tauntSeconds;
+  // A Paladin's Charge, or the Shield Rush card's (the cards item).
+  if ((specOf(p) !== 'paladin' && !firing(p, 'knight.shield-rush')) || s.tauntSeconds <= 0) return;
+  const seconds = hasNode(p, 'long-grudge') || hasCard(p, 'knight.long-grudge') ? s.treeTauntSeconds : s.tauntSeconds;
   e.taunt = { by: p.id, until: state.time + seconds };
   state.events.push({ kind: 'taunt', playerId: p.id, enemyId: e.id, x: e.x, z: e.z });
   // Wide Rush (the tree's third row): the enemies about the one hit turn too.
-  if (alone || !hasNode(p, 'wide-rush')) return;
+  if (alone || !(hasNode(p, 'wide-rush') || hasCard(p, 'knight.wide-rush'))) return;
   for (const o of state.enemies) {
     if (o !== e && isTargetable(o) && Math.hypot(o.x - e.x, o.z - e.z) <= s.treeWideRushRadius) taunt(state, p, o, true);
   }
@@ -621,11 +632,14 @@ export function tauntedBy(state: SimState, e: EnemyState): PlayerState | null {
  * draws its own at once and the server's copy replaces it with the next snapshot.
  */
 export function consecrate(state: SimState, p: PlayerState): void {
-  if (specOf(p) !== 'paladin' || tuning.specs.consecrateSeconds <= 0) return;
+  // A Paladin's Whirlwind, or the Consecrate card's (the cards item).
+  if ((specOf(p) !== 'paladin' && !firing(p, 'knight.consecrate')) || tuning.specs.consecrateSeconds <= 0) return;
   const s = tuning.specs;
   const kept = (state.consecrated ?? []).filter((g) => g.by !== p.id && g.until > state.time);
-  const radius = s.consecrateRadius * (hasNode(p, 'hallowed-ground') ? s.treeHallowedRadiusMult : 1);
-  const seconds = hasNode(p, 'sanctuary') ? s.treeSanctuarySeconds : s.consecrateSeconds;
+  // Hallowed Ground the card is the tree's Hallowed Ground and Sanctuary together.
+  const hallowed = hasCard(p, 'knight.hallowed-ground');
+  const radius = s.consecrateRadius * (hasNode(p, 'hallowed-ground') || hallowed ? s.treeHallowedRadiusMult : 1);
+  const seconds = hasNode(p, 'sanctuary') || hallowed ? s.treeSanctuarySeconds : s.consecrateSeconds;
   kept.push({ by: p.id, x: p.x, y: p.y, z: p.z, radius, until: state.time + seconds });
   state.consecrated = kept;
 }
@@ -649,7 +663,7 @@ export function fadeConsecrated(state: SimState): void {
 
 /** Bulwark (the Paladin's signature): whether this hero's guard holds against a heavy hit instead of breaking. */
 export function guardHoldsHeavy(p: PlayerState): boolean {
-  return tuning.specs.bulwarkHolds && specOf(p) === 'paladin';
+  return tuning.specs.bulwarkHolds && (specOf(p) === 'paladin' || hasCard(p, 'knight.bulwark'));
 }
 
 /**
@@ -668,13 +682,14 @@ export function inStance(p: PlayerState): boolean {
  */
 export function holyPulse(state: SimState, p: PlayerState): void {
   const s = tuning.specs;
-  if (specOf(p) !== 'paladin') return;
+  // A Paladin's, or a hero with the Mercy card (the cards item).
+  if (specOf(p) !== 'paladin' && !hasCard(p, 'knight.mercy')) return;
   // B8: the pulse also gives the Paladin a short reduction, the tank's breath after a perfect parry.
   if (s.bulwarkReduction > 0) p.bulwarkUntil = state.time + s.bulwarkReductionMs / 1000;
   if (s.bulwarkHeal <= 0) return;
   let healed = 0;
-  const reach = hasNode(p, 'rallying-light') ? s.treeRallyingRadius : s.bulwarkRadius;
-  const heal = s.bulwarkHeal * (hasNode(p, 'oath-of-mercy') ? s.treeMercyMult : 1);
+  const reach = hasNode(p, 'rallying-light') || hasCard(p, 'knight.rallying-light') ? s.treeRallyingRadius : s.bulwarkRadius;
+  const heal = s.bulwarkHeal * (hasNode(p, 'oath-of-mercy') || hasCard(p, 'knight.oath-of-mercy') ? s.treeMercyMult : 1);
   for (const o of state.players) {
     // Self-heals only (Michael, 15 Nov, A): the pulse heals the Paladin alone.
     if (o !== p) continue;

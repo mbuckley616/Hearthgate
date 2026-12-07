@@ -201,6 +201,10 @@ export interface PlayerState {
   slotted?: [string, string];
   /** The Sorceress's worn attunement (an attunement card's id); absent, plain bolts. */
   attunement?: string;
+  /** The cards learned (the cards item), from the loadout: the passives and upgrades act on them. */
+  cards?: string[];
+  /** The ability card on the slot that started the ability under way, so its effect acts and the base's alone does not. */
+  abilityCard?: string;
   /** The player's champion points (T6b), shared by their characters; absent in the slice. */
   champion?: ChampionState;
   /** Their specializations (the builds pass), one a style from level 10; absent in the slice and below it. */

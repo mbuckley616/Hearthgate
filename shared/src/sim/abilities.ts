@@ -1,6 +1,7 @@
 import { OFFHAND_ABILITY, abilityTiming, enemyStats, tuning, type AbilityKind } from '../config/tuning';
 import { canPayMagicka, spendMagicka } from './magicka';
 import { heroAbilities } from './classes';
+import { cardById } from './cards';
 import type { PropInfo } from '../level/floor';
 import { sphereCast, type Collider } from '../level/geometry';
 import { damageEnemy, hitstopFor, isTargetable, type HitSpec } from './combat';
@@ -33,6 +34,10 @@ export function startAbility(state: SimState, p: PlayerState, slot: 0 | 1 | 2, c
   p.abilityTicks = 0;
   p.abilityHitIds = [];
   p.abilitySeq++;
+  // The card on the slot (the cards item), whose effect acts as the ability plays out.
+  const card = slot === 2 || !p.heroClass ? undefined : p.slotted?.[slot];
+  if (card && cardById(card)) p.abilityCard = card;
+  else delete p.abilityCard;
   p.attackQueued = false;
   spendMagicka(p, kind);
   if (slot === 2) p.offhandCooldown = timing.cooldown * cooldownMult(p);

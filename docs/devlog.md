@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 416, the Knight's Paladin cards act (the cards item, part)
+
+**What changed**
+
+- A hero carries the cards it learned (`PlayerState.cards`, from the checked loadout, kept through a restart) and the card on the slot that started the ability under way (`PlayerState.abilityCard`, set in `startAbility` on the server and in prediction alike). `hasCard` and `firing` in `specs.ts` are the two checks every card's effect uses.
+- The Knight's Paladin cards act with no specialization: Shield Rush on its slot turns the enemy its Charge hits on the Knight (the class's own Charge does not); Long Grudge holds the turn for `treeTauntSeconds`; Wide Rush turns the enemies within `treeWideRushRadius` of the one hit; Consecrate on its slot leaves the holy ring where its spin ends (the plain Whirlwind does not); Hallowed Ground makes the ring wider and longer (the tree's Hallowed Ground and Sanctuary together); Bulwark's block holds a heavy; Mercy's perfect block heals, Oath of Mercy twice as much, Rallying Light reaches further (still the Knight alone, Michael's 15 Nov A). The numbers are the specialization's, on the panel as before.
+- A Paladin specialization still does all of it until the removal item takes the specializations.
+- `knightCards.test.ts`: each card against a hero without it, and the slotted ability against the class's own.
+
+check green (968).
+
+**Learned**
+
+- Every specialization effect is gated in one function with a `specOf` line, so a card's effect is one more condition there; the Spellblade's (Blazing Charge, Blade Storm, Spectral Blades and their upgrades) and the other classes' go the same way.
+
+**Next**
+
+- The Spellblade's half of the Knight's cards, then the Sorceress's, the Ranger's and the Rogue's, one class a session; Shield Slam, Triple Shot and Quick Riposte are new and smaller.
+- jump: card-choice (learn Shield Rush, put it on slot 1 in the Abilities tab; a jump's room keeps its own loadout, so the fight needs a run started from the village after a real level 2).
+
 ## 2026-12-07: Session 415, the Abilities tab (the cards item, part)
 
 **What changed**
