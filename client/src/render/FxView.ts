@@ -148,6 +148,11 @@ export class FxView {
           // Ground decal for wide swings: the sweep's half circle and the spin's full ring.
           if (ev.arcDeg >= 180) this.arcDecal(ev.x, ev.z, ev.yaw, ev.range, ev.arcDeg, ev.heavy ? 0.32 : 0.16);
           break;
+        case 'airJump':
+          // The Double Jump card (dungeon scale 7): a puff of dust kicked from under the feet in the air.
+          this.puff(ev.x, ev.y, ev.z, 0x8a7a68, 0.9, 0.4);
+          this.spawnSparks(new THREE.Vector3(ev.x, ev.y, ev.z), new THREE.Vector3(0, -1.2, 0), 10, new THREE.Color(0xb8a890));
+          break;
         case 'land':
           this.ring(ev.x, ev.z, ev.radius, 0xffc87a, 0.8, 0.5);
           this.puff(ev.x, 0.2, ev.z, 0x4a4038, 1.6, 0.6);

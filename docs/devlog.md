@@ -2,6 +2,27 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 464, the Double Jump (dungeon scale 7)
+
+**What changed**
+
+- The Double Jump card (level 6, `shared.double-jump`) acts: Jump pressed in the air jumps again, once until the feet touch ground, rising `jump.airJumpHeight` (1 m) from wherever it is pressed, so about 2 m over the floor from the first jump's apex. `jump.airJumps` (1) is how many; both on the panel. A hero's alone (`canAirJump`: a class, the card, never a henchman). In `stepPlayer`, so prediction steps it exactly; the count rides as the optional `PlayerState.airJumps` (absent on the ground, so nothing new on the wire at rest), cleared on landing, on a fall's put-back and at a door. `fallFrom` stays where the hero left the ground, so a fall is still measured from there.
+- An `airJump` event, played from the prediction for the player's own hero (`PREDICTED_KINDS`): a puff of dust and a few motes kicked down under the feet (`FxView`).
+- Jump `double-jump`: a level-6 Knight with the card in the gallery hall.
+- Asked in `decisions.md` Pending: the pillar lake and the split hall, the two rooms with height the note names only in a line (A recommended: the split hall now as a raised back half with an 8 m stair; the pillar lake with the Forge).
+- Gate (`shared/src/sim/doubleJump.test.ts`): the arena's 1.8 m ledge reached from the floor with the card and not without; one jump in the air until landing; never a henchman's; the same steps from a JSON copy taken mid-air.
+
+check green (859), test:net green.
+
+**Learned**
+
+- `PlayerCommand.jump` is already a press, not a hold, so the second jump needed no new field on the command; the note's `jumpHeld` is the glide's.
+
+**Next**
+
+- Dungeon scale 8, the glide (Jump held while falling, `jumpHeld` on the command, stamina as sprinting), unless Michael's answer on the split hall comes first. Towns 3's road band waits on its answer too.
+- jump: double-jump (press Jump at the top of a jump).
+
 ## 2026-12-07: Session 463, the road's bandit shieldmen (Towns 3, part)
 
 **What changed**

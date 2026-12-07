@@ -170,6 +170,15 @@ export const tuning = {
      * above 0.5 m for about 0.4 s of its 0.58 s in the air.
      */
     clearHeight: 0.5,
+    /**
+     * Dungeon scale 7, the Double Jump card (level 6): Jump pressed in the air jumps again, once a
+     * time off the ground, rising this far from where it is pressed (about 2 m over the floor at the
+     * first jump's apex, 6 m across at a run). Only a hero who learned the card; the way through a
+     * floor never needs it (`docs/dungeon-scale.md`, "The level rule").
+     */
+    airJumpHeight: 1.0,
+    /** How many jumps in the air a Double Jump allows before landing. */
+    airJumps: 1,
   },
 
   /**
@@ -4106,6 +4115,8 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'jump.gravity': [5, 60, 0.5],
   'jump.airControl': [0, 1, 0.05],
   'jump.clearHeight': [0, 1.5, 0.05],
+  'jump.airJumpHeight': [0.2, 3, 0.05],
+  'jump.airJumps': [0, 3, 1],
   'height.fallDepth': [2.5, 10, 0.1],
   'height.fallHeroFrac': [0, 1, 0.05],
   'height.fallInvulnMs': [0, 3000, 50],

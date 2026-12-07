@@ -415,6 +415,7 @@ function bringStragglersIn(state: SimState, world: World, room: PieceInfo): void
     p.vz = 0;
     p.vy = 0;
     p.grounded = true;
+    delete p.airJumps;
   }
 }
 

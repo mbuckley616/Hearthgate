@@ -613,6 +613,12 @@ export function stepPlayer(
       p.vy = Math.sqrt(2 * j.gravity * j.height);
       p.grounded = false;
       p.fallFrom = { x: p.x, y: p.y, z: p.z };
+    } else if (cmd.jump && canAirJump(p)) {
+      // The Double Jump card: a fresh rise from wherever it is pressed, rising or falling. `fallFrom`
+      // stays where they left the ground, so a fall is still measured from there.
+      p.vy = Math.sqrt(2 * tuning.jump.gravity * tuning.jump.airJumpHeight);
+      p.airJumps = (p.airJumps ?? 0) + 1;
+      state.events.push({ kind: 'airJump', playerId: p.id, x: p.x, y: p.y, z: p.z });
     }
   } else if (p.mode === 'guard') {
     // Guard: hold to keep it up. Anything else lowers it and goes straight into that action.
@@ -878,6 +884,11 @@ export function overEdge(world: World, p: Pick<PlayerState, 'y'>, x: number, z: 
   return groundHeight(world, x, z) < p.y - tuning.combat.stepHeight;
 }
 
+/** In the air with a jump in the air left: a hero (never a henchman) who learned the Double Jump card. */
+export function canAirJump(p: PlayerState): boolean {
+  return !p.grounded && !p.henchman && hasCard(p, 'shared.double-jump') && (p.airJumps ?? 0) < tuning.jump.airJumps;
+}
+
 /**
  * Ground is the floor, the ledge top or a ramp: follow it, fall off edges, land on whatever is below.
  * Leaving the ground remembers where (`fallFrom`, the spot this tick's move began from); a drop deeper
@@ -904,6 +915,7 @@ function settleVertical(p: PlayerState, world: World, dt: number, fromX: number,
       p.vy = 0;
       p.grounded = true;
       delete p.fallFrom;
+      delete p.airJumps;
     } else if (p.fallFrom && p.y < p.fallFrom.y - tuning.height.fallDepth) {
       const back = p.fallFrom;
       p.x = back.x;
@@ -914,6 +926,7 @@ function settleVertical(p: PlayerState, world: World, dt: number, fromX: number,
       p.vz = 0;
       p.grounded = true;
       delete p.fallFrom;
+      delete p.airJumps;
       p.invulnTime = Math.max(p.invulnTime, tuning.height.fallInvulnMs / 1000);
       state.events.push({ kind: 'fell', playerId: p.id, x: p.x, z: p.z });
     }
