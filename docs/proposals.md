@@ -72,3 +72,10 @@ The gate asks whether a party on a real connection feels responsive. If the play
 **What it risks.** The reading risks nothing. The fix touches `ClientSession.advance`, which the parity test does not cover but `test:net` does; sending more than eight ticks of commands after a stall also meets the server's flood limit (75 a second, burst 120).
 
 **Recommendation.** Have the next local session on the desktop take the reading. Build nothing until it shows the problem reaches 20 fps.
+
+## 2026-12-07: Find out why a dodge makes a slow page fall off the floor
+
+**Why.** Three runs in a row (4, 6 and 7 Dec) a page has left a floor with an unlogged 1006 and landed alone in a village. Today it took a dodge: 5 of 5 two-page runs where one page pressed Ctrl dropped it within a minute, 0 of 5 without. On the dodging page `resolveCircle` cost twenty times what it cost a page that only swung (2.8 s against 0.14 s), and the page's timers fired 9 to 12 s apart before Colyseus gave up on it. These are software-GL pages at 10 to 20 fps, so a desktop may never see it; a cheap laptop or the touch layout's phones are the pillar at stake ("co-op that feels responsive on a real connection" includes a modest machine), and a party member silently sent home is the worst way to lose one.
+**What it costs.** One builder session, client only: log the close code and the room on every leave in the server (one line, settles whether it is the ping), and profile a dodge's prediction replay (`stepPlayer` with many unacked commands against a generated floor's colliders) with the browser throttled 4x (`npm run lab -- --cpu-throttle 4` already does this). A fix, if the replay is it, is likely a broad-phase on `resolveCircle`'s collider list, which touches `shared/src/level/` and is then **(Fable)** work.
+**What it risks.** Nothing in the measuring. A collider broad-phase is in the deterministic sim, so the replay hashes guard it.
+**Recommendation.** Do the logging and the throttled profile; decide on a fix from the numbers.
