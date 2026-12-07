@@ -3731,9 +3731,11 @@ export const tuning = {
      * The road (towns 3): outdoors, lit by the village's sky and sun at the same time of day; only its
      * ground, rock and fires are its own. No fog or fill of its own, so it is never a dungeon's look.
      */
-    roadFloorColor: 0xa89a6a,
+    roadFloorColor: 0x7f8a52,
     roadWallColor: 0x9a9484,
     roadTorchColor: 0xffa860,
+    /** The dirt track worn along a road, over its grass (towns 3). */
+    roadTrackColor: 0x9a7f58,
     /** The trees standing in an ambush's clearing (the pieces' pillars on a road): bark and leaves. */
     roadBarkColor: 0x5a4030,
     roadLeafColor: 0x4f7a3a,

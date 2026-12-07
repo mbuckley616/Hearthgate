@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 457, a dirt track over grass (Towns 3, part)
+
+**What changed**
+
+- `client/src/render/roadBlock.ts`: `roadTrack`, the dirt track worn along a stretch, piece by piece so it meets itself at every doorway: a straight or a clearing door to door (the clearing's slant its trees stand clear of), a bend round its elbow, the gate, the camp and the gatehouse from their one way in to their middle (the camp's fire). `buildTrack` lays it as one flat mesh a stretch, 2.6 m wide, just over the ground.
+- `FloorView`: a road's ground is grass (`tuning.dungeonLook.roadFloorColor` now a muted green, was dusty earth) with the track over it (`roadTrackColor`).
+- Tests: `tests/road-blockade.ts` gains the track (eight stretches over four seeds, both ends: every open way reached, every run inside one piece at its height, 118 runs, one mesh). check 846, `road-look.e2e` green.
+
+**Learned**
+
+- The headless shot is at the village's night, so a road's colours can only be judged on a desktop or with `villageLook.dayHold` on the panel; the shot here showed the line "The road to Mossford, stretch 1 of 2 · a camp at the far end" in place.
+
+**Next**
+
+- Towns 3's look, the rest: cliffs and tree lines for walls (lower than a crypt's, their own geometry). Then the road's band (wolves, an ogre, bandits).
+- jump: road-stretch (the track from the gate through each clearing; hold the day on the panel to see it in daylight).
+
 ## 2026-12-07: Session 456, jumps to the camp and the gatehouse (Towns 3, part)
 
 **What changed**

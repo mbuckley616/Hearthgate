@@ -4,8 +4,10 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { DOOR_W } from '@hearthgate/shared/level/kit';
-import { blockadeFor, buildBlockade } from '../client/src/render/roadBlock';
+import { blockadeFor, buildBlockade, buildTrack, roadTrack } from '../client/src/render/roadBlock';
 import { buildCampfire } from '../client/src/render/decor';
+import { generateFloor, type FloorSpec } from '@hearthgate/shared/level/generate';
+import { levelFromFloor } from '@hearthgate/shared/level/floor';
 
 const ids: string[] = [];
 for (let room = 0; room < 40; room++) for (const side of ['n', 's', 'e', 'w']) ids.push(`gate-${room}-${side}-0`);
@@ -39,3 +41,27 @@ assert.ok(camp.group.children.includes(camp.flame), 'the flame is the fire\'s ow
 assert.ok(cb.min.y > -0.05 && cb.max.y < 1.2, `a fire on the ground, not a bowl on legs (${cb.max.y.toFixed(2)} m)`);
 assert.ok(Math.max(-cb.min.x, cb.max.x, -cb.min.z, cb.max.z) < 2.7, 'its seats stay clear of the camp\'s rings');
 console.log('ok    the camp burns a fire on the ground, under 1.2 m, its seats within 2.7 m of it');
+
+// The dirt track (towns 3): worn through every piece of a stretch, ending at each open doorway (so it
+// meets the next piece's at the seam) and never leaving its piece.
+let runs = 0;
+for (const seed of [1077, 5, 42, 900]) {
+  for (const [floor, floors] of [[1, 2], [2, 2]]) {
+    const spec = { seed, floor, floors, pieces: 12, road: true } as FloorSpec;
+    const pieces = levelFromFloor(generateFloor(spec)).dungeon!.pieces;
+    const track = roadTrack(pieces);
+    runs += track.length;
+    const ends = track.flatMap((r) => [[r.ax, r.az], [r.bx, r.bz]]);
+    for (const p of pieces) {
+      for (const d of p.doors.filter((d) => d.open)) assert.ok(ends.some(([x, z]) => Math.hypot(x - d.x, z - d.z) < 0.01), `seed ${seed}: the track reaches ${p.kind}'s ${d.side} way`);
+    }
+    for (const r of track) {
+      const p = pieces.find((p) => [[r.ax, r.az], [r.bx, r.bz]].every(([x, z]) => x >= p.bounds.minX - 0.01 && x <= p.bounds.maxX + 0.01 && z >= p.bounds.minZ - 0.01 && z <= p.bounds.maxZ + 0.01));
+      assert.ok(p, `seed ${seed}: a run stays inside one piece`);
+      assert.equal(r.y, p.y);
+    }
+  }
+}
+const mesh = buildTrack(roadTrack(levelFromFloor(generateFloor({ seed: 1077, floor: 1, floors: 2, pieces: 12, road: true } as FloorSpec)).dungeon!.pieces), 2.6, m);
+assert.ok(mesh.geometry.getAttribute('position').count > 0);
+console.log(`ok    the dirt track reaches every open way of 8 stretches and stays in its pieces (${runs} runs), one mesh a stretch`);

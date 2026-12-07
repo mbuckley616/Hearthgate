@@ -10,7 +10,7 @@ import { DOOR_H, DOOR_W, SIDE_DIR, WALL_H as WALL_H_KIT, WALL_T as WALL_T_KIT, t
 import { DAIS_LEDGE, DAIS_STEP, SARC_HEIGHT, SARC_LONG, SARC_WIDE } from '@hearthgate/shared/level/setPieces';
 import { buildBrazier, buildCampfire } from './decor';
 import { buildDressing } from './dressing';
-import { blockadeFor, buildBlockade } from './roadBlock';
+import { blockadeFor, buildBlockade, buildTrack, roadTrack } from './roadBlock';
 import { dungeonLookKey, dungeonValue, lavaColour } from './look';
 import { freezeStatic } from './freeze';
 import { labelTexture } from './PortalView';
@@ -35,6 +35,9 @@ interface Fire {
   /** Braziers burn a little weaker and shorter than torches. */
   scale: number;
 }
+
+/** How wide a road's worn track is: a cart's width and a little, narrower than the 3 m doorways. */
+const TRACK_WIDTH = 2.6;
 
 interface Gate {
   group: THREE.Group;
@@ -97,6 +100,11 @@ export class FloorView {
     const sideMat = wallMat();
 
     for (const p of layout.pieces) this.buildPieceFloor(p, p.kind === 'rest' ? floors.rest : p.kind === 'boss' ? floors.boss : floors.stone, sideMat, [...(layout.heights?.piece === p.id ? layout.heights.pits : []), ...(layout.chasm?.piece === p.id ? chasmPits(layout.chasm) : [])]);
+    // A road's dirt track over its grass (towns 3), worn door to door through every piece.
+    if (outside) {
+      const dirt = new THREE.MeshStandardMaterial({ color: dungeonValue(this.lookKey, 'trackColor', 0x9a7f58), roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      this.group.add(buildTrack(roadTrack(layout.pieces), TRACK_WIDTH, dirt));
+    }
     // A secret's cell and a treasure room (G5's C): their own floors; their walls come with the rest below.
     for (const sr of [...layout.secrets, ...layout.treasure]) {
       const c = sr.cell;

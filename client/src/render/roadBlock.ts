@@ -79,3 +79,79 @@ export function buildBlockade(kind: Blockade, len: number, alongX: boolean, bark
   });
   return g;
 }
+
+/** One straight run of a road's dirt track, at its piece's ground height. */
+export interface TrackRun {
+  ax: number;
+  az: number;
+  bx: number;
+  bz: number;
+  y: number;
+}
+
+interface TrackPiece {
+  bounds: { minX: number; maxX: number; minZ: number; maxZ: number };
+  y: number;
+  doors: readonly { x: number; z: number; side: 'n' | 's' | 'e' | 'w'; open: boolean }[];
+}
+
+/**
+ * The dirt track worn along a road (towns 3), piece by piece, so it meets itself at every doorway: a
+ * straight or a clearing door to door (a clearing's ways are offset so the track crosses it on the slant
+ * its trees stand clear of), a bend round its elbow, and the gate, the camp and the gatehouse from their
+ * one way in to their middle (the camp's fire).
+ */
+export function roadTrack(pieces: readonly TrackPiece[]): TrackRun[] {
+  const out: TrackRun[] = [];
+  for (const p of pieces) {
+    const doors = p.doors.filter((d) => d.open);
+    const y = p.y;
+    if (doors.length === 2) {
+      const [a, b] = doors;
+      const ns = (s: string) => s === 'n' || s === 's';
+      if (ns(a.side) !== ns(b.side)) {
+        // A bend: each way runs straight in until the two meet.
+        const elbow = ns(a.side) ? { x: a.x, z: b.z } : { x: b.x, z: a.z };
+        out.push({ ax: a.x, az: a.z, bx: elbow.x, bz: elbow.z, y }, { ax: elbow.x, az: elbow.z, bx: b.x, bz: b.z, y });
+      } else out.push({ ax: a.x, az: a.z, bx: b.x, bz: b.z, y });
+      continue;
+    }
+    const cx = (p.bounds.minX + p.bounds.maxX) / 2;
+    const cz = (p.bounds.minZ + p.bounds.maxZ) / 2;
+    for (const d of doors) out.push({ ax: d.x, az: d.z, bx: cx, bz: cz, y });
+  }
+  return out;
+}
+
+/** The track's runs as one flat mesh just over the ground, `width` wide, each run overlapping the next at its ends. */
+export function buildTrack(runs: readonly TrackRun[], width: number, mat: THREE.Material): THREE.Mesh {
+  const pos: number[] = [];
+  const index: number[] = [];
+  for (const r of runs) {
+    const dx = r.bx - r.ax;
+    const dz = r.bz - r.az;
+    const len = Math.hypot(dx, dz) || 1;
+    const ux = dx / len;
+    const uz = dz / len;
+    // Half the width past each end, so a bend's elbow and a doorway's seam are covered.
+    const h = width / 2;
+    const ax = r.ax - ux * h;
+    const az = r.az - uz * h;
+    const bx = r.bx + ux * h;
+    const bz = r.bz + uz * h;
+    const nx = -uz * h;
+    const nz = ux * h;
+    const y = r.y + 0.02;
+    const base = pos.length / 3;
+    pos.push(ax + nx, y, az + nz, ax - nx, y, az - nz, bx - nx, y, bz - nz, bx + nx, y, bz + nz);
+    index.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  // Normals face whichever way the winding gave; a track is seen from above only, so draw both sides.
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.receiveShadow = true;
+  return mesh;
+}
