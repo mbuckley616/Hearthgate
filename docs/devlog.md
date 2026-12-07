@@ -2,6 +2,28 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 410, class abilities (the Rogue's Shadowstep and Fan of Knives as abilities of their own)
+
+**What changed**
+
+- Slots 1 and 2 are the class's, not the style's (`CLASS_ABILITIES`, `heroAbilities` in `shared/src/sim/classes.ts`): `abilityReady`, `startAbility`, `abilityRank`, the action bar and its names and icons all ask it. Knight, Sorceress and Ranger keep their style's pair, so nothing changes for them; a hero with no class (a henchman, a hero before the class screen) keeps the style's.
+- The Rogue's two are new `AbilityKind`s, `shadowstep` and `fanOfKnives`, the same with daggers (the sword underneath) and knives (the bow underneath). Shadowstep: a target within `abilities.shadowstepReachM` (8 m) is stepped behind and struck from there (`shadowstepDamage` 1.4, a stagger, invulnerable through the step as Charge's dash is); with none in reach it is a dash of `shadowstepDistance` (5 m). Fan of Knives: `fanOfKnivesKnives` (10) knives thrown evenly round the Rogue, `fanOfKnivesDamage` (0.6) each, no spin. Costs `magicka.shadowstepCost` 25 and `fanOfKnivesCost` 35; cooldowns 3.5 s and 4 s. All on the panel.
+- The views: a pose for each (`HeroView`), a 16 x 16 icon for each (`pixelArt.ts`), Shadowstep's swoosh and Fan of Knives' higher one (`Sfx`), the fan's ring decal (`FxView`). The smoke of a step behind is the old `shadowstep` event's, unchanged.
+- A Rogue specialization's Charge and Whirlwind still turn into the old versions for a hero of another class; that leaves with the specializations (the removal item).
+- `shared/src/sim/classAbilities.test.ts`: each class's two fire with each of its weapons (four Knight weapons, three Sorceress, three Ranger, daggers and knives); Shadowstep steps behind and strikes, or dashes with nothing in reach; the fan throws its ten with either weapon; a Rogue switching daggers for knives between floors fires both on each and hashes the same twice and when taken up halfway from a JSON copy.
+
+check green (946); test:net green.
+
+**Learned**
+
+- Only the Rogue's pair differed from its style's; the other three classes are one style each, so "abilities belong to the class" changed nothing for them.
+- Cooldowns are still kept by style, so a Rogue's knives start a floor with their own cooldowns after the daggers'. Weapons change only out of a fight (`combo.swapInFight` off), so it cannot be used to skip one.
+
+**Next**
+
+- Cards and the ability list (the next item), where the Rogue's upgrades (Long Shadow, Knife Storm, Honed Knives) become cards on these two.
+- jump: none fits a Rogue in a fight yet beyond party-four (the hero is a Rogue: 1 is Shadowstep, 2 Fan of Knives).
+
 ## 2026-12-06: Session 408, the figure follows the class (the classes item, its builder part done)
 
 **What changed**

@@ -346,7 +346,7 @@ export class FxView {
           break;
         case 'ability':
           if (ev.ability === 'charge') this.streak(ev.x, ev.z, ev.yaw, tuning.abilities.chargeDistance);
-          if (ev.ability === 'whirlwind') this.arcDecal(ev.x, ev.z, ev.yaw, tuning.abilities.whirlwindRadius, 360, 0.25);
+          if (ev.ability === 'whirlwind' || ev.ability === 'fanOfKnives') this.arcDecal(ev.x, ev.z, ev.yaw, tuning.abilities.whirlwindRadius, 360, 0.25);
           break;
       }
     }

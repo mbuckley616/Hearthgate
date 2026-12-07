@@ -1,4 +1,4 @@
-import { STYLES, type Style } from '../config/tuning';
+import { ABILITIES, STYLES, type AbilityKind, type Style } from '../config/tuning';
 import { CATALOGUE, type Worn } from './catalogue';
 
 /**
@@ -52,4 +52,22 @@ export function classFromSave(weaponXp: Record<Style, number>, worn: Worn): Hero
   const best = Math.max(...STYLES.map((s) => weaponXp[s] ?? 0));
   const style = held && (weaponXp[held] ?? 0) >= best ? held : STYLES.find((s) => (weaponXp[s] ?? 0) >= best)!;
   return style === 'sword' ? 'knight' : style === 'bow' ? 'ranger' : 'sorceress';
+}
+
+/**
+ * Class abilities (`docs/progression.md` 7): abilities belong to the class, not the style, so every
+ * weapon a class may hold keeps its two. For the Knight, the Sorceress and the Ranger that is their
+ * style's pair already; the Rogue's Shadowstep and Fan of Knives are its own, with daggers (the
+ * sword's style) and knives (the bow's) alike.
+ */
+export const CLASS_ABILITIES: Record<HeroClass, readonly [AbilityKind, AbilityKind]> = {
+  knight: ABILITIES.sword,
+  sorceress: ABILITIES.staff,
+  ranger: ABILITIES.bow,
+  rogue: ['shadowstep', 'fanOfKnives'],
+};
+
+/** A hero's slots 1 and 2: their class's, or with no class (a henchman, a hero before the class screen) their style's. */
+export function heroAbilities(p: { heroClass?: HeroClass; style: Style }): readonly [AbilityKind, AbilityKind] {
+  return p.heroClass ? CLASS_ABILITIES[p.heroClass] : ABILITIES[p.style];
 }
