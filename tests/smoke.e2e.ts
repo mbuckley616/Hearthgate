@@ -576,7 +576,7 @@ test("the bag and the body: wear a bow from the bag by keys alone, and 1 is an a
       return { look: (g.me()?.look ?? []).join(), dressed: !!g.hero.dressed, bow: g.hero.bow.group.visible, sword: g.hero.sword.visible };
     });
   await expect.poll(drawn).toEqual({ look: "ash-shortbow", dressed: false, bow: true, sword: false });
-  await page.keyboard.press("Digit2");
+  await page.keyboard.press("Digit3"); // the Talents tab: 2 is the Abilities tab (the cards item)
   await expect(page.locator(".equip-heroes .equip-hero")).toHaveCount(3);
   await page.keyboard.press("Tab");
   await expect(page.locator(".gear-grid")).toBeHidden();

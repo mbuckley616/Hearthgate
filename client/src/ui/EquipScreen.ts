@@ -1,6 +1,9 @@
 import { PromptStrip, type Prompt } from './prompts';
 import { COMBOS, COMBO_NAMES, MASTERY_ROMAN, masteryBonus, masteryRank, masteryThresholds } from '@hearthgate/shared/sim/mastery';
-import { STYLES, tuning, type Style } from '@hearthgate/shared/config/tuning';
+import { ABILITY_NAMES, OFFHAND_ABILITY, STYLES, tuning, type AbilityKind, type Style } from '@hearthgate/shared/config/tuning';
+import { cardById, slotKind, slottable } from '@hearthgate/shared/sim/cards';
+import { ICONS, iconUrl } from './pixelArt';
+import { KIND_MARK, KIND_WORD } from './CardScreen';
 import { BODY_SLOTS, BODY_SLOT_NAMES, entryOf, socketsOf, type BodySlot, type GearItem } from '@hearthgate/shared/sim/catalogue';
 import { RUNES } from '@hearthgate/shared/sim/runes';
 import { levelUnlock, levelFor, levelProgress, maxLevel } from '@hearthgate/shared/sim/gear';
@@ -36,8 +39,10 @@ import { henchmanCap } from '@hearthgate/shared/game/villageSave';
 
 /** The weapon kinds, by the style each fights with (one hero, any weapon: T5). */
 const STYLE_NAMES: Record<Style, string> = { sword: 'Sword', bow: 'Bow', staff: 'Staff' };
-type Tab = 'gear' | 'talents' | 'champion';
-const TABS: readonly Tab[] = ['gear', 'talents', 'champion'];
+type Tab = 'gear' | 'abilities' | 'talents' | 'champion';
+const TABS: readonly Tab[] = ['gear', 'abilities', 'talents', 'champion'];
+/** A row of the Abilities tab: an ability the hero knows (for slot 1 or 2), or an attunement to wear (none is plain bolts). */
+type AbilityRow = { kind: 'slot'; id: string } | { kind: 'attune'; id: string | undefined };
 /** Where each worn slot sits on the silhouette (column, row), as RuneScape lays out its body. */
 const BODY_AT: Record<BodySlot, [number, number]> = {
   head: [1, 0],
@@ -100,6 +105,8 @@ export class EquipScreen {
   /** The champion board's cursor: a constellation and a perk in it. */
   private cCol = 0;
   private cRow = 0;
+  /** The Abilities tab's cursor: a row of `abilityRows`. */
+  private aRow = 0;
   private grid = cells(0);
   private cursor = 0;
   /** Seconds until a held direction moves the cursor again. */
@@ -161,6 +168,17 @@ export class EquipScreen {
   private prompts(): Prompt[] {
     const back: Prompt = { actions: ['menuBack'], word: this.holding === null ? 'Back' : 'Put back', run: () => this.onBack() };
     const choose: Prompt = { actions: ['menuUp', 'menuDown', 'menuLeft', 'menuRight'], word: 'Choose' };
+    if (this.tab === 'abilities') {
+      const row = this.abilityRows()[this.aRow];
+      const list: Prompt[] = [{ actions: ['menuUp', 'menuDown'], word: 'Choose' }];
+      if (row && this.canReslot()) {
+        if (row.kind === 'slot') {
+          list.push({ actions: ['interact'], word: 'Slot 1', run: () => this.useAbilityRow(row, 0) });
+          list.push({ actions: ['attack'], word: 'Slot 2', run: () => this.useAbilityRow(row, 1) });
+        } else list.push({ actions: ['interact'], word: 'Wear', run: () => this.useAbilityRow(row, 0) });
+      }
+      return [...list, back];
+    }
     if (this.tab !== 'gear') return [choose, back];
     const c = this.grid[this.cursor];
     const item = c ? this.itemAt(c) : null;
@@ -216,12 +234,14 @@ export class EquipScreen {
     // 1, 2 and 3 are also the abilities (C3): on this screen they only change tab.
     // On a pad LB and RB step through the tabs (Michael, 2 Nov); they are also ability 1 and 2, so they are read first.
     const stepTab = actions.pressed.has('tabPrev') ? -1 : actions.pressed.has('tabNext') ? 1 : 0;
-    const tab = actions.pressed.has('tab1')
+    // The Abilities tab is 2 (the progression note: the hero screen is Gear and Abilities); the talent
+    // board is 3 and the champion board is reached by [ and ] (LB and RB) until the removal item takes both.
+    const tab: Tab | null = actions.pressed.has('tab1')
       ? 'gear'
       : actions.pressed.has('tab2')
-        ? 'talents'
+        ? 'abilities'
         : actions.pressed.has('tab3')
-          ? 'champion'
+          ? 'talents'
           : stepTab
             ? TABS[(TABS.indexOf(this.tab) + stepTab + TABS.length) % TABS.length]
             : null;
@@ -252,12 +272,21 @@ export class EquipScreen {
     }
     if (dir && (dir !== this.lastDir || this.repeat <= 0)) {
       if (this.tab === 'gear') this.step(dir);
+      else if (this.tab === 'abilities') this.stepAbility(dir);
       else if (this.tab === 'talents') this.stepTalent(dir);
       else this.stepChampion(dir);
       this.repeat = dir === this.lastDir ? 0.12 : 0.35;
     }
     this.repeat -= dt;
     this.lastDir = dir;
+    if (this.tab === 'abilities') {
+      // F or A puts the chosen ability on slot 1, J or RT on slot 2; on an attunement F or A wears it.
+      const row = this.abilityRows()[this.aRow];
+      if (!row) return;
+      if (actions.pressed.has('interact')) this.useAbilityRow(row, 0);
+      else if (actions.pressed.has('attack') && row.kind === 'slot') this.useAbilityRow(row, 1);
+      return;
+    }
     if (this.tab === 'talents') {
       const style = STYLES[this.tCol];
       // Below the board, the specialization (the builds pass): F or A steps to the next one, Q or X takes it off.
@@ -519,7 +548,13 @@ export class EquipScreen {
     }
     if (action === 'drop') this.drop(this.grid[this.cursor]);
     if (action === 'rune') this.rune(this.grid[this.cursor]);
-    if (action === 'tab') this.tab = el.dataset.tab === 'talents' || el.dataset.tab === 'champion' ? el.dataset.tab : 'gear';
+    if (action === 'tab') this.tab = TABS.includes(el.dataset.tab as Tab) ? (el.dataset.tab as Tab) : 'gear';
+    if (action === 'abilitySlot' && el.dataset.row !== undefined) {
+      const row = this.abilityRows()[Number(el.dataset.row)];
+      this.aRow = Number(el.dataset.row);
+      if (row) this.useAbilityRow(row, el.dataset.slot === '1' ? 1 : 0);
+      return;
+    }
     if (action === 'wearer') return this.setWearer((el.dataset.who ?? 'me') as Wearer);
     if (action === 'cpUp' && talent) this.profile.changeChampion(talent as ChampionId, 1);
     if (action === 'cpDown' && talent) this.takeBack(() => this.profile.changeChampion(talent as ChampionId, -1));
@@ -578,13 +613,14 @@ export class EquipScreen {
     const unspent = STYLES.reduce((n, s) => n + this.profile.pointsLeft(s), 0);
     const tabs = `<div class="equip-tabs">
         <button data-action="tab" data-tab="gear" class="${this.tab === 'gear' ? 'on' : ''}">1 · Bag and body</button>
-        <button data-action="tab" data-tab="talents" class="${this.tab === 'talents' ? 'on' : ''}">2 · Talents${unspent > 0 ? ` <b>${unspent}</b>` : ''}</button>
-        <button data-action="tab" data-tab="champion" class="${this.tab === 'champion' ? 'on' : ''}">3 · Champion${this.profile.championLeft() > 0 ? ` <b>${this.profile.championLeft()}</b>` : ''}</button>
+        <button data-action="tab" data-tab="abilities" class="${this.tab === 'abilities' ? 'on' : ''}">2 · Abilities</button>
+        <button data-action="tab" data-tab="talents" class="${this.tab === 'talents' ? 'on' : ''}">3 · Talents${unspent > 0 ? ` <b>${unspent}</b>` : ''}</button>
+        <button data-action="tab" data-tab="champion" class="${this.tab === 'champion' ? 'on' : ''}">] · Champion${this.profile.championLeft() > 0 ? ` <b>${this.profile.championLeft()}</b>` : ''}</button>
       </div>`;
     this.body.innerHTML = `
       ${tabs}
       ${this.tab === 'talents' ? `<div class="equip-heroes">${levels}</div>${hench ? `<div class="equip-heroes">${hench}</div>` : ''}` : ''}
-      ${this.tab === 'gear' ? this.gearHtml() : this.tab === 'talents' ? this.talentsHtml() : this.championHtml()}
+      ${this.tab === 'gear' ? this.gearHtml() : this.tab === 'abilities' ? this.abilitiesHtml() : this.tab === 'talents' ? this.talentsHtml() : this.championHtml()}
       <div class="equip-foot">${STYLE_NAMES[this.profile.style]} Lv ${levelFor(d.xp[this.profile.style])} · ${xpToNext(d.xp[this.profile.style])} · ${d.coin.toLocaleString()} coin · Runs ${d.runs} · Wins ${d.wins}</div>`;
     // The figure's canvas outlives each redraw: put it back in its place and dress it again.
     const slot = this.body.querySelector('.hero-preview-slot');
@@ -829,6 +865,94 @@ export class EquipScreen {
   }
 
   /** The three constellations (T6b): points from XP past the top level, free to move between runs until coin. */
+  /** The Abilities tab's rows: what may go on slot 1 or 2, then (a Sorceress) plain bolts and each attunement learned. */
+  private abilityRows(): AbilityRow[] {
+    const cls = this.profile.data.heroClass;
+    if (!cls) return [];
+    const rows: AbilityRow[] = slottable(cls, this.profile.cards).map((id) => ({ kind: 'slot' as const, id }));
+    const tunes = this.profile.cards.filter((id) => cardById(id)?.kind === 'attunement');
+    if (tunes.length > 0) rows.push({ kind: 'attune', id: undefined }, ...tunes.map((id) => ({ kind: 'attune' as const, id })));
+    return rows;
+  }
+
+  private stepAbility(dir: string): void {
+    if (dir !== 'up' && dir !== 'down') return;
+    const n = this.abilityRows().length;
+    this.aRow = Math.max(0, Math.min(n - 1, this.aRow + (dir === 'down' ? 1 : -1)));
+    this.render();
+    this.body.querySelector('.ability-row.chosen')?.scrollIntoView({ block: 'nearest' });
+  }
+
+  /** Put the row's ability on a slot, or wear its attunement; only where slotted perks change (`slotsOpen`). */
+  private useAbilityRow(row: AbilityRow, slot: 0 | 1): void {
+    if (!this.canReslot()) {
+      this.note = 'Change these in the village or at a rest room.';
+      this.render();
+      return;
+    }
+    const done = row.kind === 'slot' ? this.profile.slotAbility(slot, row.id) : this.profile.attune(row.id);
+    this.note = '';
+    if (done) this.onChange();
+    this.render();
+  }
+
+  /**
+   * The Abilities tab (`docs/progression.md`, "The screens"): slots 1 and 2 at the top with the
+   * off-hand's on 3, then every ability the hero knows, each with a button for either slot (48 px),
+   * then the Sorceress's attunements. Passives and moves learned are listed below as always on.
+   */
+  private abilitiesHtml(): string {
+    const cls = this.profile.data.heroClass;
+    const slots = this.profile.slots;
+    if (!cls || !slots) return '<div class="abilities-note">Choose a class first: Play opens the class screen.</div>';
+    const title = (id: string) => cardById(id)?.name ?? ABILITY_NAMES[id as AbilityKind] ?? id;
+    const icon = (id: string) => {
+      const kind = slotKind(id);
+      return kind && ICONS[kind] ? `<img class="pixel-art ability-icon" src="${iconUrl(ICONS[kind])}" alt="">` : '';
+    };
+    const offhand = this.profile.loadout().mods.offhand;
+    const off = offhand ? OFFHAND_ABILITY[offhand] : null;
+    const top = `<div class="ability-slots">
+        ${slots.map((id, i) => `<div class="ability-slot"><span class="ability-key">${i + 1}</span>${icon(id)}<b>${title(id)}</b></div>`).join('')}
+        <div class="ability-slot off${off ? '' : ' empty'}"><span class="ability-key">3</span>${off ? `${icon(off)}<b>${ABILITY_NAMES[off]}</b>` : '<em>Off-hand</em>'}</div>
+      </div>`;
+    const reslot = this.canReslot();
+    const worn = this.profile.attunement;
+    const rows = this.abilityRows()
+      .map((row, i) => {
+        const chosen = i === this.aRow ? ' chosen' : '';
+        if (row.kind === 'attune') {
+          const on = row.id === worn;
+          const card = row.id ? cardById(row.id) : undefined;
+          return `${row.id === undefined ? '<div class="talent-sub">Your bolts</div>' : ''}<div class="ability-row attune${on ? ' in' : ''}${chosen}">
+            <div class="ability-name"><span class="ability-mark">${KIND_MARK.attunement}</span>${card?.name ?? 'Plain bolts'}${on ? ' <span class="ability-on">worn</span>' : ''}</div>
+            <div class="ability-text">${card?.text ?? 'Your bolts as they are.'}</div>
+            <div class="ability-btns"><button data-action="abilitySlot" data-row="${i}" data-slot="0" ${reslot && !on ? '' : 'disabled'}>Wear</button></div>
+          </div>`;
+        }
+        const card = cardById(row.id);
+        const at = slots.indexOf(row.id);
+        return `<div class="ability-row${at >= 0 ? ' in' : ''}${chosen}">
+            <div class="ability-name">${icon(row.id)}${row.id && card ? `<span class="ability-mark">${KIND_MARK.ability}</span>` : ''}${title(row.id)}${at >= 0 ? ` <span class="ability-on">on ${at + 1}</span>` : ''}</div>
+            <div class="ability-text">${card ? card.text : `Your class's own.`}</div>
+            <div class="ability-btns">
+              <button data-action="abilitySlot" data-row="${i}" data-slot="0" ${reslot && at !== 0 ? '' : 'disabled'}>1</button>
+              <button data-action="abilitySlot" data-row="${i}" data-slot="1" ${reslot && at !== 1 ? '' : 'disabled'}>2</button>
+            </div>
+          </div>`;
+      })
+      .join('');
+    const always = this.profile.cards
+      .map((id) => cardById(id))
+      .filter((c) => c && (c.kind === 'passive' || c.kind === 'move' || c.kind === 'upgrade'))
+      .map((c) => `<div class="ability-row always"><div class="ability-name"><span class="ability-mark">${KIND_MARK[c!.kind]}</span>${c!.name} <span class="ability-on">${KIND_WORD[c!.kind]}</span></div><div class="ability-text">${c!.text}</div></div>`)
+      .join('');
+    const where = reslot ? '' : '<div class="abilities-note">Change these in the village or at a rest room.</div>';
+    return `<div class="abilities">${top}${where}${this.note ? `<div class="abilities-note">${this.note}</div>` : ''}
+      <div class="talent-sub">Abilities you know</div>${rows}
+      ${always ? `<div class="talent-sub">Always on</div>${always}` : ''}</div>`;
+  }
+
   private championHtml(): string {
     const c = this.profile.champion;
     const earned = championPointsEarned(c.xp);

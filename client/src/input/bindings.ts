@@ -29,8 +29,9 @@ export const keyboardBindings: Record<ButtonAction, string[]> = {
   tab1: ['Digit1'],
   tab2: ['Digit2'],
   tab3: ['Digit3'],
-  tabPrev: [],
-  tabNext: [],
+  // [ and ] step through the hero screen's tabs, as LB and RB do: the fourth tab has no number of its own.
+  tabPrev: ['BracketLeft'],
+  tabNext: ['BracketRight'],
   menuUp: [],
   menuDown: [],
   menuLeft: [],

@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 415, the Abilities tab (the cards item, part)
+
+**What changed**
+
+- The hero screen's 2 is now the Abilities tab (`EquipScreen.abilitiesHtml`): slots 1, 2 and the off-hand's 3 across the top with their icons, then every ability the hero knows (the class's two, then each ability card learned), each marked "on 1" or "on 2" with a 48 px button for either slot; then, for a Sorceress who has learned one, plain bolts and each attunement with Wear; then the passives, moves and upgrades learned as "Always on".
+- Keys and a pad first: up and down choose, F or A puts the chosen on slot 1, J or RT on slot 2 (an ability already on the other slot changes places), F or A wears an attunement; the prompt strip says so. A click or a tap on a row's button does the same. Outside the village, a reached rest room or the antechamber the buttons are off and the tab says where to change them, as the server keeps them there (Session 414).
+- Talents moved to 3; the champion board is reached by [ and ] (new keys for the tabs' LB and RB) or a click, until the removal item takes both boards.
+- Tests: `tests/abilities-tab.e2e.ts` at 1920x1080 and 390x844 (a Knight learns Shield Rush and Consecrate on `?jump=card-choice`, Tab then 2 lists four, every button at least 48 px and on screen, S S F puts Shield Rush on 1, a click puts Consecrate on 2, the save keeps both); `padmenus.e2e` and `smoke.e2e` step to the talents a tab later.
+
+check green (964); abilities-tab, card-screen, padmenus and the smoke's bag test green.
+
+**Learned**
+
+- A jump's room puts the table's loadout in place of every `loadout` message, not only the hello (rule 1), so nothing a page changes in a jump reaches the server; the room's half of slotting is proved by `abilitySlots.test.ts` instead.
+
+**Next**
+
+- Each card's effect, moved from its specialization onto the slotted card or the learned passive (Shield Rush's taunt first), then cards with pictures of their own.
+- jump: card-choice (learn two, then Tab and 2: put a card on a slot).
+
 ## 2026-12-07: Session 414, slots 1 and 2 hold what the hero knows (the cards item, part)
 
 **What changed**

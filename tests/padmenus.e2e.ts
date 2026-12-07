@@ -190,7 +190,8 @@ test("the hero screen on a pad: the d-pad moves the cursor, LB and RB change tab
     r.back = g.equip.cursor === first && g.equip.tab === "gear";
     press(4); // LB: round to the last tab, dropping nothing
     r.lb = g.equip.tab === "champion" && bag() === bag0;
-    press(5); // RB
+    press(5); // RB: round to the bag, then the Abilities tab, then the talents
+    press(5);
     press(5);
     r.rb = g.equip.tab === "talents" && resets === 0;
     press(5);
