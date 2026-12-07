@@ -2,6 +2,27 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 421, the Rogue's cards act (the cards item, part)
+
+**What changed**
+
+- From the Shadows, once learned: a roll through an enemy primes the next hit to crit from behind (Patient Blade waits longer, Deep Cut hits harder). A priming from Vanishing Step (Shadowstep) or Smoke Step counts for any Rogue.
+- Smoke Bomb on its slot (the Disengage's place) hides him from enemies (Thick Smoke longer; Smoke Step, new, primes From the Shadows as the smoke bursts). The class's own abilities are unchanged.
+- The Rogue's own Shadowstep and Fan of Knives take their upgrades: Long Shadow reaches further, Vanishing Step primes, Knife Storm throws twice the knives, Honed Knives hit harder.
+- Deadeye, once learned: any knife in an enemy's back crits (not only a charged shot, which a Rogue's knives do not have); Cold Eye a wider back, Killing Blow harder.
+- `rogueCards.test.ts`, 5 tests.
+
+check green (1006).
+
+**Learned**
+
+- A Rogue fights in sword style with daggers and bow style with knives, so every Rogue card is checked by `hasCard` alone, never by the style's specialization.
+
+**Next**
+
+- Venom Blades (a dagger's hit or a knife's adds a venom stack, as Venom Volley's arrows do) with Lingering Venom and Toxic Bite; Vanish (a dodge leaves smoke); then Shield Slam, Triple Shot, Quick Riposte, Quick Draw, Steady Guard; then the Crescendo cards as abilities.
+- jump: none fits yet; the cards item's jumps (sorceress-, ranger-, rogue-cards) are worth one session once the effects are in.
+
 ## 2026-12-07: Session 420, the Ranger's cards act (the cards item, part)
 
 **What changed**

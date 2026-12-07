@@ -1101,11 +1101,13 @@ export function galeReady(state: SimState, p: PlayerState): boolean {
  */
 export function deadeye(owner: PlayerState | undefined, pr: ProjectileState, e: EnemyState, dirX: number, dirZ: number): number {
   const s = tuning.specs;
-  if (!owner || owner.spec?.bow !== 'assassin' || !pr.charged || pr.style !== 'bow') return 1;
+  // An Assassin's charged shot, or any knife a Rogue with the Deadeye card throws (the cards item).
+  const card = pr.style === 'bow' && hasCard(owner ?? {}, 'rogue.deadeye');
+  if (!owner || ((owner.spec?.bow !== 'assassin' || !pr.charged || pr.style !== 'bow') && !card)) return 1;
   const len = Math.hypot(dirX, dirZ) || 1;
   const along = (dirX / len) * Math.sin(e.yaw) + (dirZ / len) * Math.cos(e.yaw);
-  const arc = hasStyleNode(owner, 'bow', 'cold-eye') ? s.treeDeadeyeBackDeg : s.deadeyeBackDeg;
-  const crit = hasStyleNode(owner, 'bow', 'killing-blow') ? s.treeDeadeyeCritMult : s.deadeyeCritMult;
+  const arc = nodeOrCard(owner, 'bow', 'cold-eye', 'rogue.cold-eye') ? s.treeDeadeyeBackDeg : s.deadeyeBackDeg;
+  const crit = nodeOrCard(owner, 'bow', 'killing-blow', 'rogue.killing-blow') ? s.treeDeadeyeCritMult : s.deadeyeCritMult;
   return along >= Math.cos((arc * Math.PI) / 180) ? crit : 1;
 }
 
@@ -1166,8 +1168,10 @@ export function stepVenom(state: SimState, e: EnemyState, height: number): void 
  * stands (and stops, if no one does). Their hits and a strike already swinging still land.
  */
 export function smokeBomb(state: SimState, p: PlayerState): void {
-  if (p.spec?.bow !== 'assassin' || p.style !== 'bow' || tuning.specs.smokeSeconds <= 0) return;
-  p.hiddenUntil = state.time + (hasNode(p, 'thick-smoke') ? tuning.specs.treeSmokeSeconds : tuning.specs.smokeSeconds);
+  if (((p.spec?.bow !== 'assassin' || p.style !== 'bow') && !firing(p, 'rogue.smoke-bomb')) || tuning.specs.smokeSeconds <= 0) return;
+  // Smoke Step (the cards item): the smoke readies From the Shadows.
+  if (hasCard(p, 'rogue.smoke-step')) primeShadow(state, p);
+  p.hiddenUntil = state.time + (hasNode(p, 'thick-smoke') || hasCard(p, 'rogue.thick-smoke') ? tuning.specs.treeSmokeSeconds : tuning.specs.smokeSeconds);
   state.events.push({ kind: 'smokeBomb', playerId: p.id, x: p.x, y: p.y, z: p.z });
 }
 
@@ -1387,7 +1391,7 @@ export function shadowstep(state: SimState, p: PlayerState, colliders: readonly 
   const e = state.enemies.find((o) => o.id === p.attackTarget);
   if (!e || !isTargetable(e) || Math.abs(e.y - p.y) > 1.2) return null;
   const er = enemyStats(e.kind).radius;
-  const longer = hasNode(p, 'long-shadow') ? tuning.specs.treeShadowstepReach - tuning.specs.shadowstepReach : 0;
+  const longer = hasNode(p, 'long-shadow') || hasCard(p, 'rogue.long-shadow') ? tuning.specs.treeShadowstepReach - tuning.specs.shadowstepReach : 0;
   const reach = (own ? tuning.abilities.shadowstepReachM : tuning.abilities.chargeDistance + tuning.specs.shadowstepReach) + longer + er;
   if (Math.hypot(e.x - p.x, e.z - p.z) > reach) return null;
   // Behind it is opposite its facing; a wall there leaves the Rogue as far round as it allows.
@@ -1400,7 +1404,7 @@ export function shadowstep(state: SimState, p: PlayerState, colliders: readonly 
   p.z = e.z + dir.z * d;
   p.yaw = Math.atan2(e.x - p.x, e.z - p.z);
   state.events.push({ kind: 'shadowstep', playerId: p.id, fromX: from.x, fromZ: from.z, x: p.x, y: p.y, z: p.z });
-  if (hasNode(p, 'vanishing-step')) primeShadow(state, p);
+  if (hasNode(p, 'vanishing-step') || hasCard(p, 'rogue.vanishing-step')) primeShadow(state, p);
   return e;
 }
 
@@ -1414,10 +1418,10 @@ export function fanOfKnives(state: SimState, p: PlayerState, own = false): void 
   // `own`: the Rogue class's Fan of Knives (class abilities), a throw of its own with no spin.
   const s = tuning.specs;
   const a = tuning.abilities;
-  const storm = hasNode(p, 'knife-storm') ? s.treeFanKnives / Math.max(1, s.fanKnives) : 1;
+  const storm = hasNode(p, 'knife-storm') || hasCard(p, 'rogue.knife-storm') ? s.treeFanKnives / Math.max(1, s.fanKnives) : 1;
   const n = Math.round((own ? a.fanOfKnivesKnives : s.fanKnives) * storm);
   if ((!own && specOf(p) !== 'rogue') || n <= 0) return;
-  const honed = hasNode(p, 'honed-knives') ? s.treeKnifeMult : 1;
+  const honed = hasNode(p, 'honed-knives') || hasCard(p, 'rogue.honed-knives') ? s.treeKnifeMult : 1;
   const each = own ? a.fanOfKnivesDamage : a.whirlwindDamage * s.fanKnifeDamage;
   const payload = { damage: each * honed * tuning.combat.baseDamage, poise: 0.5, knockback: 0, heavy: false };
   state.events.push({ kind: 'fire', playerId: p.id, projectile: 'arrow', heavy: true });
@@ -1431,26 +1435,32 @@ export function fanOfKnives(state: SimState, p: PlayerState, own = false): void 
  * prediction primes it too, against the last snapshot's enemies.
  */
 export function shadowPass(state: SimState, p: PlayerState): void {
-  if (specOf(p) !== 'rogue' || tuning.specs.shadowWindowS <= 0) return;
+  if (!shadowsOf(p) || tuning.specs.shadowWindowS <= 0) return;
   const through = state.enemies.some(
     (e) => isTargetable(e) && Math.abs(e.y - p.y) < 1.2 && Math.hypot(e.x - p.x, e.z - p.z) < tuning.movement.radius + enemyStats(e.kind).radius,
   );
   if (through) primeShadow(state, p);
 }
 
+/** Whether a roll through an enemy primes this hero: a Rogue specialization's, or the From the Shadows card's. */
+function shadowsOf(p: PlayerState): boolean {
+  return specOf(p) === 'rogue' || hasCard(p, 'rogue.from-the-shadows');
+}
+
 /** Prime From the shadows for `specs.shadowWindowS` (Patient Blade's, with it), with its cue when it was not already primed. */
 function primeShadow(state: SimState, p: PlayerState): void {
   const fresh = (p.shadowUntil ?? -1) <= state.time;
-  p.shadowUntil = state.time + (hasNode(p, 'patient-blade') ? tuning.specs.treeShadowWindowS : tuning.specs.shadowWindowS);
+  p.shadowUntil = state.time + (hasNode(p, 'patient-blade') || hasCard(p, 'rogue.patient-blade') ? tuning.specs.treeShadowWindowS : tuning.specs.shadowWindowS);
   if (fresh) state.events.push({ kind: 'shadowPrimed', playerId: p.id, x: p.x, y: p.y, z: p.z });
 }
 
 /** The multiplier a primed Rogue's hit takes (and spends the priming on), or 1. A bleed's tick never spends it. */
 export function shadowStrike(state: SimState, hero: PlayerState, hit: HitSpec): number {
   if (hero.shadowUntil === undefined || hit.dot) return 1;
-  const live = hero.shadowUntil > state.time && specOf(hero) === 'rogue';
+  // A priming from Shadowstep or Smoke Step counts for a Rogue without the From the Shadows card too.
+  const live = hero.shadowUntil > state.time && (shadowsOf(hero) || hero.heroClass === 'rogue');
   delete hero.shadowUntil;
-  return live ? (hasNode(hero, 'deep-cut') ? tuning.specs.treeShadowCritMult : tuning.specs.shadowCritMult) : 1;
+  return live ? (hasNode(hero, 'deep-cut') || hasCard(hero, 'rogue.deep-cut') ? tuning.specs.treeShadowCritMult : tuning.specs.shadowCritMult) : 1;
 }
 
 /**
