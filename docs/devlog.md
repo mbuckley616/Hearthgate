@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 441, one tab at a time (Solo first 5)
+
+**What changed**
+
+- The game page holds the Web Lock `hearthgate.save` for as long as it is open (`client/src/game/tabLock.ts`). The game still starts at once: the lock is asked beside it (`ifAvailable`), never waited for, so `window.game` is there straight after loading as before.
+- A second tab is told on the lock's answer: its Profile goes read-only (`Profile.readOnly`, `save()` returns), a solo world pauses (`setPaused`), the keys stop, and a card says "Hearthgate is open in another tab" with **Play here** (F, a pad's A, Enter on the focused button, a click or tap; 48 px). Play here sets a `sessionStorage` flag and reloads; the reloaded page asks with `steal`, reads the save fresh and plays. The tab it was taken from is told by its rejected request and shows the same card, with no reload, so two tabs never reload against each other.
+- A jump never asks for the lock (its save is a throwaway). A browser without Web Locks plays as before.
+- `tests/tab-lock.ts` (check): a fake lock manager, the first tab holding, the second told and writing nothing, Play here stealing and spending its flag, the first told once, no Web Locks. `tests/tab-lock.e2e.ts`: two pages in one Chromium context, F takes over, the first shows the card, a jump beside them plays. Smoke and save-file e2e rerun green (14 of 14), the two smoke tests Session 440's first try broke among them.
+
+check green (829 and the new check).
+
+**Learned**
+
+- The steal is told to the losing tab only as its `request` promise rejecting (AbortError); the callback's held promise never settles, which is what keeps the lock for the page's life.
+
+**Next**
+
+- Solo first 5 is built: its gate (export, clear, import) was Session 439's e2e. Left in the current section for the builder: champion points refunded as coin once Towns 1 (#287) is on main. jump: none (needs two tabs: open the hosted game twice in one browser).
+
 ## 2026-12-07: Session 440, the browser asked to keep the save (Solo first 5, part)
 
 **What changed**

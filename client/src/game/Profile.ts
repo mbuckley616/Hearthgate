@@ -220,6 +220,12 @@ export class Profile {
   /** This browser's own village (P2): sent in the hello when joining one, and what its room sends back. */
   village: OwnVillage;
 
+  /**
+   * Set when another tab holds the save (one tab at a time, `tabLock.ts`): this tab stops writing, so the
+   * tab playing is the only one that saves and nothing it saves is overwritten by a stale copy.
+   */
+  readOnly = false;
+
   /** Where it saves: the player's own keys, or a jump's throwaway ones (docs/jump-ins.md rule 2). */
   private readonly keys = { data: STORAGE_KEY, champion: CHAMPION_KEY, village: VILLAGE_KEY };
 
@@ -331,6 +337,7 @@ export class Profile {
   }
 
   save(): void {
+    if (this.readOnly) return;
     try {
       localStorage.setItem(this.keys.data, JSON.stringify(this.data));
       localStorage.setItem(this.keys.champion, JSON.stringify(this.champion));

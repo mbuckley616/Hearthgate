@@ -1773,3 +1773,14 @@ body {
   font-size: 13px;
   color: #ffb877;
 }
+
+/* One tab at a time (Solo first 5): over every card, the loading card's included. */
+.other-tab-card {
+  z-index: 40;
+}
+
+.other-tab-play {
+  margin: 22px 0 0;
+  min-height: 48px;
+  width: 100%;
+}

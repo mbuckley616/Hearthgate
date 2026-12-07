@@ -10,6 +10,8 @@ import { GamepadSource } from '../input/GamepadSource';
 import { InputManager } from '../input/InputManager';
 import { KeyboardMouseSource } from '../input/KeyboardMouseSource';
 import { emptyFrame, type ActionFrame } from '../input/actions';
+import { OtherTabCard } from '../ui/OtherTabCard';
+import { holdTheSave, takeOver } from './tabLock';
 import { GAME_KEYS } from '../input/bindings';
 import { nameOf } from '../ui/gearText';
 import type { World } from '@hearthgate/shared/level/arena';
@@ -148,6 +150,8 @@ export class Game {
   private readonly summary = new RunSummary();
   /** Between Play and the room's welcome, which the free server can take a minute to send. */
   private readonly loading = new LoadingCard();
+  /** One tab at a time (Solo first 5): up once another tab holds the save; this tab has stopped. */
+  private readonly otherTab = new OtherTabCard(() => takeOver());
   /** This page has been in a room once: a wait after that is a portal's hand-off, not the server waking. */
   private playedOnce = false;
   /**
@@ -559,10 +563,22 @@ export class Game {
   }
 
   start(): void {
+    // The lock's answer comes later; the game starts now and stops only if another tab has the save.
+    if (!this.jump) holdTheSave(() => this.elsewhere());
     this.lastTime = performance.now();
     this.updateOverlay();
     requestAnimationFrame(this.frame);
     this.keepAliveWhenHidden();
+  }
+
+  /**
+   * Another tab holds the save, or has just taken it: stop saving, pause a solo world and say so. A
+   * party's room plays on without this tab's keys, as it would for a player who stepped away.
+   */
+  private elsewhere(): void {
+    this.profile.readOnly = true;
+    this.kbm.exitPointerLock();
+    this.otherTab.show();
   }
 
   /**
@@ -1039,9 +1055,14 @@ export class Game {
     const realDt = Math.min(0.1, frameDt);
     this.lastTime = clock.last;
     // A solo game's host is this browser's own: the pause card stops its world (Solo first 2). A party's runs on.
-    this.session.setPaused(this.paused);
+    this.session.setPaused(this.paused || this.otherTab.visible);
 
     let actions = this.input.poll(realDt);
+    // A tab that has lost the save takes only Play here: F or a pad's A.
+    if (this.otherTab.visible) {
+      if (actions.pressed.has('interact')) takeOver();
+      actions = emptyFrame();
+    }
     // Before the next room's level: arriving in a village forgets carried finds the old room never banked.
     const departed = this.session.takeDeparted();
     if (departed) this.progress(departed.events, 0, departed.id);
