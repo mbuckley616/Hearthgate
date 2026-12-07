@@ -26,7 +26,7 @@ import { readCarry, type AwaySeat, type Carry } from './carry';
  * The map of what moved (each kept as it was, message for message):
  *   RoomRules     the session and its callbacks; a message after the session (onPeerMessage);
  *                 henchmen arriving in the create options; the party's hand-off on a ring
- *                 (henchmen, the hirer's session renamed, focus and health down a run) and one
+ *                 (henchmen, the hirer's session renamed, health down a run) and one
  *                 player's walk home from the end card (D10).
  *   VillageRules  the village save (P2) and its owners, tiers and upgrades (P4), plots, the store's
  *                 shelves, buy and sell (P5), Wren's portal menu (P7), hire and dismiss and the
@@ -182,15 +182,14 @@ export abstract class RoomRules<Seat = unknown> {
 
   /**
    * The first player in brings what the party carried from the other host (Solo first 3): their health
-   * and focus from the floor before, and the henchmen who follow them, as a hand-off on one host
+   * from the floor before, and the henchmen who follow them, as a hand-off on one host
    * arranges before it sends the seat.
    */
   private takeCarry(peer: string): void {
     const c = this.carry;
-    if (c.hp === undefined && !c.focus && c.leader === undefined) return;
+    if (c.hp === undefined && c.leader === undefined) return;
     this.carry = { ...(c.purse ? { purse: c.purse } : {}), ...(c.village ? { village: c.village } : {}) };
     if (c.hp !== undefined) this.host.awaitHealth(peer, c.hp);
-    if (c.focus) this.host.awaitFocus(peer, c.focus);
     if (c.leader !== undefined) this.host.renameAwaitedLeader(c.leader, peer);
   }
 
@@ -209,7 +208,7 @@ export abstract class RoomRules<Seat = unknown> {
   /**
    * The party leaves this host (Solo first 3): each player is sent an away seat, the room to make on
    * the other host and what to make it with, carrying what a hand-off here would have arranged (the
-   * henchmen, the player's health and focus down a run, the purse the floor put in `createOptions.carry`).
+   * henchmen, the player's health down a run, the purse the floor put in `createOptions.carry`).
    * A run's home village is not reachable from the other host, so `home` stays behind; the page adds
    * its village save, from which that host makes the run a home of its own.
    */
@@ -220,8 +219,6 @@ export abstract class RoomRules<Seat = unknown> {
     for (const peer of peers) {
       const carry: Carry = { ...readCarry(createOptions.carry), leader: peer };
       if (level === 'floor') {
-        const focus = this.host.focusOf(peer);
-        if (focus) carry.focus = focus;
         const hp = this.host.healthOf(peer);
         if (hp !== undefined) carry.hp = hp;
       }
@@ -262,9 +259,6 @@ export abstract class RoomRules<Seat = unknown> {
         const { seat, peer: next } = await lobby.reserve(target);
         // Henchmen keep to whoever hired them (Michael, 15 Nov): the hirer arrives under a new session.
         lobby.find(target)?.host.renameAwaitedLeader(peer, next);
-        // Focus (B7) goes on down a run's floors and ends with the run.
-        const focus = level === 'floor' ? this.host.focusOf(peer) : undefined;
-        if (focus) lobby.find(target)?.host.awaitFocus(next, focus);
         const hp = level === 'floor' ? this.host.healthOf(peer) : undefined;
         if (hp !== undefined) lobby.find(target)?.host.awaitHealth(next, hp);
         this.link.send({ k: 'handoff', reservation: seat, level }, peer);

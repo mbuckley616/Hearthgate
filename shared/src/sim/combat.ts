@@ -8,7 +8,6 @@ import { damageTakenMult, familyOf, focused, parryWindowMs, talentDamage, talent
 import type { Combo, DamageType, EnemyState, HeroHit, PlayerState, SimState } from './types';
 import { ADD_WEAKNESS, GOBLINS, roleOf } from './roles';
 import { jobFor, noteJob } from './signatures';
-import { focusBonus } from './focus';
 import { pilferOn, spillSack } from './pilfer';
 import { spendStamina, staminaMax } from './stamina';
 import { countPayoff, masteryPayoffMult, masteryTwists } from './mastery';
@@ -69,7 +68,7 @@ export interface HitSpec {
 export function styleDamageBonus(p: PlayerState, style: Style): number {
   // A henchman has no talents to spend: its level is its build (P12).
   const hench = p.henchman ? tuning.hirelings.damagePerLevel * (levelFor(p.xp[style]) - 1) : 0;
-  return p.mods.damage[style] + talentDamage(p, style) + championDamage(p) + hench + focusBonus(p, style);
+  return p.mods.damage[style] + talentDamage(p, style) + championDamage(p) + hench;
 }
 
 /**

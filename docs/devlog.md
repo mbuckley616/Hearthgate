@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 428, Focus out (the removal item, part)
+
+**What changed**
+
+- The hero's Focus (B7) is gone: `sim/focus.ts` and its test, `PlayerState.styleFocus`, `bosses.focus`, `focusPerFloor` and `focusMaxFloors` and their sliders, the floor's earning as the deeper ring is taken, the loss on a swap, its damage in `damageMult`, the HUD's gold "Focus +N%" line and its style.
+- The hand-offs no longer carry it: `HostSession.focusOf` and `awaitFocus`, the deeper ring's and the away seat's focus, and `Carry.focus` (an old carry's focus is read past, as any unknown field; `rooms.test.ts` keeps one in its bounds test). The netcode smoke's check that a floor of focus rode the hand-off goes with it.
+- The focus orb's Focus (an off-hand ability the Sorceress keeps, the progression note's Classes table) is untouched.
+
+check green (1008, after focus.test.ts's tests left); test:net green.
+
+**Learned**
+
+- The progression note's "Focus" is B7's alone; the orb's ability of the same name stays, so a grep for "focus" is mostly menus and the orb.
+
+**Next**
+
+- Combo mastery and runes out, then the talent board and the specializations; champion points once Towns 1 is on main.
+
 ## 2026-12-07: Session 427, Flow out (the removal item, part)
 
 **What changed**

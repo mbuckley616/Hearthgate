@@ -380,7 +380,7 @@ describe('moving between hosts (Solo first 3)', () => {
     expect(to(floor, 'a', 'handoff')[0].reservation).toEqual({ away: { kind: 'village', options: {} } });
   });
 
-  it('reads a carry for shape and bounds alone', () => {
+  it('reads a carry for shape and bounds alone, an old focus ignored', () => {
     const f = make('floor', { seed: 7, carry: { purse: { coin: -5, lumber: 1, stone: 1 }, hp: 'lots', focus: { style: 'axe', floors: 2 } } });
     expect(f.rules.host.sim.floor!.purse).toBeUndefined();
     join(f, 'a');

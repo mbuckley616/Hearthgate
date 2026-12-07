@@ -1,5 +1,4 @@
 import { COMBO_NAMES as COMBO_WORDS, MASTERY_PAYOFF_RANKS, MASTERY_ROMAN as ROMAN, masteryThresholds } from '@hearthgate/shared/sim/mastery';
-import { focusBonus } from '@hearthgate/shared/sim/focus';
 import { heldLine } from '@hearthgate/shared/sim/gravehand';
 import { ABILITY_NAMES, OFFHAND_ABILITY, STRING_MOVES, abilityTiming, tuning, type Style } from '@hearthgate/shared/config/tuning';
 import { levelUnlock, levelFor, levelProgress } from '@hearthgate/shared/sim/gear';
@@ -14,8 +13,6 @@ import { CLASS_NAMES, heroAbilities } from '@hearthgate/shared/sim/classes';
 import { abilityTitle, heroTitle } from '@hearthgate/shared/sim/specs';
 import type { Combo, PlayerState, SimEvent, SimState } from '@hearthgate/shared/sim/types';
 
-/** A style's word on the focus line (B7). */
-const STYLE_WORD: Record<Style, string> = { sword: 'sword', bow: 'bow', staff: 'staff' };
 
 const TOAST_MS = 4200;
 
@@ -76,8 +73,6 @@ export class Hud {
   private shownPotions = -1;
   private shownBluePotions = -1;
   /** Focus (B7): a line under the belt while a run's floors have been one style's. */
-  private focus = document.createElement('div');
-  private shownFocus = '';
   /** Chilled (E1d): a line under the bars while it lasts, with the seconds left. */
   private chill = document.createElement('div');
   private shownChill = -1;
@@ -119,7 +114,6 @@ export class Hud {
     const bars = document.createElement('div');
     bars.className = 'hud-bars';
     this.draught.className = 'hud-draught';
-    this.focus.className = 'hud-focus';
     this.chill.className = 'hud-chill';
     this.held.className = 'hud-held';
     this.level.className = 'hud-level';
@@ -132,7 +126,7 @@ export class Hud {
     const face = document.createElement('div');
     face.className = 'hud-portrait-wrap';
     face.append(this.portrait, this.crest, this.levelBadge, xpTrack);
-    bars.append(this.level, hp, this.magicka, this.pips, this.draught, this.focus, this.chill, this.held);
+    bars.append(this.level, hp, this.magicka, this.pips, this.draught, this.chill, this.held);
     this.root.append(face, bars);
     // Top left, first in the corner's column: the party's frames go under it (`corner.ts`).
     topLeftColumn().prepend(this.root);
@@ -413,14 +407,6 @@ export class Hud {
       this.shownHeld = held;
       this.held.style.display = held ? 'block' : 'none';
       this.held.textContent = held;
-    }
-    // Focus (B7): what staying in one style has earned; a swap loses it, and the line goes with it.
-    const bonus = Math.round(focusBonus(p, p.style) * 100);
-    const focus = bonus > 0 ? `Focus +${bonus}% ${STYLE_WORD[p.style]}  ·  lost on a swap` : '';
-    if (focus !== this.shownFocus) {
-      this.shownFocus = focus;
-      this.focus.style.display = focus ? 'block' : 'none';
-      this.focus.textContent = focus;
     }
   }
 

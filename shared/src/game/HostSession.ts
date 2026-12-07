@@ -60,8 +60,6 @@ export class HostSession {
    * is set as that connection's hello lands.
    */
   private awaitedLeaders = new Map<string, string>();
-  /** Focus (B7) a connection brings from the floor before, by its session here: set on its hello. */
-  private awaitedFocus = new Map<string, NonNullable<PlayerState['styleFocus']>>();
   /** Health a connection brings from the floor before (Michael, 4 Dec), by its session here: set on its hello. */
   private awaitedHealth = new Map<string, number>();
   /**
@@ -144,13 +142,6 @@ export class HostSession {
       // One hero level: a player's three weapons' XP is the hero's one, the highest of them.
       this.between(() => addPlayer(this.sim, this.world, id, { ...msg.loadout, xp: oneHeroXp(msg.loadout.xp) }, true));
       this.remotes.set(peer, { id, slots: createSlots(slotConfig()) });
-      const focus = this.awaitedFocus.get(peer);
-      if (focus) {
-        this.awaitedFocus.delete(peer);
-        // The server's own count from the floor before; a swap on the way in loses it on the first step.
-        const me = this.sim.players.find((p) => p.id === id);
-        if (me) me.styleFocus = { ...focus };
-      }
       const hp = this.awaitedHealth.get(peer);
       if (hp !== undefined) {
         this.awaitedHealth.delete(peer);
@@ -406,18 +397,6 @@ export class HostSession {
 
   renameAwaitedLeader(from: string, to: string): void {
     for (const [hid, lead] of this.awaitedLeaders) if (lead === from) this.awaitedLeaders.set(hid, to);
-  }
-
-  /** A player's focus here (B7), by connection: what the next floor's room awaits for them. */
-  focusOf(peer: string): PlayerState['styleFocus'] {
-    const r = this.remotes.get(peer);
-    const f = r ? this.sim.players.find((p) => p.id === r.id)?.styleFocus : undefined;
-    return f ? { ...f } : undefined;
-  }
-
-  /** A connection arriving from the floor before brings its focus (B7): the room calls this before the hand-off. */
-  awaitFocus(peer: string, focus: NonNullable<PlayerState['styleFocus']>): void {
-    this.awaitedFocus.set(peer, { ...focus });
   }
 
   /** A player's health here, by connection: what the next floor's room awaits for them (Michael, 4 Dec). */
