@@ -1,7 +1,7 @@
 import { COMBO_NAMES as COMBO_WORDS, MASTERY_PAYOFF_RANKS, MASTERY_ROMAN as ROMAN, masteryThresholds } from '@hearthgate/shared/sim/mastery';
 import { focusBonus } from '@hearthgate/shared/sim/focus';
 import { heldLine } from '@hearthgate/shared/sim/gravehand';
-import { ABILITIES, ABILITY_NAMES, OFFHAND_ABILITY, STRING_MOVES, abilityTiming, tuning, type Style } from '@hearthgate/shared/config/tuning';
+import { ABILITY_NAMES, OFFHAND_ABILITY, STRING_MOVES, abilityTiming, tuning, type Style } from '@hearthgate/shared/config/tuning';
 import { levelUnlock, levelFor, levelProgress } from '@hearthgate/shared/sim/gear';
 import { gearLine, nameOf as itemNameOf } from './gearText';
 import { cooldownMult, pointsEarned, pointsSpent } from '@hearthgate/shared/sim/talents';
@@ -11,7 +11,7 @@ import { canPayMagicka, magickaMax } from '@hearthgate/shared/sim/magicka';
 import { topLeftColumn } from './corner';
 import { ICONS, iconUrl } from './pixelArt';
 import { frameClass } from './classCrest';
-import { CLASS_NAMES } from '@hearthgate/shared/sim/classes';
+import { CLASS_NAMES, heroAbilities } from '@hearthgate/shared/sim/classes';
 import { abilityTitle, heroTitle } from '@hearthgate/shared/sim/specs';
 import type { Combo, PlayerState, SimEvent, SimState } from '@hearthgate/shared/sim/types';
 
@@ -39,7 +39,7 @@ function potionSlot(slot: { root: HTMLDivElement; count: HTMLDivElement }, n: nu
  * for now, as '0' and '1' a slot: the blue pip's rule, a string so the HUD touches the page only on a change.
  */
 export function abilityShort(p: PlayerState): string {
-  const kinds = [...ABILITIES[p.style], p.mods.offhand ? OFFHAND_ABILITY[p.mods.offhand] : null];
+  const kinds = [...heroAbilities(p), p.mods.offhand ? OFFHAND_ABILITY[p.mods.offhand] : null];
   return kinds.map((k) => (k && !canPayMagicka(p, k) ? '1' : '0')).join('');
 }
 
@@ -342,7 +342,7 @@ export class Hud {
     this.vignette.style.opacity = String(this.hurtFlash * 0.8);
 
     // Ability cooldowns for the active hero: a dark sweep that empties as it recharges.
-    ABILITIES[p.style].forEach((kind, i) => {
+    heroAbilities(p).forEach((kind, i) => {
       const slot = this.slots[i];
       const left = p.cooldowns[p.style][i];
       const total = abilityTiming(kind).cooldown * cooldownMult(p);

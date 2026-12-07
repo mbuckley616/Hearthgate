@@ -1,3 +1,4 @@
+import { heroAbilities } from './classes';
 import { ABILITIES, ABILITY_NAMES, FAMILY_STYLE, comboHit, familyHit, stringHit, tuning, type WeaponFamily, type AbilityKind, type ComboHit, type Style } from '../config/tuning';
 import { championArmour, championCooldown, championRecharge, championRecovery, championSpeed } from './champion';
 import { flowSpeed } from './flow';
@@ -128,6 +129,8 @@ export function talentText(style: Style, id: TalentId): string {
       return `+${t.frostRingRadiusPerRank} m radius, +${t.frostFreezeMsPerRank / 1000} s freeze`;
     case 'blink':
       return `+${t.blinkDistancePerRank} m distance, +${pct(t.blinkCritPerRank)} crit damage`;
+    case 'shadowstep':
+    case 'fanOfKnives':
     case 'bash':
     case 'ward':
     case 'deflect':
@@ -170,7 +173,7 @@ export function boardProblem(xp: number, ranks: TalentRanks): string | null {
 
 /** Rank of the Q/E upgrade for an ability of the hero's current style (0 if it isn't theirs). */
 export function abilityRank(p: PlayerState, kind: AbilityKind): number {
-  const slot = ABILITIES[p.style].indexOf(kind);
+  const slot = heroAbilities(p).indexOf(kind);
   return slot < 0 ? 0 : rankOf(p, slot === 0 ? 'q' : 'e');
 }
 

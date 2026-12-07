@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { Profile } from '../client/src/game/Profile';
 import { readLoadout } from '../shared/src/net/validate';
 import { entryOf } from '../shared/src/sim/catalogue';
+import { xpForLevel } from '../shared/src/sim/gear';
 
 const store = new Map<string, string>();
 (globalThis as { localStorage?: unknown }).localStorage = {
@@ -86,3 +87,29 @@ ok('a Knight saved with a bow in hand loads with the sword in hand instead, a lo
 store.set('hearthgate.profile.v2', JSON.stringify({ ...JSON.parse(store.get('hearthgate.profile.v2')!), heroClass: 'wizard' }));
 assert.equal(new Profile().needsClass(), true);
 ok('an unknown class reads as none, so the class screen opens');
+
+// The cards learned (the cards item): a Knight at level 9 learns two, the loadout carries them and the
+// server takes it; another class's or one past the level is refused; a new class keeps only the shared
+// list's; an edited save drops what it could not have.
+{
+  const x = xpForLevel(9);
+  store.set('hearthgate.profile.v2', JSON.stringify({ version: 2, xp: { sword: x, bow: x, staff: x }, bag: [], worn: { weapon: item('c-sword', 'bronze-sword') }, talents: {}, runs: 0, wins: 0, coin: 0, name: 'Card', heroClass: 'knight' }));
+  const c = new Profile();
+  assert.equal(c.learnCard('rogue.smoke-bomb'), false);
+  assert.equal(c.learnCard('knight.blade-tempest'), false);
+  assert.equal(c.learnCard('knight.shield-rush'), true);
+  assert.equal(c.learnCard('shared.full-chain'), true);
+  assert.deepEqual(readLoadout(JSON.parse(JSON.stringify(c.loadout())))?.cards, ['knight.shield-rush', 'shared.full-chain']);
+  assert.deepEqual(new Profile().cards, ['knight.shield-rush', 'shared.full-chain']);
+  ok('a Knight learns Shield Rush and Full Chain, refused a Rogue card and a level-50 one; the server takes the loadout and a reload keeps them');
+
+  c.chooseClass('ranger');
+  assert.deepEqual(c.cards, ['shared.full-chain']);
+  ok('taking another class keeps only the shared list\'s cards');
+
+  store.set('hearthgate.profile.v2', JSON.stringify({ ...JSON.parse(store.get('hearthgate.profile.v2')!), cards: ['shared.full-chain', 'ranger.wildwood', 'knight.mercy', 42] }));
+  const e = new Profile();
+  assert.deepEqual(e.cards, ['shared.full-chain']);
+  assert.notEqual(readLoadout(JSON.parse(JSON.stringify(e.loadout()))), null);
+  ok('an edited save drops cards past its level, another class\'s and junk, so the server takes it');
+}
