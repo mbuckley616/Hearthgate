@@ -3,8 +3,7 @@ import { ABILITY_NAMES, OFFHAND_ABILITY, STYLES, tuning, type AbilityKind, type 
 import { cardById, slotKind, slottable } from '@hearthgate/shared/sim/cards';
 import { ICONS, iconUrl } from './pixelArt';
 import { KIND_MARK, KIND_WORD } from './CardScreen';
-import { BODY_SLOTS, BODY_SLOT_NAMES, entryOf, socketsOf, type BodySlot, type GearItem } from '@hearthgate/shared/sim/catalogue';
-import { RUNES } from '@hearthgate/shared/sim/runes';
+import { BODY_SLOTS, BODY_SLOT_NAMES, entryOf, type BodySlot, type GearItem } from '@hearthgate/shared/sim/catalogue';
 import { levelUnlock, levelFor, levelProgress, maxLevel } from '@hearthgate/shared/sim/gear';
 import { TALENT_IDS, maxRanks, talentLevel, talentName, talentText, type TalentId } from '@hearthgate/shared/sim/talents';
 import { CRESCENDO_LEVEL, ELEMENT_COLOUR, ELEMENT_NAMES, TREE_LEVELS, elementFor, specInfo, specsFor, type Element, type SpecId } from '@hearthgate/shared/sim/specs';
@@ -188,7 +187,6 @@ export class EquipScreen {
       const wear = c.area === 'bag' ? (this.who === 'me' ? 'Wear' : `Put on ${this.whoName()}`) : 'Take off';
       if (!(c.area !== 'bag' && c.slot === 'weapon' && this.who === 'me')) list.push({ actions: ['attack'], word: wear, run: () => this.use(c) });
       if (c.area === 'bag') list.push({ actions: ['ability1'], word: 'Drop', run: () => this.drop(c) });
-      if (socketsOf(item) > 0) list.push({ actions: ['ability2'], word: 'Runes', run: () => this.rune(c) });
     } else if (c?.area === 'bag' && this.profile.materialStacks().has(c.space)) list.push({ actions: ['ability1'], word: 'Drop', run: () => this.drop(c) });
     list.push(back);
     return list;
@@ -346,7 +344,7 @@ export class EquipScreen {
     } else if (take) {
       this.holding = null;
       this.drop(this.grid[this.cursor]);
-    } else if (reset) this.rune(this.grid[this.cursor]);
+    }
   }
 
   /** The first E or Y on a board arms the reset and says so; true when this press is the second, inside the window. */
@@ -499,16 +497,6 @@ export class EquipScreen {
     return `${HIRES[this.who].name} fights only with a ${STYLE_NAMES[this.who].toLowerCase()}: a ${HIRES[this.who].title.toLowerCase()}'s own weapons.`;
   }
 
-  /** E or Y (or the Runes button): set a rune from the pouch in the chosen weapon, or take its runes out. */
-  private rune(c: Cell): void {
-    const item = this.itemAt(c);
-    if (!item) return;
-    this.holding = null;
-    this.note = this.profile.turnRune(item);
-    if (c.area === 'worn') this.changed();
-    this.render();
-  }
-
   private drop(c: Cell): void {
     if (c.area !== 'bag') return;
     const item = this.profile.data.bag[c.space];
@@ -546,7 +534,6 @@ export class EquipScreen {
       return;
     }
     if (action === 'drop') this.drop(this.grid[this.cursor]);
-    if (action === 'rune') this.rune(this.grid[this.cursor]);
     if (action === 'tab') this.tab = TABS.includes(el.dataset.tab as Tab) ? (el.dataset.tab as Tab) : 'gear';
     if (action === 'abilitySlot' && el.dataset.row !== undefined) {
       const row = this.abilityRows()[Number(el.dataset.row)];
@@ -694,9 +681,6 @@ export class EquipScreen {
       ? `<div class="gear-held">Holding <b class="${heldItem.rarity}">${nameOf(heldItem)}</b></div>`
       : '';
     const note = this.note ? `<div class="gear-warn">${this.note}</div>` : '';
-    // The rune pouch (the builds pass): runes taken out of weapons, waiting for a socket.
-    const runes = this.profile.runePouch();
-    const pouch = runes.length ? `<div class="muted gear-runes">Runes: ${runes.map(([k, n]) => `${RUNES[k].name}${n > 1 ? ` x${n}` : ''}`).join(', ')}</div>` : '';
     return `<div class="gear-layout">
         <div class="gear-grid">${grid}</div>
         <div class="gear-detail">
@@ -705,9 +689,7 @@ export class EquipScreen {
           ${holding}${note}
           ${detail}
           <div class="muted gear-free">${free} of 28 spaces free</div>
-          ${pouch}
           ${c.area === 'bag' && (item || this.profile.materialStacks().has(c.space)) ? '<button data-action="drop">Drop</button>' : ''}
-          ${item && socketsOf(item) > 0 ? '<button data-action="rune">Runes</button>' : ''}
         </div>
       </div>`;
   }

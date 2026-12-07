@@ -1,4 +1,3 @@
-import { RUNES, RUNE_KINDS, isRuneKind, type RuneKind } from '@hearthgate/shared/sim/runes';
 import { tuning, type Style } from '@hearthgate/shared/config/tuning';
 import {
   BAG_SIZE,
@@ -8,9 +7,6 @@ import {
   fromSliceItem,
   isGearItem,
   starterGear,
-  socketRune,
-  socketsOf,
-  unsocketRune,
   lookOf,
   wornMods,
   wornStyle,
@@ -108,8 +104,14 @@ export interface ProfileData {
   elements?: SpecElements;
   /** Tree picks for each specialization (Michael's A, 8 Nov): node ids, one a row. */
   tree?: SpecTree;
-  /** Runes taken out of weapons (the builds pass), by kind; items, so the browser's until Phase 3's ledger. */
-  runes?: Partial<Record<RuneKind, number>>;
+}
+
+/** An old save's weapon with its runes taken out (the removal item: runes are gone, the weapon stays). */
+function unruned(item: GearItem): GearItem {
+  if (!('runes' in item)) return item;
+  const out = { ...item } as GearItem & { runes?: unknown };
+  delete out.runes;
+  return out;
 }
 
 function emptyBag(): (GearItem | null)[] {
@@ -267,7 +269,7 @@ export class Profile {
         readVillageSave({ ...save, tiers, ...hired }) ??
         readVillageSave({ ...save, tiers }) ??
         save;
-      if (Array.isArray(v.stash)) read.stash = v.stash.map((i) => (i && CATALOGUE.has(i.id) ? i : null));
+      if (Array.isArray(v.stash)) read.stash = v.stash.map((i) => (i && CATALOGUE.has(i.id) ? unruned(i) : null));
       // What the henchmen wear (Michael, 4 Dec), checked as the server checks it: a kit whose gear fails keeps none.
       const gear = readHenchGear(v.gear);
       if (gear) read.gear = gear;
@@ -300,31 +302,22 @@ export class Profile {
       }
       const parsed = JSON.parse(raw) as ProfileData;
       if (parsed.version !== 2) return fresh();
-      // A weapon keeps only the runes its sockets can hold (the builds pass), so an old or edited save
-      // never sends a loadout the server would refuse.
-      const known = (i: GearItem | null | undefined) => {
-        if (!i || !CATALOGUE.has(i.id)) return null;
-        if (i.runes === undefined) return i;
-        const runes = i.runes.filter((r, n) => isRuneKind(r) && i.runes!.indexOf(r) === n).slice(0, socketsOf(i));
-        const kept: GearItem = { ...i, runes };
-        if (runes.length === 0) delete kept.runes;
-        return kept;
-      };
+      const known = (i: GearItem | null | undefined) => (i && CATALOGUE.has(i.id) ? unruned(i) : null);
       const bag = emptyBag();
       (parsed.bag ?? []).slice(0, BAG_SIZE).forEach((i, n) => (bag[n] = known(i)));
       const worn: Worn = {};
-      for (const [slot, item] of Object.entries(parsed.worn ?? {})) if (known(item)) worn[slot as BodySlot] = item;
-      const runes: Partial<Record<RuneKind, number>> = {};
-      for (const k of RUNE_KINDS) {
-        const n = parsed.runes?.[k];
-        if (typeof n === 'number' && Number.isFinite(n) && n >= 1) runes[k] = Math.min(99, Math.floor(n));
+      for (const [slot, item] of Object.entries(parsed.worn ?? {})) {
+        const kept = known(item);
+        if (kept) worn[slot as BodySlot] = kept;
       }
       const xp = { ...fresh().xp, ...parsed.xp };
       const weaponXp = parsed.weaponXp ?? (new Set(Object.values(xp)).size > 1 ? { ...xp } : undefined);
       const heroClass = HERO_CLASSES.includes(parsed.heroClass as HeroClass) ? parsed.heroClass : undefined;
-      const out: ProfileData = { ...fresh(), ...parsed, runes, bag, worn, weaponXp, xp: oneHeroXp(xp), talents: { ...emptyTalents(), ...parsed.talents } };
+      const out: ProfileData = { ...fresh(), ...parsed, bag, worn, weaponXp, xp: oneHeroXp(xp), talents: { ...emptyTalents(), ...parsed.talents } };
       // Combo mastery is gone (the progression cut's removal): an old save's counts are dropped, not kept.
       delete (out as { mastery?: unknown }).mastery;
+      // So are runes: the pouch goes, and a weapon comes out of its sockets bare (see `unruned`).
+      delete (out as { runes?: unknown }).runes;
       if (heroClass) {
         out.heroClass = heroClass;
         // An edited save wearing what its class may not is put right here, so the server never refuses it.
@@ -572,42 +565,6 @@ export class Profile {
     this.spaceOf(at)[at.i] = null;
     this.save();
     return true;
-  }
-
-  /** The runes in the pouch (the builds pass), in the order the catalogue names them. */
-  runePouch(): [RuneKind, number][] {
-    return RUNE_KINDS.flatMap((k): [RuneKind, number][] => ((this.data.runes?.[k] ?? 0) > 0 ? [[k, this.data.runes![k]!]] : []));
-  }
-
-  /**
-   * E or Y on a weapon (the builds pass): set the first rune from the pouch that fits it (its style's,
-   * not already in it) into its next free socket; when none can go in, take all its runes out into the
-   * pouch. The item changes where it lies, bag, body or stash. Words for the hero screen.
-   */
-  turnRune(item: GearItem): string {
-    const sockets = socketsOf(item);
-    if (sockets === 0) return entryOf(item).slot === 'weapon' ? 'No sockets: a rare weapon has two, a common one of steel or better one.' : 'Only weapons take runes.';
-    if (this.isCarried(item)) return 'Bank it first: a carried find is lost with its runes if the party wipes.';
-    const pouch = (this.data.runes ??= {});
-    const held = item.runes ?? [];
-    const style = entryOf(item).shape.style;
-    const fit = held.length < sockets ? RUNE_KINDS.find((k) => (pouch[k] ?? 0) > 0 && RUNES[k].style === style && !held.includes(k)) : undefined;
-    if (fit) {
-      item.runes = socketRune(item, fit, held.length)!.runes;
-      if (--pouch[fit]! <= 0) delete pouch[fit];
-      this.save();
-      return `Set ${RUNES[fit].name}.`;
-    }
-    if (held.length === 0) return 'No rune in your pouch fits it.';
-    let left: GearItem = item;
-    while (left.runes?.length) {
-      const out = unsocketRune(left, left.runes.length - 1);
-      pouch[out.rune!] = (pouch[out.rune!] ?? 0) + 1;
-      left = out.item;
-    }
-    delete item.runes;
-    this.save();
-    return `Took out ${held.map((r) => RUNES[r].name).join(' and ')}: in your pouch.`;
   }
 
   /** Whether this item is a carried find (D3), not yet banked. */

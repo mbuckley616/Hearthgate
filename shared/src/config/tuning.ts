@@ -2723,48 +2723,6 @@ export const tuning = {
   },
 
   /**
-   * Runes in weapon sockets (the builds pass, Michael's A, 11 Nov): sockets by rarity, a rune set in
-   * one changes the light finisher or every heavy (`sim/runes.ts`).
-   */
-  runes: {
-    /** Sockets on a rare weapon. */
-    rareSockets: 2,
-    /** A common weapon of this tier or better has one socket; below it, none. */
-    commonSocketTier: 3,
-    /** A rare weapon dropped with one of its style's runes already set: the way runes are found until crafting. */
-    foundChance: 0.35,
-    /** Rune of Blades: spectral blades a sword's light finisher looses ahead, fanned this many degrees apart. */
-    blades: 2,
-    bladesSpreadDeg: 6,
-    /** Each blade's hit, as a share of the finisher's. */
-    bladesDamage: 0.5,
-    bladesSpeed: 16,
-    bladesRangeM: 8,
-    /** Enemies each blade passes through before it is spent. */
-    bladesPierce: 3,
-    /** Rune of the Whip: every sword heavy lashes a fire whip this far ahead, this wide. */
-    whipRangeM: 8,
-    whipWidthM: 0.9,
-    /** Its hit on each enemy past the swing's reach, as a share of the heavy's. */
-    whipDamage: 0.6,
-    /** Rune of Draining: every staff heavy's orb gives its caster back this share of the damage it deals. */
-    drainShare: 0.2,
-    /** Rune of Splitting: a staff light finisher's orb breaks into this many bolts where it lands, fanned this wide. */
-    splitBolts: 3,
-    splitSpreadDeg: 50,
-    /** Each bolt's hit, as a share of the orb's. */
-    splitDamage: 0.35,
-    /** Rune of Echoes: a bow light finisher's arrows fly again from where they were loosed, this long after. */
-    echoDelayMs: 150,
-    /** Each echo's hit, as a share of its arrow's. */
-    echoDamage: 0.5,
-    /** Rune of Embers: every charged shot bursts where it stops in a ring of fire this wide (m)... */
-    embersRadiusM: 1.75,
-    /** ...hitting each enemy in it for this share of the shot's hit, and leaving it Burning with the element states on. */
-    embersDamage: 0.4,
-  },
-
-  /**
    * The Necromancer's summons (the builds pass's last part; Michael's A, 12 Nov, "what after runes"):
    * skeletons raised as short-lived henchmen (`sim/summons.ts`), more and stronger as its staff level grows.
    */
@@ -4052,26 +4010,6 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'combos.detonateDamageBonus': [0, 2, 0.05],
   'combos.rootedAreaBonus': [0, 2, 0.05],
   'combos.burnSpreadRadius': [0, 10, 0.25],
-  'runes.rareSockets': [0, 2, 1],
-  'runes.commonSocketTier': [1, 6, 1],
-  'runes.foundChance': [0, 1, 0.05],
-  'runes.blades': [1, 5, 1],
-  'runes.bladesSpreadDeg': [0, 60, 1],
-  'runes.bladesDamage': [0, 2, 0.05],
-  'runes.bladesSpeed': [4, 40, 1],
-  'runes.bladesRangeM': [2, 20, 0.5],
-  'runes.bladesPierce': [1, 10, 1],
-  'runes.whipRangeM': [1, 15, 0.5],
-  'runes.whipWidthM': [0.2, 3, 0.1],
-  'runes.whipDamage': [0, 2, 0.05],
-  'runes.drainShare': [0, 1, 0.05],
-  'runes.splitBolts': [1, 7, 1],
-  'runes.splitSpreadDeg': [0, 180, 5],
-  'runes.splitDamage': [0, 1.5, 0.05],
-  'runes.echoDelayMs': [0, 600, 10],
-  'runes.echoDamage': [0, 1.5, 0.05],
-  'runes.embersRadiusM': [0.5, 5, 0.25],
-  'runes.embersDamage': [0, 1.5, 0.05],
   'necro.skeletonLifeS': [1, 60, 1],
   'necro.skeletonsAtStart': [1, 5, 1],
   'necro.extraSkeletonEveryLevels': [1, 40, 1],

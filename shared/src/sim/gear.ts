@@ -1,6 +1,5 @@
 import { STYLES, tuning, type AmmoKind, type EnemyKind, type OffhandKind, type Style, type WeaponFamily } from '../config/tuning';
 import type { DamageType } from './types';
-import type { RuneKind } from './runes';
 
 /**
  * Gear and levels: plain data and pure functions shared by the sim (effects),
@@ -73,8 +72,6 @@ export interface Mods {
   ammo?: AmmoKind;
   /** The weapon family in hand (C5), when it is not its style's first (sword, shortbow, staff). */
   family?: WeaponFamily;
-  /** The runes acting in the worn weapon's sockets (the builds pass); absent when none. */
-  runes?: RuneKind[];
   /**
    * A boss's signature drops (B6, `docs/bosses.md` 1.4), each set only when worn. The amounts are the
    * server's (`tuning.bosses`), so a loadout names only what is worn: the damage types resisted (each

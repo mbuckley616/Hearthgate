@@ -1,10 +1,11 @@
 // The progression cut's removal (the removal item's gate, as far as it has gone): an old save that
 // still holds what has been taken out loads clean. Combo mastery's counts are dropped from the save
-// and never ride the loadout, and the server's reader passes an old loadout's counts by. Run by
-// `npm run check`.
+// and never ride the loadout, and the server's reader passes an old loadout's counts by. Runes: the
+// pouch goes, a socketed weapon comes out bare wherever it lies (worn, bag, stash), and the server
+// passes an old page's runes by on a loadout's mods and on an item. Run by `npm run check`.
 import assert from 'node:assert/strict';
 import { Profile } from '../client/src/game/Profile';
-import { readLoadout } from '../shared/src/net/validate';
+import { readGearItem, readLoadout } from '../shared/src/net/validate';
 
 const store = new Map<string, string>();
 (globalThis as { localStorage?: unknown }).localStorage = {
@@ -19,8 +20,6 @@ store.set(
   JSON.stringify({
     version: 2,
     xp: { sword: 900, bow: 0, staff: 0 },
-    bag: [],
-    worn: {},
     talents: {},
     runs: 0,
     wins: 0,
@@ -28,7 +27,14 @@ store.set(
     name: 'Old',
     heroClass: 'knight',
     mastery: { shatter: 299, detonate: 12 },
+    runes: { blades: 2, drain: 1 },
+    worn: { weapon: { uid: 'w1', id: 'steel-sword', rarity: 'rare', perk: null, bonus: null, runes: ['blades', 'whip'] } },
+    bag: [{ uid: 'b1', id: 'steel-sword', rarity: 'common', perk: null, bonus: null, runes: ['whip'] }],
   }),
+);
+store.set(
+  'hearthgate.village.v1',
+  JSON.stringify({ stash: [{ uid: 's1', id: 'steel-sword', rarity: 'rare', perk: null, bonus: null, runes: ['blades'] }] }),
 );
 const p = new Profile();
 assert.equal('mastery' in p.data, false);
@@ -41,3 +47,23 @@ const read = readLoadout({ ...lo, mastery: { shatter: 299 } });
 assert.ok(read, 'an old page sending mastery is not refused');
 assert.equal('mastery' in read, false);
 ok('a loadout still carrying mastery is read, the counts passed by');
+
+assert.equal('runes' in p.data, false, 'the rune pouch is gone');
+assert.equal(p.data.worn.weapon?.uid, 'w1', 'the socketed weapon stays worn');
+assert.equal('runes' in p.data.worn.weapon!, false);
+assert.equal(p.data.bag[0]?.uid, 'b1');
+assert.equal('runes' in p.data.bag[0]!, false);
+assert.equal('runes' in (lo.mods ?? {}), false);
+ok('an old save with runes loads with its weapons bare and no pouch');
+
+const stashed = p.stash().find((i) => i?.uid === 's1');
+assert.ok(stashed, 'the stashed weapon is kept');
+assert.equal('runes' in stashed, false);
+ok('a stashed weapon comes out of its sockets too');
+
+const oldMods = readLoadout({ ...lo, mods: { ...lo.mods, runes: ['blades'] } });
+assert.ok(oldMods, 'an old page sending runes on its mods is not refused');
+assert.equal('runes' in (oldMods.mods ?? {}), false);
+const item = readGearItem({ uid: 'x', id: 'steel-sword', rarity: 'rare', perk: null, bonus: null, runes: ['blades', 'whip'] });
+assert.ok(item && !('runes' in item), 'an old item with runes is read bare');
+ok('the server passes runes by on a loadout and on an item');

@@ -1,7 +1,7 @@
 import { FAMILY_STYLE, OFFHAND_ABILITY, STYLES, tuning, type EnemyKind, type OffhandKind, type Style, type WeaponFamily } from '../config/tuning';
 import type { Loadout } from '../sim/coop';
 import { emptyMods, heroLevel, type Perk, type StatKind } from '../sim/gear';
-import { BAG_SIZE, BODY_SLOTS, CATALOGUE, entryOf, socketsOf, wearableBy, type BodySlot, type GearItem, type Worn } from '../sim/catalogue';
+import { BAG_SIZE, BODY_SLOTS, CATALOGUE, entryOf, wearableBy, type BodySlot, type GearItem, type Worn } from '../sim/catalogue';
 import { TALENT_IDS, boardProblem, type TalentRanks } from '../sim/talents';
 import { attunementProblem, cardsProblem, slotsProblem } from '../sim/cards';
 import { CHAMPION_IDS, SLOTTED_IDS, championProblem, type ChampionRanks, type ChampionState, type SlottedId } from '../sim/champion';
@@ -12,7 +12,6 @@ import { checkHandDungeon, readDungeon } from '../level/handmade';
 import { BUILDINGS, readVillageSave, type BuildingId } from '../game/villageSave';
 import { readPortalChoice } from '../game/portalChoice';
 import { CHEATS, type Cheat, type SeqCommand, type ToHost } from './protocol';
-import { MAX_SOCKETS, RUNES, isRuneKind } from '../sim/runes';
 import { HERO_CLASSES, canWear, type HeroClass } from '../sim/classes';
 
 /**
@@ -125,15 +124,7 @@ export function readLoadout(v: unknown): Loadout | null {
     if (m.ammo !== 'frost' && m.ammo !== 'barbed') return null;
     mods.ammo = m.ammo;
   }
-  // Runes (the builds pass): known kinds, each once, no more than a weapon's sockets, of the
-  // style the weapon in hand fights with (its family's, or the sword with none).
-  if (m.runes !== undefined) {
-    if (!Array.isArray(m.runes) || m.runes.length === 0 || m.runes.length > MAX_SOCKETS) return null;
-    if (!m.runes.every(isRuneKind) || new Set(m.runes).size !== m.runes.length) return null;
-    const style = mods.family ? FAMILY_STYLE[mods.family] : null;
-    if (style && !m.runes.every((r) => RUNES[r].style === style)) return null;
-    mods.runes = [...m.runes];
-  }
+  // Runes are gone (the removal item): an old page's `runes` is passed by, not refused.
   // Worn armour (T5b): a share of damage taken, never more than the most the catalogue allows.
   if (m.armour !== undefined) {
     if (!isNum(m.armour) || m.armour < 0 || m.armour > 0.9) return null;
@@ -314,11 +305,7 @@ export function readGearItem(v: unknown): GearItem | null {
     if (typeof v.name !== 'string' || v.name.length > 40) return null;
     item.name = v.name;
   }
-  if (v.runes !== undefined) {
-    const r = v.runes;
-    if (!Array.isArray(r) || r.length === 0 || r.length > socketsOf(item) || !r.every(isRuneKind) || new Set(r).size !== r.length) return null;
-    item.runes = [...r];
-  }
+  // An old save's runes in a weapon (the removal item) are passed by: the item comes without them.
   // A boss's signature piece (B6): one property, a cast or a bane only on a weapon.
   if (v.signature !== undefined) {
     const s = v.signature;

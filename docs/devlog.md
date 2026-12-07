@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 430, runes out (the removal item, part)
+
+**What changed**
+
+- Runes are gone: `sim/runes.ts`, `sim/runeWhip.ts` and their seven test files, `tuning.runes` and its twenty sliders, sockets on weapons (`socketsOf`, `socketRune`, `unsocketRune`), the rune a rare weapon was found with, `GearItem.runes`, `Mods.runes`, and all six runes' effects: Blades' spectral swords, the Whip's fire lash, Draining's heal, Splitting's bolts, Echoes' ghost arrows and Embers' fire ring, with their projectile flags (`drains`, `splits`, `echo`, `embers`, `waits`), the `blade` projectile, the `whip`, `runeDrain` and `embers` events, their sounds and effects, and `isLightFinisher`, which only the runes asked.
+- The hero screen loses the Runes button, E or Y on a weapon, the pouch line and the sockets line in an item's words. E or Y still resets a board.
+- The save: the pouch key is dropped and a socketed weapon comes out bare wherever it lies (worn, bag, Marta's stash), keeping everything else. The server's readers pass an old page's runes by, on a loadout's mods and on an item, rather than refusing it. `tests/removal-save.ts` proves both; `tests/rune-pouch.ts` is gone.
+- A rare drop no longer draws its rune last, so the dice after a rare weapon's roll fall one step sooner: drops still come from the seed, just not the same ones as before.
+
+check green (960, after the seven rune test files left); test:net green.
+
+**Learned**
+
+- The Spellblade's spectral blades are their own (`specs`), not the Rune of Blades' `blade` projectile, so the projectile kind could go whole.
+
+**Next**
+
+- The talent board, then the specializations and their trees; champion points once Towns 1 (PR #287) is on main.
+
 ## 2026-12-07: Session 429, combo mastery out (the removal item, part)
 
 **What changed**
