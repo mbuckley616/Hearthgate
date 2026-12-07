@@ -24,6 +24,13 @@ describe('what the server accepts from a player', () => {
     expect(readCommand('hi')).toBeNull();
   });
 
+  it('the solo word (Solo first 3): on or off, nothing else', () => {
+    expect(readToHost({ k: 'solo', on: true })).toEqual({ k: 'solo', on: true });
+    expect(readToHost({ k: 'solo', on: false })).toEqual({ k: 'solo', on: false });
+    expect(readToHost({ k: 'solo', on: 'yes' })).toBeNull();
+    expect(readToHost({ k: 'solo' })).toBeNull();
+  });
+
   it('refuses an input message with too many ticks or a bad seq', () => {
     const cmds = (n: number, seq = 1) => Array.from({ length: n }, (_, i) => ({ seq: seq + i, cmd: idleCommand() }));
     expect(readToHost({ k: 'input', cmds: cmds(3) })).not.toBeNull();

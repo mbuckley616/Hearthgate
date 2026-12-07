@@ -126,6 +126,18 @@ export class PartyUi {
     document.body.append(this.prompt, this.endedBanner);
   }
 
+  /** A line where the invite link goes, while the invite waits (Solo first 3: waking the server, the next ring). */
+  notice(text: string): void {
+    this.link.innerHTML = text ? `<div class="party-note">${esc(text)}</div>` : '';
+  }
+
+  /** Back to a game of one's own (Solo first 3): the old link is gone, and Invite can be pressed again. */
+  reset(): void {
+    this.link.innerHTML = '';
+    this.inviteBtn.disabled = false;
+    this.inviteBtn.style.display = '';
+  }
+
   /** Start hosting now (the title screen's "Host a party"). */
   inviteNow(): void {
     void this.invite();

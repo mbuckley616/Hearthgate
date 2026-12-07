@@ -3,6 +3,7 @@ import type { SimEvent } from '../../sim/types';
 import type { PortalTo } from '../portal';
 import { jumpById, jumpFloorOptions } from '../jumps';
 import { floorSpecFor, readRunPlan, type RunPlan } from '../runPlan';
+import type { VillageSave } from '../villageSave';
 import { RoomRules, type RoomLink } from './RoomRules';
 import { villageByCode } from './VillageRules';
 
@@ -13,8 +14,8 @@ import { villageByCode } from './VillageRules';
  * take the party home to the village they came from. The room closes once the party has left.
  */
 export class FloorRules<Seat = unknown> extends RoomRules<Seat> {
-  /** The village this run's party came from. */
-  readonly home: string;
+  /** The village this run's party came from (on this host; a run carried from the other host makes one, Solo first 3). */
+  private homeCode: string;
   readonly plan: RunPlan;
   readonly floor: number;
 
@@ -35,13 +36,22 @@ export class FloorRules<Seat = unknown> extends RoomRules<Seat> {
     const spec = { ...floorSpecFor(plan, floor), ...(jump?.start ? { start: jump.start } : {}), ...(jump?.heights ? { heights: jump.heights } : {}) };
     link.log(`floor ${spec.floor} of ${spec.floors}, seed ${spec.seed}, ${spec.pieces} pieces${jump ? `, jump ${jump.id}` : ''}`);
     super(link, floorLevel(spec), jump ?? null);
-    this.home = home;
+    this.homeCode = home;
     this.plan = plan;
     this.floor = floor;
   }
 
+  get home(): string {
+    return this.homeCode;
+  }
+
   open(options: Record<string, unknown>): void {
     super.open(options);
+    // A run carried from the other host (Solo first 3) brings its purse in the options, and the save of
+    // the village it belongs to, which is made here as its home: the party's banks go to it and the ring
+    // home leads to it, so a friend who came along lands in the inviter's village.
+    if (this.carry.purse) this.host.receivePurse(this.carry.purse);
+    if (this.carry.village && !this.homeCode) void this.makeHome(this.carry.village);
     const key = `${this.home}:${this.floor}`;
     const purse = this.link.lobby.purses.get(key);
     if (purse && this.home) {
@@ -52,13 +62,32 @@ export class FloorRules<Seat = unknown> extends RoomRules<Seat> {
     villageByCode(this.link, this.home)?.runOpened();
   }
 
+  private shut = false;
+
   closed(): void {
+    this.shut = true;
     villageByCode(this.link, this.home)?.runClosed();
+  }
+
+  private async makeHome(save: VillageSave): Promise<void> {
+    try {
+      const code = await this.link.lobby.create('village', { carry: { village: save } });
+      if (this.shut) return;
+      this.homeCode = code;
+      villageByCode(this.link, code)?.runOpened();
+    } catch (err) {
+      this.link.error('making the run a home village failed', err);
+    }
   }
 
   protected onPortal(to: PortalTo) {
     if (to === 'deeper' && this.floor < this.plan.floors) {
       const purse = this.host.runPurse();
+      // To the other host the purse rides the away seat's carry (Solo first 3); here, the lobby.
+      if (this.goesAway()) {
+        void this.handOff('floor', 'floor', null, { ...this.plan, floor: this.floor + 1, ...(purse ? { carry: { purse } } : {}) });
+        return;
+      }
       if (purse && this.home) this.link.lobby.purses.set(`${this.home}:${this.floor + 1}`, purse);
       void this.handOff('floor', 'floor', null, { ...this.plan, home: this.home, floor: this.floor + 1 });
       return;
