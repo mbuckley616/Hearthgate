@@ -17,7 +17,7 @@ import {
 } from '@hearthgate/shared/sim/catalogue';
 import { heroLevel, oneHeroXp, type Item } from '@hearthgate/shared/sim/gear';
 import { attunementProblem, cardsProblem, defaultSlots, keepableCards, slotsProblem } from '@hearthgate/shared/sim/cards';
-import { HERO_CLASSES, canWear, classFromSave, type HeroClass } from '@hearthgate/shared/sim/classes';
+import { HERO_CLASSES, canWear, classFromSave, type HenchKit, type HeroClass } from '@hearthgate/shared/sim/classes';
 import type { Loadout } from '@hearthgate/shared/sim/coop';
 import { bagRoomOf, materialSpaces, roomFor, type Materials } from '@hearthgate/shared/sim/bagRoom';
 import type { PlayerState } from '@hearthgate/shared/sim/types';
@@ -170,7 +170,7 @@ export interface Space {
 }
 
 /** Whose worn gear the hero screen shows (Michael, 4 Dec): the player's own, or their henchman's of a kit. */
-export type Wearer = 'me' | Style;
+export type Wearer = 'me' | HenchKit;
 
 /** Each class's plain starter weapon, for a hero whose class leaves nothing in hand. */
 const CLASS_STARTER: Record<HeroClass, string> = { knight: 'bronze-sword', sorceress: 'ash-staff', ranger: 'ash-shortbow', rogue: 'bronze-daggers' };
@@ -378,7 +378,7 @@ export class Profile {
   }
 
   /** What a henchman wears, to send: a copy, without an empty set left behind in the save. */
-  henchWorn(kit: Style): Worn {
+  henchWorn(kit: HenchKit): Worn {
     return structuredClone(this.village.gear?.[kit] ?? {});
   }
 

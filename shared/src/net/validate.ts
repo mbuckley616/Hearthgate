@@ -10,7 +10,7 @@ import { checkHandDungeon, readDungeon } from '../level/handmade';
 import { BUILDINGS, readVillageSave, type BuildingId } from '../game/villageSave';
 import { readPortalChoice } from '../game/portalChoice';
 import { CHEATS, type Cheat, type SeqCommand, type ToHost } from './protocol';
-import { HERO_CLASSES, canWear, type HeroClass } from '../sim/classes';
+import { HENCH_KITS, HERO_CLASSES, canWear, isHenchKit, type HenchKit, type HeroClass } from '../sim/classes';
 
 /**
  * The server's checks on what a player sends. In the slice the host trusted its friends' browsers;
@@ -284,7 +284,7 @@ export function readGearItem(v: unknown): GearItem | null {
  * `wearableBy`). The server makes the mods and the look from it itself (henchmanLoadout), so nothing
  * the browser says about what gear adds up to is taken on trust.
  */
-export function readHenchWorn(v: unknown, kit: Style): Worn | null {
+export function readHenchWorn(v: unknown, kit: HenchKit): Worn | null {
   if (!isObj(v)) return null;
   const worn: Worn = {};
   for (const [slot, raw] of Object.entries(v)) {
@@ -297,10 +297,10 @@ export function readHenchWorn(v: unknown, kit: Style): Worn | null {
 }
 
 /** Every kit's worn gear from a village save; a kit whose gear fails the check is left out, the rest kept. */
-export function readHenchGear(v: unknown): Partial<Record<Style, Worn>> | undefined {
+export function readHenchGear(v: unknown): Partial<Record<HenchKit, Worn>> | undefined {
   if (!isObj(v)) return undefined;
-  const out: Partial<Record<Style, Worn>> = {};
-  for (const kit of STYLES) {
+  const out: Partial<Record<HenchKit, Worn>> = {};
+  for (const kit of HENCH_KITS) {
     const worn = v[kit] === undefined ? null : readHenchWorn(v[kit], kit);
     if (worn && Object.keys(worn).length > 0) out[kit] = worn;
   }
@@ -364,19 +364,19 @@ export function readToHost(v: unknown): ToHost | null {
       return dungeon && checkHandDungeon(dungeon).playable ? { k: 'destination', dungeon } : null;
     }
     case 'hire': {
-      if (!STYLES.includes(v.kit as Style) || !isNum(v.coin) || v.coin < 0) return null;
-      const kit = v.kit as Style;
+      if (!isHenchKit(v.kit) || !isNum(v.coin) || v.coin < 0) return null;
+      const kit = v.kit;
       if (v.worn === undefined) return { k: 'hire', kit, coin: Math.floor(v.coin) };
       const worn = readHenchWorn(v.worn, kit);
       return worn ? { k: 'hire', kit, coin: Math.floor(v.coin), worn } : null;
     }
     case 'henchGear': {
-      if (!STYLES.includes(v.kit as Style)) return null;
-      const worn = readHenchWorn(v.worn, v.kit as Style);
-      return worn ? { k: 'henchGear', kit: v.kit as Style, worn } : null;
+      if (!isHenchKit(v.kit)) return null;
+      const worn = readHenchWorn(v.worn, v.kit);
+      return worn ? { k: 'henchGear', kit: v.kit, worn } : null;
     }
     case 'dismiss':
-      return STYLES.includes(v.kit as Style) ? { k: 'dismiss', kit: v.kit as Style } : null;
+      return isHenchKit(v.kit) ? { k: 'dismiss', kit: v.kit } : null;
     case 'buy':
       return typeof v.uid === 'string' && v.uid.length <= 40 && isNum(v.coin) && v.coin >= 0 ? { k: 'buy', uid: v.uid, coin: Math.floor(v.coin) } : null;
     case 'sell': {

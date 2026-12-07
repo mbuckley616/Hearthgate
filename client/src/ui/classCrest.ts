@@ -1,4 +1,4 @@
-import { CLASS_NAMES, KIT_CLASS, canWear, classesFor, type HeroClass } from '@hearthgate/shared/sim/classes';
+import { CLASS_NAMES, KIT_CLASS, canWear, kitOf, classesFor, type HeroClass } from '@hearthgate/shared/sim/classes';
 import type { GearItem } from '@hearthgate/shared/sim/catalogue';
 import type { PlayerState } from '@hearthgate/shared/sim/types';
 
@@ -30,7 +30,7 @@ export function crestLine(item: GearItem, cls: HeroClass | undefined): string {
 
 /** Whose class a frame or the portrait shows: a hero's chosen class, a henchman's kit; none before a pick. */
 export function frameClass(p: PlayerState): HeroClass | null {
-  if (p.henchman) return KIT_CLASS[p.style];
+  if (p.henchman) return KIT_CLASS[kitOf(p)];
   return p.heroClass ?? null;
 }
 

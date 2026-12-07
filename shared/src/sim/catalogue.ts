@@ -1,4 +1,5 @@
 import { tuning, type AmmoKind, type EnemyKind, type OffhandKind, type Style, type WeaponFamily } from '../config/tuning';
+import type { HenchKit } from './classes';
 import type { DamageType } from './types';
 import { emptyMods, type Item, type Mods, type Perk, type Rarity, type StatKind } from './gear';
 
@@ -265,9 +266,12 @@ export function lookSlots(look: readonly string[]): Partial<Record<BodySlot, Cat
  * a sword, Bryn a bow, Tamsin a staff): a weapon only of its kit's style, a family's included, anything
  * else in its own slot, with the player's own rules on what it adds up to (wornMods).
  */
-export function wearableBy(kit: Style, item: GearItem): boolean {
+export function wearableBy(kit: HenchKit, item: GearItem): boolean {
   const e = entryOf(item);
-  return e.slot !== 'weapon' || e.shape.style === kit;
+  if (e.slot !== 'weapon') return true;
+  // The Rogue (henchmen as classes): daggers or throwing knives, its class's weapons.
+  if (kit === 'rogue') return e.shape.id === 'daggers' || e.shape.id === 'knives';
+  return e.shape.style === kit;
 }
 
 /** The style the weapon in hand fights with (the sword, with nothing in hand). */

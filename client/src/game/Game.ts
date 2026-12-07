@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Music, type Mood } from '../audio/Music';
 import { Sfx } from '../audio/Sfx';
 import { OrbitCamera } from '../camera/OrbitCamera';
-import { STYLES, tuning } from '@hearthgate/shared/config/tuning';
+import { tuning } from '@hearthgate/shared/config/tuning';
 import { DebugPanel } from '../debug/DebugPanel';
 import { HitboxOverlay } from '../debug/HitboxOverlay';
 import { GamepadSource } from '../input/GamepadSource';
@@ -64,7 +64,7 @@ import { PromptStrip } from '../ui/prompts';
 import { MenuFocus, focusShown, reachable } from '../ui/menuFocus';
 import { HireScreen } from '../ui/HireScreen';
 import { HIRES } from '@hearthgate/shared/sim/henchman';
-import type { Style } from '@hearthgate/shared/config/tuning';
+import { HENCH_KITS, kitOf, type HenchKit } from '@hearthgate/shared/sim/classes';
 import { STORY, choiceLabel } from '@hearthgate/shared/game/portalChoice';
 import { BUILDING_NAMES, capital, roman } from '../ui/villageWords';
 import { bankHenchmen, tierGives, upgradeCost, upgradeProblem, type BuildingId } from '@hearthgate/shared/game/villageSave';
@@ -857,11 +857,11 @@ export class Game {
    * here, and any their save dresses who is back at the Tavern, so a dismissed one's things are never
    * out of reach.
    */
-  private myHenchmen(): Style[] {
+  private myHenchmen(): HenchKit[] {
     const me = this.session.localId;
-    const here = this.session.view().curr?.players.filter((p) => p.henchman && !p.summon && p.brain?.leader === me).map((p) => p.style) ?? [];
-    const dressed = Object.entries(this.profile.village.gear ?? {}).filter(([, w]) => w && Object.keys(w).length > 0).map(([k]) => k as Style);
-    return STYLES.filter((s) => here.includes(s) || dressed.includes(s));
+    const here = this.session.view().curr?.players.filter((p) => p.henchman && !p.summon && p.brain?.leader === me).map((p) => kitOf(p)) ?? [];
+    const dressed = Object.entries(this.profile.village.gear ?? {}).filter(([, w]) => w && Object.keys(w).length > 0).map(([k]) => k as HenchKit);
+    return HENCH_KITS.filter((s) => here.includes(s) || dressed.includes(s));
   }
 
   /** A keeper's menu, from their card: Wren's portal menu (P7), Aldous's shop (P5), Fenn's board (P10), Marta's stash (P9). */
@@ -875,7 +875,7 @@ export class Game {
       this.updateOverlay();
     } else if (near.building === 'store') this.openStore();
     else if (near.building === 'tavern') {
-      const hired = this.session.view().curr.players.filter((p) => p.henchman && !p.summon).map((p) => p.style);
+      const hired = this.session.view().curr.players.filter((p) => p.henchman && !p.summon).map((p) => kitOf(p));
       this.hire.open(hired, v.view.tiers.tavern, this.profile.data.coin);
       this.talk.clear();
       this.kbm.exitPointerLock();
@@ -1130,7 +1130,7 @@ export class Game {
     const riteShot = this.rite && this.room instanceof VillageView ? this.room.ceremonyShot(this.rite) : null;
     this.cam.setShot(riteShot ?? (framed ? this.keeperShot(framed) : this.hire.visible ? this.hireShot() : null));
     // Who is with the party (P10): their figure leaves the tavern's row, and the board keeps up.
-    const hiredKits = new Set<Style>(world.players.filter((p) => p.henchman && !p.summon).map((p) => p.style));
+    const hiredKits = new Set<HenchKit>(world.players.filter((p) => p.henchman && !p.summon).map((p) => kitOf(p)));
     if (this.room instanceof VillageView) this.room.setHired(hiredKits);
     if (this.hire.visible) this.hire.update([...hiredKits], this.session.village?.view.tiers.tavern ?? 1, this.profile.data.coin);
     this.cam.applyLook(actions.look);

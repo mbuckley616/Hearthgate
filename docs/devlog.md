@@ -2,6 +2,28 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 435, the Rogue for hire (henchmen as classes)
+
+**What changed**
+
+- The Tavern offers four: Garrick the Knight, Bryn the Ranger, Tamsin the Sorceress and a new hire, Sable the Rogue (crimson on Old Fenn's board, "Daggers; steps behind and strikes."). The four stand in a row before the bar, each drawn as their class's figure.
+- A henchman's kit is `HenchKit` (`sim/classes.ts`): the three styles the save already used, plus `rogue`. An old save's `hench`, `hired` and `gear` keep their keys, so the sword's XP is the Knight's, the bow's the Ranger's and the staff's the Sorceress's with no migration. `KIT_STYLE` gives the style it fights in (the Rogue's is the sword's) and `kitOf` reads the kit back from the hero, so a hired Rogue and a hired Knight, both in the sword's style, are told apart everywhere a kit was the style: the hire and dismiss rules, the hirer's gear, the Tavern's banked XP, the banked event, the cards that carry the party between rooms and hosts, the party frame's title and crest, the hero screen's henchman subtabs, and the tavern's row.
+- Every henchman now has its class on the hero (`henchmanLoadout` sets `heroClass`), so it fights with its class's two abilities: for three kits the same as before, for the Rogue Shadowstep and Fan of Knives. With no weapon given, the Rogue holds the Tavern's plain bronze daggers (not saved as worn); its hirer may give it daggers or throwing knives (`wearableBy`).
+- `hire`, `dismiss`, `henchGear` and `hired` take `rogue`; a village save may hold it.
+- New jump: `rogue-henchman`, a crowded Crypt room with Sable at a level 8 Knight's side.
+- Tests: `rogueHire.test.ts` (the four and their classes, the daggers, a card round trip, banking, the messages, and a Rogue alone killing grunts with its own blows) and two in `rooms.test.ts` (the Rogue hired beside Garrick, once each; welcomed back at banked XP).
+
+check green (827); test:net green, jumps 4/4 on `rogue-henchman`.
+
+**Learned**
+
+- Keeping the old style keys and adding one was the whole save story: nothing to migrate, and the progression note's "XP carried over" holds by the table alone. Renaming them to classes would have touched the lines Towns 1 (PR #287) rewrites.
+- The party frame's head icon is still by style, so Sable shows Garrick's head beside a crimson crest; a rogue head in `pixelArt.ts` is a small item of its own.
+
+**Next**
+
+- The item's gate is met in tests; Michael's eyes: `jump: rogue-henchman`. Then Solo first 4 and 5; champion points out once Towns 1 is on main.
+
 ## 2026-12-07: Session 434, henchmen on the three bars (henchmen as classes, part)
 
 **What changed**

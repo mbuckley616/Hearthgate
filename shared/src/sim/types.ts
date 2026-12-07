@@ -4,7 +4,7 @@ import type { AbilityKind, EnemyKind, Style } from '../config/tuning';
 import type { Item, Mods, Perk } from './gear';
 import type { GearItem } from './catalogue';
 import type { FloorRunState } from './floorRun';
-import type { HeroClass } from './classes';
+import type { HenchKit, HeroClass } from './classes';
 import type { HenchmanBrain } from './henchman';
 import type { PropKind } from '../level/floor';
 import type { Element } from './specs';
@@ -587,7 +587,8 @@ export type SimEvent =
       stone: number;
       floor: number;
       /** The henchmen's XP now banked (P12), by kit: the village keeps it, and so does its owner's browser. */
-      hench?: { style: Style; xp: number }[];
+      /** Each henchman's kit (a style, or the Rogue) and XP. */
+      hench?: { style: HenchKit; xp: number }[];
     }
   /** A wipe lost a player's unbanked finds (P1). */
   | { kind: 'findsLost'; playerId: string; count: number }

@@ -4,7 +4,8 @@ import { chasmWaypoint, type ChasmHall } from '../level/chasm';
 import { heightWaypoint, pitWaypoint, type Heights } from '../level/heights';
 import { abilityReady } from './abilities';
 import { staminaReady } from './stamina';
-import { lookOf, wornMods, type Worn } from './catalogue';
+import { lookOf, wornMods, type GearItem, type Worn } from './catalogue';
+import { KIT_CLASS, isHenchKit, kitOf, type HenchKit } from './classes';
 import type { Loadout } from './coop';
 import { emptyMods } from './gear';
 import { isTargetable, nextRandom } from './combat';
@@ -50,17 +51,25 @@ export interface HenchmanBrain {
   walkSince?: number;
 }
 
-/** The Tavern's hires (P10; Michael's mockup), one of each kit: who stands by Old Fenn's hearth. */
-export const HIRES: Record<Style, { name: string; title: string }> = {
-  sword: { name: 'Garrick', title: 'Sellsword' },
-  bow: { name: 'Bryn', title: 'Archer' },
-  staff: { name: 'Tamsin', title: 'Hedge-mage' },
+/**
+ * The Tavern's hires (P10; Michael's mockup), one of each kit: who stands by Old Fenn's hearth. A class
+ * each since the henchmen-as-classes item (`docs/progression.md`, "Henchmen are a class each").
+ */
+export const HIRES: Record<HenchKit, { name: string; title: string }> = {
+  sword: { name: 'Garrick', title: 'Knight' },
+  bow: { name: 'Bryn', title: 'Ranger' },
+  staff: { name: 'Tamsin', title: 'Sorceress' },
+  rogue: { name: 'Sable', title: 'Rogue' },
 };
+
+/** What the Rogue fights with when its hirer has given it no weapon: plain daggers (the gate: "a Rogue henchman fights with daggers"). */
+const ROGUE_DAGGERS: GearItem = { uid: 'tavern-daggers', id: 'bronze-daggers', rarity: 'common', perk: null, bonus: null };
 
 /** A henchman as it travels from room to room (P10): who it is, not where it stands. */
 export interface HenchmanCard {
   name: string;
-  style: Style;
+  /** Its kit (henchmen as classes): a style, or the Rogue. The field keeps its old name so an older room's card still reads. */
+  style: HenchKit;
   xp: number;
   quick?: boolean;
   /** The Tavern's cap on its level (P12). */
@@ -74,18 +83,20 @@ export interface HenchmanCard {
 }
 
 /**
- * The loadout a henchman fights with: its name and XP, no talents, and what it wears made into mods
- * and a look by the player's own rules (wornMods, lookOf), so a sword on Garrick counts as it would
- * in the player's hand and is drawn on him the same way.
+ * The loadout a henchman fights with: its name, XP and class (its kit's), no talents, and what it
+ * wears made into mods and a look by the player's own rules (wornMods, lookOf), so a sword on Garrick
+ * counts as it would in the player's hand and is drawn on him the same way. A Rogue with no weapon given
+ * holds the Tavern's plain daggers.
  */
-export function henchmanLoadout(name: string, xp: Record<Style, number>, worn: Worn | undefined): Loadout {
-  const mods = worn ? wornMods(worn) : emptyMods();
-  const look = worn ? lookOf(worn) : [];
-  return { name, xp: { ...xp }, mods, maxHp: tuning.combat.heroMaxHp + mods.maxHp, ...(look.length > 0 ? { look } : {}) };
+export function henchmanLoadout(name: string, xp: Record<Style, number>, worn: Worn | undefined, kit?: HenchKit): Loadout {
+  const held = kit === 'rogue' && !worn?.weapon ? { ...worn, weapon: ROGUE_DAGGERS } : worn;
+  const mods = held ? wornMods(held) : emptyMods();
+  const look = held ? lookOf(held) : [];
+  return { name, xp: { ...xp }, mods, maxHp: tuning.combat.heroMaxHp + mods.maxHp, ...(kit ? { heroClass: KIT_CLASS[kit] } : {}), ...(look.length > 0 ? { look } : {}) };
 }
 
 export function henchmanCard(p: PlayerState): HenchmanCard {
-  return { name: p.name, style: p.style, xp: p.xp[p.style], ...(p.brain?.quick ? { quick: true } : {}), ...(p.brain?.cap ? { cap: p.brain.cap } : {}) };
+  return { name: p.name, style: kitOf(p), xp: p.xp[p.style], ...(p.brain?.quick ? { quick: true } : {}), ...(p.brain?.cap ? { cap: p.brain.cap } : {}) };
 }
 
 /**
@@ -111,7 +122,7 @@ export function readHenchmanCards(v: unknown): HenchmanCard[] {
   return v.flatMap((c) => {
     if (typeof c !== 'object' || c === null) return [];
     const o = c as Record<string, unknown>;
-    if (typeof o.name !== 'string' || !(o.style === 'sword' || o.style === 'bow' || o.style === 'staff') || typeof o.xp !== 'number' || !Number.isFinite(o.xp)) return [];
+    if (typeof o.name !== 'string' || !isHenchKit(o.style) || typeof o.xp !== 'number' || !Number.isFinite(o.xp)) return [];
     const cap = typeof o.cap === 'number' && Number.isInteger(o.cap) && o.cap >= 1 ? { cap: o.cap } : {};
     const leader = typeof o.leader === 'string' && o.leader.length > 0 && o.leader.length <= 64 ? { leader: o.leader } : {};
     const hp = typeof o.hp === 'number' && Number.isFinite(o.hp) && o.hp > 0 ? { hp: o.hp } : {};

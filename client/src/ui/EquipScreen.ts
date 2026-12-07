@@ -23,6 +23,7 @@ import {
 } from '@hearthgate/shared/sim/champion';
 import type { ActionFrame } from '../input/actions';
 import type { Profile, Wearer } from '../game/Profile';
+import { KIT_STYLE, type HenchKit } from '@hearthgate/shared/sim/classes';
 import { HIRES, henchmanLoadout } from '@hearthgate/shared/sim/henchman';
 import { HeldGhost, POCKET_HEAD } from './heldItem';
 import { gearLine, nameOf } from './gearText';
@@ -35,6 +36,8 @@ import { henchmanCap } from '@hearthgate/shared/game/villageSave';
 
 /** The weapon kinds, by the style each fights with (one hero, any weapon: T5). */
 const STYLE_NAMES: Record<Style, string> = { sword: 'Sword', bow: 'Bow', staff: 'Staff' };
+/** A henchman's weapon kind by kit (henchmen as classes): the Rogue's are daggers or knives. */
+const KIT_WEAPON: Record<HenchKit, string> = { ...STYLE_NAMES, rogue: 'Daggers' };
 type Tab = 'gear' | 'abilities' | 'champion';
 const TABS: readonly Tab[] = ['gear', 'abilities', 'champion'];
 /** A row of the Abilities tab: an ability the hero knows (for slot 1 or 2), or an attunement to wear (none is plain bolts). */
@@ -134,9 +137,9 @@ export class EquipScreen {
     /** A stack of lumber or stone put down from the bag: Game asks the server to lay it at the hero's feet. */
     private onDropMats: (kind: 'lumber' | 'stone', n: number) => void = () => {},
     /** The kits of the henchmen whose gear the player manages: those they lead here, and any the save dresses. */
-    private henchmen: () => Style[] = () => [],
+    private henchmen: () => HenchKit[] = () => [],
     /** A henchman's gear changed (Michael, 4 Dec): Game sends the whole set to the server. */
-    private onHenchGear: (kit: Style) => void = () => {},
+    private onHenchGear: (kit: HenchKit) => void = () => {},
   ) {
     this.root.className = 'equip';
     const card = document.createElement('div');
@@ -451,7 +454,7 @@ export class EquipScreen {
   /** Strict classes (Michael, 4 Dec): the hero wears only its class's pieces, each henchman only its own kit's weapons. */
   private classNote(item: GearItem): string {
     if (this.who === 'me') return crestLine(item, this.profile.data.heroClass);
-    return `${HIRES[this.who].name} fights only with a ${STYLE_NAMES[this.who].toLowerCase()}: a ${HIRES[this.who].title.toLowerCase()}'s own weapons.`;
+    return `${HIRES[this.who].name} fights only with ${this.who === 'rogue' ? 'daggers or knives' : `a ${STYLE_NAMES[this.who].toLowerCase()}`}: a ${HIRES[this.who].title.toLowerCase()}'s own weapons.`;
   }
 
   private drop(c: Cell): void {
@@ -558,7 +561,7 @@ export class EquipScreen {
     if (slot) {
       slot.appendChild(this.preview.canvas);
       if (this.who === 'me') this.preview.show(this.profile.loadout(), this.profile.style);
-      else this.preview.show(henchmanLoadout(HIRES[this.who].name, { sword: 0, bow: 0, staff: 0 }, this.wornNow()), this.who);
+      else this.preview.show(henchmanLoadout(HIRES[this.who].name, { sword: 0, bow: 0, staff: 0 }, this.wornNow(), this.who), KIT_STYLE[this.who]);
     }
     this.strip.set(this.prompts());
     this.ghost.update();
@@ -599,7 +602,7 @@ export class EquipScreen {
     const wearerTabs =
       all.length > 1
         ? `<div class="wearer-tabs">${all
-            .map((w) => `<button data-action="wearer" data-who="${w}" class="${w === this.who ? 'on' : ''}">${this.whoName(w)}${w === 'me' ? '' : `<small>${STYLE_NAMES[w]}</small>`}</button>`)
+            .map((w) => `<button data-action="wearer" data-who="${w}" class="${w === this.who ? 'on' : ''}">${this.whoName(w)}${w === 'me' ? '' : `<small>${KIT_WEAPON[w]}</small>`}</button>`)
             .join('')}</div><div class="muted wearer-hint">C or LT: whose gear</div>`
         : '';
     const pocketCells = html((c) => c.area === 'bag' && c.space < pocketSize);
@@ -619,7 +622,7 @@ export class EquipScreen {
          ${c.area !== 'bag' && c.slot === 'weapon' && this.who === 'me' ? '<div class="gear-hint">Your weapon for this outing: pick another from the bag, outside a fight</div>' : ''}`
       : c.area === 'bag' && this.profile.materialStacks().has(c.space)
         ? `<div class="item-name">${matLine(this.profile.materialStacks().get(c.space)!)}</div><div class="gear-warn">Carried for the village: it goes to the village when the gold ring home banks the run, and is lost if the party wipes.</div>`
-        : `<div class="muted">${c.area === 'bag' ? 'An empty space' : this.who === 'me' ? `Nothing on your ${BODY_SLOT_NAMES[c.slot].toLowerCase()}` : c.slot === 'weapon' ? `${this.whoName()} fights with the Tavern's plain ${STYLE_NAMES[this.who].toLowerCase()}: give them one of yours` : `Nothing on ${this.whoName()}'s ${BODY_SLOT_NAMES[c.slot].toLowerCase()}`}</div>`;
+        : `<div class="muted">${c.area === 'bag' ? 'An empty space' : this.who === 'me' ? `Nothing on your ${BODY_SLOT_NAMES[c.slot].toLowerCase()}` : c.slot === 'weapon' ? `${this.whoName()} fights with the Tavern's plain ${KIT_WEAPON[this.who].toLowerCase()}: give them one of yours` : `Nothing on ${this.whoName()}'s ${BODY_SLOT_NAMES[c.slot].toLowerCase()}`}</div>`;
     const free = this.profile.data.bag.filter((i) => !i).length - this.profile.materialStacks().size;
     const heldItem = this.holding === null ? null : this.itemAt(this.grid[this.holding]);
     const holding = heldItem

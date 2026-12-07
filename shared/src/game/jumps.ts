@@ -4,7 +4,8 @@ import type { Loadout } from '../sim/coop';
 import { CATALOGUE, lookOf, wornMods, type BodySlot, type GearItem, type Worn } from '../sim/catalogue';
 import { xpForLevel } from '../sim/gear';
 import { classFromSave, type HeroClass } from '../sim/classes';
-import type { HenchmanCard } from '../sim/henchman';
+import { HIRES, type HenchmanCard } from '../sim/henchman';
+import type { HenchKit } from '../sim/classes';
 import type { RunPlan } from './runPlan';
 import type { VillageSave } from './villageSave';
 
@@ -36,7 +37,7 @@ export interface JumpPoint {
   run: Partial<RunPlan>;
   floor: number;
   /** A village jump: the village it stands in (its tiers, stock and who is hired), at its gate. */
-  village?: { tiers: VillageSave['tiers']; lumber: number; stone: number; hired: Style[]; henchLevel: number };
+  village?: { tiers: VillageSave['tiers']; lumber: number; stone: number; hired: HenchKit[]; henchLevel: number };
   /** Where the party stands on that floor (`FloorSpec.start`); the entrance when absent. */
   start?: FloorSpec['start'];
   /** A room with height on that floor (`FloorSpec.heights`, dungeon scale 5): only a jump makes one until rooms with height ship. */
@@ -45,7 +46,7 @@ export interface JumpPoint {
   /** The card screen opens on this jump (the cards item); every other jump is a set moment it would cover. */
   cardChoice?: boolean;
   /** The company: henchmen by kit and level, at the hero's side from the start. */
-  henchmen: { style: Style; level: number }[];
+  henchmen: { style: HenchKit; level: number }[];
   /**
    * A few seconds of scripted play for the clip (docs/jump-ins.md, the desktop runner), played by the
    * page with `&demo` on the link: buttons a player could press, never anything the room would not take
@@ -223,6 +224,17 @@ export const JUMPS: readonly JumpPoint[] = [
     start: 'big',
     hero: KNIGHT(8, 'iron'),
     henchmen: PARTY(8),
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
+    id: 'rogue-henchman',
+    name: 'Sable, the Rogue for hire',
+    question: 'Does Sable fight like a Rogue: daggers close in, a step behind a target, a fan of knives, a dodge when a blow comes?',
+    run: { ...crypt(1011), level: 8 },
+    floor: 1,
+    start: 'big',
+    hero: KNIGHT(8, 'iron'),
+    henchmen: [{ style: 'rogue', level: 8 }],
     demo: WALK_IN_AND_FIGHT,
   },
   {
@@ -422,8 +434,7 @@ export function jumpLoadout(j: JumpPoint, name: string): Loadout {
 
 /** The jump's company as the cards a room welcomes. */
 export function jumpHenchmen(j: JumpPoint): HenchmanCard[] {
-  const names: Record<Style, string> = { sword: 'Garrick', bow: 'Bryn', staff: 'Tamsin' };
-  return j.henchmen.map((h) => ({ name: names[h.style], style: h.style, xp: xpForLevel(h.level) }));
+  return j.henchmen.map((h) => ({ name: HIRES[h.style].name, style: h.style, xp: xpForLevel(h.level) }));
 }
 
 /** A village jump's save, the same in the room and in the page's throwaway profile; null for a floor jump. */
@@ -431,7 +442,7 @@ export function jumpVillage(j: JumpPoint): VillageSave | null {
   const v = j.village;
   if (!v) return null;
   const xp = xpForLevel(v.henchLevel);
-  const hench: Partial<Record<Style, number>> = {};
+  const hench: Partial<Record<HenchKit, number>> = {};
   for (const k of v.hired) hench[k] = xp;
   const tiers = { ...v.tiers };
   for (const b of Object.keys(tiers) as (keyof typeof tiers)[]) tiers[b] = Math.min(tuning.village.maxTier, tiers[b]);

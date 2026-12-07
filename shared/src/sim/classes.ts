@@ -33,8 +33,26 @@ export function classesFor(id: string): readonly HeroClass[] {
   return ARMOUR[e.material.family] ?? HERO_CLASSES;
 }
 
-/** A henchman's kit is its class until the henchmen-as-classes item gives them one of their own. */
-export const KIT_CLASS: Record<Style, HeroClass> = { sword: 'knight', bow: 'ranger', staff: 'sorceress' };
+/**
+ * A henchman's kit (henchmen as classes): the three styles the Tavern's first hires were keyed by, which
+ * an old save's `hench`, `hired` and `gear` still use (sword the Knight, bow the Ranger, staff the
+ * Sorceress), and the Rogue, who fights in the sword's style with daggers. Keeping the old keys means an
+ * old save's henchman XP is already its class's.
+ */
+export type HenchKit = Style | 'rogue';
+export const HENCH_KITS: readonly HenchKit[] = ['sword', 'bow', 'staff', 'rogue'];
+export const KIT_CLASS: Record<HenchKit, HeroClass> = { sword: 'knight', bow: 'ranger', staff: 'sorceress', rogue: 'rogue' };
+/** The style a kit fights in underneath: the Rogue's daggers are the sword's. */
+export const KIT_STYLE: Record<HenchKit, Style> = { sword: 'sword', bow: 'bow', staff: 'staff', rogue: 'sword' };
+
+export function isHenchKit(v: unknown): v is HenchKit {
+  return HENCH_KITS.includes(v as HenchKit);
+}
+
+/** A henchman's kit, from the hero it is: its class's when it has the Rogue's, else its style. */
+export function kitOf(p: { style: Style; heroClass?: HeroClass }): HenchKit {
+  return p.heroClass === 'rogue' ? 'rogue' : p.style;
+}
 
 export function canWear(cls: HeroClass, id: string): boolean {
   return classesFor(id).includes(cls);
