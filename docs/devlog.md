@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 434, henchmen on the three bars (henchmen as classes, part)
+
+**What changed**
+
+- A henchman spends its bars as a player must: one out of stamina answers a telegraph with its guard, never a dodge the bar cannot pay (before, it pressed dodge, was refused, and stood in the hit), and it sprints to catch up only while its stamina stays above `hirelings.sprintKeep` (40, on the panel), so a run back to its leader leaves a dodge in hand (`canSprint`).
+- Its abilities already waited on Magicka through `abilityReady`; a test now pins it.
+- `henchman.test.ts`: three tests (guard when out, sprint only above the reserve, cast only what Magicka pays).
+
+check green (819).
+
+**Learned**
+
+- The henchmen's kits are keyed by `Style` everywhere (the save's `hench`, `hired` and `gear`, `HIRES`, `HenchmanCard.style`, the Tavern screen), and a Rogue fights in the sword's style with daggers, so the fourth hire needs the kits keyed by class, with the old saves' `sword`, `bow` and `staff` read as Knight, Ranger and Sorceress: the rest of this item.
+
+**Next**
+
+- The Rogue hire: henchmen keyed by class (save, cards, Tavern), the old kits carried over, the Rogue in daggers. No jump yet for the bars alone; `?jump=party-four` has henchmen in a fight.
+
 ## 2026-12-07: Session 433, the store by class
 
 **What changed**

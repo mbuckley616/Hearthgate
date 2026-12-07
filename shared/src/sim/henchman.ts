@@ -3,6 +3,7 @@ import { readHenchWorn } from '../net/validate';
 import { chasmWaypoint, type ChasmHall } from '../level/chasm';
 import { heightWaypoint, pitWaypoint, type Heights } from '../level/heights';
 import { abilityReady } from './abilities';
+import { staminaReady } from './stamina';
 import { lookOf, wornMods, type Worn } from './catalogue';
 import type { Loadout } from './coop';
 import { emptyMods } from './gear';
@@ -207,7 +208,8 @@ export function henchmanCommand(state: SimState, h: PlayerState, chasm?: ChasmHa
     }
     if (b.answered !== threat.id && (state.time - b.seenAt) * 1000 >= c.reactMs * (b.quick ? c.quickReact : 1)) {
       b.answered = threat.id;
-      if (nextRandom(state) < c.dodgeChance) {
+      // A dodge it cannot pay (out of stamina) is a guard instead, as a player's would have to be.
+      if (nextRandom(state) < c.dodgeChance && staminaReady(h)) {
         const away = toward(threat.x, threat.z);
         cmd.moveX = -away.x;
         cmd.moveZ = -away.z;
@@ -240,7 +242,7 @@ export function henchmanCommand(state: SimState, h: PlayerState, chasm?: ChasmHa
         const go = walkTo(down.x, down.z);
         cmd.moveX = go.x;
         cmd.moveZ = go.z;
-        cmd.sprint = at.d > 4;
+        cmd.sprint = at.d > 4 && canSprint(h);
       } else cmd.interact = true;
       return cmd;
     }
@@ -274,7 +276,7 @@ export function henchmanCommand(state: SimState, h: PlayerState, chasm?: ChasmHa
       const go = walkTo(target.x, target.z);
       cmd.moveX = go.x;
       cmd.moveZ = go.z;
-      cmd.sprint = at.d > range + 6;
+      cmd.sprint = at.d > range + 6 && canSprint(h);
     }
     spread(state, h, cmd);
     const inReach = at.d <= range + (ranged ? 1 : 0);
@@ -300,11 +302,20 @@ export function henchmanCommand(state: SimState, h: PlayerState, chasm?: ChasmHa
       cmd.moveZ = go.z;
       cmd.aimX = at.x;
       cmd.aimZ = at.z;
-      cmd.sprint = at.d > 8;
+      cmd.sprint = at.d > 8 && canSprint(h);
     }
   }
   spread(state, h, cmd);
   return cmd;
+}
+
+/**
+ * The three bars (the henchmen-as-classes item): a henchman sprints only while its stamina stays above
+ * `hirelings.sprintKeep`, so a run to catch up never leaves it without the dodge a telegraph asks for.
+ * Its abilities already wait on Magicka (`abilityReady`).
+ */
+export function canSprint(h: PlayerState): boolean {
+  return staminaReady(h) && h.stamina > tuning.hirelings.sprintKeep;
 }
 
 /**

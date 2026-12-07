@@ -9,6 +9,7 @@ import { readToHost } from '../net/validate';
 import { spawnDrop } from './drops';
 import { createEnemy } from './enemies';
 import { emptyMods } from './gear';
+import { abilityReady } from './abilities';
 import { henchmanCommand, inTelegraph, leaderOf, readHenchmanCards } from './henchman';
 import type { SimEvent } from './types';
 
@@ -292,5 +293,52 @@ describe('a henchman keeps to whoever hired it (Michael, 15 Nov, the playtest wi
     expect(h.brain?.leader).toBe(hirer2.id);
     // And on through the room after that.
     expect(next.takeHenchmen()[0].leader).toBe('a2');
+  });
+});
+
+describe('a henchman on the three bars (henchmen as classes)', () => {
+  it('guards instead of dodging when its stamina is out, and dodges when it has some', () => {
+    const answer = (out: boolean) => {
+      const { host, h } = party();
+      const e = createEnemy(host.sim, world, 'grunt', h.x, h.z - 1.5, 0);
+      host.sim.enemies.push(e);
+      e.ai = 'windup';
+      e.tele = { shape: 'circle', x: h.x, z: h.z - 0.8, radius: 1.2, yaw: 0, arcDeg: 360 };
+      if (out) {
+        h.stamina = 0;
+        h.staminaOut = true;
+      }
+      const saved = tuning.hirelings.dodgeChance;
+      tuning.hirelings.dodgeChance = 1;
+      try {
+        henchmanCommand(host.sim, h);
+        host.sim.time += tuning.hirelings.reactMs / 1000 + 0.01;
+        return henchmanCommand(host.sim, h);
+      } finally {
+        tuning.hirelings.dodgeChance = saved;
+      }
+    };
+    expect(answer(false).dodge).toBe(true);
+    const tired = answer(true);
+    expect(tired.dodge).toBe(false);
+    expect(tired.block).toBe(true);
+  });
+
+  it('sprints to catch up only while its stamina stays above the dodge it keeps in hand', () => {
+    const { host, me, h } = party();
+    h.z = me.z - 20;
+    expect(henchmanCommand(host.sim, h).sprint).toBe(true);
+    h.stamina = tuning.hirelings.sprintKeep;
+    const walk = henchmanCommand(host.sim, h);
+    expect(walk.sprint).toBe(false);
+    expect(Math.hypot(walk.moveX, walk.moveZ)).toBeGreaterThan(0.5);
+  });
+
+  it('casts only what its Magicka can pay', () => {
+    const { h } = party();
+    h.xp[h.style] = 10_000;
+    expect(abilityReady(h, 0)).toBe(true);
+    h.magicka = 0;
+    expect(abilityReady(h, 0)).toBe(false);
   });
 });

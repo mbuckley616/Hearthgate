@@ -2912,6 +2912,8 @@ export const tuning = {
      * Its health grows with the level as any hero's does (progression.healthPerLevel).
      */
     damagePerLevel: 0.02,
+    /** It sprints only while its stamina is above this (the three bars), keeping a dodge in hand. */
+    sprintKeep: 40,
   },
 
   dungeon: {
@@ -3855,6 +3857,7 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'hirelings.comboChance': [0, 1, 0.05],
   'hirelings.quickReact': [0.1, 1, 0.05],
   'hirelings.damagePerLevel': [0, 0.1, 0.005],
+  'hirelings.sprintKeep': [0, 200, 1],
   'village.hireCoin': [0, 500, 5],
   'village.henchmanCapPerTier': [1, 50, 1],
   'village.ceremonySeconds': [0, 10, 0.5],
