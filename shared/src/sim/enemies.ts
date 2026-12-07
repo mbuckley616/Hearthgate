@@ -488,6 +488,7 @@ function archerNumbers(e: EnemyState): typeof tuning.archer {
     return { ...tuning.archer, turnRateDeg: g.turnRateDeg, aimMs: g.aimMs, aimTrackFrac: g.aimTrackFrac, shootRecoverMs: g.shootRecoverMs, arrowSpeed: g.arrowSpeed, damage: g.damage };
   }
   if (e.kind === 'cultist') return tuning.cultist;
+  if (e.kind === 'banditArcher') return tuning.banditArcher;
   return e.kind === 'skirmisher' ? tuning.skirmisher : e.kind === 'slinger' ? tuning.slinger : e.kind === 'nestSlinger' ? tuning.nestSlinger : tuning.archer;
 }
 
@@ -2459,6 +2460,8 @@ function attackCooldown(e: EnemyState): number {
       return tuning.bandit.attackCooldownMs / 1000;
     case 'cultist':
       return tuning.cultist.cooldownMs / 1000;
+    case 'banditArcher':
+      return tuning.banditArcher.cooldownMs / 1000;
     case 'slinger':
       return tuning.slinger.cooldownMs / 1000;
     case 'potlid':

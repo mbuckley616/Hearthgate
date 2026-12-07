@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 462, the road's bandit archers (Towns 3, part)
+
+**What changed**
+
+- The Bandit Archer, a new kind `banditArcher` on the archer role and the Skeleton Archer's brain with numbers of its own in `tuning.banditArcher` (50 health to 45, a 740 ms draw to 800, 9 damage to 8, an arrow at 25 m/s, backing off at 5 m; panel ranges on health, draw, arrow speed, damage and cooldown). Its arrow pierces; it flinches as light enemies do; no Bone Priest raises it.
+- `ROAD_KINDS` adds `archer: 'banditArcher'`: a road's bows are all bandit archers (no Cultist's share on a road).
+- Its look: the Skeleton Archer's frame with its bow, dressed as the bandit is (`dressBandit`: skin, leather, a green hood and scarf).
+- Gate: `roadBand.test.ts` adds its role, type, name and draw, a road's bows all bandit archers, five seeds' gatehouse bands with no Skeleton Archer or Cultist, and an arrow loosed after its own draw. `road.test.ts`'s bot clear holds.
+
+check green (853).
+
+**Learned**
+
+- What is left of the Crypt on a road is its Shieldbearers, Priests, Wraiths and Knights, the roles a bandit needs a call on (who raises the dead on a road?).
+
+**Next**
+
+- Towns 3: the road's other roles, raised in `decisions.md` (a bandit with a shield, and what stands for the Priest, the Wraith and the Knight on a road). Then Towns 4 **(Fable)**.
+- jump: road-gatehouse.
+
 ## 2026-12-07: Session 461, the road's bandits (Towns 3, part)
 
 **What changed**

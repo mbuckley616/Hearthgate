@@ -83,6 +83,8 @@ export const KIND_ROLE: Record<EnemyKind, EnemyRole> = {
   wolf: 'charger',
   // And a bandit on the Skeleton Warrior's.
   bandit: 'fodder',
+  // And a bandit archer on the Skeleton Archer's.
+  banditArcher: 'archer',
 };
 
 export const roleOf = (kind: EnemyKind): EnemyRole => KIND_ROLE[kind];
@@ -140,6 +142,7 @@ export function attackType(e: { kind: EnemyKind; attack: string }): DamageType {
       return 'edge';
     case 'archer':
     case 'skirmisher':
+    case 'banditArcher':
       return 'pierce';
     case 'brute':
     case 'ogre':
@@ -269,6 +272,7 @@ const CRYPT_NAMES: Record<EnemyKind, Dressing> = {
   rats: { name: 'Grave-rat Swarm', plural: 'Grave-rat Swarms' },
   wolf: { name: 'Grey Wolf', plural: 'Grey Wolves' },
   bandit: { name: 'Road Bandit', plural: 'Road Bandits' },
+  banditArcher: { name: 'Bandit Archer', plural: 'Bandit Archers' },
 };
 
 /**
@@ -298,7 +302,7 @@ export const GOBLINS: ReadonlySet<EnemyKind> = new Set<EnemyKind>(['cutter', 'sl
  * for the road's as a Warrens room swaps in goblins, from the same draws, so a seed's clearing keeps
  * its shape. A kind with no road dressing yet stays the composer's (the bandits come next).
  */
-export const ROAD_KINDS: Partial<Record<EnemyKind, EnemyKind>> = { grunt: 'bandit', hound: 'wolf', brute: 'ogre' };
+export const ROAD_KINDS: Partial<Record<EnemyKind, EnemyKind>> = { grunt: 'bandit', archer: 'banditArcher', hound: 'wolf', brute: 'ogre' };
 
 /** What a room of `type` spawns for the composer's `kind` (on a road, the road's dressing first). */
 export function roomKindIn(kind: EnemyKind, type: DungeonType = DEFAULT_DUNGEON_TYPE, road = false): EnemyKind {
@@ -319,7 +323,7 @@ export const CRYPT_RESIDENTS: Partial<Record<EnemyKind, { kind: EnemyKind; share
 };
 
 /** The Crypt's residents that are not bones, and the road's beasts: no Bone Priest raises one. */
-export const NOT_BONES: ReadonlySet<EnemyKind> = new Set<EnemyKind>(['ghoul', 'cultist', 'rats', 'wolf', 'bandit']);
+export const NOT_BONES: ReadonlySet<EnemyKind> = new Set<EnemyKind>(['ghoul', 'cultist', 'rats', 'wolf', 'bandit', 'banditArcher']);
 
 /** The kind the `nth` (from 0) of a room's `kind` spawns as in a `type` room, residents counted in. */
 export function roomKindAt(kind: EnemyKind, nth: number, type: DungeonType = DEFAULT_DUNGEON_TYPE, road = false): EnemyKind {

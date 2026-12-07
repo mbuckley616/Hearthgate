@@ -56,6 +56,8 @@ describe("the road's wolves", () => {
     expect(roomKindIn('grunt', 'hauntedCrypt', true)).toBe('bandit');
     // A road's warriors are all bandits: no Crypt Ghoul takes a share of them.
     expect([0, 1, 2, 3, 4].map((n) => roomKindAt('grunt', n, 'hauntedCrypt', true))).toEqual(['bandit', 'bandit', 'bandit', 'bandit', 'bandit']);
+    // And its bows bandit archers, no Cultist among them.
+    expect([0, 1, 2].map((n) => roomKindAt('archer', n, 'hauntedCrypt', true))).toEqual(['banditArcher', 'banditArcher', 'banditArcher']);
     expect([0, 1, 2, 3].map((n) => roomKindAt('hound', n, 'hauntedCrypt', true))).toEqual(['wolf', 'wolf', 'wolf', 'wolf']);
     // Off the road, the Crypt and the Warrens keep their own.
     expect(roomKindIn('hound', 'hauntedCrypt')).toBe('hound');
@@ -79,6 +81,9 @@ describe("the road's wolves", () => {
     expect(seen.has('bandit')).toBe(true);
     expect(seen.has('grunt')).toBe(false);
     expect(seen.has('ghoul')).toBe(false);
+    expect(seen.has('banditArcher')).toBe(true);
+    expect(seen.has('archer')).toBe(false);
+    expect(seen.has('cultist')).toBe(false);
   });
 
   it('rushes for its own wind-up and bites for its own damage', () => {
@@ -139,5 +144,35 @@ describe("the road's bandits", () => {
     expect(cutAt - windAt).toBeCloseTo(tuning.bandit.telegraphMs / 1000, 1);
     expect(hp0 - p.hp).toBeGreaterThan(0);
     expect(hp0 - p.hp).toBeLessThanOrEqual(tuning.bandit.damage * (bandit.hitMult ?? 1) * 1.5 + 1e-9);
+  });
+
+  it('a bandit archer is an archer with a bow, its own draw and its own arrow', () => {
+    expect(roleOf('banditArcher')).toBe('archer');
+    expect(attackType({ kind: 'banditArcher', attack: '' })).toBe('pierce');
+    expect(dressing('banditArcher').name).toBe('Bandit Archer');
+    expect(NOT_BONES.has('banditArcher')).toBe(true);
+    expect(tuning.banditArcher.aimMs).toBeLessThan(tuning.archer.aimMs);
+    const { host, world } = gatehouse(road(1077));
+    const p = host.sim.players[0];
+    tuning.debug.godMode = false;
+    const bow = createEnemy(host.sim, world, 'banditArcher', p.x + 7, p.z, -Math.PI / 2);
+    let aimAt = -1;
+    let shotAt = -1;
+    let arrow = false;
+    for (let i = 0; i < 60 * 15 && shotAt < 0; i++) {
+      for (const e of host.sim.enemies) if (e.id !== bow.id) Object.assign(e, { x: p.x + 60, z: p.z + 60, cooldown: 999, hasToken: false });
+      host.tick();
+      const b = host.sim.enemies.find((e) => e.id === bow.id)!;
+      if (b.ai === 'aim' && aimAt < 0) aimAt = host.sim.time;
+      if (b.ai === 'shoot' && aimAt >= 0) shotAt = host.sim.time;
+      arrow ||= host.sim.projectiles.some((pr) => pr.hostile && pr.kind === 'arrow');
+    }
+    expect(shotAt).toBeGreaterThan(0);
+    expect(shotAt - aimAt).toBeCloseTo(tuning.banditArcher.aimMs / 1000, 1);
+    for (let i = 0; i < 10 && !arrow; i++) {
+      host.tick();
+      arrow = host.sim.projectiles.some((pr) => pr.hostile && pr.kind === 'arrow');
+    }
+    expect(arrow).toBe(true);
   });
 });

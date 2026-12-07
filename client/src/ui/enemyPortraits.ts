@@ -39,6 +39,7 @@ const KIND_FLESH: Partial<Record<EnemyKind, Flesh>> = {
   rats: { A: '#7a665a', B: '#4a3a32', C: '#ff4a3a', D: '#b08a80' },
   wolf: { A: '#8a8478', B: '#4e4a44', C: '#ffd84a', D: '#c8c0b0' },
   bandit: { A: '#c9a07e', B: '#5a3e28', C: '#2a1a14', D: '#3e5a32' },
+  banditArcher: { A: '#c9a07e', B: '#5a3e28', C: '#2a1a14', D: '#3e5a32' },
 };
 
 /** One head a role (the role's brain is what the player learns to read; the dressing changes the flesh). */
