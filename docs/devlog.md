@@ -2,6 +2,22 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 456, jumps to the camp and the gatehouse (Towns 3, part)
+
+**What changed**
+
+- `shared/src/game/jumps.ts`: two jump points for the road's ends, so the last three sessions' look can be judged from a link. `road-camp`: the first stretch of seed 1077's road, the party outside the camp (`start: 'exit'`, which also waives the clears before it), to see the fire and both rings. `road-gatehouse`: the last stretch, the party outside the gatehouse, to fight the tougher band that ends the run.
+- Tests: `jumps.test.ts` (each builds a road, its far end the rest room or the gatehouse, the party within 3.5 m of it). `tests/jumps.ts` in test:net plays every jump, the two new ones with their company. check 846, test:net green.
+
+**Learned**
+
+- A jump's `start: 'exit'` already works on a road unchanged: the road's far end is the floor's exit, as the rest room or the Warden's hall is below ground.
+
+**Next**
+
+- Towns 3's look, the rest: cliffs and tree lines for walls, a dirt-track ground. Then the road's band (wolves, an ogre, bandits).
+- jump: road-camp (the camp's fire and its two rings); road-gatehouse (the last fight, and the ring home after it).
+
 ## 2026-12-07: Session 455, the camp's fire (Towns 3, part)
 
 **What changed**

@@ -414,6 +414,32 @@ export const JUMPS: readonly JumpPoint[] = [
     henchmen: [{ style: 'bow', level: 4 }],
     demo: WALK_IN_AND_FIGHT,
   },
+  {
+    id: 'road-camp',
+    name: 'The roadside camp',
+    question: 'Does the camp between stretches read as a rest by a fire, with the way on and the way home?',
+    // The first stretch's far end (towns 3): the rest room on a road, its fire on the ground and both rings.
+    run: { ...crypt(1077, 2), level: 4 },
+    floor: 1,
+    road: true,
+    start: 'exit',
+    hero: KNIGHT(4, 'iron'),
+    henchmen: [{ style: 'bow', level: 4 }],
+    demo: WALK_IN_AND_LOOK,
+  },
+  {
+    id: 'road-gatehouse',
+    name: 'The gatehouse',
+    question: 'Does the gatehouse feel like the road\'s last, tougher fight, and its end?',
+    // The road's last stretch ends at the new town's gatehouse (towns 3), its band `dungeon.gatehouseBudget`.
+    run: { ...crypt(1077, 2), level: 4 },
+    floor: 2,
+    road: true,
+    start: 'exit',
+    hero: KNIGHT(4, 'iron'),
+    henchmen: [{ style: 'bow', level: 4 }],
+    demo: WALK_IN_AND_FIGHT,
+  },
 ];
 
 export function jumpById(id: unknown): JumpPoint | undefined {
