@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /** What closes a road's ambush (towns.md, "The road"): a fallen tree or an overturned cart, not a portcullis. */
 export type Blockade = 'tree' | 'cart';
@@ -154,4 +155,71 @@ export function buildTrack(runs: readonly TrackRun[], width: number, mat: THREE.
   const mesh = new THREE.Mesh(geo, mat);
   mesh.receiveShadow = true;
   return mesh;
+}
+
+/** A tree standing beyond a road's walls: where, how big, and its ground height. */
+export interface LineTree {
+  x: number;
+  z: number;
+  y: number;
+  scale: number;
+}
+
+/**
+ * The tree line along a road (towns 3): trees every few metres just beyond each wall, on whichever side is
+ * outside every piece, so the road runs through woods rather than between bare walls. Spacing and size
+ * jitter from the position alone, so every browser grows the same wood.
+ */
+export function treeLine(walls: readonly { min: { x: number; z: number }; max: { x: number; z: number } }[], pieces: readonly TrackPiece[], spacing = 3.5, back = 2.2): LineTree[] {
+  const inside = (x: number, z: number) => pieces.some((p) => x > p.bounds.minX - 0.5 && x < p.bounds.maxX + 0.5 && z > p.bounds.minZ - 0.5 && z < p.bounds.maxZ + 0.5);
+  const jitter = (x: number, z: number) => {
+    const h = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453;
+    return h - Math.floor(h);
+  };
+  const out: LineTree[] = [];
+  const taken = new Set<string>();
+  for (const w of walls) {
+    const alongX = w.max.x - w.min.x >= w.max.z - w.min.z;
+    const len = alongX ? w.max.x - w.min.x : w.max.z - w.min.z;
+    const n = Math.max(1, Math.round(len / spacing));
+    const mid = alongX ? (w.min.z + w.max.z) / 2 : (w.min.x + w.max.x) / 2;
+    for (let i = 0; i < n; i++) {
+      const t = (alongX ? w.min.x : w.min.z) + ((i + 0.5) * len) / n;
+      for (const sgn of [-1, 1]) {
+        const j = jitter(t, mid + sgn);
+        const off = mid + sgn * (back + j * 1.6);
+        const x = alongX ? t + (j - 0.5) : off;
+        const z = alongX ? off : t + (j - 0.5);
+        if (inside(x, z)) continue;
+        const key = `${Math.round(x / 2)},${Math.round(z / 2)}`;
+        if (taken.has(key)) continue;
+        taken.add(key);
+        const near = pieces.reduce((best, p) => {
+          const d = Math.hypot(Math.max(p.bounds.minX - x, 0, x - p.bounds.maxX), Math.max(p.bounds.minZ - z, 0, z - p.bounds.maxZ));
+          return d < best.d ? { d, y: p.y } : best;
+        }, { d: Infinity, y: 0 });
+        out.push({ x, z, y: near.y, scale: 0.85 + j * 0.5 });
+      }
+    }
+  }
+  return out;
+}
+
+/** The tree line as two meshes (every trunk, every crown), so a wood of a hundred trees costs two draws. */
+export function buildTreeLine(trees: readonly LineTree[], bark: THREE.Material, leaves: THREE.Material): THREE.Group {
+  const g = new THREE.Group();
+  if (!trees.length) return g;
+  const trunks: THREE.BufferGeometry[] = [];
+  const crowns: THREE.BufferGeometry[] = [];
+  for (const t of trees) {
+    const m = new THREE.Matrix4().compose(new THREE.Vector3(t.x, t.y, t.z), new THREE.Quaternion(), new THREE.Vector3(t.scale, t.scale, t.scale));
+    trunks.push(new THREE.CylinderGeometry(0.22, 0.3, 3, 6).translate(0, 1.5, 0).applyMatrix4(m));
+    crowns.push(new THREE.ConeGeometry(2.0, 3.4, 7).translate(0, 4.2, 0).applyMatrix4(m), new THREE.ConeGeometry(1.4, 2.6, 7).translate(0, 5.9, 0).applyMatrix4(m));
+  }
+  const trunk = new THREE.Mesh(mergeGeometries(trunks), bark);
+  const crown = new THREE.Mesh(mergeGeometries(crowns), leaves);
+  trunk.castShadow = crown.castShadow = true;
+  crown.receiveShadow = true;
+  g.add(trunk, crown);
+  return g;
 }

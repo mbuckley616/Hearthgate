@@ -4,10 +4,10 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { DOOR_W } from '@hearthgate/shared/level/kit';
-import { blockadeFor, buildBlockade, buildTrack, roadTrack } from '../client/src/render/roadBlock';
+import { blockadeFor, buildBlockade, buildTrack, buildTreeLine, roadTrack, treeLine } from '../client/src/render/roadBlock';
 import { buildCampfire } from '../client/src/render/decor';
 import { generateFloor, type FloorSpec } from '@hearthgate/shared/level/generate';
-import { levelFromFloor } from '@hearthgate/shared/level/floor';
+import { buildFloorWorld, levelFromFloor } from '@hearthgate/shared/level/floor';
 
 const ids: string[] = [];
 for (let room = 0; room < 40; room++) for (const side of ['n', 's', 'e', 'w']) ids.push(`gate-${room}-${side}-0`);
@@ -65,3 +65,18 @@ for (const seed of [1077, 5, 42, 900]) {
 const mesh = buildTrack(roadTrack(levelFromFloor(generateFloor({ seed: 1077, floor: 1, floors: 2, pieces: 12, road: true } as FloorSpec)).dungeon!.pieces), 2.6, m);
 assert.ok(mesh.geometry.getAttribute('position').count > 0);
 console.log(`ok    the dirt track reaches every open way of 8 stretches and stays in its pieces (${runs} runs), one mesh a stretch`);
+
+// The tree line (towns 3): woods beyond the walls, never inside a piece, the same every time, two draws.
+{
+  const spec = { seed: 1077, floor: 1, floors: 2, pieces: 12, road: true } as FloorSpec;
+  const level = levelFromFloor(generateFloor(spec));
+  const world = buildFloorWorld(level);
+  const walls = world.colliders.flatMap((c) => (c.kind === 'box' && c.id.startsWith('wall-') ? [c] : []));
+  const pieces = level.dungeon!.pieces;
+  const trees = treeLine(walls, pieces);
+  assert.deepEqual(trees, treeLine(walls, pieces), 'every browser grows the same wood');
+  assert.ok(trees.length > 40, `a wood, not a few trees (${trees.length})`);
+  for (const t of trees) assert.ok(!pieces.some((p) => t.x > p.bounds.minX && t.x < p.bounds.maxX && t.z > p.bounds.minZ && t.z < p.bounds.maxZ), 'no tree stands on the road');
+  assert.equal(buildTreeLine(trees, m, m).children.length, 2);
+  console.log(`ok    ${trees.length} trees line the first stretch, none on the road, the same each time, in two meshes`);
+}

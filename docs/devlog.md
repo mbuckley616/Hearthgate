@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 458, the road runs through woods (Towns 3, part)
+
+**What changed**
+
+- `client/src/render/roadBlock.ts`: `treeLine`, trees every few metres just beyond each of a road's walls, on whichever side is outside every piece, spacing and size jittered from the position alone so every browser grows the same wood; `buildTreeLine` draws the lot as two merged meshes (trunks, crowns), 129 trees on the first stretch of seed 1077 for two draws.
+- `FloorView`: a road's walls have the tree line beyond them, so the road reads as a way through woods rather than between bare walls. Drawn only: the walls stay the colliders they were.
+- Tests: `tests/road-blockade.ts` gains the tree line (the same twice, over 40 trees, none inside a piece, two meshes). check 846, `road-look.e2e` green; shots of `road-stretch` and `road-camp` at a held afternoon (my own look, not committed) show the grass, the dirt track running into the camp's fire, and the trees over the walls without hiding the hero.
+
+**Learned**
+
+- The walls themselves still read as tall flat faces in daylight; with the woods behind them, lowering their drawn height (or rock faces) is the last piece of the road's look.
+
+**Next**
+
+- Towns 3: the walls drawn as low rock or a bank (cliffs), then the road's band (wolves, an ogre, bandits), likely a **(design)** question on its size.
+- jump: road-stretch (hold the day with `villageLook.dayHold` on the panel: the track, the grass and the woods); road-camp.
+
 ## 2026-12-07: Session 457, a dirt track over grass (Towns 3, part)
 
 **What changed**

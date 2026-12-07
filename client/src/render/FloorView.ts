@@ -10,7 +10,7 @@ import { DOOR_H, DOOR_W, SIDE_DIR, WALL_H as WALL_H_KIT, WALL_T as WALL_T_KIT, t
 import { DAIS_LEDGE, DAIS_STEP, SARC_HEIGHT, SARC_LONG, SARC_WIDE } from '@hearthgate/shared/level/setPieces';
 import { buildBrazier, buildCampfire } from './decor';
 import { buildDressing } from './dressing';
-import { blockadeFor, buildBlockade, buildTrack, roadTrack } from './roadBlock';
+import { blockadeFor, buildBlockade, buildTrack, buildTreeLine, roadTrack, treeLine } from './roadBlock';
 import { dungeonLookKey, dungeonValue, lavaColour } from './look';
 import { freezeStatic } from './freeze';
 import { labelTexture } from './PortalView';
@@ -154,6 +154,12 @@ export class FloorView {
     const bark = road ? new THREE.MeshStandardMaterial({ color: dungeonValue(this.lookKey, 'barkColor', 0x5a4030), roughness: 0.95 }) : null;
     const leaves = road ? new THREE.MeshStandardMaterial({ color: dungeonValue(this.lookKey, 'leafColor', 0x4f7a3a), roughness: 0.85, flatShading: true }) : null;
     const cartWood = road ? new THREE.MeshStandardMaterial({ color: dungeonValue(this.lookKey, 'cartColor', 0x7a5636), roughness: 0.9 }) : null;
+
+    // A road runs through woods (towns 3): a tree line beyond its walls, two draws for the whole stretch.
+    if (bark && leaves) {
+      const walls = world.colliders.flatMap((c) => (c.kind === 'box' && c.id.startsWith('wall-') ? [c] : []));
+      this.group.add(buildTreeLine(treeLine(walls, layout.pieces), bark, leaves));
+    }
 
     // Portcullises in the fight rooms' doorways; on a road, a fallen tree or an overturned cart.
     const iron = new THREE.MeshStandardMaterial({ color: 0x2c2a28, metalness: 0.7, roughness: 0.5 });
