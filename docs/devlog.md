@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 455, the camp's fire (Towns 3, part)
+
+**What changed**
+
+- `client/src/render/decor.ts`: `buildCampfire`, a roadside camp's fire on the ground: a ring of nine stones, three crossed logs, glowing coals and a flame under a metre, and two fallen logs to sit on, clear of the camp's two rings. It flickers and lights the camp through the floor's fire pool as a brazier does, a little stronger.
+- `FloorView`: on a road the rest room (the camp between stretches) burns the campfire where a dungeon's rest room stands its iron brazier; the gatehouse keeps its brazier.
+- Tests: `tests/road-blockade.ts` gains the camp's fire (the flame its own, everything between the ground and 1.2 m, within 2.7 m of its middle). check 845 plus the checks, `road-look.e2e` green.
+
+**Learned**
+
+- Three's `Box3.setFromObject` without `precise` measures a rotated mesh by its rotated bounding box, so a tilted stone reads 10 cm under the ground it sits on; the test asks for the precise box.
+
+**Next**
+
+- Towns 3's look, the rest: cliffs and tree lines for walls, a dirt-track ground. Then the road's band (wolves, an ogre, bandits).
+- jump: road-stretch (the camp is at the far end of the first stretch; there is no jump into the camp yet).
+
 ## 2026-12-07: Session 454, a fallen tree or a cart across the road (Towns 3, part)
 
 **What changed**

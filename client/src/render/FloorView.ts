@@ -8,7 +8,7 @@ import { chasmPits } from '@hearthgate/shared/level/chasm';
 import type { BoxCollider, Collider } from '@hearthgate/shared/level/geometry';
 import { DOOR_H, DOOR_W, SIDE_DIR, WALL_H as WALL_H_KIT, WALL_T as WALL_T_KIT, type Side } from '@hearthgate/shared/level/kit';
 import { DAIS_LEDGE, DAIS_STEP, SARC_HEIGHT, SARC_LONG, SARC_WIDE } from '@hearthgate/shared/level/setPieces';
-import { buildBrazier } from './decor';
+import { buildBrazier, buildCampfire } from './decor';
 import { buildDressing } from './dressing';
 import { blockadeFor, buildBlockade } from './roadBlock';
 import { dungeonLookKey, dungeonValue, lavaColour } from './look';
@@ -224,11 +224,14 @@ export class FloorView {
         this.faders.set(`pillar-${p.id}-${i}`, { materials: [mat], opacity: 1 });
       });
       for (const b of p.braziers) {
-        const { group, flame } = buildBrazier(torchColor);
+        // A road's camp (the rest room on a road, towns 3) burns a fire on the ground, not an iron bowl.
+        const camp = bark && p.kind === 'rest';
+        const { group, flame } = camp ? buildCampfire(torchColor, bark) : buildBrazier(torchColor);
+        const lift = camp ? 0.6 : 1.6;
         group.position.set(b.x, p.y, b.z);
         this.group.add(group);
-        this.addFire(new THREE.Vector3(b.x, p.y + 1.6, b.z), flame, 0.8);
-        this.fireSources.push(new THREE.Vector3(b.x, p.y + 1.3, b.z));
+        this.addFire(new THREE.Vector3(b.x, p.y + lift, b.z), flame, camp ? 1.1 : 0.8);
+        this.fireSources.push(new THREE.Vector3(b.x, p.y + lift - 0.3, b.z));
       }
     }
 

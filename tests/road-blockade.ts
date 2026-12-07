@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { DOOR_W } from '@hearthgate/shared/level/kit';
 import { blockadeFor, buildBlockade } from '../client/src/render/roadBlock';
+import { buildCampfire } from '../client/src/render/decor';
 
 const ids: string[] = [];
 for (let room = 0; room < 40; room++) for (const side of ['n', 's', 'e', 'w']) ids.push(`gate-${room}-${side}-0`);
@@ -29,3 +30,12 @@ for (const kind of ['tree', 'cart'] as const) {
   }
 }
 console.log('ok    each spans its doorway wall to wall, lies across the way and sits low on the ground');
+
+// The camp between stretches (the rest room on a road) burns a fire on the ground with logs to sit on.
+const camp = buildCampfire(0xffa860, m);
+camp.group.updateMatrixWorld(true);
+const cb = new THREE.Box3().setFromObject(camp.group, true);
+assert.ok(camp.group.children.includes(camp.flame), 'the flame is the fire\'s own, for the room to flicker');
+assert.ok(cb.min.y > -0.05 && cb.max.y < 1.2, `a fire on the ground, not a bowl on legs (${cb.max.y.toFixed(2)} m)`);
+assert.ok(Math.max(-cb.min.x, cb.max.x, -cb.min.z, cb.max.z) < 2.7, 'its seats stay clear of the camp\'s rings');
+console.log('ok    the camp burns a fire on the ground, under 1.2 m, its seats within 2.7 m of it');
