@@ -192,9 +192,6 @@ export function restartRun(state: SimState, world: World): void {
     if (p.cards) fresh.cards = p.cards;
     if (p.champion) fresh.champion = p.champion;
     if (p.bagRoom) fresh.bagRoom = p.bagRoom;
-    if (p.spec) fresh.spec = p.spec;
-    if (p.elements) fresh.elements = p.elements;
-    if (p.tree) fresh.tree = p.tree;
     if (p.potions !== undefined) fresh.potions = p.potions;
     if (p.bluePotions !== undefined) fresh.bluePotions = p.bluePotions;
     if (p.henchman) fresh.henchman = p.henchman;

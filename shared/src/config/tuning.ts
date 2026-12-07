@@ -2659,11 +2659,6 @@ export const tuning = {
      */
     rootedAreaBonus: 0.4,
     /**
-     * Burning's spread (10 Nov): a hit in a hero's Air element on a Burning enemy fans the Burning on to
-     * every enemy within this many metres, for what is left of it.
-     */
-    burnSpreadRadius: 4,
-    /**
      * Marked for everyone (10 Nov): seconds any hero's charged shot marks an enemy for, a plain mark
      * whose party bonus is `specs.markDamageBonus`.
      */
@@ -2687,9 +2682,7 @@ export const tuning = {
     skeletonHealth: 0.5,
     /** The tree: Long Dead's life (s), Thick Bones' health, Restless Dead's extra skeleton, Marrow's share of the staff level. */
     treeLongLifeS: 18,
-    treeThickBonesMult: 1.5,
     treeRestlessExtra: 1,
-    treeMarrowShare: 1,
     /** Corpse Burst: a crumbling skeleton hits every enemy this near for this share of a Charge's hit. */
     burstRadiusM: 2.5,
     burstDamage: 0.5,
@@ -3056,7 +3049,6 @@ export const tuning = {
     /** The Spellblade's tree: Lingering Flame's trail time, Wide Wake's width multiple, Searing Path's burn multiple, Eye of the Storm's pull reach, Keen Edges' share a blade; Blade Tempest's trail length. */
     treeLingerSeconds: 5,
     treeWakeWidthMult: 2,
-    treeSearingMult: 2,
     treeStormRadius: 9,
     treeKeenBladeDamage: 0.5,
     tempestTrailLength: 6,
@@ -3072,8 +3064,6 @@ export const tuning = {
     treeBrambleSeconds: 8,
     treeSnareRootS: 4,
     wildwoodRadiusMult: 2,
-    /** The Scout's tree: Hunter's Mark's mark time, Forked Lightning's extra hops, Exposed's bonus, Long Arc's leap, Tailwind's window, Rising Tempo's Flow multiple; Stormcaller's reach. */
-    treeMarkSeconds: 8,
     treeForkHops: 2,
     treeExposedBonus: 0.2,
     treeArcRange: 9,
@@ -3086,23 +3076,11 @@ export const tuning = {
     treeVenomSeconds: 8,
     treeDeadeyeCritMult: 3,
     treeVenomMult: 2,
-    /** The Warlock's tree: Lasting Hex's time, Long Curse's ring hex, Deep Hex's bonus, Leech's drain, Far Swap's reach; Doom's reach. */
-    treeHexSeconds: 8,
-    treeCurseRingHexS: 10,
-    treeHexBonus: 0.2,
     treeHexDrain: 0.2,
-    treeSwapReach: 4,
-    doomRadius: 8,
     /** The Druid's tree: Strangling Thorns' hold, Deep Grove's time, Wide Grove's width multiple, Lifespring's heal multiple (Rich Bloom doubles `heal.bloomSelf`). */
     treeThornRingRootS: 3.5,
-    treeGroveSeconds: 8,
     treeGroveRadiusMult: 1.5,
     treeGroveHealMult: 2,
-    /** The Sorcerer's tree: Deep Attunement's multiple on Fire's burst, Air's arc and Earth's poise, and the bolt Frost freezes on; Nova Surge's ring multiple; Far Reach's multiple on the burst and arc. Lasting, Wide and Searing Step share the Spellblade's trail numbers. Cataclysm's reach and share of a Charge's hit. */
-    treeAttuneMult: 1.6,
-    treeAttuneFreezeHits: 2,
-    treeNovaMult: 1.5,
-    treeFarReachMult: 1.5,
     cataclysmRadius: 5,
     cataclysmDamage: 1,
     /** Blade Storm (the Spellblade's Whirlwind): light enemies within `bladeStormRadius` are drawn in at `bladeStormPull` m/s, to `bladeStormHold` m from the hero. */
@@ -3151,7 +3129,6 @@ export const tuning = {
     /** Hex (the Warlock's signature): a Warlock's staff hit hexes for this long; everyone's hits on a hexed enemy deal `hexDamageBonus` more, and the Warlock's own heal them `hexDrain` of the damage. */
     hexSeconds: 4,
     hexDamageBonus: 0.1,
-    hexDrain: 0.1,
     /** Curse Ring (the Warlock's frost ring): everything the ring reaches is hexed this long, and nothing is frozen. */
     curseRingHexS: 6,
     /** Shadow Swap (the Warlock's Blink): how much further than a Blink's reach a targeted enemy may stand to trade places; below 0, never. */
@@ -3957,7 +3934,6 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'combos.detonateRadiusBonus': [0, 2, 0.05],
   'combos.detonateDamageBonus': [0, 2, 0.05],
   'combos.rootedAreaBonus': [0, 2, 0.05],
-  'combos.burnSpreadRadius': [0, 10, 0.25],
   'necro.skeletonLifeS': [1, 60, 1],
   'necro.skeletonsAtStart': [1, 5, 1],
   'necro.extraSkeletonEveryLevels': [1, 40, 1],
@@ -3965,9 +3941,7 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'necro.skeletonLevelShare': [0.1, 1.5, 0.05],
   'necro.skeletonHealth': [0.1, 2, 0.05],
   'necro.treeLongLifeS': [1, 60, 1],
-  'necro.treeThickBonesMult': [1, 3, 0.05],
   'necro.treeRestlessExtra': [0, 3, 1],
-  'necro.treeMarrowShare': [0.1, 1.5, 0.05],
   'necro.burstRadiusM': [0.5, 6, 0.25],
   'necro.burstDamage': [0, 2, 0.05],
   'combos.huntMarkSeconds': [0, 12, 0.5],
@@ -4257,7 +4231,6 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'specs.treeWideRushRadius': [0, 8, 0.25],
   'specs.treeLingerSeconds': [0, 15, 0.5],
   'specs.treeWakeWidthMult': [1, 4, 0.1],
-  'specs.treeSearingMult': [1, 5, 0.1],
   'specs.treeStormRadius': [0, 15, 0.5],
   'specs.treeKeenBladeDamage': [0, 2, 0.05],
   'specs.tempestTrailLength': [0, 15, 0.5],
@@ -4271,7 +4244,6 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'specs.treeBrambleSeconds': [0, 20, 0.5],
   'specs.treeSnareRootS': [0, 10, 0.25],
   'specs.wildwoodRadiusMult': [1, 4, 0.1],
-  'specs.treeMarkSeconds': [0, 20, 0.5],
   'specs.treeForkHops': [0, 5, 1],
   'specs.treeExposedBonus': [0, 1, 0.05],
   'specs.treeArcRange': [0, 15, 0.5],
@@ -4283,20 +4255,10 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'specs.treeVenomSeconds': [0, 20, 0.5],
   'specs.treeDeadeyeCritMult': [1, 6, 0.1],
   'specs.treeVenomMult': [1, 5, 0.1],
-  'specs.treeHexSeconds': [0, 20, 0.5],
-  'specs.treeCurseRingHexS': [0, 20, 0.5],
-  'specs.treeHexBonus': [0, 1, 0.05],
   'specs.treeHexDrain': [0, 1, 0.05],
-  'specs.treeSwapReach': [0, 10, 0.25],
-  'specs.doomRadius': [0, 20, 0.5],
   'specs.treeThornRingRootS': [0, 10, 0.25],
-  'specs.treeGroveSeconds': [0, 20, 0.5],
   'specs.treeGroveRadiusMult': [1, 3, 0.1],
   'specs.treeGroveHealMult': [1, 5, 0.1],
-  'specs.treeAttuneMult': [1, 4, 0.1],
-  'specs.treeAttuneFreezeHits': [1, 5, 1],
-  'specs.treeNovaMult': [1, 4, 0.1],
-  'specs.treeFarReachMult': [1, 3, 0.1],
   'specs.cataclysmRadius': [0, 12, 0.5],
   'specs.cataclysmDamage': [0, 4, 0.1],
   'specs.consecrateSeconds': [0, 20, 0.5],
@@ -4337,7 +4299,6 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'specs.venomDamage': [0, 20, 0.5],
   'specs.hexSeconds': [0, 12, 0.5],
   'specs.hexDamageBonus': [0, 0.5, 0.01],
-  'specs.hexDrain': [0, 0.5, 0.01],
   'specs.curseRingHexS': [0, 15, 0.5],
   'specs.swapReach': [-1, 8, 0.25],
   'specs.thornRingRootS': [0, 6, 0.1],

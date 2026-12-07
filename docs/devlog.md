@@ -2,6 +2,28 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 432, the specializations out (the removal item, part)
+
+**What changed**
+
+- The specializations are gone: the ten of them (Paladin, Spellblade, Rogue, Ranger, Scout, Assassin, Warlock, Druid, Sorcerer, Necromancer), their elements, their trees and their Crescendos as data (`SPECS`, `specInfo`, `specsFor`, `TREE_LEVELS`, `CRESCENDO_LEVEL`), the checks (`specProblem`, `elementProblem`, `treeProblem`), `PlayerState.spec`, `elements` and `tree`, the same on `Loadout`, the restart's carry, and the slot-lock's hold on them in `HostSession`.
+- Every card keeps its mechanic: each effect read "the specialization, or its tree node, or the card", and now reads the card alone (`hasCard`, `firing`). What only a specialization or tree gave goes: the Warlock's hex on every staff hit and its drain, the Sorcerer's element on bolts and the Nova, the Spellblade's chosen element on the blade's trail and blades, Grasping Dead's second skeleton, Marrow, Thick Bones, Deep Hex, Long Curse, Far Swap and their sliders (fifteen in `tuning.specs` and `tuning.necro`).
+- The element states had no other setter, so they go too: Frost ground's chill, an Earth stagger's Skewer, Fire's Burning (`burns`) and Air fanning it (`fansFlames`, the `fan` combo called Wildfire, its sound, ring and `combos.burnSpreadRadius`). A slow or freeze still chills, a blade's stagger still opens Skewer, and the volley's mark still sets Detonate.
+- The hero screen loses the Talents tab: 3 (and LB, RB) now opens the Champion board, which shows the hero's and the henchmen's levels at its top as the Talents tab did. The spec rows' styles left the stylesheet.
+- The save: `spec`, `elements` and `tree` are dropped as it loads, nothing refunded (they were free to pick); the server passes an old page's by. `tests/removal-save.ts` proves both.
+- Tests: `specs.test.ts`, `specTree.test.ts`, `tests/necromancer.e2e.ts` and `tests/spec-tree.e2e.ts` are gone (the cards' own tests cover Grave Call, Bone Step, Legion and Corpse Burst); `states.test.ts`, `regen.test.ts`, `stance.test.ts`, `summons.test.ts` and `restart.test.ts` test the cards' way. `padmenus.e2e.ts` steps three tabs.
+
+check green (815, after the spec tests left); test:net green; padmenus and abilities-tab e2e 6/6.
+
+**Learned**
+
+- A hero with a class never had a specialization (nothing sets one since the cards item), so for every hero made since Session 403 the fight is unchanged; only an old save that had chosen one fights without it.
+- `heroTitle` still names the style the slice's way (Knight, Archer, Mage) beside the level; the class's name would read better there, a small item of its own.
+
+**Next**
+
+- Champion points out, refunded as coin, once Towns 1 (PR #287) is on main; then the removal item's gate.
+
 ## 2026-12-07: Session 431, the talent board out (the removal item, part)
 
 **What changed**

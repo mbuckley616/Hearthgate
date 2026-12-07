@@ -1,6 +1,6 @@
 import { enemyStats, tuning } from '../config/tuning';
 import { damageEnemy, isTargetable, type HitSpec } from './combat';
-import { hasCard, hasStyleNode } from './specs';
+import { hasCard } from './specs';
 import { groundHeight, type World } from '../level/arena';
 import { sweptDistance } from '../level/geometry';
 import { applyLoadout } from './coop';
@@ -23,13 +23,13 @@ export function skeletonCap(level: number, owner?: PlayerState): number {
   const n = tuning.necro;
   const past = Math.max(0, level - tuning.specs.level);
   const every = Math.max(1, Math.round(n.extraSkeletonEveryLevels));
-  const extra = owner && (hasStyleNode(owner, 'staff', 'restless-dead') || hasCard(owner, 'sorceress.legion')) ? Math.round(n.treeRestlessExtra) : 0;
+  const extra = owner && (hasCard(owner, 'sorceress.legion')) ? Math.round(n.treeRestlessExtra) : 0;
   return Math.max(0, Math.min(Math.round(n.skeletonMax), Math.round(n.skeletonsAtStart) + Math.floor(past / every)) + extra);
 }
 
-/** The level a skeleton raised by a Necromancer at this staff level fights at (all of it with Marrow). */
-export function skeletonLevel(level: number, owner?: PlayerState): number {
-  const share = owner && hasStyleNode(owner, 'staff', 'marrow') ? tuning.necro.treeMarrowShare : tuning.necro.skeletonLevelShare;
+/** The level a skeleton raised by a Necromancer at this staff level fights at. */
+export function skeletonLevel(level: number): number {
+  const share = tuning.necro.skeletonLevelShare;
   return Math.max(1, Math.round(level * share));
 }
 
@@ -73,7 +73,7 @@ export function raiseSkeleton(state: SimState, world: World, owner: PlayerState,
     s,
     {
       name: 'Skeleton',
-      xp: { sword: xpForLevel(skeletonLevel(level, owner)), bow: 0, staff: 0 },
+      xp: { sword: xpForLevel(skeletonLevel(level)), bow: 0, staff: 0 },
       mods: emptyMods(),
       maxHp: tuning.combat.heroMaxHp,
     },
@@ -81,12 +81,12 @@ export function raiseSkeleton(state: SimState, world: World, owner: PlayerState,
   );
   s.style = 'sword';
   // A share of a hero's health at its level, fixed: it never levels in its short life.
-  const thick = hasStyleNode(owner, 'staff', 'thick-bones') ? n.treeThickBonesMult : 1;
+  const thick = 1;
   s.maxHp = Math.max(1, Math.round(levelHealth(s, tuning.combat.heroMaxHp) * n.skeletonHealth * thick));
   s.hp = s.maxHp;
   delete s.hpBase;
   s.henchman = true;
-  s.summon = { owner: owner.id, until: state.time + ((hasStyleNode(owner, 'staff', 'long-dead') || hasCard(owner, 'sorceress.legion')) ? n.treeLongLifeS : n.skeletonLifeS) };
+  s.summon = { owner: owner.id, until: state.time + ((hasCard(owner, 'sorceress.legion')) ? n.treeLongLifeS : n.skeletonLifeS) };
   state.players.push(s);
   state.events.push({ kind: 'raised', playerId: id, owner: owner.id, x: s.x, z: s.z });
   return s;
@@ -96,7 +96,7 @@ function crumble(state: SimState, s: PlayerState, owner: PlayerState | undefined
   state.players = state.players.filter((p) => p !== s);
   state.pendingHits = state.pendingHits.filter((h) => h.playerId !== s.id);
   state.events.push({ kind: 'crumbled', playerId: s.id, x: s.x, z: s.z });
-  if (owner && (hasStyleNode(owner, 'staff', 'corpse-burst') || hasCard(owner, 'sorceress.corpse-burst'))) corpseBurst(state, s, owner);
+  if (owner && (hasCard(owner, 'sorceress.corpse-burst'))) corpseBurst(state, s, owner);
 }
 
 /**

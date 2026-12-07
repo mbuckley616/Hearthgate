@@ -7,7 +7,7 @@ import type { FloorRunState } from './floorRun';
 import type { HeroClass } from './classes';
 import type { HenchmanBrain } from './henchman';
 import type { PropKind } from '../level/floor';
-import type { Element, SpecElements, Specs, SpecTree } from './specs';
+import type { Element } from './specs';
 
 /**
  * Simulation state. Everything here must stay plain, serializable data
@@ -200,12 +200,6 @@ export interface PlayerState {
   abilityCard?: string;
   /** The player's champion points (T6b), shared by their characters; absent in the slice. */
   champion?: ChampionState;
-  /** Their specializations (the builds pass), one a style from level 10; absent in the slice and below it. */
-  spec?: Specs;
-  /** The element each of those specializations was given, where it offers a choice (the Spellblade's four); absent, its first. */
-  elements?: SpecElements;
-  /** The tree nodes picked for each of those specializations (Michael's A, 8 Nov); absent, none. */
-  tree?: SpecTree;
   /** A Rogue's roll went through an enemy: their next hit crits from behind until this sim time (From the shadows). */
   shadowUntil?: number;
   /** The parrying dagger's Riposte parried a hit: the next blow before this sim time crits. Absent otherwise. */
@@ -606,7 +600,7 @@ export type SimEvent =
   | { kind: 'bagLost'; playerId: string }
   | { kind: 'perk'; playerId: string; perk: Perk; x: number; z: number };
 
-export type Combo = 'shatter' | 'skewer' | 'detonate' | 'uproot' | 'fan';
+export type Combo = 'shatter' | 'skewer' | 'detonate' | 'uproot';
 
 /** An enemy attack reaching a hero. */
 /** What a hit on a hero is (B3, `docs/bosses.md` 1.5): blunt and edge melee, pierce ranged, magic magic. */

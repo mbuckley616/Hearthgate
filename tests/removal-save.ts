@@ -3,7 +3,8 @@
 // and never ride the loadout, and the server's reader passes an old loadout's counts by. Runes: the
 // pouch goes, a socketed weapon comes out bare wherever it lies (worn, bag, stash), and the server
 // passes an old page's runes by on a loadout's mods and on an item. The talent board: its ranks are
-// dropped (nothing refunded) and an old page's board is passed by. Run by `npm run check`.
+// dropped (nothing refunded) and an old page's board is passed by. The specializations, their
+// elements and trees: dropped from the save, and an old page's passed by. Run by `npm run check`.
 import assert from 'node:assert/strict';
 import { Profile } from '../client/src/game/Profile';
 import { readGearItem, readLoadout } from '../shared/src/net/validate';
@@ -29,6 +30,9 @@ store.set(
     mastery: { shatter: 299, detonate: 12 },
     runes: { blades: 2, drain: 1 },
     talents: { sword: { might: 7, haste: 3 }, bow: {}, staff: {} },
+    spec: { sword: 'spellblade', staff: 'necromancer' },
+    elements: { sword: 'frost' },
+    tree: { sword: ['lingering-flame'], staff: ['marrow'] },
     worn: { weapon: { uid: 'w1', id: 'steel-sword', rarity: 'rare', perk: null, bonus: null, runes: ['blades', 'whip'] } },
     bag: [{ uid: 'b1', id: 'steel-sword', rarity: 'common', perk: null, bonus: null, runes: ['whip'] }],
   }),
@@ -74,3 +78,12 @@ assert.equal('talents' in lo, false, 'and never rides the loadout');
 const oldBoard = readLoadout({ ...lo, talents: { sword: { might: 7 }, bow: {}, staff: {} } });
 assert.ok(oldBoard && !('talents' in oldBoard), 'an old page sending a board is read, the board passed by');
 ok('an old save with a talent board loads without it, and the server passes an old board by');
+
+for (const key of ['spec', 'elements', 'tree']) {
+  assert.equal(key in p.data, false, `${key} is gone from the save`);
+  assert.equal(key in lo, false, `${key} never rides the loadout`);
+}
+const oldSpecs = readLoadout({ ...lo, spec: { sword: 'spellblade' }, elements: { sword: 'frost' }, tree: { sword: ['lingering-flame'] } });
+assert.ok(oldSpecs, 'an old page sending specializations is not refused');
+for (const key of ['spec', 'elements', 'tree']) assert.equal(key in oldSpecs, false);
+ok('an old save with specializations and trees loads without them, and the server passes them by');

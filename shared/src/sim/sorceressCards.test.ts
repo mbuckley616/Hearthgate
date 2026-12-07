@@ -211,9 +211,9 @@ describe("the Sorceress's passives and attunements", () => {
 
   it('Leech: her staff hits on a hexed enemy heal her, and hex nothing themselves', () => {
     const drained = (cards: string[], hexed: boolean) => {
-      const { s, p, e } = scene(sorceress(cards));
+      const { p, e } = scene(sorceress(cards));
       p.hp = 10;
-      warlockHex(s, e, p, { attackerId: 'p1', damage: 100, poise: 0, knockback: 0, heavy: false, style: 'staff', dirX: 0, dirZ: 1, x: 0, y: 0, z: 0 }, 100, hexed);
+      warlockHex(p, { attackerId: 'p1', damage: 100, poise: 0, knockback: 0, heavy: false, style: 'staff', dirX: 0, dirZ: 1, x: 0, y: 0, z: 0 }, 100, hexed);
       expect(e.hex).toBeUndefined();
       return p.hp - 10;
     };

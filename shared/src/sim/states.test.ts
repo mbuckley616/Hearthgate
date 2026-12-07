@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { tuning } from '../config/tuning';
 import { arena, buildWorld } from '../level/arena';
-import { burns, chills, damageEnemy, fansFlames, skewerSets, uprootPays, type HitSpec } from './combat';
+import { chills, damageEnemy, skewerSets, uprootPays, type HitSpec } from './combat';
 import { addPlayer, type Loadout } from './coop';
 import { createEnemy } from './enemies';
 import { emptyMods, xpForLevel } from './gear';
@@ -78,52 +78,26 @@ describe('the states: Shatter (the builds pass)', () => {
     expect(e.shatterUntil).toBeGreaterThan(s.time);
   });
 
-  it('Frost ground chills; a Frost Spellblade’s own swings do not; other elements’ ground does not', () => {
+  it('a hit chills only if it slows or freezes; a tick with neither, or no hero, does not', () => {
     const { s, a } = fight();
-    a.spec = { sword: 'spellblade' };
-    a.elements = { sword: 'frost' };
-    expect(chills(a, hit(a.id, 'sword', { dot: true }))).toBe(true);
+    expect(chills(a, hit(a.id, 'sword', { dot: true }))).toBe(false);
+    expect(chills(a, hit(a.id, 'sword', { dot: true, slowTime: 1 }))).toBe(true);
     expect(chills(a, hit(a.id, 'sword'))).toBe(false);
     const e = grunt(s);
     damageEnemy(s, e, hit(a.id, 'sword', { dot: true }));
-    expect(e.shatterUntil).toBeGreaterThan(s.time);
-    a.elements = { sword: 'fire' };
-    expect(chills(a, hit(a.id, 'sword', { dot: true }))).toBe(false);
-    // A bleed tick from a hero with no element chills nothing.
+    expect(e.shatterUntil).toBeLessThan(s.time);
     expect(chills(undefined, hit('p9', 'sword', { dot: true, slowTime: 1 }))).toBe(false);
   });
 
-  it('Skewer: an Earth Sorcerer’s staggering bolt opens it, a Fire one’s does not, and a blade’s always', () => {
-    const staggered = (element: 'earth' | 'fire') => {
-      const { s, a } = fight();
-      a.spec = { staff: 'sorcerer' };
-      a.elements = { staff: element };
-      const e = grunt(s);
-      e.poise = 5;
-      damageEnemy(s, e, hit(a.id, 'staff', { poise: 50, projectile: true }));
-      expect(e.ai).toBe('stagger');
-      return e.skewerUntil > s.time;
-    };
-    expect(staggered('earth')).toBe(true);
-    expect(staggered('fire')).toBe(false);
-    const { a } = fight();
-    expect(skewerSets(a, hit(a.id, 'sword'))).toBe(true);
-    expect(skewerSets(a, hit(a.id, 'bow'))).toBe(false);
-  });
-
-  it('Detonate: Fire ground and a Fire bolt leave an enemy Burning; a swing, a heavy or a payoff does not', () => {
+  it('Skewer: a blade\'s stagger opens it; a staggering bolt does not', () => {
     const { s, a } = fight();
-    a.spec = { sword: 'spellblade', staff: 'sorcerer' };
-    a.elements = { sword: 'fire', staff: 'fire' };
     const e = grunt(s);
-    damageEnemy(s, e, hit(a.id, 'sword', { dot: true }));
-    expect(e.detonateUntil).toBeGreaterThan(s.time);
-    expect(burns(a, hit(a.id, 'staff', { projectile: true }))).toBe(true);
-    expect(burns(a, hit(a.id, 'sword'))).toBe(false);
-    expect(burns(a, hit(a.id, 'staff', { projectile: true, heavy: true }))).toBe(false);
-    expect(burns(a, hit(a.id, 'staff', { projectile: true, combo: true }))).toBe(false);
-    a.elements = { sword: 'frost', staff: 'frost' };
-    expect(burns(a, hit(a.id, 'sword', { dot: true }))).toBe(false);
+    e.poise = 5;
+    damageEnemy(s, e, hit(a.id, 'staff', { poise: 50, projectile: true }));
+    expect(e.ai).toBe('stagger');
+    expect(e.skewerUntil).toBeLessThan(s.time);
+    expect(skewerSets(hit(a.id, 'sword'))).toBe(true);
+    expect(skewerSets(hit(a.id, 'bow'))).toBe(false);
   });
 });
 
@@ -177,55 +151,6 @@ describe('the states: Rooted (the builds pass, Michael\'s A on more states)', ()
   });
 });
 
-describe('the states: Burning\'s spread (the builds pass, Michael\'s A on more states)', () => {
-  const at = (s: SimState, x: number, z: number): EnemyState => {
-    const e = grunt(s);
-    e.x = x;
-    e.z = z;
-    return e;
-  };
-  const fans = (s: SimState) => s.events.filter((ev) => ev.kind === 'combo' && ev.combo === 'fan');
-
-  it('a Scout\'s arrow on a Burning enemy fans it on to the group, for what is left of it, once a tick', () => {
-    const { s, a, b } = fight();
-    a.spec = { staff: 'sorcerer' };
-    a.elements = { staff: 'fire' };
-    b.spec = { bow: 'scout' };
-    const e = at(s, 0, 0);
-    const near = at(s, 2, 0);
-    const far = at(s, 30, 0);
-    damageEnemy(s, e, hit(a.id, 'staff', { projectile: true }));
-    expect(e.detonateUntil).toBeGreaterThan(s.time);
-    expect(near.detonateUntil).toBeLessThan(s.time);
-    damageEnemy(s, e, hit(b.id, 'bow', { projectile: true }));
-    expect(near.detonateUntil).toBe(e.detonateUntil);
-    expect(far.detonateUntil).toBeLessThan(s.time);
-    damageEnemy(s, e, hit(b.id, 'bow', { projectile: true }));
-    expect(fans(s)).toHaveLength(1);
-    expect(fans(s)[0]).toMatchObject({ playerId: b.id });
-  });
-
-  it('only Air fans, never a tick, never an enemy not Burning, never with element states off', () => {
-    const { s, a, b } = fight();
-    b.spec = { bow: 'scout' };
-    const e = at(s, 0, 0);
-    expect(fansFlames(s, e, b, hit(b.id, 'bow'))).toBe(false);
-    e.detonateUntil = s.time + 2;
-    expect(fansFlames(s, e, b, hit(b.id, 'bow'))).toBe(true);
-    expect(fansFlames(s, e, b, hit(b.id, 'bow', { dot: true }))).toBe(false);
-    expect(fansFlames(s, e, a, hit(a.id, 'bow'))).toBe(false);
-  });
-
-  it('a fan that reaches no one new calls nothing', () => {
-    const { s, b } = fight();
-    b.spec = { bow: 'scout' };
-    const e = at(s, 0, 0);
-    e.detonateUntil = s.time + 2;
-    damageEnemy(s, e, hit(b.id, 'bow', { projectile: true }));
-    expect(fans(s)).toHaveLength(0);
-  });
-});
-
 describe('the states: Marked for everyone (the builds pass, Michael\'s A on more states)', () => {
   it('any hero\'s charged shot marks, and the whole party\'s hits pay the plain bonus', () => {
     const { s, a, b } = fight();
@@ -241,9 +166,10 @@ describe('the states: Marked for everyone (the builds pass, Michael\'s A on more
     expect(markedMult(s, e, b, true)).toBe(1);
   });
 
-  it('a hunter\'s mark never overwrites a live Scout\'s; with element states off nobody but a Scout marks', () => {
+  it('a hunter\'s mark never overwrites a live Scout\'s; with element states off nobody but a Marked Ranger marks', () => {
     const { s, a, b } = fight();
-    b.spec = { bow: 'scout' };
+    b.heroClass = 'ranger';
+    b.cards = ['ranger.marked'];
     const e = grunt(s);
     scoutMark(s, b, e);
     scoutMark(s, a, e, true);

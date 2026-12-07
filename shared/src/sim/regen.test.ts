@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { tuning } from '../config/tuning';
 import { arena, buildWorld } from '../level/arena';
 import { addPlayer, type Loadout } from './coop';
+import type { HeroClass } from './classes';
 import { createEnemy } from './enemies';
 import { emptyMods, xpForLevel } from './gear';
 import { spawnBolt, stepProjectiles } from './projectiles';
@@ -13,12 +14,12 @@ import { createSimState, stepSim } from './world';
 // Self-heals only and a slow regen out of a fight (Michael, 15 Nov, A).
 const world = buildWorld(arena);
 const DT = 1 / 60;
-const at10 = xpForLevel(tuning.specs.level);
+const at10 = xpForLevel(10);
 const base = (sword: number, staff = 0): Loadout => ({ name: 'p', xp: { sword, bow: 0, staff }, mods: emptyMods(), maxHp: 100 });
 
-function two(spec?: Loadout['spec']) {
+function two(heroClass?: HeroClass, cards: string[] = []) {
   const s = createSimState(arena, [], world);
-  const p = addPlayer(s, world, 'p1', { ...base(at10, at10), ...(spec ? { spec } : {}) }, false);
+  const p = addPlayer(s, world, 'p1', { ...base(at10, at10), ...(heroClass ? { heroClass, cards } : {}) }, false);
   const friend = addPlayer(s, world, 'p2', base(0), false);
   Object.assign(p, { x: 0, z: 10, yaw: Math.PI, hp: 40 });
   Object.assign(friend, { x: 1, z: 10, hp: 40 });
@@ -26,23 +27,23 @@ function two(spec?: Loadout['spec']) {
 }
 
 describe('self-heals only (heal.selfOnly)', () => {
-  it("a Paladin's Bulwark pulse heals the Paladin and not the friend beside them", () => {
-    const { s, p, friend } = two({ sword: 'paladin' });
+  it("a Knight's Mercy pulse heals the Knight and not the friend beside them", () => {
+    const { s, p, friend } = two('knight', ['knight.mercy']);
     holyPulse(s, p);
     expect(p.hp).toBeCloseTo(40 + p.maxHp * tuning.specs.bulwarkHeal);
     expect(friend.hp).toBe(40);
   });
 
-  it("a Druid's grove heals the Druid standing in it, not a friend in it too", () => {
-    const { s, p, friend } = two({ staff: 'druid' });
+  it("a Sorceress's grove heals her standing in it, not a friend in it too", () => {
+    const { s, p, friend } = two('sorceress', ['sorceress.bloom']);
     s.groves = [{ by: p.id, x: p.x, y: p.y, z: p.z, radius: 4, until: s.time + 1, element: 'nature' }];
     for (let i = 0; i < 30; i++) stepGroves(s, DT);
     expect(p.hp).toBeGreaterThan(40);
     expect(friend.hp).toBe(40);
   });
 
-  it("a Druid's bolt passes a hurt friend by and heals the Druid as it lands, once", () => {
-    const { s, p, friend } = two({ staff: 'druid' });
+  it("a Bloom Sorceress's bolt passes a hurt friend by and heals her as it lands, once", () => {
+    const { s, p, friend } = two('sorceress', ['sorceress.bloom']);
     Object.assign(p, { style: 'staff', mode: 'move' });
     Object.assign(friend, { x: 0, z: 8 });
     const e = createEnemy(s, world, 'grunt', 0, 6, 0);

@@ -5,7 +5,6 @@ import { ICONS, iconUrl } from './pixelArt';
 import { KIND_MARK, KIND_WORD } from './CardScreen';
 import { BODY_SLOTS, BODY_SLOT_NAMES, entryOf, type BodySlot, type GearItem } from '@hearthgate/shared/sim/catalogue';
 import { levelUnlock, levelFor, levelProgress, maxLevel } from '@hearthgate/shared/sim/gear';
-import { CRESCENDO_LEVEL, ELEMENT_COLOUR, ELEMENT_NAMES, TREE_LEVELS, elementFor, specInfo, specsFor, type Element, type SpecId } from '@hearthgate/shared/sim/specs';
 import {
   CONSTELLATIONS,
   championMaxRanks,
@@ -36,8 +35,8 @@ import { henchmanCap } from '@hearthgate/shared/game/villageSave';
 
 /** The weapon kinds, by the style each fights with (one hero, any weapon: T5). */
 const STYLE_NAMES: Record<Style, string> = { sword: 'Sword', bow: 'Bow', staff: 'Staff' };
-type Tab = 'gear' | 'abilities' | 'talents' | 'champion';
-const TABS: readonly Tab[] = ['gear', 'abilities', 'talents', 'champion'];
+type Tab = 'gear' | 'abilities' | 'champion';
+const TABS: readonly Tab[] = ['gear', 'abilities', 'champion'];
 /** A row of the Abilities tab: an ability the hero knows (for slot 1 or 2), or an attunement to wear (none is plain bolts). */
 type AbilityRow = { kind: 'slot'; id: string } | { kind: 'attune'; id: string | undefined };
 /** Where each worn slot sits on the silhouette (column, row), as RuneScape lays out its body. */
@@ -90,15 +89,12 @@ const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
  * boards. Keyboard and pad first (rule 4): move (WASD, the arrows or the stick) to choose, F or A to
  * pick up and put down, J or RT to wear or take off, Q or X to drop, 1 to 3 (or LB and RB) for the tabs; the d-pad moves like the stick. Clicking works too. Open
  * between fights (Tab, or View on a pad), on a floor between rooms as well. Each weapon kind's level
- * shows on the Talents tab, and the bag and body tab shows the hero as dressed (Michael, 28 Oct).
+ * shows on the Champion tab, and the bag and body tab shows the hero as dressed (Michael, 28 Oct).
  */
 export class EquipScreen {
   private root = document.createElement('div');
   private body = document.createElement('div');
   private tab: Tab = 'gear';
-  /** The Talents tab's cursor: a weapon kind's column, its specialization (row 0) and its tree's rows under it. */
-  private tCol = 0;
-  private tRow = 0;
   /** The champion board's cursor: a constellation and a perk in it. */
   private cCol = 0;
   private cRow = 0;
@@ -222,7 +218,6 @@ export class EquipScreen {
   /**
    * Keys and pad while the screen is up (Game hands it the frame's actions and keeps the hero
    * still): move to choose, interact to pick up and put down, attack to wear or take off, ability 1 to drop, the style keys for tabs.
-   * On the talents: move to choose, interact adds a rank, ability 1 takes one off, ability 2 resets the board.
    */
   handle(actions: ActionFrame, dt: number): void {
     if (!this.visible) return;
@@ -230,14 +225,14 @@ export class EquipScreen {
     // 1, 2 and 3 are also the abilities (C3): on this screen they only change tab.
     // On a pad LB and RB step through the tabs (Michael, 2 Nov); they are also ability 1 and 2, so they are read first.
     const stepTab = actions.pressed.has('tabPrev') ? -1 : actions.pressed.has('tabNext') ? 1 : 0;
-    // The Abilities tab is 2 (the progression note: the hero screen is Gear and Abilities); the talent
-    // board is 3 and the champion board is reached by [ and ] (LB and RB) until the removal item takes both.
+    // The Abilities tab is 2 (the progression note: the hero screen is Gear and Abilities); the champion
+    // board is 3 (and [ and ], LB and RB) until the removal item takes it too.
     const tab: Tab | null = actions.pressed.has('tab1')
       ? 'gear'
       : actions.pressed.has('tab2')
         ? 'abilities'
         : actions.pressed.has('tab3')
-          ? 'talents'
+          ? 'champion'
           : stepTab
             ? TABS[(TABS.indexOf(this.tab) + stepTab + TABS.length) % TABS.length]
             : null;
@@ -269,7 +264,6 @@ export class EquipScreen {
     if (dir && (dir !== this.lastDir || this.repeat <= 0)) {
       if (this.tab === 'gear') this.step(dir);
       else if (this.tab === 'abilities') this.stepAbility(dir);
-      else if (this.tab === 'talents') this.stepTalent(dir);
       else this.stepChampion(dir);
       this.repeat = dir === this.lastDir ? 0.12 : 0.35;
     }
@@ -281,22 +275,6 @@ export class EquipScreen {
       if (!row) return;
       if (actions.pressed.has('interact')) this.useAbilityRow(row, 0);
       else if (actions.pressed.has('attack') && row.kind === 'slot') this.useAbilityRow(row, 1);
-      return;
-    }
-    if (this.tab === 'talents') {
-      const style = STYLES[this.tCol];
-      // The specialization (the builds pass): F or A steps to the next one, Q or X takes it off.
-      // Below it, the specialization's tree (Michael's A, 8 Nov): F or A steps through a row's two, Q or X clears it.
-      const treeRow = this.tRow - 1;
-      if (treeRow >= 0) {
-        if (actions.pressed.has('interact')) this.cycleNode(style, treeRow);
-        else if (take) this.chooseNode(style, treeRow, null);
-        else return;
-      } else if (actions.pressed.has('interact')) this.cycleSpec(style);
-      else if (take) this.chooseSpec(style, null);
-      else return;
-      this.onChange();
-      this.render();
       return;
     }
     if (this.tab === 'champion') {
@@ -363,13 +341,6 @@ export class EquipScreen {
     if (!this.canReslot()) return;
     this.profile.toggleSlot(id);
     this.onChange();
-  }
-
-  private stepTalent(dir: string): void {
-    if (dir === 'left' || dir === 'right') this.tCol = (this.tCol + (dir === 'right' ? 1 : STYLES.length - 1)) % STYLES.length;
-    this.tRow = Math.max(0, Math.min(this.treeRows(STYLES[this.tCol]), this.tRow + (dir === 'down' ? 1 : dir === 'up' ? -1 : 0)));
-    this.render();
-    this.body.querySelector('.spec-row.chosen, .tree-row.chosen')?.scrollIntoView({ block: 'nearest' });
   }
 
   private setTab(tab: Tab): void {
@@ -503,7 +474,7 @@ export class EquipScreen {
   private onClick(e: MouseEvent): void {
     const el = (e.target as HTMLElement).closest('[data-action]') as HTMLElement | null;
     if (!el) return;
-    const { action, cell, style, talent } = el.dataset;
+    const { action, cell, talent } = el.dataset;
     // A click lifts what is in a space and a click on another puts it down, swapping, as F or A do
     // (Michael, 3 Dec); a second click on the same space within a double click's time wears it or
     // takes it off. Timed here: every click redraws the grid, so the browser's own dblclick goes to a
@@ -532,12 +503,6 @@ export class EquipScreen {
     if (action === 'cpDown' && talent) this.takeBack(() => this.profile.changeChampion(talent as ChampionId, -1));
     if (action === 'cpReset') this.takeBack(() => this.profile.resetChampion());
     if (action === 'cpSlot' && talent) this.slot(talent as SlottedId);
-    if (action === 'spec' && style) this.chooseSpec(style as Style, talent && talent !== 'none' ? (talent as SpecId) : null);
-    if (action === 'element' && style && talent) this.chooseElement(style as Style, talent as Element);
-    if (action === 'node' && style && talent) {
-      const [row, node] = talent.split(':');
-      this.chooseNode(style as Style, Number(row), node === 'none' ? null : node);
-    }
     this.onChange();
     this.render();
   }
@@ -581,13 +546,12 @@ export class EquipScreen {
     const tabs = `<div class="equip-tabs">
         <button data-action="tab" data-tab="gear" class="${this.tab === 'gear' ? 'on' : ''}">1 · Bag and body</button>
         <button data-action="tab" data-tab="abilities" class="${this.tab === 'abilities' ? 'on' : ''}">2 · Abilities</button>
-        <button data-action="tab" data-tab="talents" class="${this.tab === 'talents' ? 'on' : ''}">3 · Talents</button>
-        <button data-action="tab" data-tab="champion" class="${this.tab === 'champion' ? 'on' : ''}">] · Champion${this.profile.championLeft() > 0 ? ` <b>${this.profile.championLeft()}</b>` : ''}</button>
+        <button data-action="tab" data-tab="champion" class="${this.tab === 'champion' ? 'on' : ''}">3 · Champion${this.profile.championLeft() > 0 ? ` <b>${this.profile.championLeft()}</b>` : ''}</button>
       </div>`;
     this.body.innerHTML = `
       ${tabs}
-      ${this.tab === 'talents' ? `<div class="equip-heroes">${levels}</div>${hench ? `<div class="equip-heroes">${hench}</div>` : ''}` : ''}
-      ${this.tab === 'gear' ? this.gearHtml() : this.tab === 'abilities' ? this.abilitiesHtml() : this.tab === 'talents' ? this.talentsHtml() : this.championHtml()}
+      ${this.tab === 'champion' ? `<div class="equip-heroes">${levels}</div>${hench ? `<div class="equip-heroes">${hench}</div>` : ''}` : ''}
+      ${this.tab === 'gear' ? this.gearHtml() : this.tab === 'abilities' ? this.abilitiesHtml() : this.championHtml()}
       <div class="equip-foot">${STYLE_NAMES[this.profile.style]} Lv ${levelFor(d.xp[this.profile.style])} · ${xpToNext(d.xp[this.profile.style])} · ${d.coin.toLocaleString()} coin · Runs ${d.runs} · Wins ${d.wins}</div>`;
     // The figure's canvas outlives each redraw: put it back in its place and dress it again.
     const slot = this.body.querySelector('.hero-preview-slot');
@@ -673,121 +637,6 @@ export class EquipScreen {
           ${c.area === 'bag' && (item || this.profile.materialStacks().has(c.space)) ? '<button data-action="drop">Drop</button>' : ''}
         </div>
       </div>`;
-  }
-
-  /** One column per weapon kind: its specialization and tree (the talent board above them is gone). */
-  private talentsHtml(): string {
-    const cols = STYLES.map((s, col) => {
-      const level = levelFor(this.profile.data.xp[s]);
-      return `<div class="talent-col">
-        <div class="talent-head">${STYLE_NAMES[s]}</div>
-        ${this.specHtml(s, col, level)}
-      </div>`;
-    }).join('');
-    return `<div class="talent-cols">${cols}</div>
-      <div class="muted talent-note">Move to choose · F or A: choose · Q or X: take off</div>`;
-  }
-
-  /** A weapon kind's specialization (the builds pass): one of three from level 10, changed where slotted perks change. */
-  private specHtml(s: Style, col: number, level: number): string {
-    const specs = specsFor(s);
-    const chosen = this.tab === 'talents' && col === this.tCol && this.tRow === 0 ? ' chosen' : '';
-    if (specs.length === 0) return `<div class="spec-row locked${chosen}"><div class="talent-sub">Specialization</div><div class="talent-text">Coming in the builds pass</div></div>`;
-    if (level < tuning.specs.level) {
-      return `<div class="spec-row locked${chosen}"><div class="talent-sub">Specialization</div><div class="talent-text">Opens at level ${tuning.specs.level}: ${specs.map((x) => x.name).join(', ')}</div></div>`;
-    }
-    const mine = this.profile.specs()[s];
-    const open = this.canReslot();
-    const info = specs.find((x) => x.id === mine);
-    const buttons = specs
-      .map((x) => `<button class="spec-pick${x.id === mine ? ' on' : ''}" data-action="spec" data-style="${s}" data-talent="${x.id === mine ? 'none' : x.id}" ${!x.built || !open ? 'disabled' : ''}>${x.name}${x.built ? '' : ' <em>soon</em>'}</button>`)
-      .join('');
-    // A specialization that offers more than one element (the Spellblade's four) shows them under it.
-    const el = info ? elementFor({ spec: this.profile.specs(), elements: this.profile.elements() }, s) : undefined;
-    const elements =
-      info && info.elements.length > 1
-        ? `<div class="spec-picks">${info.elements
-            .map((x) => `<button class="spec-pick element${x === el ? ' on' : ''}" style="--el:#${ELEMENT_COLOUR[x].toString(16).padStart(6, '0')}" data-action="element" data-style="${s}" data-talent="${x}" ${!open ? 'disabled' : ''}>${ELEMENT_NAMES[x]}</button>`)
-            .join('')}</div>`
-        : '';
-    const what = info ? `${elements}<div class="talent-text"><b>${info.sig[0]}</b>: ${info.sig[1]}<br><b>${info.q[0]}</b>: ${info.q[1]}<br><b>${info.e[0]}</b>: ${info.e[1]}</div>` : `<div class="talent-text">Choose one: it reshapes this kind's two abilities.</div>`;
-    return `<div class="spec-row${chosen}"><div class="talent-sub">Specialization${open ? '' : ' · changes in the village or a rest room'}</div><div class="spec-picks">${buttons}</div>${what}</div>${this.treeHtml(s, col, level)}`;
-  }
-
-  /** How many tree rows the cursor can reach under a weapon kind's specialization: its tree's, once one is chosen. */
-  private treeRows(s: Style): number {
-    const id = this.profile.specs()[s];
-    return id ? (specInfo(id).tree?.length ?? 0) : 0;
-  }
-
-  /** The specialization's tree (Michael's A, 8 Nov): two choices a row at 20, 30 and 40, then the Crescendo at 50. */
-  private treeHtml(s: Style, col: number, level: number): string {
-    const id = this.profile.specs()[s];
-    const info = id ? specInfo(id) : undefined;
-    if (!info?.tree) return '';
-    const picked = this.profile.tree()[s] ?? [];
-    const open = this.canReslot();
-    const rows = info.tree
-      .map((pair, r) => {
-        const opens = TREE_LEVELS[r];
-        const locked = level < opens;
-        const chosen = this.tab === 'talents' && col === this.tCol && this.tRow === 1 + r ? ' chosen' : '';
-        const buttons = pair
-          .map((n) => {
-            const on = picked.includes(n.id);
-            return `<button class="spec-pick node${on ? ' on' : ''}" data-action="node" data-style="${s}" data-talent="${r}:${on ? 'none' : n.id}" ${locked || !open ? 'disabled' : ''}>${n.name}</button>`;
-          })
-          .join('');
-        const text = pair.map((n) => `<b>${n.name}</b>: ${n.text}`).join('<br>');
-        return `<div class="spec-row tree-row${locked ? ' locked' : ''}${chosen}"><div class="talent-sub">Lv ${opens}${locked ? ` · opens at level ${opens}` : ' · choose one'}</div><div class="spec-picks">${buttons}</div><div class="talent-text">${text}</div></div>`;
-      })
-      .join('');
-    const cap = info.crescendo
-      ? `<div class="spec-row tree-row${level < CRESCENDO_LEVEL ? ' locked' : ''}"><div class="talent-sub">Lv ${CRESCENDO_LEVEL} · Crescendo${level < CRESCENDO_LEVEL ? `, at level ${CRESCENDO_LEVEL}` : ''}</div><div class="talent-text"><b>${info.crescendo[0]}</b>: ${info.crescendo[1]}</div></div>`
-      : '';
-    return rows + cap;
-  }
-
-  private chooseNode(style: Style, row: number, node: string | null): void {
-    if (!this.canReslot()) return;
-    this.profile.setTreeNode(style, row, node);
-  }
-
-  /** F on a tree row: none, then the row's first, then its second, then none again. */
-  private cycleNode(style: Style, row: number): void {
-    const id = this.profile.specs()[style];
-    const pair = id ? specInfo(id).tree?.[row] : undefined;
-    if (!pair) return;
-    const picked = this.profile.tree()[style] ?? [];
-    const at = pair.findIndex((n) => picked.includes(n.id));
-    this.chooseNode(style, row, at + 1 < pair.length ? pair[at + 1].id : null);
-  }
-
-  private chooseSpec(style: Style, id: SpecId | null): void {
-    if (!this.canReslot()) return;
-    this.profile.setSpecElement(style, id, null);
-  }
-
-  private chooseElement(style: Style, element: Element): void {
-    const id = this.profile.specs()[style];
-    if (!this.canReslot() || !id) return;
-    this.profile.setSpecElement(style, id, element);
-  }
-
-  /**
-   * F on the specialization row: none, then each built one in turn, and each of a specialization's
-   * elements in turn where it offers more than one, so the keyboard and pad reach every choice.
-   */
-  private cycleSpec(style: Style): void {
-    if (!this.canReslot()) return;
-    const steps = specsFor(style)
-      .filter((x) => x.built)
-      .flatMap((x) => x.elements.map((el) => ({ id: x.id, el })));
-    const mine = this.profile.specs()[style];
-    const el = elementFor({ spec: this.profile.specs(), elements: this.profile.elements() }, style);
-    const at = mine ? steps.findIndex((x) => x.id === mine && x.el === el) : -1;
-    const next = steps[at + 1];
-    this.profile.setSpecElement(style, next?.id ?? null, next?.el ?? null);
   }
 
   /** The three constellations (T6b): points from XP past the top level, free to move between runs until coin. */

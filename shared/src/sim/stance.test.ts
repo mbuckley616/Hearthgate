@@ -64,7 +64,8 @@ describe("the tank's stance (B8)", () => {
 
   it("Bulwark's pulse gives the Paladin 30% less damage for 3 s, and nobody else", () => {
     const { s, p } = guarding();
-    p.spec = { sword: 'paladin' };
+    p.heroClass = 'knight';
+    p.cards = ['knight.mercy'];
     p.style = 'sword';
     p.mode = 'move';
     holyPulse(s, p);

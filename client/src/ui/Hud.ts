@@ -35,7 +35,7 @@ export function abilityShort(p: PlayerState): string {
 /**
  * Combat HUD from the brief: the weapon in hand’s level over health, stamina and a combo
  * counter, the ability cooldowns under them, a red edge flash when hurt and a "down" notice. The
- * other weapons' levels are on the hero screen's Talents tab (Michael, 28 Oct).
+ * other weapons' levels are on the hero screen's Champion tab (Michael, 28 Oct).
  */
 export class Hud {
   private root = document.createElement('div');
@@ -224,8 +224,7 @@ export class Hud {
         const unlock = levelUnlock(ev.level);
         const g = tuning.progression;
         const gains = [unlock && `${unlock} unlocked`, g.healthPerLevel > 0 && `+${Math.round(g.healthPerLevel)} health`, g.magickaPerLevel > 0 && `+${g.magickaPerLevel} Magicka`, g.staminaPerLevel > 0 && `+${g.staminaPerLevel} stamina`].filter(Boolean).join('  ·  ');
-        const me = sim.players.find((pl) => pl.id === localId);
-        this.toast(`<b>${me ? heroTitle(me, ev.style) : heroTitle({}, ev.style)} reached level ${ev.level}</b><span>${gains}</span>`, 'level');
+        this.toast(`<b>${heroTitle(ev.style)} reached level ${ev.level}</b><span>${gains}</span>`, 'level');
       }
       if (ev.kind === 'championPoint' && ev.playerId === localId) {
         this.toast(`<b>Champion point ${ev.points}</b><span>Spend it under Tab · 3 Champion</span>`, 'level');
@@ -267,7 +266,7 @@ export class Hud {
     }
     // The hero's name follows the style, or its specialization once one is chosen (the builds pass).
     const xp = p.xp[p.style];
-    const level = `${heroTitle(p, p.style)} · Level ${levelFor(xp)}`;
+    const level = `${heroTitle(p.style)} · Level ${levelFor(xp)}`;
     if (level !== this.shownLevel) {
       this.shownLevel = level;
       this.levelText.innerHTML = level;

@@ -10,7 +10,7 @@ import { ADD_WEAKNESS, GOBLINS, roleOf } from './roles';
 import { jobFor, noteJob } from './signatures';
 import { pilferOn, spillSack } from './pilfer';
 import { spendStamina, staminaMax } from './stamina';
-import { consecratedMult, elementFor, guardHoldsHeavy, hasCard, hexedMult, inStance, holyPulse, isRooted, markedMult, shadowStrike, venomBlade, warlockHex } from './specs';
+import { consecratedMult, guardHoldsHeavy, hasCard, hexedMult, inStance, holyPulse, isRooted, markedMult, shadowStrike, venomBlade, warlockHex } from './specs';
 
 /** Seconds a combo setup stays open: Long fuse (T6c) stretches the setter's. */
 export function comboWindow(hero: PlayerState | undefined): number {
@@ -276,7 +276,7 @@ export function damageEnemy(state: SimState, e: EnemyState, hit: HitSpec): boole
   noteJob(state, hero, jobFor(e), Math.min(damage, Math.max(0, e.hp)));
   e.hp -= damage;
   e.lastHitAt = state.time;
-  warlockHex(state, e, hero, hit, Math.min(damage, damage + e.hp), e.hex !== undefined);
+  warlockHex(hero, hit, Math.min(damage, damage + e.hp), e.hex !== undefined);
   venomBlade(state, e, hero, hit);
   if (hero && hit.style) grantXp(state, hero, hit.style, Math.min(damage, damage + e.hp) * tuning.progression.xpPerDamage);
   // The states' setups, before a ground tick returns: Frost and Fire ground leave theirs too.
@@ -285,13 +285,6 @@ export function damageEnemy(state: SimState, e: EnemyState, hit: HitSpec): boole
     e.shatterUntil = state.time + comboWindow(hero);
     if (hero?.champion) e.shatterBy = hero.id;
   }
-  // Detonate setup: with element states, Fire leaves an enemy Burning (the slice's is a volley's mark).
-  if (hero && burns(hero, hit)) {
-    e.detonateUntil = state.time + comboWindow(hero);
-    if (hero.champion) e.detonateBy = hero.id;
-  }
-  // Burning's spread: Air on a Burning enemy fans the flames on to the enemies around it.
-  if (hero && fansFlames(state, e, hero, hit)) fanFlames(state, e, hero);
   // One call and one Flow tier for an area attack however many roots it spends (events are a tick's).
   if (uproot && hero && !state.events.some((ev) => ev.kind === 'combo' && ev.combo === 'uproot' && ev.playerId === hero.id)) {
     payCombo(state, 'uproot', hero.id, e.x, e.y + 1, e.z);
@@ -342,7 +335,7 @@ export function damageEnemy(state: SimState, e: EnemyState, hit: HitSpec): boole
     if (e.poise <= 0 && e.ai !== 'roar') {
       staggerEnemy(state, e);
       // Skewer setup: a melee stagger (with element states, an Earth stagger from any style too).
-      if (skewerSets(hero, hit)) {
+      if (skewerSets(hit)) {
         e.skewerUntil = state.time + comboWindow(hero);
         if (hero?.champion) e.skewerBy = hero.id;
       }
@@ -401,18 +394,12 @@ export function shatterPays(hit: HitSpec): boolean {
 }
 
 /**
- * Whether a hit leaves an enemy Chilled, open to Shatter. The slice's setup was a staff hit that slows
- * or freezes; here it is any hero's hit that slows or freezes (frost arrows,
- * the Hunter's charged shot, a Frost Sorcerer's bolts and Nova), and any hit in a hero's Frost
- * element that is ground rather than a swing (a Frost Spellblade's or Sorcerer's trail), so Frost
- * leaves the state wherever it lands. A Frost Spellblade's own chain does not chill: otherwise it
- * would set up and pay off every Shatter alone, and the state is meant to join two players.
+ * Whether a hit leaves an enemy Chilled, open to Shatter: any hero's hit that slows or freezes (frost
+ * arrows, a charged shot, a frost bolt or ring). A specialization's Frost ground chilled too until
+ * the removal item took the specializations out.
  */
 export function chills(hero: PlayerState | undefined, hit: HitSpec): boolean {
-  if (!hit.style) return false;
-  if (!hero) return false;
-  if (hit.slowTime || hit.freezeTime) return true;
-  return !!hit.dot && elementFor(hero, hit.style) === 'frost';
+  return !!hit.style && !!hero && !!(hit.slowTime || hit.freezeTime);
 }
 
 /**
@@ -422,25 +409,8 @@ export function chills(hero: PlayerState | undefined, hit: HitSpec): boolean {
  * element counts from any style, so an Earth Sorcerer's bolts or Cataclysm and an Earth Ranger's
  * or Druid's hits set up a friend's bow as a sword does.
  */
-export function skewerSets(hero: PlayerState | undefined, hit: HitSpec): boolean {
-  if (hit.style === 'sword') return true;
-  if (!hero || !hit.style) return false;
-  return elementFor(hero, hit.style) === 'earth';
-}
-
-/**
- * Whether a hit leaves an enemy Burning, open to Detonate (the states, Michael's A, 8 Nov: Fire's
- * bursts Detonate a Burning enemy). A hero's Fire ground (a Fire
- * Spellblade's Blazing Charge, a Fire Sorcerer's Elemental Step) and their light Fire bolts and
- * Attunement bursts set it, so the next magic burst to catch the enemy detonates, the Sorcerer's own
- * included, as Shatter's Chill pays any heavy. A swing never does (a Fire Spellblade's chain would
- * mark every enemy it touched), nor a payoff's own hits, nor a heavy, so a burst does not light the
- * enemy it has just detonated for the next. The slice has no Burning: its Detonate is the volley's mark.
- */
-export function burns(hero: PlayerState | undefined, hit: HitSpec): boolean {
-  if (!hero || !hit.style || hit.combo || hit.heavy) return false;
-  if (!hit.dot && !hit.projectile) return false;
-  return elementFor(hero, hit.style) === 'fire';
+export function skewerSets(hit: HitSpec): boolean {
+  return hit.style === 'sword';
 }
 
 /**
@@ -454,40 +424,6 @@ export function burns(hero: PlayerState | undefined, hit: HitSpec): boolean {
 export function uprootPays(state: SimState, e: EnemyState, hit: HitSpec): boolean {
   if (!hit.area || hit.dot || !hit.attackerId) return false;
   return isRooted(state, e);
-}
-
-/**
- * Whether a hit fans a Burning enemy's flames (the states, Michael's A on more states, 10 Nov; the
- * design doc's Burning: consumed by Oil or Wind, spread to a group): a
- * hit in a hero's Air element (a Scout's arrows, an Air Spellblade's chain, an Air Sorcerer's bolts,
- * Nova and Attunement) on a Burning enemy. A tick of ground, poison or a bleed never does. No Oil
- * exists yet, so Wind is the whole rule.
- */
-export function fansFlames(state: SimState, e: EnemyState, hero: PlayerState | undefined, hit: HitSpec): boolean {
-  if (!hero || !hit.style || hit.dot || e.detonateUntil < state.time) return false;
-  return elementFor(hero, hit.style) === 'air';
-}
-
-/**
- * Burning's spread: every standing enemy within `combos.burnSpreadRadius` catches the Burning, for
- * what is left of it (a fan never makes a fire last longer, so it cannot keep a room alight alone),
- * credited to whoever lit it, so the next magic burst detonates the group. The `fan` call and its
- * Flow tier go to the fanner once a tick, and only when the fire reached someone new.
- */
-function fanFlames(state: SimState, e: EnemyState, hero: PlayerState): void {
-  const r = tuning.combos.burnSpreadRadius;
-  let caught = false;
-  for (const o of state.enemies) {
-    if (o === e || !isTargetable(o) || o.detonateUntil >= e.detonateUntil || Math.abs(o.y - e.y) > 1.2) continue;
-    if (Math.hypot(o.x - e.x, o.z - e.z) > r + enemyStats(o.kind).radius) continue;
-    if (o.detonateUntil < state.time) caught = true;
-    o.detonateUntil = e.detonateUntil;
-    if (e.detonateBy !== undefined) o.detonateBy = e.detonateBy;
-    else delete o.detonateBy;
-  }
-  if (caught && !state.events.some((ev) => ev.kind === 'combo' && ev.combo === 'fan' && ev.playerId === hero.id)) {
-    payCombo(state, 'fan', hero.id, e.x, e.y + 1, e.z);
-  }
 }
 
 /** Shatter payoff: the finisher bursts out into the enemies around. */

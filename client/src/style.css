@@ -1107,6 +1107,22 @@ body {
   cursor: default;
 }
 
+.talent-respec {
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 184, 119, 0.5);
+  background: rgba(60, 38, 20, 0.7);
+  color: #ffe2b8;
+  font: 700 14px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.talent-btns button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
 .spec-row {
   margin-top: 8px;
   padding: 6px 8px;

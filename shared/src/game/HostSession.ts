@@ -175,14 +175,7 @@ export class HostSession {
           const kept = p.champion?.slots;
           l.champion = { xp: l.champion.xp, ranks: l.champion.ranks, ...(kept ? { slots: [...kept] } : {}) };
         }
-        // A specialization changes where slotted perks do (the builds pass: "changed freely in the village or a rest room").
         if (!slotsOpen(this.sim, !!this.world.level.village)) {
-          if (p.spec) l.spec = { ...p.spec };
-          else delete l.spec;
-          if (p.elements) l.elements = { ...p.elements };
-          else delete l.elements;
-          if (p.tree) l.tree = structuredClone(p.tree);
-          else delete l.tree;
           // Slots 1 and 2 and the attunement change where slotted perks do (the cards item: "free in the village and at a rest room").
           if (p.slotted && l.heroClass && !slotsProblem(l.heroClass, l.cards ?? [], p.slotted)) l.slotted = [p.slotted[0], p.slotted[1]];
           else delete l.slotted;

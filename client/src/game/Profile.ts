@@ -20,7 +20,6 @@ import { attunementProblem, cardsProblem, defaultSlots, keepableCards, slotsProb
 import { HERO_CLASSES, canWear, classFromSave, type HeroClass } from '@hearthgate/shared/sim/classes';
 import type { Loadout } from '@hearthgate/shared/sim/coop';
 import { bagRoomOf, materialSpaces, roomFor, type Materials } from '@hearthgate/shared/sim/bagRoom';
-import { elementProblem, specInfo, specProblem, treeProblem, type Element, type SpecElements, type SpecId, type Specs, type SpecTree } from '@hearthgate/shared/sim/specs';
 import type { PlayerState } from '@hearthgate/shared/sim/types';
 import { jumpClass, jumpVillage, jumpWorn, jumpXp, type JumpPoint } from '@hearthgate/shared/game/jumps';
 import { emptyVillage, pocketSpaces, readVillageSave, stashSpaces, type VillageSave } from '@hearthgate/shared/game/villageSave';
@@ -95,12 +94,6 @@ export interface ProfileData {
    * bag's last empty spaces, always carried (they go to the village when the run banks, or with the bag).
    */
   mats?: Materials;
-  /** Specializations (the builds pass), one a weapon kind from level 10. */
-  spec?: Specs;
-  /** The element chosen for each of those that offers more than one (the Spellblade's four). */
-  elements?: SpecElements;
-  /** Tree picks for each specialization (Michael's A, 8 Nov): node ids, one a row. */
-  tree?: SpecTree;
 }
 
 /** An old save's weapon with its runes taken out (the removal item: runes are gone, the weapon stays). */
@@ -316,6 +309,8 @@ export class Profile {
       delete (out as { runes?: unknown }).runes;
       // And the talent board: its ranks are dropped, nothing refunded (the progression note refunds only champion points).
       delete (out as { talents?: unknown }).talents;
+      // And the specializations with their elements and trees, nothing refunded (they were free to pick).
+      for (const key of ['spec', 'elements', 'tree'] as const) delete (out as { [k in typeof key]?: unknown })[key];
       if (heroClass) {
         out.heroClass = heroClass;
         // An edited save wearing what its class may not is put right here, so the server never refuses it.
@@ -852,85 +847,7 @@ export class Profile {
       ...(this.data.potions ? { potions: this.data.potions } : {}),
       ...(this.data.bluePotions ? { bluePotions: this.data.bluePotions } : {}),
       bagRoom: bagRoomOf(this.emptyPastPocket(), this.materials()),
-      ...(Object.keys(this.specs()).length > 0 ? { spec: this.specs() } : {}),
-      ...(Object.keys(this.elements()).length > 0 ? { elements: this.elements() } : {}),
-      ...(Object.keys(this.tree()).length > 0 ? { tree: this.tree() } : {}),
     };
-  }
-
-  /** The specializations this hero may bring: each its kind's, built, and earned (the server checks the same). */
-  specs(): Specs {
-    const out: Specs = {};
-    for (const [s, id] of Object.entries(this.data.spec ?? {}) as [Style, SpecId][]) {
-      if (!specProblem(this.data.xp, { [s]: id })) out[s] = id;
-    }
-    return out;
-  }
-
-  /** The elements this hero may bring: each for a specialization they may bring, and one it offers. */
-  elements(): SpecElements {
-    const specs = this.specs();
-    const out: SpecElements = {};
-    for (const [s, el] of Object.entries(this.data.elements ?? {}) as [Style, Element][]) {
-      if (!elementProblem(specs, { [s]: el })) out[s] = el;
-    }
-    return out;
-  }
-
-  /** Choose a weapon kind's specialization and, where it offers a choice, its element (none: its first). */
-  setSpecElement(style: Style, id: SpecId | null, element: Element | null): boolean {
-    if (!this.setSpec(style, id)) return false;
-    const elements = { ...(this.data.elements ?? {}) };
-    if (id && element && !elementProblem({ [style]: id }, { [style]: element })) elements[style] = element;
-    else delete elements[style];
-    this.data.elements = elements;
-    this.save();
-    return true;
-  }
-
-  /** The tree picks this hero may bring: each a node of a specialization they may bring, one a row, opened by level. */
-  tree(): SpecTree {
-    const specs = this.specs();
-    const out: SpecTree = {};
-    for (const [s, ids] of Object.entries(this.data.tree ?? {}) as [Style, string[]][]) {
-      const kept: string[] = [];
-      for (const id of ids) if (!treeProblem(this.data.xp, specs, { [s]: [...kept, id] })) kept.push(id);
-      if (kept.length > 0) out[s] = kept;
-    }
-    return out;
-  }
-
-  /** Pick a node in row `row` of a weapon kind's specialization tree, or clear the row. Returns whether it took. */
-  setTreeNode(style: Style, row: number, node: string | null): boolean {
-    const id = this.specs()[style];
-    const rows = id ? specInfo(id).tree : undefined;
-    if (!rows || !rows[row]) return false;
-    const others = (this.tree()[style] ?? []).filter((n) => !rows[row].some((x) => x.id === n));
-    const next = node ? [...others, node] : others;
-    if (node && treeProblem(this.data.xp, this.specs(), { [style]: next })) return false;
-    const tree = { ...(this.data.tree ?? {}) };
-    if (next.length > 0) tree[style] = next;
-    else delete tree[style];
-    this.data.tree = tree;
-    this.save();
-    return true;
-  }
-
-  /** Choose a weapon kind's specialization (or none). Returns whether it took. */
-  setSpec(style: Style, id: SpecId | null): boolean {
-    if (id && specProblem(this.data.xp, { [style]: id })) return false;
-    // Another specialization's tree is another tree: the picks go with the old one.
-    if (this.data.spec?.[style] !== id && this.data.tree?.[style]) {
-      const tree = { ...this.data.tree };
-      delete tree[style];
-      this.data.tree = tree;
-    }
-    const spec = { ...(this.data.spec ?? {}) };
-    if (id) spec[style] = id;
-    else delete spec[style];
-    this.data.spec = spec;
-    this.save();
-    return true;
   }
 
   /** Pull XP earned in the sim back into the profile. */
