@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 461, the road's bandits (Towns 3, part)
+
+**What changed**
+
+- The Road Bandit, a new kind `bandit` on the fodder role and the Skeleton Warrior's brain with numbers of its own in `tuning.bandit` (66 health to the skeleton's 60, 3.7 m/s to 3.4, a 560 ms wind-up to 600, 10 damage; panel ranges on health, speed, wind-up, damage and cooldown). It cuts (edge), flinches as light enemies do, and no Bone Priest raises it.
+- `ROAD_KINDS` adds `grunt: 'bandit'`: a road's Skeleton Warriors are all bandits (no Crypt Ghoul's share on a road).
+- Its look (`EnemyView.dressBandit`): the warrior's frame in skin for bone, a brown leather jerkin and belt, a green hood and a scarf over the mouth, the warrior's sword kept and the shield gone; on the colourful list, its own portrait flesh.
+- Gate: `roadWolf.test.ts` became `shared/src/sim/roadBand.test.ts`: the bandit's role, type, name, no raise and numbers; a road's warriors all bandits and the Warrens' still cutters; five seeds' gatehouse bands hold bandits, wolves and ogres and no Skeleton Warrior, Ghoul, Hound or Brute; its wind-up and its cut. `road.test.ts`'s bot party clears both stretches of three seeds. `tests/enemy-draws.ts` and `tests/enemy-portraits.ts` take it.
+
+check green (852).
+
+**Learned**
+
+- The road's band is now beasts, bandits and an ogre, with the Crypt's archers, shields, priests, wraiths and knights still standing in among them.
+
+**Next**
+
+- Towns 3: a bandit archer in place of the road's Skeleton Archers, then a shield, and the leader, caster and elite roles (a design call if a bandit has no plain dressing for a Priest's raise). Then Towns 4 **(Fable)**.
+- jump: road-gatehouse (bandits, wolves and an ogre at the gate).
+
 ## 2026-12-07: Session 460, the road's wolves (Towns 3, part)
 
 **What changed**

@@ -53,14 +53,18 @@ describe("the road's wolves", () => {
   it("dresses a road's Hounds as wolves and its Brutes as the ogre, and nothing off the road", () => {
     expect(roomKindIn('hound', 'hauntedCrypt', true)).toBe('wolf');
     expect(roomKindIn('brute', 'hauntedCrypt', true)).toBe('ogre');
+    expect(roomKindIn('grunt', 'hauntedCrypt', true)).toBe('bandit');
+    // A road's warriors are all bandits: no Crypt Ghoul takes a share of them.
+    expect([0, 1, 2, 3, 4].map((n) => roomKindAt('grunt', n, 'hauntedCrypt', true))).toEqual(['bandit', 'bandit', 'bandit', 'bandit', 'bandit']);
     expect([0, 1, 2, 3].map((n) => roomKindAt('hound', n, 'hauntedCrypt', true))).toEqual(['wolf', 'wolf', 'wolf', 'wolf']);
     // Off the road, the Crypt and the Warrens keep their own.
     expect(roomKindIn('hound', 'hauntedCrypt')).toBe('hound');
+    expect(roomKindIn('grunt', 'goblinWarrens')).toBe('cutter');
     expect(roomKindIn('hound', 'goblinWarrens')).toBe('warPig');
     expect(roomKindIn('brute', 'goblinWarrens')).toBe('ogre');
   });
 
-  it("puts wolves and ogres in a road's fights, and never a Hound or a Brute", () => {
+  it("puts wolves, ogres and bandits in a road's fights, and never a Hound, a Brute or a Skeleton Warrior", () => {
     tuning.dungeon.gatehouseBudget = 3;
     const seen = new Set<EnemyKind>();
     for (const seed of [11, 1077, 31337, 4242, 9]) {
@@ -72,6 +76,9 @@ describe("the road's wolves", () => {
     expect(seen.has('ogre')).toBe(true);
     expect(seen.has('hound')).toBe(false);
     expect(seen.has('brute')).toBe(false);
+    expect(seen.has('bandit')).toBe(true);
+    expect(seen.has('grunt')).toBe(false);
+    expect(seen.has('ghoul')).toBe(false);
   });
 
   it('rushes for its own wind-up and bites for its own damage', () => {
@@ -96,5 +103,41 @@ describe("the road's wolves", () => {
     expect(rushAt - windAt).toBeCloseTo(tuning.wolf.telegraphMs / 1000, 1);
     expect(hp0 - p.hp).toBeGreaterThan(0);
     expect(hp0 - p.hp).toBeLessThanOrEqual(tuning.wolf.chargeDamage * (wolf.hitMult ?? 1) * 1.5 + 1e-9);
+  });
+});
+
+describe("the road's bandits", () => {
+  it('is fodder with a blade, named for the road, and no Bone Priest raises it', () => {
+    expect(roleOf('bandit')).toBe('fodder');
+    expect(attackType({ kind: 'bandit', attack: '' })).toBe('edge');
+    expect(dressing('bandit').name).toBe('Road Bandit');
+    expect(NOT_BONES.has('bandit')).toBe(true);
+    // A little quicker to the blow and on its feet than a skeleton, a little more to put down.
+    expect(tuning.bandit.telegraphMs).toBeLessThan(tuning.grunt.telegraphMs);
+    expect(tuning.bandit.moveSpeed).toBeGreaterThan(tuning.grunt.moveSpeed);
+    expect(tuning.bandit.maxHp).toBeGreaterThan(tuning.grunt.maxHp);
+    const state = { enemies: [{ kind: 'priest', ai: 'chase' }], floor: null } as never;
+    expect(raisable(state, { kind: 'bandit', ai: 'dead' } as never)).toBe(false);
+  });
+
+  it('winds up for its own time and cuts for its own damage', () => {
+    const { host, world } = gatehouse(road(1077));
+    const p = host.sim.players[0];
+    tuning.debug.godMode = false;
+    const bandit = createEnemy(host.sim, world, 'bandit', p.x + 1.4, p.z, -Math.PI / 2);
+    const hp0 = p.hp;
+    let windAt = -1;
+    let cutAt = -1;
+    for (let i = 0; i < 60 * 15 && p.hp === hp0; i++) {
+      for (const e of host.sim.enemies) if (e.id !== bandit.id) Object.assign(e, { x: p.x + 60, z: p.z + 60, cooldown: 999, hasToken: false });
+      host.tick();
+      const b = host.sim.enemies.find((e) => e.id === bandit.id)!;
+      if (b.ai === 'windup' && windAt < 0) windAt = host.sim.time;
+      if (b.ai === 'slash1' && windAt >= 0 && cutAt < 0) cutAt = host.sim.time;
+    }
+    expect(cutAt).toBeGreaterThan(0);
+    expect(cutAt - windAt).toBeCloseTo(tuning.bandit.telegraphMs / 1000, 1);
+    expect(hp0 - p.hp).toBeGreaterThan(0);
+    expect(hp0 - p.hp).toBeLessThanOrEqual(tuning.bandit.damage * (bandit.hitMult ?? 1) * 1.5 + 1e-9);
   });
 });

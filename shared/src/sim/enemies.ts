@@ -368,7 +368,7 @@ export function gruntNumbers(e: EnemyState): typeof tuning.grunt {
       attackRange: g.stringRange,
     };
   }
-  return e.kind === 'cutter' ? tuning.cutter : e.kind === 'ghoul' ? tuning.ghoul : tuning.grunt;
+  return e.kind === 'cutter' ? tuning.cutter : e.kind === 'ghoul' ? tuning.ghoul : e.kind === 'bandit' ? tuning.bandit : tuning.grunt;
 }
 
 /** Grunt slash: light, in front. */
@@ -2455,6 +2455,8 @@ function attackCooldown(e: EnemyState): number {
       return tuning.cutter.attackCooldownMs / 1000;
     case 'ghoul':
       return tuning.ghoul.attackCooldownMs / 1000;
+    case 'bandit':
+      return tuning.bandit.attackCooldownMs / 1000;
     case 'cultist':
       return tuning.cultist.cooldownMs / 1000;
     case 'slinger':
