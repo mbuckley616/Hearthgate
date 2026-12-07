@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 437, the ability names keep to their slots (critic)
+
+**What changed**
+
+- An action-bar name (`.hud-ability-name`, theme.css) is now its slot's width and half the 8 px gap each side, anchored on the slot's top and growing upward: two words take two lines ("Smoke / Bomb", "Fan of / Knives") and one word too long for the box (Shadowstep) is stepped down from 13 px to as small as 9 px until it fits (`fitAbilityName` in `Hud.ts`, measured only when the name changes). No two names can meet.
+- `menus-phone.e2e.ts` measures the names' own tops instead of assuming 17 px; `hud-names.e2e.ts` checks every name fits its box and clears its neighbour at 844 x 390.
+
+check green; both e2e files green.
+
+**Learned**
+
+- Shadowstep lands at about 10 px, small but clear; a wider slot or shorter name is the alternative if Michael finds it too small.
+
+**Next**
+
+- Solo first 4 and 5; champion points out once Towns 1 is on main. jump: rogue-cards
+
 ## 2026-12-07: Session 436, the portrait names the class (critic)
 
 **What changed**

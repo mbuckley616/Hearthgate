@@ -94,8 +94,9 @@ test.describe("a phone in landscape", () => {
         const e = document.querySelector(s);
         if (!e || getComputedStyle(e).display === "none") return [];
         const r = e.getBoundingClientRect();
-        // The ability names sit 17 px over their slots.
-        const top = s === ".hud-abilities" ? r.y - 17 : r.y;
+        // The ability names sit over their slots, one or two lines.
+        const names = s === ".hud-abilities" ? [...e.querySelectorAll(".hud-ability-name")].filter((n) => n.textContent).map((n) => n.getBoundingClientRect().y) : [];
+        const top = Math.min(r.y, ...names);
         return [{ s, x: r.x, y: top, width: r.width, height: r.bottom - top }];
       }),
     );

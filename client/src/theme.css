@@ -692,13 +692,18 @@ body.on-title .run-banner {
   color: var(--gold);
 }
 
+/* A name stays inside its own slot and half the gap (8 px) each side, so two never meet: a two-word name
+   takes two lines upward from the slot, and one long word is shrunk to fit (`fitAbilityName`). */
 .hud-ability-name {
   position: absolute;
-  left: -10px;
-  right: -10px;
-  top: -17px;
+  left: -4px;
+  right: -4px;
+  bottom: calc(100% + 3px);
   margin: 0;
-  font-size: 14px;
+  font-size: 13px;
+  line-height: 1.05;
+  white-space: normal;
+  overflow-wrap: normal;
   color: var(--muted);
   text-shadow: 0 1px 0 #000;
 }

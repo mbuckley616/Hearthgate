@@ -312,6 +312,7 @@ export class Hud {
       const name = abilityTitle(p, p.style, i as 0 | 1);
       if (slot.name.textContent !== name) {
         slot.name.textContent = name;
+        fitAbilityName(slot.name);
         slot.icon.src = iconUrl(ICONS[kind]);
       }
       const frac = total > 0 ? Math.min(1, left / total) : 0;
@@ -337,6 +338,7 @@ export class Hud {
       const kind = OFFHAND_ABILITY[off];
       if (third.name.textContent !== ABILITY_NAMES[kind]) {
         third.name.textContent = ABILITY_NAMES[kind];
+        fitAbilityName(third.name);
         third.icon.src = iconUrl(ICONS[kind]);
       }
       const left = p.offhandCooldown ?? 0;
@@ -426,4 +428,13 @@ export class Hud {
     setTimeout(() => el.classList.add('out'), TOAST_MS - 500);
     setTimeout(() => el.remove(), TOAST_MS);
   }
+}
+
+/**
+ * One long word (Shadowstep) is wider than its slot at the name's size: step the size down until it fits,
+ * so it never runs into the next slot's name. Measured only when the name changes.
+ */
+function fitAbilityName(el: HTMLElement): void {
+  el.style.fontSize = '';
+  for (let px = 12; px >= 9 && el.scrollWidth > el.clientWidth; px--) el.style.fontSize = `${px}px`;
 }
