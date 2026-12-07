@@ -577,6 +577,8 @@ export type SimEvent =
       coin: number;
       lumber: number;
       stone: number;
+      /** Grave silver (towns 2), the village's as lumber is. */
+      graveSilver: number;
       floor: number;
       /** The henchmen's XP now banked (P12), by kit: the village keeps it, and so does its owner's browser. */
       /** Each henchman's kit (a style, or the Rogue) and XP. */

@@ -48,6 +48,7 @@ function villageOnly(v: VillageSave): VillageSave {
     tiers: { ...v.tiers },
     ...(v.hench ? { hench: { ...v.hench } } : {}),
     ...(v.hired ? { hired: [...v.hired] } : {}),
+    ...(v.materials ? { materials: { ...v.materials } } : {}),
     ...(gear.length > 0 ? { gear: structuredClone(Object.fromEntries(gear)) } : {}),
   };
 }

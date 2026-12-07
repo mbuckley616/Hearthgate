@@ -2734,6 +2734,13 @@ export const tuning = {
     bossLumber: 12,
     bossStone: 12,
     /**
+     * Grave silver (towns 2): town one's material, from every one of its dungeons (all of today's),
+     * scarcer than stone: this much a fight room cleared and more for the Warden's hall, at the same
+     * depth and difficulty bonus. Banked with the run and lost with a wipe, as lumber is.
+     */
+    graveSilverPerRoom: 1,
+    bossGraveSilver: 6,
+    /**
      * Bank on reaching a rest room, as P1 did. Off since Michael's 31 Oct A: finds, coin, lumber,
      * stone and the henchmen's XP stay carried from floor to floor and bank only when the gold ring
      * takes the party home or the Warden falls, so a wipe on floor 4 loses floors 1 to 4.
@@ -4782,6 +4789,8 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'loop.bossCoin': [0, 500, 5],
   'loop.bossLumber': [0, 100, 1],
   'loop.bossStone': [0, 100, 1],
+  'loop.graveSilverPerRoom': [0, 20, 1],
+  'loop.bossGraveSilver': [0, 60, 1],
   'loop.bossDropsMax': [1, 5, 1],
   'loop.bossDropMinTier': [1, 5, 1],
   'loop.homeRingDelayS': [0, 30, 1],

@@ -1,7 +1,7 @@
 import type { HenchKit } from '../sim/classes';
 import { CATALOGUE, type GearItem, type Worn } from '../sim/catalogue';
 import { readHenchGear } from '../net/validate';
-import { emptyVillage, readVillageSave, type BuildingId, type VillageSave } from './villageSave';
+import { emptyVillage, MATERIALS, readVillageSave, type BuildingId, type Material, type Materials, type VillageSave } from './villageSave';
 
 /**
  * The world save (towns 1; docs/towns.md, approved 4 Dec): what was the village save becomes town one
@@ -21,9 +21,7 @@ export const WORLD_VERSION = 1;
 export const TOWNS = ['hearthwick', 'mossford', 'cinderholt', 'rimeholm'] as const;
 export type TownId = (typeof TOWNS)[number];
 
-/** Each town's material (towns.md): grave silver, heartwood, ember ore, rime crystal. */
-export const MATERIALS = ['graveSilver', 'heartwood', 'emberOre', 'rimeCrystal'] as const;
-export type Material = (typeof MATERIALS)[number];
+export { MATERIALS, type Material };
 export const TOWN_MATERIAL: Record<TownId, Material> = { hearthwick: 'graveSilver', mossford: 'heartwood', cinderholt: 'emberOre', rimeholm: 'rimeCrystal' };
 
 /** The player's purse: lumber, stone and the four materials, shared by every town. */
@@ -183,7 +181,15 @@ export function villageOf(world: WorldSave, town: TownId = 'hearthwick'): Villag
     ...(world.hench ? { hench: { ...world.hench } } : {}),
     ...(world.hired ? { hired: [...world.hired] } : {}),
     ...(world.gear ? { gear: clone(world.gear) } : {}),
+    ...materialsOf(world),
   };
+}
+
+/** The purse's materials as a village save carries them (towns 2): only those held, none at all when none are. */
+function materialsOf(world: WorldSave): { materials?: Materials } {
+  const m: Materials = {};
+  for (const k of MATERIALS) if (world.purse[k] > 0) m[k] = world.purse[k];
+  return Object.keys(m).length > 0 ? { materials: m } : {};
 }
 
 /**
@@ -199,5 +205,7 @@ export function withVillage(world: WorldSave, v: VillageSave, town: TownId = 'he
   if (v.hired) out.hired = [...v.hired];
   if (v.hench) out.hench = { ...v.hench };
   if (v.gear) out.gear = clone(v.gear);
+  // The town carries the purse's materials whole (towns 2): what it leaves out is none.
+  for (const k of MATERIALS) out.purse[k] = v.materials?.[k] ?? 0;
   return out;
 }

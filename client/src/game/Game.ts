@@ -1483,6 +1483,7 @@ export class Game {
         if (own) {
           this.profile.village.lumber += ev.lumber;
           this.profile.village.stone += ev.stone;
+          if (ev.graveSilver > 0) this.profile.village.materials = { ...this.profile.village.materials, graveSilver: (this.profile.village.materials?.graveSilver ?? 0) + ev.graveSilver };
           // The village's room keeps the henchmen's XP too, but says so only to those in the village (P12).
           if (ev.hench) bankHenchmen(this.profile.village, ev.hench);
         }
@@ -1491,6 +1492,7 @@ export class Game {
           this.tally.coin += ev.coin;
           this.tally.lumber += ev.lumber;
           this.tally.stone += ev.stone;
+          this.tally.graveSilver += ev.graveSilver;
         }
         this.applyProfile(false);
         dirty = true;
@@ -1577,7 +1579,7 @@ export class Game {
     this.homeIsOurs = v.yours;
     if (!v.yours) return;
     // The room's count of lumber, stone and tiers; the stash is this browser's alone (P9).
-    this.profile.village = { ...this.profile.village, lumber: v.view.lumber, stone: v.view.stone, tiers: { ...v.view.tiers }, ...(v.view.hench ? { hench: { ...v.view.hench } } : {}), hired: [...(v.view.hired ?? [])] };
+    this.profile.village = { ...this.profile.village, lumber: v.view.lumber, stone: v.view.stone, tiers: { ...v.view.tiers }, ...(v.view.hench ? { hench: { ...v.view.hench } } : {}), hired: [...(v.view.hired ?? [])], materials: { ...v.view.materials } };
     this.profile.save();
     this.session.setVillageSave(this.profile.village);
   }

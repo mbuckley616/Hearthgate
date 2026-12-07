@@ -12,6 +12,11 @@ import { DIFFICULTIES, maxDifficulty } from './portalChoice';
  */
 
 export type BuildingId = Building['id'];
+
+/** Each town's material (towns.md): grave silver, heartwood, ember ore, rime crystal. */
+export const MATERIALS = ['graveSilver', 'heartwood', 'emberOre', 'rimeCrystal'] as const;
+export type Material = (typeof MATERIALS)[number];
+export type Materials = Partial<Record<Material, number>>;
 export const BUILDINGS: readonly BuildingId[] = ['shrine', 'store', 'storehouse', 'tavern'];
 
 export interface VillageSave {
@@ -41,6 +46,11 @@ export interface VillageSave {
    * and never sends it to anyone. Never lost on a wipe, as a player's worn gear is not.
    */
   gear?: Partial<Record<HenchKit, Worn>>;
+  /**
+   * The purse's four materials (towns 2), the world's (towns 1), sent with the town so a room can add
+   * what a run banks and a tier III or IV build can pay for them. Absent is none of any.
+   */
+  materials?: Materials;
 }
 
 /** What every player in the village is sent: the save without its owner's id, and the store's shelves today (P5). */
@@ -90,8 +100,25 @@ export function readVillageSave(v: unknown): VillageSave | null {
   if (hench === null) return null;
   const hired = readHired(o.hired);
   if (hired === null) return null;
-  return { id: o.id, lumber, stone, tiers, ...(hench ? { hench } : {}), ...(hired ? { hired } : {}) };
+  const materials = readMaterials(o.materials);
+  if (materials === null) return null;
+  return { id: o.id, lumber, stone, tiers, ...(hench ? { hench } : {}), ...(hired ? { hired } : {}), ...(materials ? { materials } : {}) };
 }
+
+/** Materials from a save: whole, within bounds, by a material there is; undefined when absent, null when wrong. */
+function readMaterials(v: unknown): Materials | undefined | null {
+  if (v === undefined) return undefined;
+  if (typeof v !== 'object' || v === null) return null;
+  const out: Materials = {};
+  for (const [k, x] of Object.entries(v)) {
+    if (!(MATERIALS as readonly string[]).includes(k) || typeof x !== 'number' || !Number.isInteger(x) || x < 0 || x > MAX_STOCK) return null;
+    if (x > 0) out[k as Material] = x;
+  }
+  return out;
+}
+
+/** How much of a material the save holds. */
+export const materialOf = (save: { materials?: Materials }, m: Material): number => save.materials?.[m] ?? 0;
 
 /** The kits hired, from a save: each a kit there is, once; undefined when absent, null when wrong. */
 function readHired(v: unknown): HenchKit[] | undefined | null {
@@ -114,7 +141,14 @@ function readHench(v: unknown): Partial<Record<HenchKit, number>> | undefined | 
 }
 
 export function villageView(save: VillageSave): VillageView {
-  return { lumber: save.lumber, stone: save.stone, tiers: { ...save.tiers }, ...(save.hench ? { hench: { ...save.hench } } : {}), ...(save.hired ? { hired: [...save.hired] } : {}) };
+  return {
+    lumber: save.lumber,
+    stone: save.stone,
+    tiers: { ...save.tiers },
+    ...(save.hench ? { hench: { ...save.hench } } : {}),
+    ...(save.hired ? { hired: [...save.hired] } : {}),
+    ...(save.materials ? { materials: { ...save.materials } } : {}),
+  };
 }
 
 /** The highest level the Tavern's henchmen reach at this tier (P12). */

@@ -80,6 +80,8 @@ export interface Purse {
   coin: number;
   lumber: number;
   stone: number;
+  /** Grave silver (towns 2): absent in a purse from before it, read as none. */
+  graveSilver?: number;
 }
 
 /** One piece of a smashed prop's spray on the ground: lumber and stone a unit at a time, coin in piles. */
@@ -301,7 +303,7 @@ export function depthMult(world: World): number {
 export function runPurse(state: SimState, world: World): Purse {
   const f = state.floor;
   const layout = world.level.dungeon;
-  if (!f || !layout) return { coin: 0, lumber: 0, stone: 0 };
+  if (!f || !layout) return { coin: 0, lumber: 0, stone: 0, graveSilver: 0 };
   const l = tuning.loop;
   const rooms = f.cleared.length;
   const boss = f.cleared.some((id) => layout.pieces[id]?.kind === 'boss') ? 1 : 0;
@@ -315,6 +317,7 @@ export function runPurse(state: SimState, world: World): Purse {
     coin: was.coin + pay(l.coinPerRoom, l.bossCoin) + Math.round(found.coin * mult),
     lumber: was.lumber + pay(l.lumberPerRoom, l.bossLumber) + Math.round(found.lumber * mult),
     stone: was.stone + pay(l.stonePerRoom, l.bossStone) + Math.round(found.stone * mult),
+    graveSilver: (was.graveSilver ?? 0) + pay(l.graveSilverPerRoom, l.bossGraveSilver),
   };
 }
 
@@ -344,7 +347,7 @@ export function leaveFloor(state: SimState, world: World, to: 'deeper' | 'villag
  * with them, with the run's coin (runPurse), and the village's lumber and stone.
  */
 function bank(state: SimState, world: World, f: FloorRunState): void {
-  const { coin, lumber, stone } = runPurse(state, world);
+  const { coin, lumber, stone, graveSilver = 0 } = runPurse(state, world);
   f.loot = [];
   f.purse = undefined;
   f.home = true;
@@ -357,7 +360,7 @@ function bank(state: SimState, world: World, f: FloorRunState): void {
     if (p.summon) continue;
     const kept = (f.carried[p.id] ?? []).length;
     const items = state.drops.filter((d) => d.owner === p.id && !d.dropped).map((d) => d.item);
-    state.events.push({ kind: 'banked', playerId: p.id, items, kept, coin, lumber, stone, floor, ...hench });
+    state.events.push({ kind: 'banked', playerId: p.id, items, kept, coin, lumber, stone, graveSilver, floor, ...hench });
   }
   f.carried = {};
   f.found = { lumber: 0, stone: 0, coin: 0 };

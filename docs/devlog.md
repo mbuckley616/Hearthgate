@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 448, grave silver banks (Towns 2, part)
+
+**What changed**
+
+- Grave silver, town one's material (`docs/towns.md` 2), now comes out of every dungeon run, all of today's being Hearthwick's: `tuning.loop.graveSilverPerRoom` (1) a fight room cleared and `bossGraveSilver` (6) for the Warden's hall, at the floor's depth and difficulty bonus, both on the panel. It rides the run's purse (`runPurse`, `Purse.graveSilver`, optional so a purse from before reads as none) from floor to floor, banks with the gold ring home or the Warden's fall in the `banked` event's `graveSilver`, and is lost with a wipe, as lumber is.
+- The village save carries the purse's four materials (`VillageSave.materials`, absent for none, checked whole by `readVillageSave` as a tier is): `villageOf` sends what the world holds, `withVillage` takes back what the room says. `VillageRules.credit` adds a bank's grave silver and tells the village; a carried purse (`readCarry`) keeps it between hosts.
+- The browser: the owner's save adds the bank's grave silver, the run's summary card says "+N grave silver" when there is some, and the village corner shows the count once there is any.
+- Tests: `restRoomStakes.test.ts` (a run carries a room's grave silver deeper and banks it; the Warden's hall at floor 3 pays its bonus at the depth multiplier; the wipe loses a carried purse with it), `worldSave.test.ts` (the materials go out with the town and come back; a bad material refuses the save), `rooms.test.ts` (a bank pays the home village's grave silver and the village message says so). check 836, test:net green.
+
+**Learned**
+
+- The village save is the wire, so the purse's materials had to travel in it for a room to add a bank and, next, to charge a tier III build. Absent means none, so a room's answer is the whole truth and a spent material can reach zero without a field left behind.
+
+**Next**
+
+- Towns 2's other half: tier III and IV prices name a material (`towns.md`, "What each town's upgrades need": Hearthwick's III heartwood, IV heartwood and rime crystal), on the keeper's card and the village map, paid by `applyUpgrade`. Gate: a tier III build asks for heartwood.
+- jump: none yet (a jump that banks a run would show the summary's grave silver line; the next part adds the costs to look at).
+
 ## 2026-12-07: Session 447, champion points out of the fight (the removal item, done)
 
 **What changed**

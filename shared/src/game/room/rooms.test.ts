@@ -248,9 +248,10 @@ describe('a run\'s floors (T4, P1, P10)', () => {
     join(home, 'a', save({ id: 'home' }));
     join(other, 'b', save({ id: 'other' }));
     const floor = make('floor', { home: home.code, floor: 1, seed: 7 });
-    const bank: SimEvent = { kind: 'banked', playerId: 'P1', items: [], kept: 0, coin: 5, lumber: 30, stone: 12, floor: 1, hench: [{ style: 'bow', xp: 250 }] };
+    const bank: SimEvent = { kind: 'banked', playerId: 'P1', items: [], kept: 0, coin: 5, lumber: 30, stone: 12, graveSilver: 4, floor: 1, hench: [{ style: 'bow', xp: 250 }] };
     floor.rules.onEvents([bank, { ...bank, playerId: 'P2' }]);
-    expect(village(home)).toMatchObject({ lumber: 30, stone: 12, hench: { bow: 250 } });
+    expect(village(home)).toMatchObject({ lumber: 30, stone: 12, materials: { graveSilver: 4 }, hench: { bow: 250 } });
+    expect(last(to(home, 'a', 'village')).village.materials).toEqual({ graveSilver: 4 });
     expect(village(other)).toMatchObject({ lumber: 0, stone: 0 });
     expect(last(to(home, 'a', 'village')).village.lumber).toBe(30);
   });
@@ -346,7 +347,7 @@ describe('moving between hosts (Solo first 3)', () => {
     const me = floor.rules.host.playerOf('b')!;
     expect(henchmen(floor)[0].brain?.leader).toBe(me.id);
     // A bank pays the carried home, and the ring home leads there.
-    const bank: SimEvent = { kind: 'banked', playerId: me.id, items: [], kept: 0, coin: 5, lumber: 30, stone: 12, floor: 2 };
+    const bank: SimEvent = { kind: 'banked', playerId: me.id, items: [], kept: 0, coin: 5, lumber: 30, stone: 12, graveSilver: 0, floor: 2 };
     floor.rules.onEvents([bank]);
     expect(village(home).lumber).toBe(80);
     portal(floor, 'village');
