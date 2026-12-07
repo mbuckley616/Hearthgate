@@ -901,7 +901,12 @@ export function hexedMult(state: SimState, e: EnemyState, hero: PlayerState | un
  */
 export function warlockHex(state: SimState, e: EnemyState, hero: PlayerState | undefined, hit: HitSpec, damage: number, wasHexed: boolean): void {
   const s = tuning.specs;
-  if (!hero || hero.spec?.staff !== 'warlock' || hit.style !== 'staff' || hit.dot || s.hexSeconds <= 0) return;
+  if (!hero || hit.style !== 'staff' || hit.dot || s.hexSeconds <= 0) return;
+  // The Leech card (the cards item) drains from a hex anyone's Curse Ring left, and hexes nothing itself.
+  if (hero.spec?.staff !== 'warlock') {
+    if (wasHexed && hasCard(hero, 'sorceress.leech') && hero.mode !== 'down' && s.treeHexDrain > 0) hero.hp = Math.min(hero.maxHp, hero.hp + Math.max(0, damage) * s.treeHexDrain);
+    return;
+  }
   const drain = hasStyleNode(hero, 'staff', 'leech') ? s.treeHexDrain : s.hexDrain;
   if (wasHexed && hero.mode !== 'down' && drain > 0) hero.hp = Math.min(hero.maxHp, hero.hp + Math.max(0, damage) * drain);
   hexOn(state, hero, e);
@@ -919,7 +924,7 @@ function hexOn(state: SimState, hero: PlayerState, e: EnemyState): void {
 
 /** Whether this hero's frost ring is a Warlock's Curse Ring: it hexes, and freezes nothing. */
 export function isCurseRing(p: PlayerState): boolean {
-  return p.spec?.staff === 'warlock' && p.style === 'staff' && tuning.specs.curseRingHexS > 0;
+  return ((p.spec?.staff === 'warlock' && p.style === 'staff') || firing(p, 'sorceress.curse-ring')) && tuning.specs.curseRingHexS > 0;
 }
 
 /**
@@ -940,7 +945,7 @@ export function curseRing(state: SimState, p: PlayerState, e: EnemyState): void 
  * prediction swaps at once and the server's copy of the enemy settles where it lands.
  */
 export function shadowSwap(state: SimState, p: PlayerState, blinkDistance: number): boolean {
-  if (p.spec?.staff !== 'warlock' || p.style !== 'staff' || tuning.specs.swapReach < 0 || p.attackTarget < 0) return false;
+  if (((p.spec?.staff !== 'warlock' || p.style !== 'staff') && !firing(p, 'sorceress.shadow-swap')) || tuning.specs.swapReach < 0 || p.attackTarget < 0) return false;
   const e = state.enemies.find((o) => o.id === p.attackTarget);
   if (!e || !isTargetable(e) || roleOf(e.kind) === 'boss' || Math.abs(e.y - p.y) > 1.2) return false;
   if (Math.hypot(e.x - p.x, e.z - p.z) > blinkDistance + (hasNode(p, 'far-swap') ? tuning.specs.treeSwapReach : tuning.specs.swapReach)) return false;
@@ -952,7 +957,7 @@ export function shadowSwap(state: SimState, p: PlayerState, blinkDistance: numbe
   e.yaw += Math.PI;
   p.yaw = Math.atan2(e.x - p.x, e.z - p.z);
   state.events.push({ kind: 'blink', playerId: p.id, fromX: from.x, fromZ: from.z, toX: p.x, toZ: p.z, swap: true });
-  if (hasNode(p, 'binding-swap')) hexOn(state, p, e);
+  if (hasNode(p, 'binding-swap') || hasCard(p, 'sorceress.binding-swap')) hexOn(state, p, e);
   return true;
 }
 
@@ -963,7 +968,7 @@ export function shadowSwap(state: SimState, p: PlayerState, blinkDistance: numbe
  */
 export function bloomSelfHeal(state: SimState, owner: PlayerState | undefined, pr: ProjectileState): void {
   const h = tuning.heal;
-  if (h.bloomSelf <= 0 || !owner || owner.spec?.staff !== 'druid' || pr.kind !== 'bolt' || pr.style !== 'staff' || pr.hostile) return;
+  if (h.bloomSelf <= 0 || !owner || (owner.spec?.staff !== 'druid' && !hasCard(owner, 'sorceress.bloom')) || pr.kind !== 'bolt' || pr.style !== 'staff' || pr.hostile) return;
   if (owner.mode === 'down' || owner.hp <= 0 || pr.healedIds?.includes(owner.id)) return;
   (pr.healedIds ??= []).push(owner.id);
   const share = hasStyleNode(owner, 'staff', 'rich-bloom') ? h.bloomSelf * 2 : h.bloomSelf;
@@ -988,7 +993,7 @@ export function bloomRoot(state: SimState, owner: PlayerState | undefined, pr: P
 
 /** Whether this hero's frost ring is a Druid's Thorn Ring: it roots, and freezes nothing. */
 export function isThornRing(p: PlayerState): boolean {
-  return p.spec?.staff === 'druid' && p.style === 'staff' && tuning.specs.thornRingRootS > 0;
+  return ((p.spec?.staff === 'druid' && p.style === 'staff') || firing(p, 'sorceress.thorn-ring')) && tuning.specs.thornRingRootS > 0;
 }
 
 /**
@@ -998,7 +1003,7 @@ export function isThornRing(p: PlayerState): boolean {
  */
 export function thornRing(state: SimState, p: PlayerState, e: EnemyState): void {
   if (!isThornRing(p) || !isTargetable(e)) return;
-  const t = hasNode(p, 'strangling-thorns') ? tuning.specs.treeThornRingRootS : tuning.specs.thornRingRootS;
+  const t = hasNode(p, 'strangling-thorns') || hasCard(p, 'sorceress.strangling-thorns') ? tuning.specs.treeThornRingRootS : tuning.specs.thornRingRootS;
   if (LIGHT_ROLES.has(roleOf(e.kind))) {
     const fresh = !isRooted(state, e);
     e.rootUntil = Math.max(e.rootUntil ?? 0, state.time + t);
@@ -1271,7 +1276,7 @@ export function blazingTrail(state: SimState, p: PlayerState, fromX: number, fro
  * burn alike. Fired with the Blink in stepAbility; only the server's burns.
  */
 export function elementalStep(state: SimState, p: PlayerState, fromX: number, fromZ: number): boolean {
-  if (p.spec?.staff !== 'sorcerer' || p.style !== 'staff' || tuning.specs.blazingTrailSeconds <= 0) return false;
+  if (((p.spec?.staff !== 'sorcerer' || p.style !== 'staff') && !firing(p, 'sorceress.fire-step')) || tuning.specs.blazingTrailSeconds <= 0) return false;
   layTrail(state, p, fromX, fromZ, tuning.abilities.chargeDamage * tuning.combat.baseDamage, 'staff');
   return true;
 }
@@ -1302,7 +1307,7 @@ function layTrail(state: SimState, p: PlayerState, fromX: number, fromZ: number,
     tickDamage: damage * s.blazingTrailDamage * tick * (hasNode(p, style === 'sword' ? 'searing-path' : 'searing-step') ? s.treeSearingMult : 1),
     next: state.time + tick,
     // Frost Charge's trail is frost and Blazing Charge's fire, whatever a specialization's element.
-    element: firing(p, 'knight.frost-charge') ? 'frost' : firing(p, 'knight.blazing-charge') ? 'fire' : (elementFor(p, style) ?? 'fire'),
+    element: firing(p, 'knight.frost-charge') ? 'frost' : firing(p, 'knight.blazing-charge') || firing(p, 'sorceress.fire-step') ? 'fire' : (elementFor(p, style) ?? 'fire'),
   });
   state.trails = kept;
 }
@@ -1440,10 +1445,11 @@ export function shadowStrike(state: SimState, hero: PlayerState, hit: HitSpec): 
  */
 export function wildGrowth(state: SimState, p: PlayerState, x: number, z: number): boolean {
   const s = tuning.specs;
-  if (p.spec?.staff !== 'druid' || p.style !== 'staff' || s.groveSeconds <= 0) return false;
+  if (((p.spec?.staff !== 'druid' || p.style !== 'staff') && !firing(p, 'sorceress.wild-growth')) || s.groveSeconds <= 0) return false;
   const kept = (state.groves ?? []).filter((g) => g.by !== p.id && g.until > state.time);
   const element = elementFor(p, 'staff') ?? 'nature';
-  const radius = s.groveRadius * (hasNode(p, 'wide-grove') ? s.treeGroveRadiusMult : 1);
+  // Lifespring the card is the tree's Wide Grove and Lifespring together.
+  const radius = s.groveRadius * (hasNode(p, 'wide-grove') || hasCard(p, 'sorceress.lifespring') ? s.treeGroveRadiusMult : 1);
   const seconds = hasNode(p, 'deep-grove') ? s.treeGroveSeconds : s.groveSeconds;
   kept.push({ by: p.id, x, y: p.y, z, radius, until: state.time + seconds, element });
   state.groves = kept;
@@ -1473,16 +1479,28 @@ export function stepGroves(state: SimState, dt: number): void {
       if (g.by !== o.id) continue;
       if (Math.abs(o.y - g.y) >= 1.2 || Math.hypot(o.x - g.x, o.z - g.z) > g.radius) continue;
       const druid = state.players.find((d) => d.id === g.by);
-      mult = Math.max(mult, druid && hasStyleNode(druid, 'staff', 'lifespring') ? tuning.specs.treeGroveHealMult : 1);
+      mult = Math.max(mult, druid && (hasStyleNode(druid, 'staff', 'lifespring') || hasCard(druid, 'sorceress.lifespring')) ? tuning.specs.treeGroveHealMult : 1);
     }
     if (mult <= 0) continue;
     o.hp = Math.min(o.maxHp, o.hp + o.maxHp * rate * mult * dt);
   }
 }
 
+/** Each attunement card's element: Storm Bolts are Air's knock and arc, Stone Bolts Earth's stagger. */
+export const ATTUNEMENT_ELEMENT: Readonly<Record<string, Element>> = {
+  'sorceress.fire-bolts': 'fire',
+  'sorceress.frost-bolts': 'frost',
+  'sorceress.storm-bolts': 'air',
+  'sorceress.stone-bolts': 'earth',
+};
+
 /** The element a Sorcerer's staff bolt carries (Attunement), or undefined for anyone else's. */
 export function attunedElement(owner: PlayerState | undefined, pr: ProjectileState): Element | undefined {
-  if (!owner || owner.spec?.staff !== 'sorcerer' || pr.kind !== 'bolt' || pr.style !== 'staff' || pr.hostile) return undefined;
+  if (!owner || pr.kind !== 'bolt' || pr.style !== 'staff' || pr.hostile) return undefined;
+  // The attunement worn (the cards item) before a Sorcerer's element: the worn one is the hero's choice.
+  const worn = owner.heroClass && owner.attunement ? ATTUNEMENT_ELEMENT[owner.attunement] : undefined;
+  if (worn) return worn;
+  if (owner.spec?.staff !== 'sorcerer') return undefined;
   return elementFor(owner, 'staff');
 }
 
@@ -1702,7 +1720,8 @@ export function masteryTwist(state: SimState, p: PlayerState, x: number, z: numb
 
 /** Whether this hero's frost ring is Grave Call (the Necromancer's): it raises a skeleton. */
 export function isGraveCall(p: PlayerState): boolean {
-  return p.spec?.staff === 'necromancer' && p.style === 'staff';
+  // Or the Grave Call or Bone Step card on its slot (the cards item): the ring in shadow, or the Blink, raising one.
+  return (p.spec?.staff === 'necromancer' && p.style === 'staff') || firing(p, 'sorceress.grave-call') || firing(p, 'sorceress.bone-step');
 }
 
 /**

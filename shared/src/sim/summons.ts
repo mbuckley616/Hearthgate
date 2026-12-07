@@ -1,6 +1,6 @@
 import { enemyStats, tuning } from '../config/tuning';
 import { damageEnemy, isTargetable, type HitSpec } from './combat';
-import { hasStyleNode } from './specs';
+import { hasCard, hasStyleNode } from './specs';
 import { groundHeight, type World } from '../level/arena';
 import { sweptDistance } from '../level/geometry';
 import { applyLoadout } from './coop';
@@ -24,7 +24,7 @@ export function skeletonCap(level: number, owner?: PlayerState): number {
   const n = tuning.necro;
   const past = Math.max(0, level - tuning.specs.level);
   const every = Math.max(1, Math.round(n.extraSkeletonEveryLevels));
-  const extra = owner && hasStyleNode(owner, 'staff', 'restless-dead') ? Math.round(n.treeRestlessExtra) : 0;
+  const extra = owner && (hasStyleNode(owner, 'staff', 'restless-dead') || hasCard(owner, 'sorceress.legion')) ? Math.round(n.treeRestlessExtra) : 0;
   return Math.max(0, Math.min(Math.round(n.skeletonMax), Math.round(n.skeletonsAtStart) + Math.floor(past / every)) + extra);
 }
 
@@ -88,7 +88,7 @@ export function raiseSkeleton(state: SimState, world: World, owner: PlayerState,
   s.hp = s.maxHp;
   delete s.hpBase;
   s.henchman = true;
-  s.summon = { owner: owner.id, until: state.time + (hasStyleNode(owner, 'staff', 'long-dead') ? n.treeLongLifeS : n.skeletonLifeS) };
+  s.summon = { owner: owner.id, until: state.time + ((hasStyleNode(owner, 'staff', 'long-dead') || hasCard(owner, 'sorceress.legion')) ? n.treeLongLifeS : n.skeletonLifeS) };
   state.players.push(s);
   state.events.push({ kind: 'raised', playerId: id, owner: owner.id, x: s.x, z: s.z });
   return s;
@@ -98,7 +98,7 @@ function crumble(state: SimState, s: PlayerState, owner: PlayerState | undefined
   state.players = state.players.filter((p) => p !== s);
   state.pendingHits = state.pendingHits.filter((h) => h.playerId !== s.id);
   state.events.push({ kind: 'crumbled', playerId: s.id, x: s.x, z: s.z });
-  if (owner && hasStyleNode(owner, 'staff', 'corpse-burst')) corpseBurst(state, s, owner);
+  if (owner && (hasStyleNode(owner, 'staff', 'corpse-burst') || hasCard(owner, 'sorceress.corpse-burst'))) corpseBurst(state, s, owner);
 }
 
 /**

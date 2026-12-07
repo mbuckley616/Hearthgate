@@ -2,6 +2,28 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 419, the Sorceress's cards act (the cards item, part)
+
+**What changed**
+
+- The rings on slot 1 or 2: Thorn Ring roots light enemies and slows heavier ones, freezing nothing (Strangling Thorns holds longer); Curse Ring hexes all it reaches, freezing nothing; Grave Call is the ring in shadow and raises a skeleton a step ahead. The class's own Frost Ring still freezes and does none of these.
+- The Blinks on their slot: Wild Growth grows a grove where she stood (Lifespring the tree's Wide Grove and Lifespring together, wider and twice the heal); Shadow Swap trades places with the target (Binding Swap hexes it); Bone Step raises a skeleton where she stood; Fire Step leaves Blazing Charge's strip in fire.
+- Once learned: Bloom (her bolts heal her as they land), Leech (her staff hits on an enemy someone's Curse Ring hexed drain `specs.treeHexDrain`; it hexes nothing itself), Legion (the tree's Long Dead and Restless Dead: a longer life and one more standing), Corpse Burst.
+- The attunement worn gives her bolts its element through the Sorcerer's Attunement code (`ATTUNEMENT_ELEMENT`): Fire Bolts burst, Frost Bolts chill then freeze, Storm Bolts are Air's knock and arc, Stone Bolts Earth's stagger. Worn, it comes before a Sorcerer specialization's element.
+- `sorceressCards.test.ts`, 11 tests: each against a hero without it and the slotted card against the class's own. No view changed: the ring, Blink, grove, trail and attune events already carry what the views draw.
+
+check green (992).
+
+**Learned**
+
+- Every staff specialization's gate also checked `p.style === 'staff'`; a card's path drops it, since a Sorceress fights only in staff (its families included).
+- The arena's pillars stop a bolt about 5 m ahead of the start, so a test that shoots one keeps its enemies closer.
+
+**Next**
+
+- The Ranger's cards, then the Rogue's; Shield Slam, Triple Shot and Quick Riposte; the Crescendo cards (Judgement, Blade Tempest, Army of the Dead, Cataclysm) as abilities of their own.
+- jump: none fits yet; a sorceress-cards jump (a level-40 Sorceress with Thorn Ring and Wild Growth on her slots and Fire Bolts worn) is worth adding with the Ranger's.
+
 ## 2026-12-07: Session 418, the Knight's Spellblade cards act (the cards item, part)
 
 **What changed**
