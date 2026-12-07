@@ -2,6 +2,22 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 459, a low bank for the road's walls (Towns 3, part)
+
+**What changed**
+
+- `FloorView`: on a road the walls are drawn as a bank of rock 1.6 m high (`ROAD_BANK_H`) instead of a crypt's full-height faces, and the lintels over its ways are not drawn, so the woods of Session 458 stand over the bank and the sky is open above every doorway. Drawn only: the wall colliders stay full height (the camera never collided with a floor's walls; they fade), so movement and the fight are unchanged.
+- check 846, `road-look.e2e` green; a held-afternoon shot of `road-stretch` (my own look, not committed) reads as a dirt road between banks through a pine wood.
+
+**Learned**
+
+- The bank, the track and the woods together were what the road needed; the sky alone (Session 452) left it a roofless crypt.
+
+**Next**
+
+- Towns 3: the road's band (wolves, an ogre, bandits), likely a **(design)** question on its size beside the E1 rosters. Then Towns 4 **(Fable)**.
+- jump: road-stretch (hold the day with `villageLook.dayHold` on the panel).
+
 ## 2026-12-07: Session 458, the road runs through woods (Towns 3, part)
 
 **What changed**

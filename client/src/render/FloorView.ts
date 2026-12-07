@@ -38,6 +38,8 @@ interface Fire {
 
 /** How wide a road's worn track is: a cart's width and a little, narrower than the 3 m doorways. */
 const TRACK_WIDTH = 2.6;
+/** How high a road's walls are drawn: a bank about chest high, so the woods beyond show over it. */
+const ROAD_BANK_H = 1.6;
 
 interface Gate {
   group: THREE.Group;
@@ -128,9 +130,13 @@ export class FloorView {
     // Walls and lintels: each a block with its own material, so it can fade on its own.
     for (const c of world.colliders) {
       if (c.kind !== 'box' || !/^(wall|lintel)-/.test(c.id)) continue;
+      // A road (towns 3) has no lintels over its ways, and its walls are drawn as a low bank of rock
+      // with the woods behind; the colliders stay full height, so nothing in the fight changes.
+      if (outside && c.id.startsWith('lintel-')) continue;
+      const top = outside ? Math.min(c.max.y, c.min.y + ROAD_BANK_H) : c.max.y;
       const mat = wallMat();
-      const mesh = new THREE.Mesh(boxGeometry(c.max.x - c.min.x, c.max.y - c.min.y, c.max.z - c.min.z, WALL_TILE), mat);
-      mesh.position.set((c.min.x + c.max.x) / 2, (c.min.y + c.max.y) / 2, (c.min.z + c.max.z) / 2);
+      const mesh = new THREE.Mesh(boxGeometry(c.max.x - c.min.x, top - c.min.y, c.max.z - c.min.z, WALL_TILE), mat);
+      mesh.position.set((c.min.x + c.max.x) / 2, (c.min.y + top) / 2, (c.min.z + c.max.z) / 2);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       this.group.add(mesh);
