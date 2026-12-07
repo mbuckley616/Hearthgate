@@ -10,8 +10,7 @@ import { ADD_WEAKNESS, GOBLINS, roleOf } from './roles';
 import { jobFor, noteJob } from './signatures';
 import { pilferOn, spillSack } from './pilfer';
 import { spendStamina, staminaMax } from './stamina';
-import { countPayoff, masteryPayoffMult, masteryTwists } from './mastery';
-import { consecratedMult, elementFor, guardHoldsHeavy, hasCard, hexedMult, inStance, holyPulse, isRooted, markedMult, masteryTwist, shadowStrike, venomBlade, warlockHex } from './specs';
+import { consecratedMult, elementFor, guardHoldsHeavy, hasCard, hexedMult, inStance, holyPulse, isRooted, markedMult, shadowStrike, venomBlade, warlockHex } from './specs';
 
 /** Seconds a combo setup stays open: Long fuse (T6c) stretches the setter's. */
 export function comboWindow(hero: PlayerState | undefined): number {
@@ -23,9 +22,6 @@ export function comboWindow(hero: PlayerState | undefined): number {
 export function payCombo(state: SimState, combo: Combo, playerId: string, x: number, y: number, z: number): void {
   state.events.push({ kind: 'combo', combo, playerId, x, y, z });
   const p = state.players.find((pl) => pl.id === playerId);
-  // Rank V: the payer's specialization's twist, judged at the rank before this payoff counts.
-  if (p && masteryTwists(p, combo)) masteryTwist(state, p, x, z);
-  countPayoff(state, p, combo);
   if (!p || !slotted(p, 'momentum')) return;
   const cut = tuning.champion.momentumCooldownMs / 1000;
   for (const cds of Object.values(p.cooldowns)) for (let i = 0; i < cds.length; i++) cds[i] = Math.max(0, cds[i] - cut);
@@ -267,8 +263,6 @@ export function damageEnemy(state: SimState, e: EnemyState, hit: HitSpec): boole
   const backstab = hero && !hit.dot && !hit.projectile && familyOf(hero) === 'daggers' && fromBehind(e, hero) ? tuning.families.daggersBackstabMult : 1;
   // Focus (the focus orb): a cast lands harder while it lasts; a burn's tick does not.
   const focus = hero && !hit.dot && hit.style === 'staff' && focused(hero) ? tuning.abilities.focusDamageMult : 1;
-  // Combo mastery (Michael's A, 10 Nov): the payer's rank in this payoff's combo, read before it counts.
-  const mastery = shatter ? masteryPayoffMult(hero, 'shatter') : uproot ? masteryPayoffMult(hero, 'uproot') : 1;
   // A partner's heavy, or enough damage, opens the Gravehand's grip (H2).
   if (e.grip) hitOnGrip(state, e, hit.attackerId, hit.damage, hit.heavy);
   // Its palm resting on the floor after a slam is the punish window (H1).
@@ -277,7 +271,7 @@ export function damageEnemy(state: SimState, e: EnemyState, hit: HitSpec): boole
   const bound = boundMult(state, e);
   // A Silver Ring's ward on the hand (H2) halves what reaches it.
   const warded = e.kind === 'gravehand' && state.enemies.some((o) => o.kind === 'silverRing' && o.ai === 'chant') ? tuning.gravehand.wardTaken : 1;
-  const damage = bound * warded * resting * baneMult(state, hero, e) * bracerMult(hero, e, hit) * weakness * focus * riposte * backstab * hexed * marked * shadow * hit.damage * (1 + bonus) * (staggered ? 1 + c.staggerDamageBonus : 1) * (shatter ? 1 + cb.shatterDamageBonus : 1) * (uproot ? 1 + cb.rootedAreaBonus : 1) * (1 + finisher) * mastery;
+  const damage = bound * warded * resting * baneMult(state, hero, e) * bracerMult(hero, e, hit) * weakness * focus * riposte * backstab * hexed * marked * shadow * hit.damage * (1 + bonus) * (staggered ? 1 + c.staggerDamageBonus : 1) * (shatter ? 1 + cb.shatterDamageBonus : 1) * (uproot ? 1 + cb.rootedAreaBonus : 1) * (1 + finisher);
   // The job this hit did (B6), as far as it went: what a boss's signature drop is offered by.
   noteJob(state, hero, jobFor(e), Math.min(damage, Math.max(0, e.hp)));
   e.hp -= damage;
@@ -481,8 +475,7 @@ export function fansFlames(state: SimState, e: EnemyState, hero: PlayerState | u
  * Flow tier go to the fanner once a tick, and only when the fire reached someone new.
  */
 function fanFlames(state: SimState, e: EnemyState, hero: PlayerState): void {
-  // Mastery of Wildfire carries the fire further: its payoff is the spread, not damage.
-  const r = tuning.combos.burnSpreadRadius * masteryPayoffMult(hero, 'fan');
+  const r = tuning.combos.burnSpreadRadius;
   let caught = false;
   for (const o of state.enemies) {
     if (o === e || !isTargetable(o) || o.detonateUntil >= e.detonateUntil || Math.abs(o.y - e.y) > 1.2) continue;
@@ -501,8 +494,7 @@ function fanFlames(state: SimState, e: EnemyState, hero: PlayerState): void {
 function shatterAround(state: SimState, e: EnemyState, hit: HitSpec): void {
   const cb = tuning.combos;
   const hero = state.players.find((p) => p.id === hit.attackerId);
-  // Mastery grows the burst as it grows the finisher, at the rank before this payoff counts.
-  const splash = hit.damage * cb.shatterSplashFrac * masteryPayoffMult(hero, 'shatter');
+  const splash = hit.damage * cb.shatterSplashFrac;
   payCombo(state, 'shatter', hit.attackerId, e.x, e.y + 1, e.z);
   const radius = slotted(hero, 'wideShatter') ? cb.shatterRadius * tuning.champion.wideShatterRadiusMult : cb.shatterRadius;
   for (const o of state.enemies) {

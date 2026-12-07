@@ -2790,40 +2790,6 @@ export const tuning = {
   },
 
   /**
-   * Combo mastery (the builds pass, Michael's A on Soaked, 10 Nov): every payoff a player lands counts
-   * toward that combo's rank, I to V, at these many payoffs. Counted by the server, kept in the
-   * browser's save. Goes with the progression cut (`docs/progression.md`).
-   */
-  mastery: {
-    enabled: true,
-    rank1: 10,
-    rank2: 30,
-    rank3: 75,
-    rank4: 150,
-    rank5: 300,
-    /**
-     * What a rank gives (Michael's A, 10 Nov): each of ranks I to IV adds this much to that combo's
-     * payoff (its bonus damage, its splash; Wildfire's spread reach), so rank IV is +24%. Rank V adds
-     * a specialization's twist instead of a fifth step.
-     */
-    payoffPerRank: 0.06,
-    /** Rank V, the Paladin's twist: a payoff heals every ally within `specs.bulwarkRadius` by this much of their health. */
-    paladinHeal: 0.05,
-    /** Rank V, the Spellblade's twist: a payoff leaves a patch of their element's ground this wide, burning as Blazing Charge's trail does. */
-    spellbladeGroundWidth: 3,
-    /** Seconds the Spellblade's patch lasts. */
-    spellbladeGroundSeconds: 3,
-    /** Rank V, the Ranger's twist: a payoff seeds a bramble patch this wide where it landed (their one patch, as Bramble Rain's). */
-    rangerBrambleRadius: 2.5,
-    /** Rank V, the Scout's twist: a payoff marks every enemy within this many metres of it. */
-    scoutMarkRadius: 4,
-    /** Rank V, the Warlock's twist: a payoff hexes every enemy within this many metres of it. */
-    warlockHexRadius: 4,
-    /** Rank V, the Necromancer's twist: a payoff raises this many skeletons where it landed (within the usual cap, the oldest crumbling to make room). */
-    necromancerSkeletons: 1,
-  },
-
-  /**
    * The loop's stakes and rewards (P1; design doc: Core loop, Rest rooms). On a generated floor finds
    * are carried until a rest room or the Warden's fall banks them, and a wipe loses them. Banking pays
    * for the fight rooms cleared on that floor: coin to each player, lumber and stone to the village
@@ -4086,11 +4052,6 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'combos.detonateDamageBonus': [0, 2, 0.05],
   'combos.rootedAreaBonus': [0, 2, 0.05],
   'combos.burnSpreadRadius': [0, 10, 0.25],
-  'mastery.rank1': [1, 100, 1],
-  'mastery.rank2': [1, 300, 1],
-  'mastery.rank3': [1, 600, 1],
-  'mastery.rank4': [1, 1000, 1],
-  'mastery.rank5': [1, 2000, 1],
   'runes.rareSockets': [0, 2, 1],
   'runes.commonSocketTier': [1, 6, 1],
   'runes.foundChance': [0, 1, 0.05],
@@ -4123,14 +4084,6 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'necro.treeMarrowShare': [0.1, 1.5, 0.05],
   'necro.burstRadiusM': [0.5, 6, 0.25],
   'necro.burstDamage': [0, 2, 0.05],
-  'mastery.payoffPerRank': [0, 0.25, 0.01],
-  'mastery.paladinHeal': [0, 0.25, 0.01],
-  'mastery.spellbladeGroundWidth': [0.5, 8, 0.25],
-  'mastery.spellbladeGroundSeconds': [0, 10, 0.5],
-  'mastery.rangerBrambleRadius': [0, 6, 0.25],
-  'mastery.scoutMarkRadius': [0, 12, 0.5],
-  'mastery.warlockHexRadius': [0, 12, 0.5],
-  'mastery.necromancerSkeletons': [0, 3, 1],
   'combos.huntMarkSeconds': [0, 12, 0.5],
   'dodge.cancelAfterMs': [0, 1000, 10],
   'dodge.cancelFloorMs': [0, 500, 10],

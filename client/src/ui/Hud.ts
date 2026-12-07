@@ -1,4 +1,4 @@
-import { COMBO_NAMES as COMBO_WORDS, MASTERY_PAYOFF_RANKS, MASTERY_ROMAN as ROMAN, masteryThresholds } from '@hearthgate/shared/sim/mastery';
+import { COMBO_NAMES as COMBO_WORDS } from '@hearthgate/shared/sim/comboNames';
 import { heldLine } from '@hearthgate/shared/sim/gravehand';
 import { ABILITY_NAMES, OFFHAND_ABILITY, STRING_MOVES, abilityTiming, tuning, type Style } from '@hearthgate/shared/config/tuning';
 import { levelUnlock, levelFor, levelProgress } from '@hearthgate/shared/sim/gear';
@@ -11,17 +11,10 @@ import { ICONS, iconUrl } from './pixelArt';
 import { frameClass } from './classCrest';
 import { CLASS_NAMES, heroAbilities } from '@hearthgate/shared/sim/classes';
 import { abilityTitle, heroTitle } from '@hearthgate/shared/sim/specs';
-import type { Combo, PlayerState, SimEvent, SimState } from '@hearthgate/shared/sim/types';
+import type { PlayerState, SimEvent, SimState } from '@hearthgate/shared/sim/types';
 
 
 const TOAST_MS = 4200;
-
-/** What the next rank asks for, or that this was the last. */
-function masteryNext(combo: Combo, rank: number): string {
-  const next = masteryThresholds()[rank];
-  const bonus = rank <= MASTERY_PAYOFF_RANKS ? `+${Math.round(rank * tuning.mastery.payoffPerRank * 100)}% to its payoff. ` : '';
-  return next === undefined ? `${bonus}Your specialization now gives every payoff its twist` : `${bonus}${next} ${COMBO_WORDS[combo]} payoffs for rank ${ROMAN[rank]}`;
-}
 
 
 /** A potion slot on the action bar: its count, dimmed when the belt has none. */
@@ -195,9 +188,6 @@ export class Hud {
         this.comboText.className = `hud-combo-call ${ev.combo}`;
         void this.comboText.offsetWidth;
         this.comboText.classList.add('show');
-      }
-      if (ev.kind === 'masteryRank' && ev.playerId === localId) {
-        this.toast(`<b>${COMBO_WORDS[ev.combo]} mastery ${ROMAN[ev.rank - 1] ?? ev.rank}</b><span>${masteryNext(ev.combo, ev.rank)}</span>`, 'level');
       }
       if (ev.kind === 'playerJoined' && ev.playerId !== localId) this.toast(`<b>${ev.name || 'A friend'} joined</b><span>Fight beside them</span>`, 'level');
       if (ev.kind === 'playerLeft' && ev.playerId !== localId) this.toast(`<b>${ev.name || 'A friend'} left</b>`, 'common');

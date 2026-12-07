@@ -1,4 +1,3 @@
-import { readMastery, type ComboMastery } from '@hearthgate/shared/sim/mastery';
 import { RUNES, RUNE_KINDS, isRuneKind, type RuneKind } from '@hearthgate/shared/sim/runes';
 import { tuning, type Style } from '@hearthgate/shared/config/tuning';
 import {
@@ -109,8 +108,6 @@ export interface ProfileData {
   elements?: SpecElements;
   /** Tree picks for each specialization (Michael's A, 8 Nov): node ids, one a row. */
   tree?: SpecTree;
-  /** Payoffs landed per combo (combo mastery): the server's count, saved so the next room counts on from it. */
-  mastery?: ComboMastery;
   /** Runes taken out of weapons (the builds pass), by kind; items, so the browser's until Phase 3's ledger. */
   runes?: Partial<Record<RuneKind, number>>;
 }
@@ -317,7 +314,6 @@ export class Profile {
       (parsed.bag ?? []).slice(0, BAG_SIZE).forEach((i, n) => (bag[n] = known(i)));
       const worn: Worn = {};
       for (const [slot, item] of Object.entries(parsed.worn ?? {})) if (known(item)) worn[slot as BodySlot] = item;
-      const mastery = parsed.mastery === undefined ? undefined : (readMastery(parsed.mastery) ?? undefined);
       const runes: Partial<Record<RuneKind, number>> = {};
       for (const k of RUNE_KINDS) {
         const n = parsed.runes?.[k];
@@ -326,7 +322,9 @@ export class Profile {
       const xp = { ...fresh().xp, ...parsed.xp };
       const weaponXp = parsed.weaponXp ?? (new Set(Object.values(xp)).size > 1 ? { ...xp } : undefined);
       const heroClass = HERO_CLASSES.includes(parsed.heroClass as HeroClass) ? parsed.heroClass : undefined;
-      const out: ProfileData = { ...fresh(), ...parsed, mastery, runes, bag, worn, weaponXp, xp: oneHeroXp(xp), talents: { ...emptyTalents(), ...parsed.talents } };
+      const out: ProfileData = { ...fresh(), ...parsed, runes, bag, worn, weaponXp, xp: oneHeroXp(xp), talents: { ...emptyTalents(), ...parsed.talents } };
+      // Combo mastery is gone (the progression cut's removal): an old save's counts are dropped, not kept.
+      delete (out as { mastery?: unknown }).mastery;
       if (heroClass) {
         out.heroClass = heroClass;
         // An edited save wearing what its class may not is put right here, so the server never refuses it.
@@ -926,7 +924,6 @@ export class Profile {
       ...(Object.keys(this.specs()).length > 0 ? { spec: this.specs() } : {}),
       ...(Object.keys(this.elements()).length > 0 ? { elements: this.elements() } : {}),
       ...(Object.keys(this.tree()).length > 0 ? { tree: this.tree() } : {}),
-      ...(this.data.mastery && Object.keys(this.data.mastery).length > 0 ? { mastery: { ...this.data.mastery } } : {}),
     };
   }
 
@@ -1011,7 +1008,6 @@ export class Profile {
     if (p.champion) this.champion.xp = p.champion.xp;
     this.data.potions = p.potions ?? 0;
     this.data.bluePotions = p.bluePotions ?? 0;
-    if (p.mastery) this.data.mastery = { ...p.mastery };
   }
 }
 

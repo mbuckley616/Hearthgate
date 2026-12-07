@@ -9,7 +9,7 @@ import type { Page } from "@playwright/test";
  */
 export const SMALL_TEXT_SKIP = [
   ".lil-gui", ".debug-stats", ".slowmo-badge", ".hud-combo", ".hud-focus",
-  ".talent", ".talent-head", ".talent-note", ".talent-respec", ".talent-armed", ".spec-pick", ".mastery-row",
+  ".talent", ".talent-head", ".talent-note", ".talent-respec", ".talent-armed", ".spec-pick",
   ".slot-bar", ".champion-status", ".hero-points", ".equip-tabs b",
 ];
 export const GLYPH = "kbd, .glyph, .hud-ability-key";

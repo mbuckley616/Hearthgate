@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 429, combo mastery out (the removal item, part)
+
+**What changed**
+
+- Combo mastery is gone: `sim/mastery.ts` and its test, `tuning.mastery` and its fourteen sliders, the count on each payoff, ranks I to IV's +6% to Shatter's finisher and splash, Skewer's shot, Detonate's burst, Uproot's hit and Wildfire's reach, every rank V twist (`masteryTwist` in `specs.ts`, the Paladin's heal to the Necromancer's skeletons), the `masteryRank` event and its toast, the Talents tab's mastery row and its styles, `PlayerState.mastery`, `Loadout.mastery` and the reader's check of it, the restart's carry and the prediction's guard against counting twice.
+- The combos themselves stay: their callout names move to `sim/comboNames.ts`, and every payoff lands at its plain bonus.
+- The save: an old save's `mastery` key is dropped as it loads and no loadout carries one; the server's reader passes an old page's counts by rather than refusing it. `tests/removal-save.ts` (in check) proves both, the first part of the item's gate.
+
+check green (995, after mastery.test.ts's and two others' tests left); test:net green.
+
+**Learned**
+
+- The mastery lines of `Profile.ts` lie outside the hunks Towns 1 (PR #287) changes, so this part could go now; the champion load is the one that waits.
+
+**Next**
+
+- Runes out (sockets, the pouch, the four sword and staff runes and the bow's two), then the talent board and the specializations; champion points once Towns 1 is on main.
+
 ## 2026-12-07: Session 428, Focus out (the removal item, part)
 
 **What changed**

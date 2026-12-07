@@ -9,7 +9,6 @@ import { createPlayer, levelHealth } from './player';
 import { reflectFromHero } from './projectiles';
 import type { TalentRanks } from './talents';
 import type { SpecElements, Specs, SpecTree } from './specs';
-import type { ComboMastery } from './mastery';
 import type { HeroClass } from './classes';
 import { championHealth, championRevive, slotted, type ChampionState } from './champion';
 import type { PlayerCommand, PlayerState, SimState } from './types';
@@ -43,8 +42,6 @@ export interface Loadout {
   elements?: SpecElements;
   /** A specialization's tree picks (Michael's A, 8 Nov); each its specialization's, one a row, opened by level. */
   tree?: SpecTree;
-  /** Payoffs landed per combo (combo mastery), counted on from here by the server. */
-  mastery?: ComboMastery;
   /** The hero's class (the progression cut's classes item); absent on a save from before the class screen. */
   heroClass?: HeroClass;
   /** The cards learned (the cards item), by id; checked against the class and the level in `readLoadout`. */
@@ -91,8 +88,6 @@ export function applyLoadout(p: PlayerState, l: Loadout, refill: boolean): void 
   else delete p.elements;
   if (p.spec && l.tree && Object.keys(l.tree).length > 0) p.tree = structuredClone(l.tree);
   else delete p.tree;
-  if (l.mastery && Object.keys(l.mastery).length > 0) p.mastery = { ...l.mastery };
-  else delete p.mastery;
   p.hp = refill ? p.maxHp : Math.min(p.hp, p.maxHp);
   // The blue and green bars grow with the hero's level; a refill (a join, between runs) fills them to it.
   if (refill) {

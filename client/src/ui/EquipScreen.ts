@@ -1,5 +1,4 @@
 import { PromptStrip, type Prompt } from './prompts';
-import { COMBOS, COMBO_NAMES, MASTERY_ROMAN, masteryBonus, masteryRank, masteryThresholds } from '@hearthgate/shared/sim/mastery';
 import { ABILITY_NAMES, OFFHAND_ABILITY, STYLES, tuning, type AbilityKind, type Style } from '@hearthgate/shared/config/tuning';
 import { cardById, slotKind, slottable } from '@hearthgate/shared/sim/cards';
 import { ICONS, iconUrl } from './pixelArt';
@@ -744,22 +743,8 @@ export class EquipScreen {
         <button class="talent-respec" data-action="respec" data-style="${s}">Reset</button>
       </div>`;
     }).join('');
-    return `<div class="talent-cols">${cols}</div>${this.masteryHtml()}
+    return `<div class="talent-cols">${cols}</div>
       <div class="muted talent-note">Every level after the first gives that weapon kind a point; a new row opens every ten levels. Resetting is free between fights. Move to choose · F or A: add · Q or X: take off · E or Y twice: reset</div>${this.armedNote()}`;
-  }
-
-  /** Combo mastery: each combo's rank and how far to the next, from the save (the server's count). */
-  private masteryHtml(): string {
-    if (!tuning.mastery.enabled) return '';
-    const counts = this.profile.data.mastery ?? {};
-    const steps = masteryThresholds();
-    const items = COMBOS.map((c) => {
-      const n = counts[c] ?? 0;
-      const rank = masteryRank(n);
-      const next = steps[rank];
-      return `<span class="mastery-item${rank > 0 ? ' has' : ''}"><b>${COMBO_NAMES[c]} ${rank > 0 ? MASTERY_ROMAN[rank - 1] : '–'}</b>${rank > 0 ? ` +${Math.round(masteryBonus(n) * 100)}%` : ''} ${next === undefined ? n : `${n}/${next}`}</span>`;
-    }).join('');
-    return `<div class="mastery-row"><span class="talent-sub">Combo mastery</span>${items}</div>`;
   }
 
   /** A weapon kind's specialization (the builds pass): one of three from level 10, changed where slotted perks change. */

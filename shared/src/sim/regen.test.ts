@@ -6,7 +6,7 @@ import { createEnemy } from './enemies';
 import { emptyMods, xpForLevel } from './gear';
 import { spawnBolt, stepProjectiles } from './projectiles';
 import { stepRegen } from './regen';
-import { holyPulse, masteryTwist, stepGroves } from './specs';
+import { holyPulse, stepGroves } from './specs';
 import { emptyTalents } from './talents';
 import { idleCommand } from './types';
 import { createSimState, stepSim } from './world';
@@ -31,13 +31,6 @@ describe('self-heals only (heal.selfOnly)', () => {
     const { s, p, friend } = two({ sword: 'paladin' });
     holyPulse(s, p);
     expect(p.hp).toBeCloseTo(40 + p.maxHp * tuning.specs.bulwarkHeal);
-    expect(friend.hp).toBe(40);
-  });
-
-  it("the Paladin's rank V twist heals the Paladin alone", () => {
-    const { s, p, friend } = two({ sword: 'paladin' });
-    expect(masteryTwist(s, p, p.x, p.z)).toBe(true);
-    expect(p.hp).toBeCloseTo(40 + p.maxHp * tuning.mastery.paladinHeal);
     expect(friend.hp).toBe(40);
   });
 

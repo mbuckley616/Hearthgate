@@ -4,7 +4,6 @@ import { emptyMods, heroLevel, type Perk, type StatKind } from '../sim/gear';
 import { BAG_SIZE, BODY_SLOTS, CATALOGUE, entryOf, socketsOf, wearableBy, type BodySlot, type GearItem, type Worn } from '../sim/catalogue';
 import { TALENT_IDS, boardProblem, type TalentRanks } from '../sim/talents';
 import { attunementProblem, cardsProblem, slotsProblem } from '../sim/cards';
-import { readMastery } from '../sim/mastery';
 import { CHAMPION_IDS, SLOTTED_IDS, championProblem, type ChampionRanks, type ChampionState, type SlottedId } from '../sim/champion';
 import { DAMAGE_TYPES, type DamageType, type PlayerCommand } from '../sim/types';
 import { KIND_ROLE } from '../sim/roles';
@@ -196,12 +195,6 @@ export function readLoadout(v: unknown): Loadout | null {
     }
     if (championProblem(champion)) return null;
     loadout.champion = champion;
-  }
-  // Combo mastery: counts the player's own save holds (accepted until Phase 3, as XP is).
-  if (v.mastery !== undefined) {
-    const mastery = readMastery(v.mastery);
-    if (!mastery) return null;
-    if (Object.keys(mastery).length > 0) loadout.mastery = mastery;
   }
   // What the hero wears (T5c): catalogue ids, at most one a slot. Only drawn, never fought with.
   if (v.look !== undefined) {
