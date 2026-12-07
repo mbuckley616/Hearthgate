@@ -113,7 +113,7 @@ export class Game {
   private readonly settings = new Settings();
   private readonly session: ClientSession;
   /** This browser's own host (Solo first 2), when the game began solo: Invite moves the game off it and back (Solo first 3). */
-  private readonly worker: WorkerLink | null;
+  private worker: WorkerLink | null;
 
   private readonly music = new Music();
   private readonly title: TitleScreen;
@@ -284,6 +284,8 @@ export class Game {
     this.worker = solo ? new WorkerLink() : null;
     this.session = new ClientSession(join ? join.toUpperCase() : null, this.profile.loadout(), this.worker ?? undefined, create, createOptions);
     this.session.homeLink = this.worker;
+    // A game begun on the server (a join, a jump, ?host=server) lands in a worker village if that server goes away.
+    if (typeof Worker !== 'undefined') this.session.makeHome = () => (this.worker ??= new WorkerLink());
     this.session.setVillageSave(this.profile.village);
     this.builtWorld = this.world;
     setLookMood(this.session.kind, this.world.level.dungeon?.def.spec);

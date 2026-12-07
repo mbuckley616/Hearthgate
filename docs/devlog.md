@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 438, a dropped party lands in the browser (Solo first 4)
+
+**What changed**
+
+- A game that began on the server (a join to a friend's code, a jump, `?host=server`) now has a way home too: `ClientSession.makeHome` makes the browser's own worker host when the server's room closes under it, and the page moves into a village there at once, its own village save and hires, instead of waiting on a server that is mid-deploy or gone. Solo first 3 gave this to a game that began in the worker; this closes the rest. The village shows "The run was cut short" as before.
+- The worker is made only then (`Game` sets the factory; nothing changes while the server is up), so a join does not start a second host it never uses; once made it is the page's worker, so Invite works from it as from any solo village.
+- A page with no Web Worker keeps the old path, a fresh server village once one answers.
+- `tests/server-restart.ts`: a joiner in a friend's server village lands in a browser village with the server still down, one host made, none before. Seen in Chromium too: a joiner at `?join=CODE`, the dev server killed, playing in its own village about 10 s later (the dev build compiles the worker on first use).
+
+check green; test:net green.
+
+**Learned**
+
+- Nearly all of item 4 came with Solo first 3's `homeLink`; only a page that never had a worker was left on the retry path.
+
+**Next**
+
+- Solo first 5: `persist()`, one tab at a time (a Web Lock), export and import on the settings screen; gate an e2e that exports, clears storage, imports. No jump: needs a party's server stopped, nothing a link can show.
+
 ## 2026-12-07: Session 437, the ability names keep to their slots (critic)
 
 **What changed**

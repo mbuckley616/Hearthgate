@@ -148,6 +148,11 @@ export class ClientSession implements Session {
    * when the server goes away, and a move to the server that fails falls back to it.
    */
   homeLink: HostLink | null = null;
+  /**
+   * Makes this browser's own host when the game began on the server and has none (Solo first 4): a join's
+   * or a jump's server going away lands the player in a village in the browser at once, not a retry loop.
+   */
+  makeHome: (() => HostLink) | null = null;
   /** A move to the server under way, and what to make in the worker instead if the server refuses it. */
   private fallback: { create: 'village' | 'floor'; options: Record<string, unknown> } | null = null;
   /** A hand-off to the other host waiting for the game to follow it (`takeAway`, `followAway`). */
@@ -541,7 +546,9 @@ export class ClientSession implements Session {
         // village of our own rather than leave the player on a dead room (3 Dec playtest).
         this.leaveRoom();
         this.homeward = true;
-        // A party that began as this browser's own game goes home to the browser, at once (Solo first 3).
+        // Home to the browser's own host, at once: the one this game began in (Solo first 3), or one made
+        // now for a game that began on the server (Solo first 4). Only a page with no worker waits for a server.
+        if (!this.relay.local && !this.homeLink && this.makeHome) this.homeLink = this.makeHome();
         if (!this.relay.local && this.homeLink) this.moveTo(this.homeLink, 'village');
         else void this.relay.home();
         break;
