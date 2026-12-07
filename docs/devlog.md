@@ -2,6 +2,22 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 453, the road names itself (Towns 3, part)
+
+**What changed**
+
+- `client/src/ui/RunUi.ts`: a road no longer says "Haunted Crypt, floor 1 of 2 · the Warden waits at the far end". Arriving, its line is "The road to Mossford, stretch 1 of 2 · a camp at the far end" (the last stretch: "the gatehouse at the far end"); the corner's clock counts stretches, a won road reads "Road cleared", and a wipe "Fell on stretch 2 of 2". With `look.floorBanners` on, its fights are "Ambush N · the road is blocked" and the last "The gatehouse". `runTitle`, `legOf` and `arrivalLine` are exported for the test; the road is always Mossford's until towns 4 says which road a run is on.
+- Tests: `tests/floor-banners.ts` (a road's name, stretch count and far end on both stretches, no Crypt, Warden or floor in its line; a dungeon's line as before; a road's banners). check 845, test:net green.
+
+**Learned**
+
+- The arriving line was the only place a road still read the run's type; the summary card and the pause card name no dungeon.
+
+**Next**
+
+- Towns 3's look, the rest: the fallen tree or overturned cart across an ambush's shut way, the camp's fire, cliffs and tree lines for walls, a dirt-track ground. Then the road's band (wolves, an ogre, bandits).
+- jump: road-stretch (arrive: the line names the road and the camp ahead).
+
 ## 2026-12-07: Session 452, the road under the open sky (Towns 3, part)
 
 **What changed**
