@@ -145,6 +145,8 @@ export interface PlayerState {
   fallFrom?: { x: number; y: number; z: number };
   /** Jumps taken in the air since last on the ground (the Double Jump card, dungeon scale 7); absent on the ground. */
   airJumps?: number;
+  /** Gliding (the Glide card, dungeon scale 8): Jump held while falling. Absent when not. */
+  gliding?: boolean;
   /** Soft-target enemy id for the current attack, or -1. */
   attackTarget: number;
   /** The last command's free-aim pitch (D12), for the shot that leaves later in the attack; absent without free aim. */
@@ -785,6 +787,8 @@ export interface PlayerCommand {
   lockTarget: number;
   /** Jump pressed since the last tick. */
   jump: boolean;
+  /** Jump held (dungeon scale 8: the Glide card glides while it is held and the hero falls). Absent in the slice. */
+  jumpHeld?: boolean;
   /** Guard held. */
   block: boolean;
   /** Interact held (revive a downed ally). */

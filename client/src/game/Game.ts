@@ -1643,6 +1643,8 @@ export class Game {
       interact: actions.held.has('interact'),
       // Held, not just pressed: a long enough hold turns the swing into a heavy (C1).
       attackHeld: actions.held.has('attack'),
+      // Held: the Glide card glides while Jump is held and the hero falls (dungeon scale 8).
+      ...(actions.held.has('jump') ? { jumpHeld: true } : {}),
     };
   }
 

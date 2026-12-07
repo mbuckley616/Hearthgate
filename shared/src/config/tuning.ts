@@ -179,6 +179,14 @@ export const tuning = {
     airJumpHeight: 1.0,
     /** How many jumps in the air a Double Jump allows before landing. */
     airJumps: 1,
+    /**
+     * Dungeon scale 8, the Glide card (level 15): Jump held while falling slows the fall to this
+     * (m/s), steered with `glideControl` of the ground's grip, about 7 m across from a 2.4 m gallery
+     * at a run. It costs `glideStaminaPerS` as sprinting does, so it ends; no attacks while gliding.
+     */
+    glideFallSpeed: 2,
+    glideControl: 0.8,
+    glideStaminaPerS: 12,
   },
 
   /**
@@ -4117,6 +4125,9 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'jump.clearHeight': [0, 1.5, 0.05],
   'jump.airJumpHeight': [0.2, 3, 0.05],
   'jump.airJumps': [0, 3, 1],
+  'jump.glideFallSpeed': [0.5, 6, 0.1],
+  'jump.glideControl': [0, 1, 0.05],
+  'jump.glideStaminaPerS': [0, 40, 1],
   'height.fallDepth': [2.5, 10, 0.1],
   'height.fallHeroFrac': [0, 1, 0.05],
   'height.fallInvulnMs': [0, 3000, 50],

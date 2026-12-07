@@ -3,7 +3,7 @@ import { tuning } from '../config/tuning';
 import { arena, buildWorld } from '../level/arena';
 import { addPlayer, type Loadout } from './coop';
 import { emptyMods } from './gear';
-import { canAirJump } from './player';
+import { canAirJump, canGlide } from './player';
 import { idleCommand, type PlayerCommand, type PlayerState, type SimState } from './types';
 import { createSimState, stepSim } from './world';
 
@@ -97,5 +97,71 @@ describe('the Double Jump card (dungeon scale 7)', () => {
     }
     const pb = b.players[0];
     expect([pb.x, pb.y, pb.z, pb.grounded]).toEqual([a.p.x, a.p.y, a.p.z, a.p.grounded]);
+  });
+});
+
+/** Off the arena's 1.8 m ledge at a run, Jump held or not: how far out from its front the hero lands. */
+function offTheLedge(card: boolean, held: boolean): { s: SimState; p: PlayerState; out: number; airTicks: number; staminaUsed: number } {
+  const { s, p } = scene(false);
+  Object.assign(p, { x: 0, z: -13, y: arena.ledge.height, yaw: 0, cards: card ? ['shared.glide'] : [] });
+  const stamina0 = p.stamina;
+  let airTicks = 0;
+  for (let t = 0; t < 240; t++) {
+    stepSim(s, { p1: { ...idleCommand(), moveZ: 1, aimZ: 1, ...(held ? { jumpHeld: true } : {}) } }, DT, world);
+    if (!p.grounded) airTicks++;
+    if (p.grounded && airTicks > 0) break;
+  }
+  return { s, p, out: p.z - arena.ledge.maxZ, airTicks, staminaUsed: stamina0 - p.stamina };
+}
+
+describe('the Glide card (dungeon scale 8)', () => {
+  it('holding Jump off a ledge falls at the glide\'s speed and carries the hero far further', () => {
+    const plain = offTheLedge(true, false);
+    const glide = offTheLedge(true, true);
+    expect(glide.p.grounded).toBe(true);
+    expect(glide.p.gliding).toBeUndefined();
+    // 1.8 m at 2 m/s is about 0.9 s in the air, to about 0.39 s falling freely.
+    expect(glide.airTicks).toBeGreaterThan(plain.airTicks * 2);
+    expect(glide.out).toBeGreaterThan(plain.out + 2);
+  });
+
+  it('drains stamina as it goes, and ends when the bar runs out', () => {
+    const glide = offTheLedge(true, true);
+    expect(glide.staminaUsed).toBeGreaterThan(tuning.jump.glideStaminaPerS * 0.6);
+    const { s, p } = scene(false);
+    Object.assign(p, { x: 0, z: -13, y: arena.ledge.height, cards: ['shared.glide'], stamina: 0, staminaOut: true });
+    stepSim(s, { p1: { ...idleCommand(), moveZ: 1, jumpHeld: true } }, DT, world);
+    for (let t = 0; t < 30 && !p.grounded; t++) {
+      stepSim(s, { p1: { ...idleCommand(), moveZ: 1, jumpHeld: true } }, DT, world);
+      expect(p.gliding).toBeUndefined();
+    }
+  });
+
+  it('does nothing without the card, nor for a henchman, nor while rising', () => {
+    const none = offTheLedge(false, true);
+    const plain = offTheLedge(true, false);
+    expect(none.airTicks).toBe(plain.airTicks);
+    const { p } = scene(false);
+    Object.assign(p, { grounded: false, vy: -1, cards: ['shared.glide'] });
+    const held = { ...idleCommand(), jumpHeld: true };
+    expect(canGlide(p, held)).toBe(true);
+    expect(canGlide(p, idleCommand())).toBe(false);
+    expect(canGlide({ ...p, vy: 2 }, held)).toBe(false);
+    expect(canGlide({ ...p, henchman: true }, held)).toBe(false);
+  });
+
+  it('steps the same from a JSON copy taken mid-glide', () => {
+    const { s, p } = scene(false);
+    Object.assign(p, { x: 0, z: -13, y: arena.ledge.height, cards: ['shared.glide'] });
+    const cmd = { ...idleCommand(), moveZ: 1, aimZ: 1, jumpHeld: true };
+    for (let t = 0; t < 30; t++) stepSim(s, { p1: cmd }, DT, world);
+    expect(p.gliding).toBe(true);
+    const b: SimState = JSON.parse(JSON.stringify(s));
+    for (let t = 0; t < 60; t++) {
+      stepSim(s, { p1: cmd }, DT, world);
+      stepSim(b, { p1: cmd }, DT, world);
+    }
+    const pb = b.players[0];
+    expect([pb.x, pb.y, pb.z, pb.stamina, pb.grounded]).toEqual([p.x, p.y, p.z, p.stamina, p.grounded]);
   });
 });

@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 465, the Glide (dungeon scale 8)
+
+**What changed**
+
+- The Glide card (level 15, `shared.glide`) acts and is offered: it was held back (`later`) until floors had height, and the gallery and chasm halls are on main. Jump held while falling (`PlayerCommand.jumpHeld`, optional, a hold like `attackHeld`; `readCommand` takes it, the slots carry it as a held button and let it go with the rest) slows the fall to `jump.glideFallSpeed` (2 m/s), steered with `jump.glideControl` (0.8) of the ground's grip, and costs `jump.glideStaminaPerS` (12) as a sprint does; out of stamina it ends. Only a hero moving freely (`canGlide`: the card, falling, mode `move`, never a henchman); attacks already wait for the ground. In `stepPlayer`, so prediction steps it exactly; `PlayerState.gliding` is optional and absent when not, cleared on landing, a fall's put-back, a door and any mode but `move`.
+- The look: a gliding hero's cape spreads half again as wide and streams back, fluttering (`HeroView.glideWeight`).
+- Jump `glide`: a level-15 Knight with both Move cards in the gallery hall.
+- Gate (`doubleJump.test.ts`): off the arena's 1.8 m ledge at a run, holding Jump stays in the air more than twice as long and lands over 2 m further out; stamina drains and an empty bar glides not at all; nothing without the card, for a henchman or while rising; the same steps from a JSON copy taken mid-glide. `cards.test.ts` now expects Glide offered and taken at 15.
+
+check green (863), test:net green.
+
+**Learned**
+
+- The client already kept Jump's hold (Space's `jumpOrUse` adds `jump` to the held set), so the browser side was one line.
+
+**Next**
+
+- Dungeon scale 6's split hall and pillar lake, once Michael answers (`decisions.md`, 7 Dec); then item 9, the playtest **(Michael)**. Towns 3's road band waits on its answer too.
+- jump: glide (run off the gallery holding Jump); double-jump.
+
 ## 2026-12-07: Session 464, the Double Jump (dungeon scale 7)
 
 **What changed**

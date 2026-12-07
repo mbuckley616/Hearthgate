@@ -409,6 +409,8 @@ export class HeroView {
   private landCrouch = 0;
   private wasGrounded = true;
   private airWeight = 0;
+  /** Eases toward 1 while gliding (the Glide card): the cape spreads out behind like a wing. */
+  private glideWeight = 0;
   private castFlash = 0;
   private attackHop = 0;
   /** Glow on a power shot's nocked arrowhead, 0..1. */
@@ -751,6 +753,7 @@ export class HeroView {
     this.wasGrounded = curr.grounded;
     this.landCrouch *= Math.exp(-10 * dt);
     this.airWeight += ((curr.grounded ? 0 : 1) - this.airWeight) * blend;
+    this.glideWeight += ((curr.gliding ? 1 : 0) - this.glideWeight) * blend;
 
     // --- Upper body ---
     const poses = POSES[curr.style];
@@ -833,7 +836,11 @@ export class HeroView {
     this.head.rotation.set(-p.lean * 0.5 * DEG, -p.twist * 0.45 * DEG, 0);
     // Positive X swings the hem backward, away from the body.
     const cape = this.outfit.cape;
-    if (cape) cape.rotation.x = 0.08 + speedFrac * 0.55 + this.airWeight * 0.4 + Math.sin(this.time * 2.1) * 0.03;
+    if (cape) {
+      cape.rotation.x = 0.08 + speedFrac * 0.55 + this.airWeight * 0.4 + this.glideWeight * 0.7 + Math.sin(this.time * (2.1 + this.glideWeight * 9)) * (0.03 + this.glideWeight * 0.05);
+      // Spread wider than it hangs (its build scale is the look's `capeScale`).
+      cape.scale.x = tuning.look.capeScale * (1 + this.glideWeight * 0.6);
+    }
     // Robe skirt reaches the floor whatever the crouch, and trails the stride a little.
     const skirt = this.outfit.skirt;
     if (skirt) {
