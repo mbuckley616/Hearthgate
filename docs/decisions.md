@@ -7,12 +7,6 @@ answer here. Answered entries override the backlog.
 
 ## Pending
 
-### 2026-12-07: Hearthwick's tier III before Mossford exists (builder)
-The towns note (approved as written, 4 Dec) prices Hearthwick's tier III in heartwood and tier IV in heartwood and rime crystal, which only Mossford's and Rimeholm's dungeons drop. Mossford is towns 5, several steps away, so switched on today no building in Hearthwick goes past tier II, the Random tab (shrine III) included, until it ships; tiers already built stay. Session 449 builds the prices behind `village.materialPrices` on the panel, off until you answer.
-- **A.** On now, as the note says: tier III waits for Mossford.
-- **B.** On when the road to Mossford opens (towns 4); until then tiers III and IV keep today's lumber, stone and coin. *(recommended: nothing a player has today closes for weeks, and the rule lands with the town that pays it)*
-- **C.** Until Mossford, Hearthwick's tier III and IV ask grave silver in its place, so the new material has a use at once; heartwood takes over when Mossford opens.
-
 ### 2026-12-07: The road's Priests, Wraiths and Knights (builder)
 The towns note gives the road "wolves, an ogre, bandits". Sessions 460 to 463 dress a road ambush's Skeleton Warriors, Archers, Shieldbearers, Hounds and Brutes as bandits, bandit archers, bandit shieldmen, wolves and the Cave Ogre, from the same draws. The room composer also buys Bone Priests (who raise fallen skeletons), Wraiths (casters) and Barrow Knights (the elite), and those still stand on a road as the Crypt's. Nothing on a road is bones for a Priest to raise.
 - **A.** On a road the composer buys none of the three; their share of the budget goes on bandits, archers, shieldmen and wolves, and the gatehouse's elite is a Bandit Captain (the Knight's brain, a bandit's dress). *(recommended: the road stays the note's band, one new figure)*
@@ -20,6 +14,14 @@ The towns note gives the road "wolves, an ogre, bandits". Sessions 460 to 463 dr
 - **C.** Leave the Crypt's three on the road.
 
 ## Answered
+
+### 2026-12-07: Hearthwick's tier III before Mossford exists (builder)
+The towns note (approved as written, 4 Dec) prices Hearthwick's tier III in heartwood and tier IV in heartwood and rime crystal, which only Mossford's and Rimeholm's dungeons drop. Mossford is towns 5, several steps away, so switched on today no building in Hearthwick goes past tier II, the Random tab (shrine III) included, until it ships; tiers already built stay. Session 449 builds the prices behind `village.materialPrices` on the panel, off until you answer.
+- **A.** On now, as the note says: tier III waits for Mossford.
+- **B.** On when the road to Mossford opens (towns 4); until then tiers III and IV keep today's lumber, stone and coin. *(recommended: nothing a player has today closes for weeks, and the rule lands with the town that pays it)*
+- **C.** Until Mossford, Hearthwick's tier III and IV ask grave silver in its place, so the new material has a use at once; heartwood takes over when Mossford opens.
+
+Michael: **B, on when the road to Mossford opens (towns 4)**. (2026-12-07, on the control room)
 
 ### 2026-12-06: Blocker — Towns 1 conflicts with main (producer)
 Towns 1: the world save (PR #287) finished just after Dungeon scale 5 merged, and both wrote a Session 391 devlog entry, so it conflicts with main in docs/devlog.md only; the code is untouched.
