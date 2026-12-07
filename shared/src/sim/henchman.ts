@@ -9,6 +9,7 @@ import { KIT_CLASS, isHenchKit, kitOf, type HenchKit } from './classes';
 import type { Loadout } from './coop';
 import { emptyMods } from './gear';
 import { isTargetable, nextRandom } from './combat';
+import { roleOf } from './roles';
 import { idleCommand, type EnemyState, type PlayerCommand, type PlayerState, type SimState } from './types';
 
 /**
@@ -267,7 +268,9 @@ export function henchmanCommand(state: SimState, h: PlayerState, chasm?: ChasmHa
   // there once watched the room's last enemies below for good (7 Dec).
   const raised = (b: { x: number; z: number }) => !!heights && (ledgeAt(heights, b.x, b.z) >= 0 || heights.stairs.some((s) => b.x > s.minX && b.x < s.maxX && b.z > s.minZ && b.z < s.maxZ));
   // Its enemy: the nearest that it or its leader is close to.
-  const near = (e: EnemyState, x: number, z: number) => Math.hypot(e.x - x, e.z - z) <= c.aggroRange;
+  const shoots = (e: EnemyState) => roleOf(e.kind) === 'archer' || roleOf(e.kind) === 'caster';
+  // One that shoots counts as far as it can shoot, or it holds past the aggro range and is never answered.
+  const near = (e: EnemyState, x: number, z: number) => Math.hypot(e.x - x, e.z - z) <= (shoots(e) ? Math.max(c.aggroRange, c.answerShotRange) : c.aggroRange);
   const foes = state.enemies
     .filter((e) => isTargetable(e) && (Math.abs(e.y - h.y) < 1.5 || raised(e) || raised(h)) && (near(e, h.x, h.z) || (leader && near(e, leader.x, leader.z))))
     .sort((p, q) => Math.hypot(p.x - h.x, p.z - h.z) - Math.hypot(q.x - h.x, q.z - h.z));

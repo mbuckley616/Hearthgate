@@ -2,6 +2,28 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 445, the chasm with a real drop (Dungeon scale 6, part)
+
+**What changed**
+
+- The Warrens' chasm hall drops for real. Its band (less the bridges) was a 0.6 m block a walker met and a shot flew over; it is now ground 12 m below the room's floor, as a gallery hall's pit (`chasmPits` in `level/chasm.ts`, added to `World.pits` in `floor.ts`), so everything the pits already do holds there: a hero who walks or rolls in falls and is put back on the edge a quarter of their health lighter (a henchman only put back), a knockback or a body push stops at the lip, an enemy a blow throws in is gone (a boss stops at the lip), and shots still fly over. Bots go by the bridges as before (`chasmWaypoint`).
+- The view: the room's floor is built with the drop cut out and each drop drawn as a pit's shaft into black with a worn lip (`FloorView.buildShafts`, the gallery hall's pits and the chasm alike), in place of the flat black plane.
+- Two things a sweep of every chasm hall in 60 Warrens seeds found, fixed in the sim (server and worker alike):
+  - **A War Pig's charge went over the lip** and the pig stood alive at the drop's bottom, so the room never cleared: a charge now stops at a drop as at a wall (the edge rule: an enemy's own movement never takes it over).
+  - **A Slinger held on the far lip, unanswered.** An archer on a floor holds at up to 14 m and drifts across the line; henchmen took foes only within 12 m of themselves or their leader. Across the drop it drifted into the corner of the lip and the wall and shot the party from 12.7 m for good. Now an archer's drift turns the other way at a drop's lip, and henchmen count an archer or caster within `hirelings.answerShotRange` (16 m, on the panel) as a foe.
+- `chasm.test.ts`: the drop test (a hero walking square at it falls, is put back on the near side, a quarter lighter, and a shot passes over), a War Pig charging at the drop stops at its lip (fails without the fix), and the bot-party clear now includes seed 56's Slinger hall. The sweep: 22 of 22 chasm halls in seeds 1 to 60 cleared by a god-mode hero and three henchmen, 17 to 65 s.
+
+check green (839); test:net green.
+
+**Learned**
+
+- The 0.6 m block hid a pre-existing gap: archers hold farther out (14 m) than henchmen look (12 m), and only a wall to slide along kept them wandering back in. A sweep over every hall finds these where four seeds did not.
+- Henchmen fall in the drop now and then (up to 13 times in a 65 s fight), all dodges rolled over the lip; they are put back unhurt. Worth watching in play.
+
+**Next**
+
+- The pillar lake and the split hall; then the double jump and the glide. jump: chasm-hall (walk off the lip: do you fall and come back on the edge, and can you knock goblins in?).
+
 ## 2026-12-07: Session 444, the way through a gallery hall on the base move (Dungeon scale 6, part)
 
 **What changed**
@@ -123,7 +145,7 @@ check green.
 - A page with no Web Worker keeps the old path, a fresh server village once one answers.
 - `tests/server-restart.ts`: a joiner in a friend's server village lands in a browser village with the server still down, one host made, none before. Seen in Chromium too: a joiner at `?join=CODE`, the dev server killed, playing in its own village about 10 s later (the dev build compiles the worker on first use).
 
-check green; test:net green.
+check green (839); test:net green.
 
 **Learned**
 
@@ -840,7 +862,7 @@ check green; the e2e tests green.
 - A save loads its class only if it names one of the four; one wearing what its class may not is put right on load, and one with no room to do so loses the class so the screen opens and settles it with the stash.
 - `tests/class-save.ts` (in check): the old save's suggestion, the Sorceress taking her staff, the loadout read back by `readLoadout`, the sword refused, a reload, a Rogue with a full bag, an edited Knight with a bow, an unknown class.
 
-check green; test:net green.
+check green (839); test:net green.
 
 (Session 401 is the deep-work lane's Towns 1 on its own branch, so this entry skips it.)
 
@@ -1319,7 +1341,7 @@ The lag lab on the server path, here, 30 s a row (the pump's arithmetic moved in
 - `render.yaml`: the server service takes `HEARTHGATE_TIMING: "1"` (Michael, 4 Dec, A on "Crowd lag on the hosted server"), with a comment saying it is for a day and how to take it out. Once merged, every hosted room prints one `timing {json}` line every 5 s into Render's logs (`server/src/rooms/timing.ts`: tick, `toWire` packing, broadcast, the gap between sends, catch-up bursts). `render.yaml` is in the server's deploy filter, so the merge redeploys the server once and drops whoever is playing at that moment; removing it later does the same.
 - No game code. Checked: the YAML parses with the three env vars; `npm run bench:crowd` locally (which sets the same variable) prints the server's lines: crowd tick p50 1.4 to 1.6 ms, p99 3.2 to 4.8, sends 33.3 ms apart, no catch-up bursts.
 
-check green; test:net green.
+check green (839); test:net green.
 
 **Learned**
 

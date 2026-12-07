@@ -563,6 +563,13 @@ function floorArcher(world: World, e: EnemyState, target: PlayerState, dist: num
     want.x = -dx / d;
     want.z = -dz / d;
   } else {
+    // A drift that would take it over a drop turns the other way: drifting along the chasm's lip into
+    // the wall's corner held a Slinger there for good, out of the henchmen's reach (7 Dec).
+    // Each half of the drift alone, since a wall beside the lip can hold the whole step off the drop.
+    const sx = (dz / d) * e.strafeDir * 0.6;
+    const sz = (-dx / d) * e.strafeDir * 0.6;
+    const drop = e.y - tuning.height.fallDepth;
+    if (groundHeight(world, e.x + sx, e.z) < drop || groundHeight(world, e.x, e.z + sz) < drop) e.strafeDir = -e.strafeDir;
     want.x = (dz / d) * e.strafeDir * 0.25;
     want.z = (-dx / d) * e.strafeDir * 0.25;
   }
@@ -854,7 +861,10 @@ function chargerBrain(state: SimState, world: World, e: EnemyState, target: Play
       const uz = Math.cos(e.yaw);
       const pos = { x: e.x + ux * step, z: e.z + uz * step };
       resolveCircle(pos, h.radius, e.y + 0.3, e.y + h.height, world.colliders);
-      const blocked = groundHeight(world, pos.x, pos.z) > e.y + tuning.combat.stepHeight;
+      // A drop stops it as a wall does (the edge rule: an enemy's own rush never takes it over one; a War
+      // Pig once charged into the chasm hall's drop and stood alive at its bottom, 7 Dec).
+      const g = groundHeight(world, pos.x, pos.z);
+      const blocked = g > e.y + tuning.combat.stepHeight || g < e.y - tuning.height.fallDepth;
       const moved = blocked ? 0 : (pos.x - e.x) * ux + (pos.z - e.z) * uz;
       e.vx = 0;
       e.vz = 0;
