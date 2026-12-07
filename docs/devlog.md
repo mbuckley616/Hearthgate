@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 418, the Knight's Spellblade cards act (the cards item, part)
+
+**What changed**
+
+- Blazing Charge and Frost Charge on their slot lay the Spellblade's trail behind the Charge, fire and frost (the class's own Charge lays none); Lingering Flame makes it wider and longer (the tree's Wide Wake and Lingering Flame together). Blade Storm on its slot draws light enemies in through the spin; Eye of the Storm from `treeStormRadius`. Spectral Blades, once learned, circle every spin the Knight makes (the class's Whirlwind, Consecrate, Blade Storm), drawn by `SpectralBladesView` too (`hasSpectralBlades`); Third Blade adds one, Keen Edges hits harder. Numbers are the specialization's, on the panel.
+- That is every Knight card but Shield Slam (new), Judgement and Blade Tempest (the Crescendos, which fire as a Flow Crescendo lands and Flow is off; they want their own trigger as abilities).
+- `knightCards.test.ts`: each against a hero without it and the slotted card against the class's own.
+
+check green (973).
+
+**Learned**
+
+- The Crescendo cards are abilities on the note's list, but today they fire only from Flow's Crescendo, which is off since 3 Dec; on a slot they spin a plain Whirlwind until they get a press of their own.
+
+**Next**
+
+- The Sorceress's cards (the Warlock's, Druid's, Sorcerer's and Necromancer's), then the Ranger's and the Rogue's; Shield Slam, Triple Shot and Quick Riposte; the Crescendo cards as abilities of their own.
+- jump: knight-cards (Bulwark, Mercy and Wide Rush there; the Spellblade's half wants a level-40 Knight, so the jump gains Blazing Charge when it is rebuilt with the next class's).
+
 ## 2026-12-07: Session 417, the knight-cards jump
 
 **What changed**

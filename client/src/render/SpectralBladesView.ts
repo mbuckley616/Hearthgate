@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { abilityTiming, tuning } from '@hearthgate/shared/config/tuning';
-import { ELEMENT_COLOUR, bladeCount, elementFor, specOf, spectralBladeYaw } from '@hearthgate/shared/sim/specs';
+import { ELEMENT_COLOUR, bladeCount, elementFor, hasSpectralBlades, spectralBladeYaw } from '@hearthgate/shared/sim/specs';
 import { abilityRank } from '@hearthgate/shared/sim/talents';
 import type { PlayerState } from '@hearthgate/shared/sim/types';
 
@@ -38,7 +38,7 @@ export class SpectralBladesView {
     const timing = abilityTiming('whirlwind');
     for (const p of players) {
       const count = bladeCount(p);
-      if (count <= 0 || p.mode !== 'ability' || p.ability !== 'whirlwind' || specOf(p) !== 'spellblade') continue;
+      if (count <= 0 || p.mode !== 'ability' || p.ability !== 'whirlwind' || !hasSpectralBlades(p)) continue;
       const u = (p.abilityTime - timing.windup) / Math.max(1e-3, timing.active);
       if (u < 0 || u > 1) continue;
       const reach = tuning.abilities.whirlwindRadius + abilityRank(p, 'whirlwind') * tuning.talents.whirlwindRadiusPerRank;

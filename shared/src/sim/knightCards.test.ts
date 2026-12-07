@@ -5,7 +5,7 @@ import { wornMods, type GearItem } from './catalogue';
 import { addPlayer, type Loadout } from './coop';
 import { createEnemy } from './enemies';
 import { xpForLevel } from './gear';
-import { guardHoldsHeavy, holyPulse } from './specs';
+import { bladeCount, bladeStorm, guardHoldsHeavy, hasSpectralBlades, holyPulse, spectralBlades } from './specs';
 import { emptyTalents } from './talents';
 import { idleCommand, type EnemyState, type PlayerCommand, type PlayerState, type SimState } from './types';
 import { createSimState, stepSim } from './world';
@@ -122,5 +122,67 @@ describe("the Knight's Paladin cards", () => {
     const once = healed(['knight.mercy']);
     expect(once).toBeGreaterThan(0);
     expect(healed(['knight.mercy', 'knight.oath-of-mercy'])).toBeCloseTo(once * tuning.specs.treeMercyMult);
+  });
+});
+
+describe("the Knight's Spellblade cards", () => {
+  it('Blazing Charge and Frost Charge on their slot lay a trail of fire or frost; the class\'s own Charge none', () => {
+    const plain = scene(knight(['knight.blazing-charge']));
+    fire(plain.s, 0);
+    expect(plain.s.trails).toBeUndefined();
+    for (const [card, element] of [
+      ['knight.blazing-charge', 'fire'],
+      ['knight.frost-charge', 'frost'],
+    ] as const) {
+      const { s } = scene(knight([card], [card, 'whirlwind']));
+      fire(s, 0, 40);
+      expect(s.trails?.[0]?.element, card).toBe(element);
+      expect(s.trails?.[0]?.width).toBeCloseTo(tuning.specs.blazingTrailWidth);
+    }
+  });
+
+  it('Lingering Flame lays a wider trail that burns longer', () => {
+    const short = scene(knight(['knight.blazing-charge'], ['knight.blazing-charge', 'whirlwind']));
+    const long = scene(knight(['knight.blazing-charge', 'knight.lingering-flame'], ['knight.blazing-charge', 'whirlwind']));
+    fire(short.s, 0, 40);
+    fire(long.s, 0, 40);
+    const a = short.s.trails![0]!;
+    const b = long.s.trails![0]!;
+    expect(b.width).toBeCloseTo(tuning.specs.blazingTrailWidth * tuning.specs.treeWakeWidthMult);
+    expect(b.until - a.until).toBeCloseTo(tuning.specs.treeLingerSeconds - tuning.specs.blazingTrailSeconds);
+  });
+
+  it('Blade Storm on its slot draws a light enemy in; Eye of the Storm from further away', () => {
+    const pulled = (cards: string[], card: string | undefined, d: number) => {
+      const { s, p, e } = scene(knight(cards));
+      e.x = p.x;
+      e.z = p.z - d;
+      if (card) p.abilityCard = card;
+      bladeStorm(s, p);
+      return e.kbz > 0;
+    };
+    const inside = (tuning.specs.bladeStormRadius + tuning.specs.bladeStormHold) / 2;
+    expect(pulled(['knight.blade-storm'], undefined, inside)).toBe(false);
+    expect(pulled(['knight.blade-storm'], 'knight.blade-storm', inside)).toBe(true);
+    const beyond = (tuning.specs.bladeStormRadius + tuning.specs.treeStormRadius) / 2;
+    expect(pulled(['knight.blade-storm'], 'knight.blade-storm', beyond)).toBe(false);
+    expect(pulled(['knight.blade-storm', 'knight.eye-of-the-storm'], 'knight.blade-storm', beyond)).toBe(true);
+  });
+
+  it('Spectral Blades circle every spin once learned, Third Blade adds one', () => {
+    const hero = (cards: string[]) => scene(knight(cards)).p;
+    expect(hasSpectralBlades(hero([]))).toBe(false);
+    expect(hasSpectralBlades(hero(['knight.spectral-blades']))).toBe(true);
+    expect(bladeCount(hero(['knight.spectral-blades', 'knight.third-blade']))).toBe(bladeCount(hero(['knight.spectral-blades'])) + 1);
+    // A whole spin, the class's own Whirlwind, hits an enemy just past its edge with the card learned and not without.
+    const hurt = (cards: string[]) => {
+      const { s, p, e } = scene(knight(cards));
+      e.x = p.x;
+      e.z = p.z - (tuning.abilities.whirlwindRadius + tuning.specs.spectralBladeReach / 2);
+      spectralBlades(s, p, 0, 1, tuning.abilities.whirlwindRadius, 10);
+      return e.maxHp - e.hp;
+    };
+    expect(hurt([])).toBe(0);
+    expect(hurt(['knight.spectral-blades'])).toBeGreaterThan(0);
   });
 });

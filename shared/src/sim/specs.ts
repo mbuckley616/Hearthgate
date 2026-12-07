@@ -574,12 +574,17 @@ function bladeTempest(state: SimState, p: PlayerState): void {
 
 /** How many spectral blades circle this Spellblade's spin: `specs.spectralBlades`, one more with Third Blade, four at most. */
 export function bladeCount(p: PlayerState): number {
-  return Math.min(4, Math.round(tuning.specs.spectralBlades) + (hasNode(p, 'third-blade') ? 1 : 0));
+  return Math.min(4, Math.round(tuning.specs.spectralBlades) + (hasNode(p, 'third-blade') || hasCard(p, 'knight.third-blade') ? 1 : 0));
+}
+
+/** Whether this hero's spins conjure spectral blades: a Spellblade's, or a hero with the Spectral Blades card (the cards item). */
+export function hasSpectralBlades(p: PlayerState): boolean {
+  return specOf(p) === 'spellblade' || hasCard(p, 'knight.spectral-blades');
 }
 
 /** The share of a Whirlwind's hit each blade deals: `specs.spectralBladeDamage`, or Keen Edges'. */
 function bladeDamage(p: PlayerState): number {
-  return hasNode(p, 'keen-edges') ? tuning.specs.treeKeenBladeDamage : tuning.specs.spectralBladeDamage;
+  return hasNode(p, 'keen-edges') || hasCard(p, 'knight.keen-edges') ? tuning.specs.treeKeenBladeDamage : tuning.specs.spectralBladeDamage;
 }
 
 /**
@@ -1159,7 +1164,8 @@ export function isHidden(state: SimState, p: PlayerState): boolean {
  * walls, and let go `specs.bladeStormHold` from them so the spin's edge still finds them.
  */
 export function bladeStorm(state: SimState, p: PlayerState): void {
-  if (specOf(p) !== 'spellblade') return;
+  // A Spellblade's Whirlwind, or the Blade Storm card's (the cards item).
+  if (specOf(p) !== 'spellblade' && !firing(p, 'knight.blade-storm')) return;
   const s = tuning.specs;
   const v = s.bladeStormPull;
   for (const e of state.enemies) {
@@ -1167,7 +1173,7 @@ export function bladeStorm(state: SimState, p: PlayerState): void {
     const dx = p.x - e.x;
     const dz = p.z - e.z;
     const d = Math.hypot(dx, dz);
-    if (d > (hasNode(p, 'eye-of-the-storm') ? s.treeStormRadius : s.bladeStormRadius) || d <= s.bladeStormHold) continue;
+    if (d > (hasNode(p, 'eye-of-the-storm') || hasCard(p, 'knight.eye-of-the-storm') ? s.treeStormRadius : s.bladeStormRadius) || d <= s.bladeStormHold) continue;
     // Set, not add: a pull is a steady draw, never a launch that grows tick on tick.
     e.kbx = (dx / d) * v;
     e.kbz = (dz / d) * v;
@@ -1201,7 +1207,7 @@ export function spectralBlades(state: SimState, p: PlayerState, u0: number, u1: 
   const s = tuning.specs;
   const blades = bladeCount(p);
   const share = bladeDamage(p);
-  if (specOf(p) !== 'spellblade' || blades <= 0 || share <= 0 || u1 <= u0) return;
+  if (!hasSpectralBlades(p) || blades <= 0 || share <= 0 || u1 <= u0) return;
   for (const e of state.enemies) {
     if (!isTargetable(e) || Math.abs(e.y - p.y) > 1.2) continue;
     const er = enemyStats(e.kind).radius;
@@ -1246,7 +1252,8 @@ export function spectralBlades(state: SimState, p: PlayerState, u0: number, u1: 
  * second. Laid in stepAbility, so prediction draws its own at once; only the server's burns.
  */
 export function blazingTrail(state: SimState, p: PlayerState, fromX: number, fromZ: number, charge: number): void {
-  if (specOf(p) !== 'spellblade' || tuning.specs.blazingTrailSeconds <= 0) return;
+  // A Spellblade's Charge, or the Blazing Charge or Frost Charge card's (the cards item).
+  if ((specOf(p) !== 'spellblade' && !firing(p, 'knight.blazing-charge') && !firing(p, 'knight.frost-charge')) || tuning.specs.blazingTrailSeconds <= 0) return;
   const mine = state.trails?.find((g) => g.by === p.id && g.seq === p.abilitySeq);
   if (mine) {
     mine.x1 = p.x;
@@ -1271,7 +1278,8 @@ export function elementalStep(state: SimState, p: PlayerState, fromX: number, fr
 
 /** How long a trail this hero lays lasts: `specs.blazingTrailSeconds`, or Lingering Flame's for a Spellblade. */
 function trailSeconds(p: PlayerState, style: 'sword' | 'staff'): number {
-  const longer = style === 'sword' ? hasNode(p, 'lingering-flame') : hasNode(p, 'lasting-step');
+  // Lingering Flame the card is the tree's Wide Wake and Lingering Flame together.
+  const longer = style === 'sword' ? hasNode(p, 'lingering-flame') || hasCard(p, 'knight.lingering-flame') : hasNode(p, 'lasting-step');
   return longer ? tuning.specs.treeLingerSeconds : tuning.specs.blazingTrailSeconds;
 }
 
@@ -1289,11 +1297,12 @@ function layTrail(state: SimState, p: PlayerState, fromX: number, fromZ: number,
     x1: p.x,
     z1: p.z,
     y: p.y,
-    width: s.blazingTrailWidth * (hasNode(p, style === 'sword' ? 'wide-wake' : 'wide-step') ? s.treeWakeWidthMult : 1),
+    width: s.blazingTrailWidth * (hasNode(p, style === 'sword' ? 'wide-wake' : 'wide-step') || (style === 'sword' && hasCard(p, 'knight.lingering-flame')) ? s.treeWakeWidthMult : 1),
     until: state.time + trailSeconds(p, style),
     tickDamage: damage * s.blazingTrailDamage * tick * (hasNode(p, style === 'sword' ? 'searing-path' : 'searing-step') ? s.treeSearingMult : 1),
     next: state.time + tick,
-    element: elementFor(p, style) ?? 'fire',
+    // Frost Charge's trail is frost and Blazing Charge's fire, whatever a specialization's element.
+    element: firing(p, 'knight.frost-charge') ? 'frost' : firing(p, 'knight.blazing-charge') ? 'fire' : (elementFor(p, style) ?? 'fire'),
   });
   state.trails = kept;
 }
