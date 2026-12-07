@@ -7,7 +7,6 @@ import { emptyMods, xpForLevel } from './gear';
 import { spawnBolt, stepProjectiles } from './projectiles';
 import { stepRegen } from './regen';
 import { holyPulse, stepGroves } from './specs';
-import { emptyTalents } from './talents';
 import { idleCommand } from './types';
 import { createSimState, stepSim } from './world';
 
@@ -15,7 +14,7 @@ import { createSimState, stepSim } from './world';
 const world = buildWorld(arena);
 const DT = 1 / 60;
 const at10 = xpForLevel(tuning.specs.level);
-const base = (sword: number, staff = 0): Loadout => ({ name: 'p', xp: { sword, bow: 0, staff }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 });
+const base = (sword: number, staff = 0): Loadout => ({ name: 'p', xp: { sword, bow: 0, staff }, mods: emptyMods(), maxHp: 100 });
 
 function two(spec?: Loadout['spec']) {
   const s = createSimState(arena, [], world);

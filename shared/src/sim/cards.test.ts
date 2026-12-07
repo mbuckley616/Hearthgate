@@ -3,7 +3,6 @@ import { tuning } from '../config/tuning';
 import { readLoadout } from '../net/validate';
 import { CARDS, CARDS_A_CHOICE, cardById, cardsOffered, cardsProblem, choiceLevels, keepableCards, knownWithoutCards, nextChoice } from './cards';
 import { emptyMods, xpForLevel } from './gear';
-import { emptyTalents } from './talents';
 import { HERO_CLASSES, type HeroClass } from './classes';
 
 /** Play every choice to the cap, always taking the first card offered. */
@@ -92,7 +91,7 @@ describe('the cards (the progression note, "The cards")', () => {
 describe('the cards on a loadout (the cards item: the save and the server)', () => {
   const at = (level: number) => {
     const x = xpForLevel(level);
-    return { name: 'Ann', xp: { sword: x, bow: x, staff: x }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+    return { name: 'Ann', xp: { sword: x, bow: x, staff: x }, mods: emptyMods(), maxHp: 100 };
   };
 
   it('takes cards the class could have learned by its level', () => {

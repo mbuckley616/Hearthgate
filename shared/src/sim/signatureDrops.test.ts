@@ -7,7 +7,7 @@ import { damageEnemy, hurtHero } from './combat';
 import { addPlayer, type Loadout } from './coop';
 import { createEnemy } from './enemies';
 import { emptyMods, type Mods } from './gear';
-import { attackSpeed, emptyTalents } from './talents';
+import { attackSpeed } from './talents';
 import { idleCommand, type DamageType, type PlayerState, type SimState } from './types';
 import { createSimState } from './world';
 
@@ -18,7 +18,7 @@ import { createSimState } from './world';
 const world = buildWorld(arena);
 function hero(mods: Partial<Mods> = {}): { s: SimState; p: PlayerState } {
   const s = createSimState(arena, [], world);
-  const loadout: Loadout = { name: 'p', xp: { sword: 1e6, bow: 0, staff: 0 }, talents: emptyTalents(), mods: { ...emptyMods(), ...mods }, maxHp: 1000 };
+  const loadout: Loadout = { name: 'p', xp: { sword: 1e6, bow: 0, staff: 0 }, mods: { ...emptyMods(), ...mods }, maxHp: 1000 };
   const p = addPlayer(s, world, 'p1', loadout, false);
   return { s, p };
 }
@@ -64,7 +64,7 @@ describe('signature drops (B6)', () => {
   });
 
   it('gives one resist a type: a loadout naming a type twice is refused', () => {
-    const l = (mods: Record<string, unknown>) => ({ name: 'Ann', xp: { sword: 10, bow: 0, staff: 0 }, talents: emptyTalents(), mods: { ...emptyMods(), ...mods }, maxHp: 100 });
+    const l = (mods: Record<string, unknown>) => ({ name: 'Ann', xp: { sword: 10, bow: 0, staff: 0 }, mods: { ...emptyMods(), ...mods }, maxHp: 100 });
     expect(readLoadout(l({ resist: ['blunt'] }))?.mods.resist).toEqual(['blunt']);
     expect(readLoadout(l({ resist: ['blunt', 'blunt'] }))).toBeNull();
     expect(readLoadout(l({ resist: ['fire'] }))).toBeNull();

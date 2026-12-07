@@ -11,7 +11,6 @@ import { stepDrops } from './drops';
 import { createEnemy } from './enemies';
 import { initialFloorRun } from './floorRun';
 import { emptyMods, xpForLevel } from './gear';
-import { emptyTalents } from './talents';
 import { idleCommand, type EnemyState, type PlayerState, type SimState } from './types';
 import { createSimState } from './world';
 
@@ -22,7 +21,6 @@ const FULL: ChampionRanks = { precision: 15, vitality: 10, toughness: 5, will: 5
 const loadout = (name: string, slots?: SlottedId[], ranks: ChampionRanks = FULL): Loadout => ({
   name,
   xp: { sword: xpForLevel(50), bow: 0, staff: 0 },
-  talents: emptyTalents(),
   mods: emptyMods(),
   maxHp: 100,
   champion: { xp: championXpFor(60), ranks, ...(slots ? { slots } : {}) },

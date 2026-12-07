@@ -7,7 +7,6 @@ import type { BagRoom } from './bagRoom';
 import type { Mods } from './gear';
 import { createPlayer, levelHealth } from './player';
 import { reflectFromHero } from './projectiles';
-import type { TalentRanks } from './talents';
 import type { SpecElements, Specs, SpecTree } from './specs';
 import type { HeroClass } from './classes';
 import { championHealth, championRevive, slotted, type ChampionState } from './champion';
@@ -23,7 +22,6 @@ import type { PlayerCommand, PlayerState, SimState } from './types';
 export interface Loadout {
   name: string;
   xp: Record<Style, number>;
-  talents: Record<Style, TalentRanks>;
   mods: Mods;
   maxHp: number;
   /** The catalogue ids of what the hero wears (T5c), so every player draws it. Absent in the slice. */
@@ -56,7 +54,6 @@ export interface Loadout {
 export function applyLoadout(p: PlayerState, l: Loadout, refill: boolean): void {
   p.name = l.name;
   p.xp = { ...l.xp };
-  p.talents = structuredClone(l.talents);
   p.mods = structuredClone(l.mods);
   // Vitality is applied here, on the server's numbers, so its ceiling holds whatever the browser sends.
   const base = l.champion ? Math.round(l.maxHp * (1 + championHealth(l.champion))) : l.maxHp;

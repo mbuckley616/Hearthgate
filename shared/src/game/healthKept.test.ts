@@ -3,10 +3,9 @@ import { arena, buildWorld } from '../level/arena';
 import { PROTOCOL_VERSION } from '../net/protocol';
 import { emptyMods } from '../sim/gear';
 import { readHenchmanCards } from '../sim/henchman';
-import { emptyTalents } from '../sim/talents';
 import { HostSession, keptHealth } from './HostSession';
 
-const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const world = buildWorld(arena);
 
 // Michael, 4 Dec: "Health should remain wherever it was before entering the portal(s)."

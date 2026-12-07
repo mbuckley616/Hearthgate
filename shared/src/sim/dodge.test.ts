@@ -3,15 +3,15 @@ import { tuning } from '../config/tuning';
 import { arena, buildWorld } from '../level/arena';
 import { heroInvulnerable } from './combat';
 import { addPlayer, type Loadout } from './coop';
-import { emptyMods, xpForLevel } from './gear';
+import { emptyMods } from './gear';
 import { stepPlayer } from './player';
-import { dodgeCancelMs, emptyTalents } from './talents';
+import { dodgeCancelMs } from './talents';
 import { idleCommand, type PlayerState } from './types';
 import { createSimState } from './world';
 
 const world = buildWorld(arena);
 const DT = 1 / 60;
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 
 /** Roll forward holding the stick, and report the tick the roll ended and whether the hero stayed safe through the i-frames. */
 function roll(setup: (p: PlayerState) => void = () => {}) {
@@ -44,25 +44,12 @@ describe('the dodge’s recovery (D9)', () => {
     expect(roll().safe).toBe(true);
   });
 
-  it('cuts sooner with Second wind and Light step, never under the floor (Michael, 28 Oct)', () => {
+  it('cuts sooner with Light step, never under the floor (Michael, 28 Oct)', () => {
     const dg = tuning.dodge;
-    const wind = (ranks: number) => (p: PlayerState) => {
-      p.xp.sword = xpForLevel(40);
-      p.talents.sword.wind = ranks;
-    };
     expect(dodgeCancelMs(roll().p)).toBe(dg.cancelAfterMs);
-    const two = roll(wind(2));
-    expect(dodgeCancelMs(two.p)).toBe(dg.cancelAfterMs - 2 * tuning.talents.windCancelMsPerRank);
-    expect(two.endedAt).toBeLessThan(roll().endedAt);
-    // Below level 40 the row is shut, whatever the save says.
-    expect(dodgeCancelMs(roll((p) => (p.talents.sword.wind = 4)).p)).toBe(dg.cancelAfterMs);
-    const both = roll((p) => {
-      wind(4)(p);
-      p.champion = { xp: 0, ranks: { lightstep: 5 } };
-    });
-    const cut = 4 * tuning.talents.windCancelMsPerRank + 5 * tuning.champion.lightstepCancelMsPerRank;
-    expect(dodgeCancelMs(both.p)).toBe(Math.max(dg.cancelFloorMs, dg.cancelAfterMs - cut));
+    const five = roll((p) => (p.champion = { xp: 0, ranks: { lightstep: 5 } }));
+    expect(dodgeCancelMs(five.p)).toBe(Math.max(dg.cancelFloorMs, dg.cancelAfterMs - 5 * tuning.champion.lightstepCancelMsPerRank));
     expect(dodgeCancelMs(roll((p) => (p.champion = { xp: 0, ranks: { lightstep: 99 } })).p)).toBeGreaterThanOrEqual(dg.cancelFloorMs);
-    expect(both.safe).toBe(true);
+    expect(five.safe).toBe(true);
   });
 });

@@ -4,7 +4,6 @@ import { addPlayer, type Loadout } from '../sim/coop';
 import { createEnemy, stepEnemies } from '../sim/enemies';
 import { emptyMods } from '../sim/gear';
 import { createPlayer, stepPlayer } from '../sim/player';
-import { emptyTalents } from '../sim/talents';
 import { idleCommand, type SimState } from '../sim/types';
 import { createSimState } from '../sim/world';
 import { buildWorld, groundHeight } from './arena';
@@ -23,7 +22,7 @@ const DT = 1 / 60;
 const SHAPED: PieceKind[] = ['crossHall', 'octagon', 'nave', 'tHall', 'cave', 'caveLarge'];
 /** Rooms that are boxes: the Warrens has none of them. */
 const SQUARE: PieceKind[] = ['small', 'medium', 'large', 'arena', 'guard', 'pillared', 'greatHall'];
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const kept = tuning.debug.passiveEnemies;
 afterEach(() => {
   tuning.debug.passiveEnemies = kept;

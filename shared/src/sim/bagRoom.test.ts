@@ -7,14 +7,13 @@ import { bagRoomOf, materialSpaces, roomFor, type BagRoom } from './bagRoom';
 import { addPlayer, type Loadout } from './coop';
 import { emptyMods } from './gear';
 import { dropMaterials, stepLoot } from './smash';
-import { emptyTalents } from './talents';
 import { runPurse, type FloorLoot } from './floorRun';
 import { readToHost } from '../net/validate';
 import { createSimState } from './world';
 
 /** Lumber and stone in the bag (Michael, 31 Oct, A): stacks of 50, and a full bag leaves them on the floor. */
 
-const base: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const base: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const level = floorLevel({ seed: 202, pieces: 18, floor: 1, floors: 3 });
 const world = buildWorld(level);
 const kept = { inBag: tuning.loop.materialsInBag, enemies: tuning.debug.enemiesEnabled };

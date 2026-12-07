@@ -1588,7 +1588,7 @@ export class Game {
     return null;
   }
 
-  /** Re-send saved levels, talents and gear to the fight (refill = full health, between runs). */
+  /** Re-send saved levels and gear to the fight (refill = full health, between runs). */
   private applyProfile(refill: boolean): void {
     const p = this.me();
     if (p) this.profile.syncFrom(p);

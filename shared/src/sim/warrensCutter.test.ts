@@ -10,13 +10,12 @@ import { guardRoomOf } from './floorRun';
 import { emptyMods } from './gear';
 import { raisable } from './enemies';
 import { attackType, dressing, roleOf, roomKindIn } from './roles';
-import { emptyTalents } from './talents';
 
 // E1i (Michael's A, 19 Nov): the Goblin Warrens' roster, a kind a session. The Goblin Cutter is the
 // Warrens' fodder: a Skeleton Warrior's brain with a goblin's numbers, spawned in a Warrens room
 // wherever the composer puts a Skeleton Warrior.
 
-const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 
 /**
  * A fight in the floor's guard room. `roster` dresses the same floor as another type: since dungeon

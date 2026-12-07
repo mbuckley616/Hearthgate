@@ -2,6 +2,28 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 431, the talent board out (the removal item, part)
+
+**What changed**
+
+- The talent board is gone: its twelve talents and 49 ranks (Might, Haste, Armour, Fleet foot, Focus, the Q and E upgrades, and the Weight, Finisher, Riposte, Second wind and Mastery rows), `tuning.talents` and its sliders, `PlayerState.talents`, `Loadout.talents` and the server's check that the XP could have bought the board (`boardProblem`), the points and their reset on the Profile, every rank's term in the fight (damage, poise, payoffs, the parry window, stamina regen, a roll's recovery, damage taken, run speed, cooldowns, and Charge, Whirlwind, Volley, Disengage, the frost ring and Blink's upgrades), the level toast's "+1 talent point", the HUD's unspent count and the levels' "talent point to spend".
+- `sim/talents.ts` keeps its name and what is left in it: `heroHit`, attack speed, and the speed, armour, regen and cooldown sums from gear and the champion perks.
+- The Talents tab keeps only the specializations and their trees, which go next; its cursor starts on the specialization. E or Y still resets the champion board, twice.
+- The save: a board is dropped as it loads, nothing refunded (the progression note refunds only champion points); the server passes an old page's board by. `tests/removal-save.ts` proves both. `talents.test.ts` is now `levels.test.ts` (levels to 50, what a level unlocks without talent rows).
+- A hero who had spent points fights a little softer: a full Might was +35% damage, and Haste, Armour, Fleet foot and the rows go with it. The progression note brings Fleet back as a card.
+- `tests/padmenus.e2e.ts` tries RB's two-press reset on the champion board now, and `tests/spec-tree.e2e.ts` counts the tree's rows from the specialization.
+
+check green (958); test:net green; padmenus and spec-tree e2e 4/4.
+
+**Learned**
+
+- The replay scenario's loadout carried a board; it hashed the same both ways with or without it, so determinism held through the removal.
+- CLAUDE.md's Progression (T6) line still says `readLoadout` refuses a board its XP could not have bought; the builder leaves that file for the producer or a local session.
+
+**Next**
+
+- The specializations and their trees out, with the Talents tab; champion points (refunded as coin) once Towns 1 (PR #287) is on main.
+
 ## 2026-12-07: Session 430, runes out (the removal item, part)
 
 **What changed**

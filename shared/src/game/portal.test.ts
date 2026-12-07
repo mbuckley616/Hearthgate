@@ -4,12 +4,11 @@ import { village } from '../level/village';
 import { PROTOCOL_VERSION } from '../net/protocol';
 import { emptyMods } from '../sim/gear';
 import { stepPlayer } from '../sim/player';
-import { emptyTalents } from '../sim/talents';
 import { idleCommand } from '../sim/types';
 import { HostSession } from './HostSession';
 import { ARENA_EXIT_PORTAL, PORTAL_HOLD_S, partyOnPortal, portalFor } from './portal';
 
-const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 
 function session(world: ReturnType<typeof buildWorld>) {
   let taken = 0;

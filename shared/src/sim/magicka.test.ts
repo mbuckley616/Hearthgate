@@ -6,14 +6,13 @@ import { addPlayer, type Loadout } from './coop';
 import { emptyMods } from './gear';
 import { magickaCost } from './magicka';
 import { stepPlayer } from './player';
-import { emptyTalents } from './talents';
 import { idleCommand, type PlayerCommand, type PlayerState, type SimState } from './types';
 import { createSimState } from './world';
 
 const world = buildWorld(arena);
 const DT = 1 / 60;
 const mg = tuning.magicka;
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const KINDS: AbilityKind[] = ['charge', 'whirlwind', 'volley', 'disengage', 'frostRing', 'blink', 'shadowstep', 'fanOfKnives', 'bash', 'ward', 'deflect', 'quickShot', 'riposte', 'focus'];
 
 function hero() {

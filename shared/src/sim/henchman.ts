@@ -6,7 +6,6 @@ import { abilityReady } from './abilities';
 import { lookOf, wornMods, type Worn } from './catalogue';
 import type { Loadout } from './coop';
 import { emptyMods } from './gear';
-import { emptyTalents } from './talents';
 import { isTargetable, nextRandom } from './combat';
 import { idleCommand, type EnemyState, type PlayerCommand, type PlayerState, type SimState } from './types';
 
@@ -81,7 +80,7 @@ export interface HenchmanCard {
 export function henchmanLoadout(name: string, xp: Record<Style, number>, worn: Worn | undefined): Loadout {
   const mods = worn ? wornMods(worn) : emptyMods();
   const look = worn ? lookOf(worn) : [];
-  return { name, xp: { ...xp }, talents: emptyTalents(), mods, maxHp: tuning.combat.heroMaxHp + mods.maxHp, ...(look.length > 0 ? { look } : {}) };
+  return { name, xp: { ...xp }, mods, maxHp: tuning.combat.heroMaxHp + mods.maxHp, ...(look.length > 0 ? { look } : {}) };
 }
 
 export function henchmanCard(p: PlayerState): HenchmanCard {

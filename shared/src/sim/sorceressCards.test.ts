@@ -8,7 +8,6 @@ import { xpForLevel } from './gear';
 import { spawnBolt, stepProjectiles } from './projectiles';
 import { attunedElement, bloomSelfHeal, stepGroves, warlockHex } from './specs';
 import { skeletonCap } from './summons';
-import { emptyTalents } from './talents';
 import { idleCommand, type EnemyState, type PlayerCommand, type PlayerState, type ProjectileState, type SimState } from './types';
 import { createSimState, stepSim } from './world';
 
@@ -28,7 +27,6 @@ function sorceress(cards: string[], slotted?: [string, string], attunement?: str
   return {
     name: 's',
     xp: { sword: x, bow: x, staff: x },
-    talents: emptyTalents(),
     mods: wornMods({ weapon: item('oak-staff') }),
     maxHp: 100,
     heroClass: 'sorceress',

@@ -9,7 +9,6 @@ import { createEnemy } from './enemies';
 import { emptyMods } from './gear';
 import type { EnemyKind } from '../config/tuning';
 import { SIGNATURES, offerFor, signatureItem } from './signatures';
-import { emptyTalents } from './talents';
 import { createSimState } from './world';
 
 // G3b: Chief Grubnose's signature drops (docs/bosses.md 2.5): the Pot-lid Shield for the tank, the
@@ -19,7 +18,7 @@ import { createSimState } from './world';
 const world = buildWorld(arena);
 const list = SIGNATURES.grubnose!;
 const bracer = list.find((p) => p.name === 'Slingshot Bracer')!;
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 /** Damage one hit of 10 does to `kind`, by arrow or blade, the hero wearing the bracer or not. */
 function hitFor(kind: EnemyKind, worn: boolean, style: 'bow' | 'sword' = 'bow'): number {
   const s = createSimState(arena, [], world);

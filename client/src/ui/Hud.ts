@@ -3,7 +3,7 @@ import { heldLine } from '@hearthgate/shared/sim/gravehand';
 import { ABILITY_NAMES, OFFHAND_ABILITY, STRING_MOVES, abilityTiming, tuning, type Style } from '@hearthgate/shared/config/tuning';
 import { levelUnlock, levelFor, levelProgress } from '@hearthgate/shared/sim/gear';
 import { gearLine, nameOf as itemNameOf } from './gearText';
-import { cooldownMult, pointsEarned, pointsSpent } from '@hearthgate/shared/sim/talents';
+import { cooldownMult } from '@hearthgate/shared/sim/talents';
 import { staminaMax } from '@hearthgate/shared/sim/stamina';
 import { canPayMagicka, magickaMax } from '@hearthgate/shared/sim/magicka';
 import { topLeftColumn } from './corner';
@@ -221,11 +221,11 @@ export class Hud {
       }
       if (ev.kind === 'block' && ev.playerId === localId && ev.broke) this.guardPop('Guard broken', 'broke');
       if (ev.kind === 'levelUp' && ev.playerId === localId) {
-        const unlock = levelUnlock(ev.level) ? `${levelUnlock(ev.level)} unlocked · ` : '';
+        const unlock = levelUnlock(ev.level);
         const g = tuning.progression;
-        const hp = [g.healthPerLevel > 0 && `+${Math.round(g.healthPerLevel)} health`, g.magickaPerLevel > 0 && `+${g.magickaPerLevel} Magicka`, g.staminaPerLevel > 0 && `+${g.staminaPerLevel} stamina`].filter(Boolean).map((t) => `  ·  ${t}`).join('');
+        const gains = [unlock && `${unlock} unlocked`, g.healthPerLevel > 0 && `+${Math.round(g.healthPerLevel)} health`, g.magickaPerLevel > 0 && `+${g.magickaPerLevel} Magicka`, g.staminaPerLevel > 0 && `+${g.staminaPerLevel} stamina`].filter(Boolean).join('  ·  ');
         const me = sim.players.find((pl) => pl.id === localId);
-        this.toast(`<b>${me ? heroTitle(me, ev.style) : heroTitle({}, ev.style)} reached level ${ev.level}</b><span>${unlock}+1 talent point${hp}</span>`, 'level');
+        this.toast(`<b>${me ? heroTitle(me, ev.style) : heroTitle({}, ev.style)} reached level ${ev.level}</b><span>${gains}</span>`, 'level');
       }
       if (ev.kind === 'championPoint' && ev.playerId === localId) {
         this.toast(`<b>Champion point ${ev.points}</b><span>Spend it under Tab · 3 Champion</span>`, 'level');
@@ -267,13 +267,11 @@ export class Hud {
     }
     // The hero's name follows the style, or its specialization once one is chosen (the builds pass).
     const xp = p.xp[p.style];
-    const unspent = pointsEarned(xp) - pointsSpent(p.talents[p.style]);
-    const level = `${heroTitle(p, p.style)} · Level ${levelFor(xp)}${unspent > 0 ? `<b>+${unspent}</b>` : ''}`;
+    const level = `${heroTitle(p, p.style)} · Level ${levelFor(xp)}`;
     if (level !== this.shownLevel) {
       this.shownLevel = level;
       this.levelText.innerHTML = level;
       this.levelBadge.textContent = String(levelFor(xp));
-      this.level.title = unspent > 0 ? `${unspent} talent point${unspent > 1 ? 's' : ''} to spend (Tab, between runs)` : '';
     }
     this.levelXp.style.width = `${Math.round(levelProgress(xp) * 100)}%`;
     const max = p.maxHp;

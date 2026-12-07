@@ -9,7 +9,6 @@ import { emptyMods, xpForLevel } from '../sim/gear';
 import { bossOf, clearsLeft } from '../sim/floorRun';
 
 const MOSSGATE_FLOOR2 = { seed: 5101, floors: 2, size: 'small', difficulty: 1, story: 'mossgate', type: 'hauntedCrypt', floor: 2 };
-import { emptyTalents } from '../sim/talents';
 import { JUMPS, jumpById, jumpClass, jumpLoadout, jumpVillage } from './jumps';
 import { canWear } from '../sim/classes';
 import { VillageRules } from './room/VillageRules';
@@ -44,7 +43,7 @@ function floorRoom(options: Record<string, unknown>) {
   rules.open(options);
   const join = (peer: string) => {
     peers.push(peer);
-    const starter = { name: peer, xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+    const starter = { name: peer, xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
     rules.onMessage(peer, { k: 'hello', version: PROTOCOL_VERSION, loadout: starter });
   };
   return { rules, sent, join };
@@ -172,7 +171,7 @@ describe('jump points', () => {
     const v = new VillageRules(link);
     v.open({ jump: 'village-built' });
     peers.push('a');
-    const starter = { name: 'a', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+    const starter = { name: 'a', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
     v.onMessage('a', { k: 'hello', version: PROTOCOL_VERSION, loadout: starter, village: { id: 'mine', lumber: 1, stone: 1, tiers: { shrine: 1, store: 1, storehouse: 1, tavern: 1 } } });
     expect(v.village).toMatchObject({ id: 'jump-village-built', tiers: { shrine: 4, store: 4, storehouse: 4, tavern: 4 } });
     const hench = v.host.sim.players.filter((p) => p.henchman && !p.summon);

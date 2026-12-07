@@ -6,7 +6,6 @@ import { addPlayer, type Loadout } from './coop';
 import { createEnemy } from './enemies';
 import { xpForLevel } from './gear';
 import { bladeCount, bladeStorm, guardHoldsHeavy, hasSpectralBlades, holyPulse, spectralBlades } from './specs';
-import { emptyTalents } from './talents';
 import { idleCommand, type EnemyState, type PlayerCommand, type PlayerState, type SimState } from './types';
 import { createSimState, stepSim } from './world';
 
@@ -23,7 +22,6 @@ function knight(cards: string[], slotted?: [string, string]): Loadout {
   return {
     name: 'k',
     xp: { sword: x, bow: x, staff: x },
-    talents: emptyTalents(),
     mods: wornMods({ weapon: item('iron-sword'), shield: item('iron-shield') }),
     maxHp: 100,
     heroClass: 'knight',

@@ -6,7 +6,6 @@ import { hurtHero } from './combat';
 import { emptyMods } from './gear';
 import { stepPlayer } from './player';
 import { holyPulse } from './specs';
-import { emptyTalents } from './talents';
 import { idleCommand, type PlayerState, type SimState } from './types';
 import { createSimState } from './world';
 
@@ -16,7 +15,7 @@ import { createSimState } from './world';
 
 const world = buildWorld(arena);
 const DT = 1 / 60;
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 
 /** A guarding hero at the arena's middle, facing +z, with `offhand` held (or nothing). */
 function guarding(offhand?: 'shield' | 'buckler' | 'tome'): { s: SimState; p: PlayerState } {

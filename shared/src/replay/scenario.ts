@@ -24,13 +24,12 @@ export interface Scenario {
   floor?: FloorSpec;
 }
 
-/** A loadout as the slice's Profile makes one: some levels, talents and gear, so those paths run. */
+/** A loadout as the slice's Profile makes one: some levels and gear, so those paths run. */
 function loadout(name: string, level: number) {
   const xp = [0, 0, 120, 400, 900, 1600][level] ?? 0;
   return {
     name,
     xp: { sword: xp, bow: Math.floor(xp / 2), staff: xp },
-    talents: { sword: { might: 1, q: 1 }, bow: { haste: 1 }, staff: { focus: 1, e: 1 } },
     mods: { damage: { sword: 0.1, bow: 0, staff: 0.05 }, poise: { sword: 0.1, bow: 0, staff: 0 }, maxHp: 20, cooldowns: 0.1, dodgeRecharge: 0.05, perks: ['bleed', 'chainBolt'] },
     maxHp: 120,
   };

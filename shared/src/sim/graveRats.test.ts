@@ -10,13 +10,12 @@ import { emptyMods } from './gear';
 import { createEnemy, raisable } from './enemies';
 import { guardRoomOf } from './floorRun';
 import { NOT_BONES, attackType, dressing, roleOf, roomKindAt } from './roles';
-import { emptyTalents } from './talents';
 
 // Michael, 4 Dec, B on "More varied enemies": the Crypt's third resident that is not bones. The
 // grave-rat swarm is a charger on the Crypt Hound's brain: shorter, quicker, lighter rushes, taking a
 // share of a Crypt room's Hounds without a draw from the seeded stream.
 
-const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const kept = { rats: tuning.rats.share };
 afterEach(() => {
   tuning.rats.share = kept.rats;

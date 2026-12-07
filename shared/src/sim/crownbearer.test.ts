@@ -6,7 +6,6 @@ import { addPlayer, type Loadout } from './coop';
 import { createEnemy, crownbearerChanting, stepEnemies } from './enemies';
 import { emptyMods } from './gear';
 import { ADD_WEAKNESS, roleOf, weakTo } from './roles';
-import { emptyTalents } from './talents';
 import type { EnemyState, PlayerState, SimState } from './types';
 import { createSimState } from './world';
 
@@ -15,7 +14,7 @@ import { createSimState } from './world';
 
 const world = buildWorld(arena);
 const DT = 1 / 60;
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const kept = { channel: tuning.crownbearer.channelMs };
 afterEach(() => {
   tuning.crownbearer.channelMs = kept.channel;

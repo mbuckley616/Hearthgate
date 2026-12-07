@@ -3,7 +3,6 @@ import { arena, buildWorld } from '../level/arena';
 import { addPlayer, type Loadout } from './coop';
 import { emptyMods, xpForLevel } from './gear';
 import { restartRun } from './run';
-import { emptyTalents } from './talents';
 import { createSimState } from './world';
 
 // An arena restart (F after a run is won or lost) rebuilds each hero but keeps who they are. The browser
@@ -14,7 +13,6 @@ const world = buildWorld(arena);
 const loadout: Loadout = {
   name: 'p1',
   xp: { sword: xpForLevel(30), bow: xpForLevel(30), staff: xpForLevel(30) },
-  talents: emptyTalents(),
   mods: emptyMods(),
   maxHp: 100,
   look: ['elm-staff'],
@@ -43,7 +41,7 @@ describe('restartRun', () => {
 
   it('adds nothing to a hero with none of Hearthgate’s own parts', () => {
     const s = createSimState(arena, [], world);
-    addPlayer(s, world, 'p1', { name: 'p1', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 }, false);
+    addPlayer(s, world, 'p1', { name: 'p1', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 }, false);
     restartRun(s, world);
     const p = s.players[0];
     for (const k of ['spec', 'elements', 'tree', 'champion', 'look', 'potions', 'bagRoom', 'henchman', 'brain'] as const) expect(p[k]).toBeUndefined();

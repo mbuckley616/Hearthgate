@@ -7,7 +7,6 @@ import { addPlayer, type Loadout } from '../sim/coop';
 import { createEnemy, separateBodies, stepEnemies } from '../sim/enemies';
 import { emptyMods } from '../sim/gear';
 import { stepPlayer } from '../sim/player';
-import { emptyTalents } from '../sim/talents';
 import { idleCommand, type PlayerCommand, type PlayerState, type SimState } from '../sim/types';
 import { createSimState, stepSim, worldNow } from '../sim/world';
 import { buildWorld, groundHeight, type World } from './arena';
@@ -19,7 +18,7 @@ import { heightWaypoint, ledgeAt, nearHeights, pitAt, PIT_DEPTH, pitWaypoint, ty
 // "What a fall costs"): ground below the floor, falls, the edge rule, and the walk graph across heights.
 
 const DT = 1 / 60;
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const kept = { god: tuning.debug.godMode, passive: tuning.debug.passiveEnemies };
 afterEach(() => {
   tuning.debug.godMode = kept.god;

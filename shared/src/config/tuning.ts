@@ -2440,58 +2440,6 @@ export const tuning = {
   },
 
   /**
-   * Talents (added at Michael's request after M4): every level after the first
-   * gives that hero a point to spend on their own board. Respec is free
-   * between runs. Per-rank values; Q and E upgrades are per ability below.
-   */
-  talents: {
-    pointsPerLevel: 1,
-    mightDamagePerRank: 0.05,
-    /** Seven, not the slice's five: the top two are its old flat +10% at level 4. */
-    mightMaxRanks: 7,
-    /** Attack speed: every attack's windup, active and recovery shrink by this per rank. */
-    hasteSpeedPerRank: 0.04,
-    hasteMaxRanks: 5,
-    armourReductionPerRank: 0.04,
-    armourMaxRanks: 5,
-    fleetSpeedPerRank: 0.04,
-    fleetMaxRanks: 3,
-    focusCooldownPerRank: 0.07,
-    focusMaxRanks: 3,
-    /** Ranks for each ability upgrade (Q and E). */
-    abilityMaxRanks: 3,
-    chargeDamagePerRank: 0.25,
-    chargeDistancePerRank: 1,
-    whirlwindDamagePerRank: 0.2,
-    whirlwindRadiusPerRank: 0.3,
-    volleyArrowsPerRank: 1,
-    volleyDamagePerRank: 0.1,
-    disengageDamagePerRank: 0.3,
-    disengageSlowMsPerRank: 600,
-    frostRingRadiusPerRank: 0.6,
-    frostFreezeMsPerRank: 300,
-    blinkDistancePerRank: 1,
-    blinkCritPerRank: 0.25,
-    /**
-     * Milestone rows (T6, plan 3a): one talent opens at each of levels 10, 20, 30, 40 and 50, so the
-     * slice's 29 ranks and these 20 make 49, a point for every level after the first.
-     */
-    rowMaxRanks: 4,
-    /** Weight (10): more poise damage, so staggers come sooner. */
-    weightPoisePerRank: 0.1,
-    /** Finisher (20): more damage on this weapon's combo payoffs (Shatter, Skewer, Detonate). */
-    finisherDamagePerRank: 0.1,
-    /** Riposte (30): a longer parry window while this weapon is in hand. */
-    riposteParryMsPerRank: 25,
-    /** Second wind (40): stamina comes back sooner (once dodge charges). */
-    windRechargePerRank: 0.08,
-    /** Second wind also cuts a roll's recovery (D9; Michael, 28 Oct): ms off dodge.cancelAfterMs a rank. */
-    windCancelMsPerRank: 10,
-    /** Mastery (50): a little more damage. */
-    masteryDamagePerRank: 0.03,
-  },
-
-  /**
    * Champion points (T6b, plan 3a; Michael, 27 Oct): past the top level, XP from any weapon buys
    * points, each pointXpGrowth dearer than the last. Small ranked perks in three constellations;
    * all of them together give at most the ceilings' damage and health (Michael: +15% each).
@@ -4948,8 +4896,6 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'progression.levelGapGrowthXp': [0, 5000, 50],
   'progression.maxLevel': [5, 50, 1],
   'progression.glowLevel': [2, 50, 1],
-  'talents.pointsPerLevel': [0, 5, 1],
-  'talents.mightDamagePerRank': [0, 0.3, 0.01],
   'champion.pointXp': [1000, 200000, 1000],
   'champion.pointXpGrowth': [0, 5000, 50],
   'champion.ceilingDamage': [0, 0.5, 0.01],
@@ -4966,16 +4912,6 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'champion.longFuseWindowMult': [1, 3, 0.1],
   'champion.momentumCooldownMs': [0, 6000, 250],
   'champion.magnetRadiusMult': [1, 4, 0.1],
-  'talents.weightPoisePerRank': [0, 0.5, 0.01],
-  'talents.finisherDamagePerRank': [0, 0.5, 0.01],
-  'talents.riposteParryMsPerRank': [0, 100, 5],
-  'talents.windRechargePerRank': [0, 0.2, 0.01],
-  'talents.windCancelMsPerRank': [0, 40, 1],
-  'talents.masteryDamagePerRank': [0, 0.1, 0.005],
-  'talents.hasteSpeedPerRank': [0, 0.2, 0.01],
-  'talents.armourReductionPerRank': [0, 0.2, 0.01],
-  'talents.fleetSpeedPerRank': [0, 0.2, 0.01],
-  'talents.focusCooldownPerRank': [0, 0.2, 0.01],
   'gear.rareChance': [0, 1, 0.05],
   'gear.armourPerTierWeight': [0, 0.05, 0.001],
   'gear.hideArmourFactor': [0, 1, 0.05],

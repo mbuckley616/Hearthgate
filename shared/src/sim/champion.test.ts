@@ -13,7 +13,7 @@ import {
 import { grantXp, styleDamageBonus } from './combat';
 import { addPlayer, stepRevives, type Loadout } from './coop';
 import { emptyMods, xpForLevel } from './gear';
-import { cooldownMult, damageTakenMult, dodgeRechargeCut, emptyTalents, moveSpeedMult } from './talents';
+import { cooldownMult, damageTakenMult, dodgeRechargeCut, moveSpeedMult } from './talents';
 import { idleCommand } from './types';
 import { createSimState } from './world';
 
@@ -21,7 +21,7 @@ const world = buildWorld(arena);
 
 function party(champion: ChampionState | undefined, swordLevel = 50) {
   const s = createSimState(arena, [], world);
-  const l: Loadout = { name: 'p', xp: { sword: xpForLevel(swordLevel), bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100, champion };
+  const l: Loadout = { name: 'p', xp: { sword: xpForLevel(swordLevel), bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100, champion };
   const p = addPlayer(s, world, 'p1', l, true);
   return { s, p };
 }
@@ -84,7 +84,7 @@ describe('champion points (T6b)', () => {
   it('lets Steady hands revive a friend sooner', () => {
     const timeToRevive = (ranks: ChampionState['ranks']) => {
       const s = createSimState(arena, [], world);
-      const l = (name: string): Loadout => ({ name, xp: { sword: xpForLevel(50), bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100, champion: { xp: championXpFor(10), ranks } });
+      const l = (name: string): Loadout => ({ name, xp: { sword: xpForLevel(50), bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100, champion: { xp: championXpFor(10), ranks } });
       const helper = addPlayer(s, world, 'a', l('a'), true);
       const down = addPlayer(s, world, 'b', l('b'), true);
       down.mode = 'down';
@@ -104,7 +104,7 @@ describe('champion points (T6b)', () => {
   });
 
   it('refuses a champion board the banked XP could not have bought', () => {
-    const base = { name: 'Ann', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+    const base = { name: 'Ann', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
     expect(readLoadout(base)?.champion).toBeUndefined();
     expect(readLoadout({ ...base, champion: { xp: championXpFor(3), ranks: { precision: 2, will: 1 } } })?.champion).toEqual({ xp: 60750, ranks: { precision: 2, will: 1 } });
     expect(championProblem({ xp: championXpFor(3) - 1, ranks: { precision: 3 } })).toMatch(/more champion points/);

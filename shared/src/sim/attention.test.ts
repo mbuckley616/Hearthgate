@@ -5,7 +5,6 @@ import { bossAttackDone, noteBossHit } from './attention';
 import { addPlayer, type Loadout } from './coop';
 import { createEnemy, nearestTarget } from './enemies';
 import { emptyMods } from './gear';
-import { emptyTalents } from './talents';
 import type { EnemyState, SimState } from './types';
 import { createSimState } from './world';
 
@@ -13,7 +12,7 @@ import { createSimState } from './world';
 // hit it lately, never one hero more than three attacks running while another stands; a taunt holds it.
 
 const world = buildWorld(arena);
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 /** A Warden with a sword hero beside it (p1, 2 m) and a bow hero far off (p2, 12 m). */
 function scene(): { s: SimState; w: EnemyState } {
   const s = createSimState(arena, [], world);

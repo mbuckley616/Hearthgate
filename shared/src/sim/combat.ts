@@ -4,7 +4,7 @@ import { boundMult } from './mason';
 import { abilityTiming, enemyStats, STYLES, tuning, type Style, type WeaponFamily } from '../config/tuning';
 import { championCombo, championDamage, championOpen, championPointsEarned, championPoise, slotted } from './champion';
 import { heroLevel, heroXp, levelFor, xpForLevel } from './gear';
-import { damageTakenMult, familyOf, focused, parryWindowMs, talentDamage, talentFinisher, talentPoise } from './talents';
+import { damageTakenMult, familyOf, focused } from './talents';
 import type { Combo, DamageType, EnemyState, HeroHit, PlayerState, SimState } from './types';
 import { ADD_WEAKNESS, GOBLINS, roleOf } from './roles';
 import { jobFor, noteJob } from './signatures';
@@ -60,11 +60,11 @@ export interface HitSpec {
   area?: boolean;
 }
 
-/** Damage multiplier for a hero's style: level 4 bonus, gear and the might talent. */
+/** Damage multiplier for a hero's style: gear, the champion perks and a henchman's level. */
 export function styleDamageBonus(p: PlayerState, style: Style): number {
-  // A henchman has no talents to spend: its level is its build (P12).
+  // A henchman's level is its build (P12).
   const hench = p.henchman ? tuning.hirelings.damagePerLevel * (levelFor(p.xp[style]) - 1) : 0;
-  return p.mods.damage[style] + talentDamage(p, style) + championDamage(p) + hench;
+  return p.mods.damage[style] + championDamage(p) + hench;
 }
 
 /**
@@ -234,7 +234,7 @@ export function damageEnemy(state: SimState, e: EnemyState, hit: HitSpec): boole
   const hero = state.players.find((p) => p.id === hit.attackerId);
   if (hero) noteBossHit(state, e, hero);
   const bonus = hero && hit.style ? styleDamageBonus(hero, hit.style) : 0;
-  const poiseBonus = hero && hit.style ? hero.mods.poise[hit.style] + talentPoise(hero, hit.style) + championPoise(hero) : 0;
+  const poiseBonus = hero && hit.style ? hero.mods.poise[hit.style] + championPoise(hero) : 0;
   // Shatter: a melee finisher on a slowed or frozen enemy (brief: cross-style combos).
   const cb = tuning.combos;
   const shatter = shatterPays(hit) && e.shatterUntil >= state.time;
@@ -245,7 +245,7 @@ export function damageEnemy(state: SimState, e: EnemyState, hit: HitSpec): boole
   // Teamwork (T6c): a payoff on a setup an ally made.
   const setter = shatter ? e.shatterBy : hit.combo ? (hit.style === 'bow' ? e.skewerBy : e.detonateBy) : undefined;
   const teamwork = setter !== undefined && setter !== hero?.id && slotted(hero, 'teamwork') ? tuning.champion.teamworkBonus : 0;
-  const finisher = hero && hit.style && (shatter || uproot || hit.combo) ? talentFinisher(hero, hit.style) + championCombo(hero) + teamwork : 0;
+  const finisher = hero && hit.style && (shatter || uproot || hit.combo) ? championCombo(hero) + teamwork : 0;
   // From the shadows (the Rogue's signature): a primed hit crits and comes from behind, past a shield.
   const shadow = hero ? shadowStrike(state, hero, hit) : 1;
   if (shadow === 1 && shieldTakes(state, e, hit, hero)) return true;
@@ -788,7 +788,7 @@ export function hurtHero(state: SimState, p: PlayerState, hit: HeroHit): HeroHit
     // The tank's job (B6): a boss's blow taken on the guard, parried or blocked or broken through.
     const from = hit.enemyId !== undefined ? state.enemies.find((e) => e.id === hit.enemyId) : undefined;
     if (from && roleOf(from.kind) === 'boss') noteJob(state, p, 'tank', hit.damage);
-    if (p.parryOpen && p.guardTime * 1000 <= parryWindowMs(p)) {
+    if (p.parryOpen && p.guardTime * 1000 <= tuning.guard.parryWindowMs) {
       parry(state, p, hit);
       return 'parried';
     }

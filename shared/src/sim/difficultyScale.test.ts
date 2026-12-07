@@ -6,12 +6,11 @@ import type { FloorSpec } from '../level/generate';
 import { addPlayer, type Loadout } from './coop';
 import { createEnemy, stepEnemies } from './enemies';
 import { emptyMods } from './gear';
-import { emptyTalents } from './talents';
 import type { SimState } from './types';
 import { createSimState } from './world';
 
 const DT = 1 / 60;
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const kept = tuning.dungeon.difficultyScalesEnemies;
 afterEach(() => {
   tuning.dungeon.difficultyScalesEnemies = kept;

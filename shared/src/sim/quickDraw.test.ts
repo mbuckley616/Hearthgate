@@ -5,7 +5,6 @@ import type { HeroClass } from './classes';
 import { addPlayer, type Loadout } from './coop';
 import { emptyMods, xpForLevel } from './gear';
 import { heavyLine } from './player';
-import { emptyTalents } from './talents';
 import { idleCommand, type PlayerState } from './types';
 import { createSimState, stepSim } from './world';
 
@@ -14,7 +13,7 @@ const world = buildWorld(arena);
 
 function hero(cls: HeroClass, style: 'bow' | 'sword', cards: string[]) {
   const x = xpForLevel(50);
-  const l: Loadout = { name: 'h', xp: { sword: x, bow: x, staff: x }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100, heroClass: cls, cards };
+  const l: Loadout = { name: 'h', xp: { sword: x, bow: x, staff: x }, mods: emptyMods(), maxHp: 100, heroClass: cls, cards };
   const s = createSimState(arena, [], world);
   const p = addPlayer(s, world, 'p1', l, false);
   p.style = style;

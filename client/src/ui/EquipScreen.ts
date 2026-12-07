@@ -5,7 +5,6 @@ import { ICONS, iconUrl } from './pixelArt';
 import { KIND_MARK, KIND_WORD } from './CardScreen';
 import { BODY_SLOTS, BODY_SLOT_NAMES, entryOf, type BodySlot, type GearItem } from '@hearthgate/shared/sim/catalogue';
 import { levelUnlock, levelFor, levelProgress, maxLevel } from '@hearthgate/shared/sim/gear';
-import { TALENT_IDS, maxRanks, talentLevel, talentName, talentText, type TalentId } from '@hearthgate/shared/sim/talents';
 import { CRESCENDO_LEVEL, ELEMENT_COLOUR, ELEMENT_NAMES, TREE_LEVELS, elementFor, specInfo, specsFor, type Element, type SpecId } from '@hearthgate/shared/sim/specs';
 import {
   CONSTELLATIONS,
@@ -97,7 +96,7 @@ export class EquipScreen {
   private root = document.createElement('div');
   private body = document.createElement('div');
   private tab: Tab = 'gear';
-  /** The talent board's cursor: a weapon kind's column and a talent in it. */
+  /** The Talents tab's cursor: a weapon kind's column, its specialization (row 0) and its tree's rows under it. */
   private tCol = 0;
   private tRow = 0;
   /** The champion board's cursor: a constellation and a perk in it. */
@@ -286,29 +285,16 @@ export class EquipScreen {
     }
     if (this.tab === 'talents') {
       const style = STYLES[this.tCol];
-      // Below the board, the specialization (the builds pass): F or A steps to the next one, Q or X takes it off.
-      if (this.tRow >= TALENT_IDS.length) {
-        // Below it, the specialization's tree (Michael's A, 8 Nov): F or A steps through a row's two, Q or X clears it.
-        const treeRow = this.tRow - TALENT_IDS.length - 1;
-        if (treeRow >= 0) {
-          if (actions.pressed.has('interact')) this.cycleNode(style, treeRow);
-          else if (take) this.chooseNode(style, treeRow, null);
-          else return;
-        } else if (actions.pressed.has('interact')) this.cycleSpec(style);
-        else if (take) this.chooseSpec(style, null);
+      // The specialization (the builds pass): F or A steps to the next one, Q or X takes it off.
+      // Below it, the specialization's tree (Michael's A, 8 Nov): F or A steps through a row's two, Q or X clears it.
+      const treeRow = this.tRow - 1;
+      if (treeRow >= 0) {
+        if (actions.pressed.has('interact')) this.cycleNode(style, treeRow);
+        else if (take) this.chooseNode(style, treeRow, null);
         else return;
-        this.onChange();
-        this.render();
-        return;
-      }
-      const id = TALENT_IDS[this.tRow];
-      if (actions.pressed.has('interact')) this.profile.changeRank(style, id, 1);
-      else if (take) this.profile.changeRank(style, id, -1);
-      else if (reset) {
-        // One stray press wiped a whole board (Michael, 30 Oct), so it takes two.
-        if (!this.armReset()) return;
-        this.profile.resetTalents(style);
-      } else return;
+      } else if (actions.pressed.has('interact')) this.cycleSpec(style);
+      else if (take) this.chooseSpec(style, null);
+      else return;
       this.onChange();
       this.render();
       return;
@@ -381,9 +367,9 @@ export class EquipScreen {
 
   private stepTalent(dir: string): void {
     if (dir === 'left' || dir === 'right') this.tCol = (this.tCol + (dir === 'right' ? 1 : STYLES.length - 1)) % STYLES.length;
-    this.tRow = Math.max(0, Math.min(TALENT_IDS.length + this.treeRows(STYLES[this.tCol]), this.tRow + (dir === 'down' ? 1 : dir === 'up' ? -1 : 0)));
+    this.tRow = Math.max(0, Math.min(this.treeRows(STYLES[this.tCol]), this.tRow + (dir === 'down' ? 1 : dir === 'up' ? -1 : 0)));
     this.render();
-    this.body.querySelector('.talent.chosen, .spec-row.chosen, .tree-row.chosen')?.scrollIntoView({ block: 'nearest' });
+    this.body.querySelector('.spec-row.chosen, .tree-row.chosen')?.scrollIntoView({ block: 'nearest' });
   }
 
   private setTab(tab: Tab): void {
@@ -546,9 +532,6 @@ export class EquipScreen {
     if (action === 'cpDown' && talent) this.takeBack(() => this.profile.changeChampion(talent as ChampionId, -1));
     if (action === 'cpReset') this.takeBack(() => this.profile.resetChampion());
     if (action === 'cpSlot' && talent) this.slot(talent as SlottedId);
-    if (action === 'rankUp' && style && talent) this.profile.changeRank(style as Style, talent as TalentId, 1);
-    if (action === 'rankDown' && style && talent) this.profile.changeRank(style as Style, talent as TalentId, -1);
-    if (action === 'respec' && style) this.profile.resetTalents(style as Style);
     if (action === 'spec' && style) this.chooseSpec(style as Style, talent && talent !== 'none' ? (talent as SpecId) : null);
     if (action === 'element' && style && talent) this.chooseElement(style as Style, talent as Element);
     if (action === 'node' && style && talent) {
@@ -576,14 +559,13 @@ export class EquipScreen {
     const levels = STYLES.map((s) => {
       const xp = Math.floor(d.xp[s]);
       const level = levelFor(xp);
-      const next = level < maxLevel() ? `Next: ${levelUnlock(level + 1) ?? 'talent point'}` : 'Max level';
-      const points = this.profile.pointsLeft(s);
+      const unlock = level < maxLevel() ? levelUnlock(level + 1) : undefined;
+      const next = level >= maxLevel() ? 'Max level' : unlock ? `Next: ${unlock}` : '';
       return `<div class="equip-hero ${this.profile.style === s ? 'in-hand' : ''}">
         <div class="hero-name">${STYLE_NAMES[s]} <span>Lv ${level}</span></div>
         <div class="hero-xp"><div style="width:${Math.round(levelProgress(xp) * 100)}%"></div></div>
         <div class="hero-next">${xpToNext(xp)}</div>
-        <div class="hero-next">${next}</div>
-        ${points > 0 ? `<div class="hero-points">${points} talent point${points > 1 ? 's' : ''} to spend</div>` : ''}
+        ${next ? `<div class="hero-next">${next}</div>` : ''}
       </div>`;
     }).join('');
     // The hired henchmen's progress as the village last banked it (P12), under the Tavern's cap.
@@ -596,11 +578,10 @@ export class EquipScreen {
         <div class="hero-next">${HIRES[kit].title} · ${xpToNext(xp, cap)}</div>
       </div>`;
     }).join('');
-    const unspent = STYLES.reduce((n, s) => n + this.profile.pointsLeft(s), 0);
     const tabs = `<div class="equip-tabs">
         <button data-action="tab" data-tab="gear" class="${this.tab === 'gear' ? 'on' : ''}">1 · Bag and body</button>
         <button data-action="tab" data-tab="abilities" class="${this.tab === 'abilities' ? 'on' : ''}">2 · Abilities</button>
-        <button data-action="tab" data-tab="talents" class="${this.tab === 'talents' ? 'on' : ''}">3 · Talents${unspent > 0 ? ` <b>${unspent}</b>` : ''}</button>
+        <button data-action="tab" data-tab="talents" class="${this.tab === 'talents' ? 'on' : ''}">3 · Talents</button>
         <button data-action="tab" data-tab="champion" class="${this.tab === 'champion' ? 'on' : ''}">] · Champion${this.profile.championLeft() > 0 ? ` <b>${this.profile.championLeft()}</b>` : ''}</button>
       </div>`;
     this.body.innerHTML = `
@@ -694,45 +675,23 @@ export class EquipScreen {
       </div>`;
   }
 
-  /** One board per weapon kind: a level after the first is a point; respec is free between runs. */
+  /** One column per weapon kind: its specialization and tree (the talent board above them is gone). */
   private talentsHtml(): string {
     const cols = STYLES.map((s, col) => {
-      const ranks = this.profile.data.talents[s];
-      const left = this.profile.pointsLeft(s);
       const level = levelFor(this.profile.data.xp[s]);
-      const rows = TALENT_IDS.map((id, row) => {
-        const rank = ranks[id] ?? 0;
-        const max = maxRanks(id);
-        const pips = Array.from({ length: max }, (_, i) => `<i class="${i < rank ? 'on' : ''}"></i>`).join('');
-        const ability = id === 'q' || id === 'e';
-        const opens = talentLevel(id);
-        const locked = level < opens;
-        const kind = `${ability ? 'ability' : ''}${opens > 1 ? ' milestone' : ''}${locked ? ' locked' : ''}${this.tab === 'talents' && col === this.tCol && row === this.tRow ? ' chosen' : ''}`;
-        return `<div class="talent ${kind}">
-          <div class="talent-name">${talentName(s, id)}${opens > 1 ? ` <span class="talent-level">Lv ${opens}</span>` : ''}</div>
-          <div class="talent-text">${locked ? `Opens at level ${opens}: ` : ''}${talentText(s, id)} per rank</div>
-          <div class="talent-pips">${pips}</div>
-          <div class="talent-btns">
-            <button data-action="rankDown" data-style="${s}" data-talent="${id}" ${rank <= 0 ? 'disabled' : ''}>−</button>
-            <button data-action="rankUp" data-style="${s}" data-talent="${id}" ${rank >= max || left <= 0 || locked ? 'disabled' : ''}>+</button>
-          </div>
-        </div>`;
-      }).join('');
       return `<div class="talent-col">
-        <div class="talent-head">${STYLE_NAMES[s]} <span class="${left > 0 ? 'has' : ''}">${left} point${left === 1 ? '' : 's'}</span></div>
-        ${rows}
+        <div class="talent-head">${STYLE_NAMES[s]}</div>
         ${this.specHtml(s, col, level)}
-        <button class="talent-respec" data-action="respec" data-style="${s}">Reset</button>
       </div>`;
     }).join('');
     return `<div class="talent-cols">${cols}</div>
-      <div class="muted talent-note">Every level after the first gives that weapon kind a point; a new row opens every ten levels. Resetting is free between fights. Move to choose · F or A: add · Q or X: take off · E or Y twice: reset</div>${this.armedNote()}`;
+      <div class="muted talent-note">Move to choose · F or A: choose · Q or X: take off</div>`;
   }
 
   /** A weapon kind's specialization (the builds pass): one of three from level 10, changed where slotted perks change. */
   private specHtml(s: Style, col: number, level: number): string {
     const specs = specsFor(s);
-    const chosen = this.tab === 'talents' && col === this.tCol && this.tRow >= TALENT_IDS.length ? ' chosen' : '';
+    const chosen = this.tab === 'talents' && col === this.tCol && this.tRow === 0 ? ' chosen' : '';
     if (specs.length === 0) return `<div class="spec-row locked${chosen}"><div class="talent-sub">Specialization</div><div class="talent-text">Coming in the builds pass</div></div>`;
     if (level < tuning.specs.level) {
       return `<div class="spec-row locked${chosen}"><div class="talent-sub">Specialization</div><div class="talent-text">Opens at level ${tuning.specs.level}: ${specs.map((x) => x.name).join(', ')}</div></div>`;
@@ -772,7 +731,7 @@ export class EquipScreen {
       .map((pair, r) => {
         const opens = TREE_LEVELS[r];
         const locked = level < opens;
-        const chosen = this.tab === 'talents' && col === this.tCol && this.tRow === TALENT_IDS.length + 1 + r ? ' chosen' : '';
+        const chosen = this.tab === 'talents' && col === this.tCol && this.tRow === 1 + r ? ' chosen' : '';
         const buttons = pair
           .map((n) => {
             const on = picked.includes(n.id);

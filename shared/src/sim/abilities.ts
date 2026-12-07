@@ -6,7 +6,7 @@ import type { PropInfo } from '../level/floor';
 import { sphereCast, type Collider } from '../level/geometry';
 import { damageEnemy, hitstopFor, isTargetable, type HitSpec } from './combat';
 import { levelFor } from './gear';
-import { abilityRank, castSpeedBonus, cooldownMult } from './talents';
+import { castSpeedBonus, cooldownMult } from './talents';
 import { spawnArrow } from './projectiles';
 import { smashArc, smashCircle } from './smash';
 import { cardCrescendo, hasCard, askSkeleton, graveCall, bladeStorm, blazingTrail, elementalStep, spectralBlades, brambleRain, consecrate, curseRing, elementalNova, novaElement, galeStep, isCurseRing, isThornRing, shadowSwap, thornRing, smokeBomb, snareTrap, fanOfKnives, shadowstep, taunt, wildGrowth } from './specs';
@@ -78,8 +78,6 @@ export function stepAbility(
   const kind = p.ability;
   const timing = abilityTiming(kind);
   const a = tuning.abilities;
-  const tl = tuning.talents;
-  const rank = abilityRank(p, kind);
   const t0 = p.abilityTime;
   p.abilityTime = abilityClock(p, t0, dt, timing.windup);
   const t = p.abilityTime;
@@ -103,10 +101,10 @@ export function stepAbility(
       const stepped = t0 < timing.windup ? shadowstep(state, p, colliders, own) : null;
       const sx = stepped ? Math.sin(p.yaw) : fx;
       const sz = stepped ? Math.cos(p.yaw) : fz;
-      const chargeDamage = (own ? a.shadowstepDamage : a.chargeDamage) * (1 + rank * tl.chargeDamagePerRank) * tuning.combat.baseDamage;
+      const chargeDamage = (own ? a.shadowstepDamage : a.chargeDamage) * tuning.combat.baseDamage;
       if (!stepped) {
         // Dash, stopping at the first enemy it meets, which staggers.
-        const distance = (own ? a.shadowstepDistance : a.chargeDistance) + rank * tl.chargeDistancePerRank;
+        const distance = (own ? a.shadowstepDistance : a.chargeDistance);
         const step = (distance / Math.max(1e-3, timing.active)) * Math.min(dt, t - Math.max(t0, timing.windup));
         const fromX = p.x;
         const fromZ = p.z;
@@ -152,25 +150,25 @@ export function stepAbility(
         p.x += (cmd.moveX / mag) * speed * mag * dt;
         p.z += (cmd.moveZ / mag) * speed * mag * dt;
       }
-      const reach = a.whirlwindRadius + rank * tl.whirlwindRadiusPerRank;
-      const whirl = a.whirlwindDamage * (1 + rank * tl.whirlwindDamagePerRank) * tuning.combat.baseDamage;
+      const reach = a.whirlwindRadius;
+      const whirl = a.whirlwindDamage * tuning.combat.baseDamage;
       const spin = Math.max(1e-3, timing.active);
       spectralBlades(state, p, Math.max(0, t0 - timing.windup) / spin, Math.min(1, (t - timing.windup) / spin), reach, whirl);
       const due = Math.floor((t - timing.windup) / (a.whirlwindTickMs / 1000)) + 1;
       if (p.abilityTicks < due) {
         p.abilityTicks = due;
         state.events.push({ kind: 'whirlTick', playerId: p.id });
-        smashCircle(state, props, p.id, p.x, p.y, p.z, a.whirlwindRadius + rank * tl.whirlwindRadiusPerRank);
+        smashCircle(state, props, p.id, p.x, p.y, p.z, a.whirlwindRadius);
         for (const e of state.enemies) {
           if (!isTargetable(e) || Math.abs(e.y - p.y) > 1.2) continue;
           const er = enemyStats(e.kind).radius;
           const dx = e.x - p.x;
           const dz = e.z - p.z;
           const d = Math.hypot(dx, dz);
-          if (d > a.whirlwindRadius + rank * tl.whirlwindRadiusPerRank + er) continue;
+          if (d > a.whirlwindRadius + er) continue;
           damageEnemy(state, e, {
             attackerId: p.id,
-            damage: a.whirlwindDamage * (1 + rank * tl.whirlwindDamagePerRank) * tuning.combat.baseDamage,
+            damage: a.whirlwindDamage * tuning.combat.baseDamage,
             poise: 0.8,
             knockback: 0,
             heavy: false,
@@ -210,8 +208,6 @@ export function stepAbility(
 
 function fire(state: SimState, p: PlayerState, kind: AbilityKind, cmd: PlayerCommand, colliders: readonly Collider[], props?: readonly PropInfo[]): void {
   const a = tuning.abilities;
-  const tl = tuning.talents;
-  const rank = abilityRank(p, kind);
   const base = tuning.combat.baseDamage;
   switch (kind) {
     case 'whirlwind':
@@ -286,8 +282,8 @@ function fire(state: SimState, p: PlayerState, kind: AbilityKind, cmd: PlayerCom
     }
     case 'volley': {
       state.events.push({ kind: 'fire', playerId: p.id, projectile: 'arrow', heavy: true });
-      const payload = { damage: a.volleyDamage * (1 + rank * tl.volleyDamagePerRank) * base, poise: 0.8, knockback: 0, heavy: false };
-      const n = Math.max(1, Math.round(a.volleyArrows + rank * tl.volleyArrowsPerRank));
+      const payload = { damage: a.volleyDamage * base, poise: 0.8, knockback: 0, heavy: false };
+      const n = Math.max(1, Math.round(a.volleyArrows));
       for (let i = 0; i < n; i++) {
         const u = n > 1 ? i / (n - 1) - 0.5 : 0;
         spawnArrow(state, p, payload, u * a.volleySpreadDeg * DEG, tuning.rangedCombo.arrowSpeed, false);
@@ -303,8 +299,8 @@ function fire(state: SimState, p: PlayerState, kind: AbilityKind, cmd: PlayerCom
     }
     case 'disengage': {
       state.events.push({ kind: 'fire', playerId: p.id, projectile: 'arrow', heavy: false });
-      const payload = { damage: a.disengageDamage * (1 + rank * tl.disengageDamagePerRank) * base, poise: 1, knockback: 0, heavy: false };
-      spawnArrow(state, p, payload, 0, tuning.rangedCombo.powerArrowSpeed, false, (a.disengageSlowMs + rank * tl.disengageSlowMsPerRank) / 1000);
+      const payload = { damage: a.disengageDamage * base, poise: 1, knockback: 0, heavy: false };
+      spawnArrow(state, p, payload, 0, tuning.rangedCombo.powerArrowSpeed, false, a.disengageSlowMs / 1000);
       // Fired before the backflip moves the hero, so the trap is where they stood.
       snareTrap(state, p);
       galeStep(state, p, abilityTiming('disengage').active);
@@ -312,7 +308,7 @@ function fire(state: SimState, p: PlayerState, kind: AbilityKind, cmd: PlayerCom
       break;
     }
     case 'frostRing': {
-      const radius = a.frostRingRadius + rank * tl.frostRingRadiusPerRank;
+      const radius = a.frostRingRadius;
       // Curse Ring (the Warlock's): the same ring in shadow, hexing where it would freeze.
       const curse = isCurseRing(p);
       // Thorn Ring (the Druid's): thorns that root where the ring would freeze.
@@ -339,7 +335,7 @@ function fire(state: SimState, p: PlayerState, kind: AbilityKind, cmd: PlayerCom
           x: e.x,
           y: e.y + 1,
           z: e.z,
-          freezeTime: curse || thorns ? undefined : (a.frostFreezeMs + rank * tl.frostFreezeMsPerRank) / 1000,
+          freezeTime: curse || thorns ? undefined : a.frostFreezeMs / 1000,
           area: true,
         };
         elementalNova(p, hit);
@@ -353,7 +349,7 @@ function fire(state: SimState, p: PlayerState, kind: AbilityKind, cmd: PlayerCom
     }
     case 'blink': {
       // A Warlock's Blink trades places with its target instead (Shadow Swap); the bolt after still crits.
-      if (shadowSwap(state, p, a.blinkDistance + rank * tl.blinkDistancePerRank)) {
+      if (shadowSwap(state, p, a.blinkDistance)) {
         p.nextBoltCrit = true;
         break;
       }
@@ -361,7 +357,7 @@ function fire(state: SimState, p: PlayerState, kind: AbilityKind, cmd: PlayerCom
       const mag = Math.hypot(cmd.moveX, cmd.moveZ);
       const dir = mag > 0.1 ? { x: cmd.moveX / mag, y: 0, z: cmd.moveZ / mag } : { x: Math.sin(p.yaw), y: 0, z: Math.cos(p.yaw) };
       const origin = { x: p.x, y: 1, z: p.z };
-      const free = sphereCast(origin, dir, a.blinkDistance + rank * tl.blinkDistancePerRank, tuning.movement.radius, colliders, (c) => c.blocksMovement);
+      const free = sphereCast(origin, dir, a.blinkDistance, tuning.movement.radius, colliders, (c) => c.blocksMovement);
       const dist = Math.max(0, free - 0.05);
       const from = { x: p.x, z: p.z };
       p.x += dir.x * dist;

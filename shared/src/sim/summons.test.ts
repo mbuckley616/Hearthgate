@@ -12,7 +12,6 @@ import { specCrescendo, specInfo, specProblem, specsFor, treeProblem } from './s
 import { readLoadout } from '../net/validate';
 import { sweptDistance } from '../level/geometry';
 import { partyOf, raiseSkeleton, skeletonCap, skeletonLevel, stepSummons, summonsOf } from './summons';
-import { emptyTalents } from './talents';
 import { idleCommand, type PlayerCommand, type SimEvent } from './types';
 import { createSimState, stepSim } from './world';
 
@@ -21,7 +20,7 @@ const world = buildWorld(arena);
 /** The arena with one Necromancer-to-be at a staff level. */
 function solo(level: number) {
   const host = new HostSession(world, () => {}, true);
-  const loadout = { name: 'n', xp: { sword: 0, bow: 0, staff: xpForLevel(level) }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+  const loadout = { name: 'n', xp: { sword: 0, bow: 0, staff: xpForLevel(level) }, mods: emptyMods(), maxHp: 100 };
   host.onMessage('a', { k: 'hello', version: PROTOCOL_VERSION, loadout });
   const me = host.sim.players[0];
   me.style = 'staff';
@@ -115,7 +114,7 @@ describe("the Necromancer's skeletons (summons)", () => {
     for (let i = 0; i < 3; i++) raiseSkeleton(host.sim, world, me);
     expect(partyOf(host.sim).length).toBe(1);
     expect(host.addHenchman(me, 'bow')).not.toBeNull();
-    host.onMessage('b', { k: 'hello', version: PROTOCOL_VERSION, loadout: { name: 'f', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 } });
+    host.onMessage('b', { k: 'hello', version: PROTOCOL_VERSION, loadout: { name: 'f', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 } });
     expect(partyOf(host.sim).length).toBe(3);
     expect(summonsOf(host.sim, me.id).length).toBe(3);
     // Only the hire travels to the next room.
@@ -138,7 +137,7 @@ describe("the Necromancer's Grave Call and Bone Step", () => {
   /** A staff hero at level 25 (two skeletons), a Necromancer or not, facing a grunt 4 m off. */
   function scene(spec: 'necromancer' | 'warlock' | undefined) {
     const s = createSimState(arena, [], world);
-    const p = addPlayer(s, world, 'p1', { name: 'n', xp: { sword: 0, bow: 0, staff: xpForLevel(25) }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 }, false);
+    const p = addPlayer(s, world, 'p1', { name: 'n', xp: { sword: 0, bow: 0, staff: xpForLevel(25) }, mods: emptyMods(), maxHp: 100 }, false);
     Object.assign(p, { x: 0, z: 10, yaw: Math.PI, style: 'staff', mode: 'move', invulnTime: 0, ...(spec ? { spec: { staff: spec } } : {}) });
     const e = createEnemy(s, world, 'grunt', 0, 6, 0);
     Object.assign(e, { x: 0, z: 6, ai: 'chase', aiTime: 0, cooldown: 0, hp: 9999 });
@@ -163,7 +162,7 @@ describe("the Necromancer's Grave Call and Bone Step", () => {
     expect(specProblem(at(tuning.specs.level), { staff: 'necromancer' })).toBeNull();
     expect(specProblem(at(tuning.specs.level - 1), { staff: 'necromancer' })).not.toBeNull();
     expect(specProblem(at(tuning.specs.level), { sword: 'necromancer' })).not.toBeNull();
-    const l = { name: 'n', xp: at(30), talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+    const l = { name: 'n', xp: at(30), mods: emptyMods(), maxHp: 100 };
     const read = readLoadout({ ...l, spec: { staff: 'necromancer' }, tree: { staff: ['thick-bones', 'grasping-dead'] } });
     expect(read?.spec).toEqual({ staff: 'necromancer' });
     expect(read?.tree).toEqual({ staff: ['thick-bones', 'grasping-dead'] });

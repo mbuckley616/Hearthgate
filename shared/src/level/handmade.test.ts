@@ -6,7 +6,6 @@ import { PROTOCOL_VERSION } from '../net/protocol';
 import { readToHost } from '../net/validate';
 import { emptyMods } from '../sim/gear';
 import { stepPlayer } from '../sim/player';
-import { emptyTalents } from '../sim/talents';
 import { idleCommand } from '../sim/types';
 import { createSimState } from '../sim/world';
 import { buildWorld, groundHeight } from './arena';
@@ -114,7 +113,7 @@ describe('hand-built dungeons (T4b)', () => {
   });
 
   it('is what Keeper Wren sends the village: the ring then leads there, and a broken dungeon is dropped', () => {
-    const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+    const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
     const host = new HostSession(buildWorld(village), () => {});
     host.onMessage('a', { k: 'hello', version: PROTOCOL_VERSION, loadout });
     const ask = (dungeon: unknown) => {

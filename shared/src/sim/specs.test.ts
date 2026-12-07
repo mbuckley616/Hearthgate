@@ -9,14 +9,13 @@ import { stepPlayer } from './player';
 import { spawnArrow, spawnBolt, stepProjectiles } from './projectiles';
 import { bladeStorm, blazingTrail, stepTrails, brambleRain, elementalNova, isRooted, stepGroves, markedMult, snareTrap, stepBrambles, stepSnares, consecratedMult, fanOfKnives, elementFor, elementProblem, fadeConsecrated, specInfo, specProblem, specsFor, tauntedBy, heroTitle, abilityTitle } from './specs';
 import { damageEnemy, hurtHero } from './combat';
-import { emptyTalents } from './talents';
 import { idleCommand, type PlayerState, type SimState } from './types';
 import { createSimState } from './world';
 
 const world = buildWorld(arena);
 const DT = 1 / 60;
 const at10 = xpForLevel(tuning.specs.level);
-const base = (sword: number): Loadout => ({ name: 'p', xp: { sword, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 });
+const base = (sword: number): Loadout => ({ name: 'p', xp: { sword, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 });
 
 describe('specializations (the builds pass, Michael A, 6 Nov)', () => {
   it('Melee offers the Paladin, the Spellblade and the Rogue, all three built', () => {

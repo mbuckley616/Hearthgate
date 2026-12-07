@@ -36,7 +36,6 @@ import { masonBound } from '@hearthgate/shared/sim/mason';
 import { inTelegraph as inDrawn } from '@hearthgate/shared/sim/henchman';
 import { KIND_ROLE, weakTo } from '@hearthgate/shared/sim/roles';
 import { levelFor } from '@hearthgate/shared/sim/gear';
-import { emptyTalents } from '@hearthgate/shared/sim/talents';
 import { idleCommand, type EnemyState, type PlayerCommand, type PlayerState, type SimEvent } from '@hearthgate/shared/sim/types';
 
 const arg = (name: string, fallback: string) => {
@@ -88,7 +87,7 @@ function hero(name: string, style: Style): Loadout {
   });
   const mods = wornMods(worn);
   const xp = { sword: 0, bow: 0, staff: 0, [style]: xpFor(LEVEL) };
-  return { name, xp, talents: emptyTalents(), mods, maxHp: tuning.combat.heroMaxHp + mods.maxHp, look: lookOf(worn), potions: tuning.loop.potionMax };
+  return { name, xp, mods, maxHp: tuning.combat.heroMaxHp + mods.maxHp, look: lookOf(worn), potions: tuning.loop.potionMax };
 }
 
 interface Party {

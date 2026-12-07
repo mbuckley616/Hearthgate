@@ -78,7 +78,7 @@ const PROJECTILE: Schema = {
 };
 
 const PLAYER_FIELDS = listsAll<PlayerState>()([
-  'id', 'x', 'y', 'z', 'yaw', 'mode', 'hp', 'maxHp', 'vx', 'vy', 'vz', 'grounded', 'style', 'name', 'xp', 'mods', 'talents',
+  'id', 'x', 'y', 'z', 'yaw', 'mode', 'hp', 'maxHp', 'vx', 'vy', 'vz', 'grounded', 'style', 'name', 'xp', 'mods',
   'cooldowns', 'attackHit', 'attackTime', 'attackFired', 'attackQueued', 'attackSeq', 'attackHitIds', 'attackTarget',
   'attackLunge', 'ability', 'abilityTime', 'abilityFired', 'abilityTicks', 'abilitySeq', 'abilityHitIds', 'dodgeTime',
   'dodgeDirX', 'dodgeDirZ', 'dodgeDist', 'dodgeBackstep', 'dodgeBuffered', 'magicka', 'stamina', 'staminaIdle', 'staminaOut', 'dodgeCooldown',

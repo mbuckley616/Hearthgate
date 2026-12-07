@@ -6,13 +6,12 @@ import { damageEnemy } from './combat';
 import { brainFor, createEnemy, raisable, stepEnemies } from './enemies';
 import { emptyMods } from './gear';
 import { roleOf, telegraphColour } from './roles';
-import { emptyTalents } from './talents';
 import type { EnemyState, PlayerState, SimState } from './types';
 import { createSimState } from './world';
 
 const world = buildWorld(arena);
 const DT = 1 / 60;
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 
 function kill(s: SimState, p: PlayerState, e: EnemyState): void {
   damageEnemy(s, e, { attackerId: p.id, damage: 10_000, poise: 0, knockback: 0, heavy: false, dirX: 0, dirZ: 1, x: e.x, y: 1, z: e.z });

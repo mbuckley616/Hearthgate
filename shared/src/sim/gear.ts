@@ -127,7 +127,7 @@ export function computeMods(equipped: (Item | null | undefined)[]): Mods {
 
 // --- Levels ---
 
-/** Levels carry on past 5 for talent points, up to this (50 since T6). */
+/** Levels carry on past 5, up to this (50 since T6). */
 export function maxLevel(): number {
   return Math.max(5, Math.round(tuning.progression.maxLevel));
 }
@@ -193,22 +193,17 @@ export function levelProgress(xp: number): number {
   return Math.min(1, (xp - t[level - 1]) / Math.max(1, t[level] - t[level - 1]));
 }
 
-/** What a level unlocks (for toasts and the equip screen), or undefined: only a talent point. */
+/** What a level unlocks (for toasts and the equip screen), or undefined: only longer bars. */
 export function levelUnlock(level: number): string | undefined {
   const p = tuning.progression;
   if (level === 2) return 'Second ability (2)';
   if (level === 3) return 'Combo step 4';
   if (level === 4) return 'Combo step 5';
   const parts: string[] = [];
-  const row = ROW_NAMES[level];
-  if (row) parts.push(`Talent row: ${row}`);
   if (level === Math.round(p.glowLevel)) parts.push('Weapon glow');
   if (level === maxLevel()) parts.push('Gold glow');
   return parts.length ? parts.join(' and ') : undefined;
 }
-
-/** The milestone rows' names by level (talents.ts has their rules; it imports this file, so not the other way). */
-const ROW_NAMES: Record<number, string> = { 10: 'Weight', 20: 'Finisher', 30: 'Riposte', 40: 'Second wind', 50: 'Mastery' };
 
 /** Chain length for a hero at a level: the brief's 3 hits, steps 4 and 5 unlocked at levels 3 and 4. */
 export function chainLengthFor(level: number): number {

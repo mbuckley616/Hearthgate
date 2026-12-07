@@ -10,10 +10,9 @@ import { spawnDrop } from './drops';
 import { createEnemy } from './enemies';
 import { emptyMods } from './gear';
 import { henchmanCommand, inTelegraph, leaderOf, readHenchmanCards } from './henchman';
-import { emptyTalents } from './talents';
 import type { SimEvent } from './types';
 
-const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const world = buildWorld(arena);
 
 /** The arena with one player standing back and a henchman beside the spot the grunts come to. */

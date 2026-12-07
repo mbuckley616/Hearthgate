@@ -7,7 +7,6 @@ import { emptyMods, heroLevel, levelFor, oneHeroXp, xpForLevel } from './gear';
 import { magickaMax } from './magicka';
 import { stepPlayer } from './player';
 import { staminaMax } from './stamina';
-import { emptyTalents } from './talents';
 import { idleCommand } from './types';
 import { createSimState } from './world';
 
@@ -16,7 +15,7 @@ const g = tuning.progression;
 
 function hero(xp: Loadout['xp']) {
   const s = createSimState(arena, [], world);
-  const l: Loadout = { name: 'p', xp: oneHeroXp(xp), talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+  const l: Loadout = { name: 'p', xp: oneHeroXp(xp), mods: emptyMods(), maxHp: 100 };
   const p = addPlayer(s, world, 'p1', l, false);
   return { s, p };
 }

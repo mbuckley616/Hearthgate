@@ -31,7 +31,6 @@ import { lookOf, wornMods, type Worn } from "@hearthgate/shared/sim/catalogue";
 import type { Loadout } from "@hearthgate/shared/sim/coop";
 import { isTargetable } from "@hearthgate/shared/sim/combat";
 import { levelFor } from "@hearthgate/shared/sim/gear";
-import { emptyTalents } from "@hearthgate/shared/sim/talents";
 import type { EnemyState, PlayerCommand, SimEvent } from "@hearthgate/shared/sim/types";
 import { chromium, type Page } from "@playwright/test";
 import { Bot, bootServer, command, sleep, waitForHealth } from "./bots";
@@ -146,7 +145,7 @@ function withSlots(name: string, style: Style, level: number, ids: string[]): Lo
   const mods = wornMods(worn);
   const xp = { sword: 0, bow: 0, staff: 0 };
   xp[style] = xpFor(level);
-  return { name, xp, talents: emptyTalents(), mods, maxHp: tuning.combat.heroMaxHp + mods.maxHp, look: lookOf(worn) };
+  return { name, xp, mods, maxHp: tuning.combat.heroMaxHp + mods.maxHp, look: lookOf(worn) };
 }
 
 interface Member {

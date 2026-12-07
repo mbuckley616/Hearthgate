@@ -6,7 +6,6 @@ import { addPlayer, type Loadout } from './coop';
 import { createEnemy } from './enemies';
 import { xpForLevel } from './gear';
 import { brambleRain, galeReady, galeStep, markedMult, scoutMark, snareTrap, stepSnares, stepVenom, stormChain, thornshot, venomVolley } from './specs';
-import { emptyTalents } from './talents';
 import { idleCommand, type EnemyState, type PlayerCommand, type ProjectileState, type SimState } from './types';
 import { createSimState, stepSim } from './world';
 
@@ -25,7 +24,6 @@ function ranger(cards: string[], slotted?: [string, string]): Loadout {
   return {
     name: 'r',
     xp: { sword: x, bow: x, staff: x },
-    talents: emptyTalents(),
     mods: wornMods({ weapon: item('oak-shortbow') }),
     maxHp: 100,
     heroClass: 'ranger',

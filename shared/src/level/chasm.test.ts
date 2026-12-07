@@ -6,7 +6,6 @@ import { addPlayer, type Loadout } from '../sim/coop';
 import { createEnemy, stepEnemies } from '../sim/enemies';
 import { emptyMods } from '../sim/gear';
 import { createPlayer, stepPlayer } from '../sim/player';
-import { emptyTalents } from '../sim/talents';
 import { idleCommand, type SimState } from '../sim/types';
 import { createSimState } from '../sim/world';
 import { buildWorld, groundHeight } from './arena';
@@ -20,7 +19,7 @@ import { sphereCast } from './geometry';
 // split by a drop, crossed by one or two 4 m bridges, the bridges named points enemies and henchmen take.
 
 const DT = 1 / 60;
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const kept = { hall: tuning.dungeon.chasmHall, god: tuning.debug.godMode, passive: tuning.debug.passiveEnemies };
 afterEach(() => {
   tuning.dungeon.chasmHall = kept.hall;

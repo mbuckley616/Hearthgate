@@ -7,7 +7,6 @@ import { hurtHero } from './combat';
 import { addPlayer, type Loadout } from './coop';
 import { createEnemy } from './enemies';
 import { xpForLevel } from './gear';
-import { emptyTalents } from './talents';
 import { idleCommand, type EnemyState, type SimState } from './types';
 import { createSimState, stepSim } from './world';
 
@@ -23,7 +22,6 @@ function hero(cls: HeroClass, weapon: string, offhand: string, cards: string[]):
   return {
     name: 'h',
     xp: { sword: x, bow: x, staff: x },
-    talents: emptyTalents(),
     mods: wornMods({ weapon: item(weapon), shield: item(offhand) }),
     maxHp: 100,
     heroClass: cls,

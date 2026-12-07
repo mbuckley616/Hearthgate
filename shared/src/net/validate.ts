@@ -2,7 +2,6 @@ import { FAMILY_STYLE, OFFHAND_ABILITY, STYLES, tuning, type EnemyKind, type Off
 import type { Loadout } from '../sim/coop';
 import { emptyMods, heroLevel, type Perk, type StatKind } from '../sim/gear';
 import { BAG_SIZE, BODY_SLOTS, CATALOGUE, entryOf, wearableBy, type BodySlot, type GearItem, type Worn } from '../sim/catalogue';
-import { TALENT_IDS, boardProblem, type TalentRanks } from '../sim/talents';
 import { attunementProblem, cardsProblem, slotsProblem } from '../sim/cards';
 import { CHAMPION_IDS, SLOTTED_IDS, championProblem, type ChampionRanks, type ChampionState, type SlottedId } from '../sim/champion';
 import { DAMAGE_TYPES, type DamageType, type PlayerCommand } from '../sim/types';
@@ -84,20 +83,7 @@ export function readLoadout(v: unknown): Loadout | null {
   if (typeof v.name !== 'string' || !isNum(v.maxHp) || v.maxHp < 1 || v.maxHp > 100000) return null;
   const xp = readStyleNumbers(v.xp, 0, 1e9);
   if (!xp) return null;
-  if (!isObj(v.talents)) return null;
-  const talents = {} as Record<Style, TalentRanks>;
-  for (const s of STYLES) {
-    const t = v.talents[s];
-    if (!isObj(t)) return null;
-    const ranks: TalentRanks = {};
-    for (const [id, n] of Object.entries(t)) {
-      if (!TALENT_IDS.includes(id as never) || !isNum(n) || n < 0 || n > 100) return null;
-      ranks[id as keyof TalentRanks] = Math.trunc(n);
-    }
-    // The board must be one the XP could have bought (plan 3a: the browser keeps it until Phase 2's saves).
-    if (boardProblem(xp[s], ranks)) return null;
-    talents[s] = ranks;
-  }
+  // The talent board is gone (the removal item): an old page's `talents` is passed by, not refused.
   const m = v.mods;
   if (!isObj(m)) return null;
   const mods = emptyMods();
@@ -168,7 +154,7 @@ export function readLoadout(v: unknown): Loadout | null {
     if (m.hornCharges !== true) return null;
     mods.hornCharges = true;
   }
-  const loadout: Loadout = { name: v.name.replace(/[^\w \-']/g, '').trim().slice(0, 16), xp, talents, mods, maxHp: v.maxHp };
+  const loadout: Loadout = { name: v.name.replace(/[^\w \-']/g, '').trim().slice(0, 16), xp, mods, maxHp: v.maxHp };
   // Champion points (T6b): the banked XP must have bought every rank.
   if (v.champion !== undefined) {
     const c = v.champion;

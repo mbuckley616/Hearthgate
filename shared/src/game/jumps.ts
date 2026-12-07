@@ -5,7 +5,6 @@ import { CATALOGUE, lookOf, wornMods, type BodySlot, type GearItem, type Worn } 
 import { xpForLevel } from '../sim/gear';
 import { classFromSave, type HeroClass } from '../sim/classes';
 import type { HenchmanCard } from '../sim/henchman';
-import { emptyTalents } from '../sim/talents';
 import type { RunPlan } from './runPlan';
 import type { VillageSave } from './villageSave';
 
@@ -411,7 +410,6 @@ export function jumpLoadout(j: JumpPoint, name: string): Loadout {
   return {
     name: name || 'Player',
     xp: jumpXp(j),
-    talents: emptyTalents(),
     mods,
     maxHp: tuning.combat.heroMaxHp + mods.maxHp,
     look: lookOf(worn),

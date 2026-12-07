@@ -15,7 +15,6 @@ import { PROTOCOL_VERSION, type SeqCommand, type ToHost, type ToPeer } from "@he
 import { fromWire, type ToPeerWire } from "@hearthgate/shared/net/pack";
 import type { Loadout } from "@hearthgate/shared/sim/coop";
 import { emptyMods } from "@hearthgate/shared/sim/gear";
-import { emptyTalents } from "@hearthgate/shared/sim/talents";
 import { idleCommand, type PlayerCommand, type SimEvent, type SimState } from "@hearthgate/shared/sim/types";
 
 export const MSG = "m";
@@ -24,7 +23,7 @@ export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const root = fileURLToPath(new URL("..", import.meta.url));
 
 export function loadout(name: string): Loadout {
-  return { name, xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+  return { name, xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 }
 
 /** A command facing north (-z, into the arena from the antechamber), with any fields changed. */

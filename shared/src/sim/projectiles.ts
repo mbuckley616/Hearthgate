@@ -4,7 +4,6 @@ import { sphereCast, type Collider } from '../level/geometry';
 import { comboWindow, damageEnemy, heroInvulnerable, hurtHero, isTargetable, payCombo, typed, type HitSpec } from './combat';
 import { attuneAfter, attuneHit, bloomSelfHeal, deadeye, scoutMark, stormChain, thornshot, venomVolley } from './specs';
 import { propOnPath, smashCircle, smashProp } from './smash';
-import { abilityRank } from './talents';
 import type { EnemyState, PlayerState, ProjectileState, SimState } from './types';
 
 const PROJECTILE_RADIUS = 0.04;
@@ -155,7 +154,7 @@ export function spawnBolt(state: SimState, p: PlayerState, payload: Payload, yaw
     targetId,
     homingLeft: targetId >= 0 ? tuning.targeting.boltHomingDeg * (Math.PI / 180) : 0,
     crit,
-    damage: crit ? payload.damage * (tuning.abilities.blinkCritMultiplier + abilityRank(p, 'blink') * tuning.talents.blinkCritPerRank) : payload.damage,
+    damage: crit ? payload.damage * tuning.abilities.blinkCritMultiplier : payload.damage,
   });
 }
 

@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { emptyMods } from '../sim/gear';
-import { emptyTalents } from '../sim/talents';
 import { idleCommand } from '../sim/types';
 import { PROTOCOL_VERSION } from './protocol';
 import { MAX_CMDS_PER_MESSAGE, readCommand, readLoadout, readToHost } from './validate';
 
-const loadout = () => ({ name: 'Ann', xp: { sword: 10, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 });
+const loadout = () => ({ name: 'Ann', xp: { sword: 10, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 });
 
 describe('what the server accepts from a player', () => {
   it('a command as the slice builds one, with the stick clamped to length 1', () => {
@@ -53,7 +52,6 @@ describe('what the server accepts from a player', () => {
     expect(readLoadout({ ...loadout(), maxHp: 0 })).toBeNull();
     expect(readLoadout({ ...loadout(), xp: { sword: 1 } })).toBeNull();
     expect(readLoadout({ ...loadout(), mods: { ...emptyMods(), perks: ['wings'] } })).toBeNull();
-    expect(readLoadout({ ...loadout(), talents: { ...emptyTalents(), sword: { flight: 1 } } })).toBeNull();
   });
 
   it('only the message kinds the protocol has', () => {

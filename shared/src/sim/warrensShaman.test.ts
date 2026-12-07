@@ -6,7 +6,6 @@ import { breakChannel } from './combat';
 import { brainFor, createEnemy, raisable, stepEnemies } from './enemies';
 import { emptyMods } from './gear';
 import { attackType, dressing, roleOf, roomKindIn } from './roles';
-import { emptyTalents } from './talents';
 import type { EnemyState, PlayerState, SimState } from './types';
 import { createSimState } from './world';
 
@@ -14,7 +13,7 @@ import { createSimState } from './world';
 
 const world = buildWorld(arena);
 const DT = 1 / 60;
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const EDGE = arena.floorSize / 2;
 
 function scene(kind: EnemyKind): { s: SimState; p: PlayerState; e: EnemyState } {

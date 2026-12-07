@@ -15,13 +15,12 @@ import {
   type GearItem,
   type Worn,
 } from '@hearthgate/shared/sim/catalogue';
-import { heroLevel, levelFor, oneHeroXp, type Item } from '@hearthgate/shared/sim/gear';
+import { heroLevel, oneHeroXp, type Item } from '@hearthgate/shared/sim/gear';
 import { attunementProblem, cardsProblem, defaultSlots, keepableCards, slotsProblem } from '@hearthgate/shared/sim/cards';
 import { HERO_CLASSES, canWear, classFromSave, type HeroClass } from '@hearthgate/shared/sim/classes';
 import type { Loadout } from '@hearthgate/shared/sim/coop';
 import { bagRoomOf, materialSpaces, roomFor, type Materials } from '@hearthgate/shared/sim/bagRoom';
 import { elementProblem, specInfo, specProblem, treeProblem, type Element, type SpecElements, type SpecId, type Specs, type SpecTree } from '@hearthgate/shared/sim/specs';
-import { TALENT_IDS, emptyTalents, maxRanks, pointsEarned, pointsSpent, talentLevel, type TalentId, type TalentRanks } from '@hearthgate/shared/sim/talents';
 import type { PlayerState } from '@hearthgate/shared/sim/types';
 import { jumpClass, jumpVillage, jumpWorn, jumpXp, type JumpPoint } from '@hearthgate/shared/game/jumps';
 import { emptyVillage, pocketSpaces, readVillageSave, stashSpaces, type VillageSave } from '@hearthgate/shared/game/villageSave';
@@ -60,8 +59,6 @@ export interface ProfileData {
   /** BAG_SIZE spaces, each an item or empty. */
   bag: (GearItem | null)[];
   worn: Worn;
-  /** Talent ranks per weapon kind (the slice's heroes became styles). */
-  talents: Record<Style, TalentRanks>;
   runs: number;
   wins: number;
   /** Earned by banking a floor (P1). */
@@ -122,7 +119,7 @@ function fresh(): ProfileData {
   const start = starterGear();
   const bag = emptyBag();
   start.bag.forEach((item, i) => (bag[i] = item));
-  return { version: 2, xp: { sword: 0, bow: 0, staff: 0 }, bag, worn: start.worn, talents: emptyTalents(), runs: 0, wins: 0, coin: 0, name: '' };
+  return { version: 2, xp: { sword: 0, bow: 0, staff: 0 }, bag, worn: start.worn, runs: 0, wins: 0, coin: 0, name: '' };
 }
 
 /** A village's id: only its own browser knows it, so only that browser keeps what its room sends back. */
@@ -134,15 +131,14 @@ function newUid(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-/** A slice save (v1: four slots and a list of finds) as a bag and a body; its levels, talents, runs and name carry over. */
+/** A slice save (v1: four slots and a list of finds) as a bag and a body; its levels, runs and name carry over. */
 function fromSliceSave(raw: string): ProfileData | null {
   try {
-    const v1 = JSON.parse(raw) as { version: number; xp: Record<Style, number>; inventory: Item[]; equipped: Record<string, string>; talents: Record<Style, TalentRanks>; runs: number; wins: number; name: string };
+    const v1 = JSON.parse(raw) as { version: number; xp: Record<Style, number>; inventory: Item[]; equipped: Record<string, string>; runs: number; wins: number; name: string };
     if (v1.version !== 1) return null;
     const out = fresh();
     out.weaponXp = { ...out.xp, ...v1.xp };
     out.xp = oneHeroXp(out.weaponXp);
-    out.talents = { ...emptyTalents(), ...v1.talents };
     out.runs = v1.runs ?? 0;
     out.wins = v1.wins ?? 0;
     out.name = v1.name ?? '';
@@ -313,11 +309,13 @@ export class Profile {
       const xp = { ...fresh().xp, ...parsed.xp };
       const weaponXp = parsed.weaponXp ?? (new Set(Object.values(xp)).size > 1 ? { ...xp } : undefined);
       const heroClass = HERO_CLASSES.includes(parsed.heroClass as HeroClass) ? parsed.heroClass : undefined;
-      const out: ProfileData = { ...fresh(), ...parsed, bag, worn, weaponXp, xp: oneHeroXp(xp), talents: { ...emptyTalents(), ...parsed.talents } };
+      const out: ProfileData = { ...fresh(), ...parsed, bag, worn, weaponXp, xp: oneHeroXp(xp) };
       // Combo mastery is gone (the progression cut's removal): an old save's counts are dropped, not kept.
       delete (out as { mastery?: unknown }).mastery;
       // So are runes: the pouch goes, and a weapon comes out of its sockets bare (see `unruned`).
       delete (out as { runes?: unknown }).runes;
+      // And the talent board: its ranks are dropped, nothing refunded (the progression note refunds only champion points).
+      delete (out as { talents?: unknown }).talents;
       if (heroClass) {
         out.heroClass = heroClass;
         // An edited save wearing what its class may not is put right here, so the server never refuses it.
@@ -788,26 +786,6 @@ export class Profile {
     return (['sword', 'bow', 'staff'] as Style[]).filter((s) => styles.has(s));
   }
 
-  /** Unspent talent points for a style. */
-  pointsLeft(style: Style): number {
-    return pointsEarned(this.data.xp[style]) - pointsSpent(this.data.talents[style]);
-  }
-
-  /** Spend (+1) or refund (-1) a rank. */
-  changeRank(style: Style, id: TalentId, delta: 1 | -1): void {
-    const ranks = this.data.talents[style];
-    const rank = ranks[id] ?? 0;
-    if (delta > 0 && (rank >= maxRanks(id) || this.pointsLeft(style) <= 0 || levelFor(this.data.xp[style]) < talentLevel(id))) return;
-    if (delta < 0 && rank <= 0) return;
-    ranks[id] = rank + delta;
-    this.save();
-  }
-
-  resetTalents(style: Style): void {
-    this.data.talents[style] = {};
-    this.save();
-  }
-
   /** Unspent champion points. */
   championLeft(): number {
     return championPointsEarned(this.champion.xp) - championPointsSpent(this.champion.ranks);
@@ -855,11 +833,8 @@ export class Profile {
     this.save();
   }
 
-  /** What this player brings into a fight (their own, also in co-op): levels, talents, worn gear and name. */
+  /** What this player brings into a fight (their own, also in co-op): levels, worn gear and name. */
   loadout(): Loadout {
-    const talents = structuredClone(this.data.talents);
-    // Ranks past a lowered cap (tuning changes) simply don't count.
-    for (const s of Object.keys(talents) as Style[]) for (const id of TALENT_IDS) if ((talents[s][id] ?? 0) > maxRanks(id)) talents[s][id] = maxRanks(id);
     const mods = wornMods(this.data.worn);
     const ranks = { ...this.champion.ranks };
     for (const id of CHAMPION_IDS) if ((ranks[id] ?? 0) > championMaxRanks(id)) ranks[id] = championMaxRanks(id);
@@ -870,7 +845,6 @@ export class Profile {
       ...(this.data.heroClass && this.data.cards?.length ? { cards: [...this.data.cards] } : {}),
       ...(this.data.heroClass && this.data.slotted ? { slotted: [this.data.slotted[0], this.data.slotted[1]] as [string, string] } : {}),
       ...(this.data.heroClass && this.data.attunement ? { attunement: this.data.attunement } : {}),
-      talents,
       mods,
       maxHp: tuning.combat.heroMaxHp + mods.maxHp,
       look: lookOf(this.data.worn),

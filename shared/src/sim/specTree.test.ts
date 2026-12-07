@@ -6,7 +6,6 @@ import { addPlayer, applyLoadout, type Loadout } from './coop';
 import { createEnemy } from './enemies';
 import { emptyMods, xpForLevel } from './gear';
 import { attuneAfter, attuneHit, elementalNova, elementalStep, stepGroves, thornRing, wildGrowth, curseRing, hexedMult, shadowSwap, warlockHex, deadeye, smokeBomb, stepVenom, venomVolley, galeStep, markedMult, scoutMark, stormChain, brambleRain, snareTrap, stepSnares, thornshot, bladeCount, bladeStorm, blazingTrail, consecrate, fanOfKnives, shadowStrike, shadowstep, holyPulse, specCrescendo, specInfo, spectralBlades, taunt, treeProblem, SPECS, TREE_LEVELS } from './specs';
-import { emptyTalents } from './talents';
 import type { PlayerState, SimState } from './types';
 import type { Element, SpecId } from './specs';
 import type { ProjectileState } from './types';
@@ -18,7 +17,6 @@ const xpAt = (level: number) => ({ sword: xpForLevel(level), bow: 0, staff: 0 })
 const base = (level: number, tree?: string[], spec: SpecId = 'paladin'): Loadout => ({
   name: 'p',
   xp: { sword: xpForLevel(level), bow: xpForLevel(level), staff: xpForLevel(level) },
-  talents: emptyTalents(),
   mods: emptyMods(),
   maxHp: 100,
   spec: { [specInfo(spec).style]: spec },

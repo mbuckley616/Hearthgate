@@ -6,11 +6,10 @@ import { hurtHero } from './combat';
 import { addPlayer } from './coop';
 import { createEnemy } from './enemies';
 import { emptyMods } from './gear';
-import { emptyTalents } from './talents';
 import { idleCommand, type PlayerCommand, type SimEvent, type SimState } from './types';
 import { createSimState, stepSim } from './world';
 
-const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const world = buildWorld(arena);
 
 /** Two heroes in the arena mid-wave, with one enemy frozen far off so the wave never clears by itself. */

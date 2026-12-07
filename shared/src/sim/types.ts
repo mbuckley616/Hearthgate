@@ -7,7 +7,6 @@ import type { FloorRunState } from './floorRun';
 import type { HeroClass } from './classes';
 import type { HenchmanBrain } from './henchman';
 import type { PropKind } from '../level/floor';
-import type { TalentRanks } from './talents';
 import type { Element, SpecElements, Specs, SpecTree } from './specs';
 
 /**
@@ -221,8 +220,6 @@ export interface PlayerState {
   galeUntil?: number;
   /** Smoke Bomb (the Assassin's Disengage): no enemy targets this hero before this sim time. Absent otherwise. */
   hiddenUntil?: number;
-  /** Talent ranks per hero, from the saved profile. */
-  talents: Record<Style, TalentRanks>;
   /** Sim time this hero last landed a finisher (heavy hit), for the dodge-refund perk. */
   lastFinisherAt: number;
   /** Seconds left in a heavy-hit interrupt, and the shove that comes with it. */

@@ -8,11 +8,10 @@ import { damageEnemy } from './combat';
 import { addPlayer, stepRevives, type Loadout } from './coop';
 import { createEnemy } from './enemies';
 import { emptyMods } from './gear';
-import { emptyTalents } from './talents';
 import { idleCommand } from './types';
 import { createSimState, stepSim } from './world';
 
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const DT = 1 / 60;
 
 /** A floor of a random run with this modifier, its world and a fresh state with two heroes. */

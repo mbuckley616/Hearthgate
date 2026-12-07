@@ -174,11 +174,10 @@ export function restartRun(state: SimState, world: World): void {
   // A summon does not outlive the run it was raised in.
   state.players = state.players.filter((p) => !p.summon).map((p, i) => {
     const fresh = createPlayer(p.id, level.spawn.x + i * 1.5, level.spawn.z, yaw);
-    // Heroes keep who they are (levels, talents, gear); everything else resets.
+    // Heroes keep who they are (levels, gear); everything else resets.
     fresh.style = p.style;
     fresh.name = p.name;
     fresh.xp = p.xp;
-    fresh.talents = p.talents;
     fresh.mods = p.mods;
     fresh.maxHp = p.maxHp;
     fresh.hp = p.maxHp;

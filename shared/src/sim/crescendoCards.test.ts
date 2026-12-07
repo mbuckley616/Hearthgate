@@ -7,7 +7,6 @@ import { addPlayer, type Loadout } from './coop';
 import { createEnemy } from './enemies';
 import { xpForLevel } from './gear';
 import { cardCrescendo, graveCall } from './specs';
-import { emptyTalents } from './talents';
 import { idleCommand, type SimState } from './types';
 import { createSimState, stepSim } from './world';
 
@@ -30,7 +29,6 @@ function scene(cls: HeroClass, cards: string[], slotted?: [string, string], attu
   const l: Loadout = {
     name: 'h',
     xp: { sword: x, bow: x, staff: x },
-    talents: emptyTalents(),
     mods: wornMods({ weapon: item(weapon) }),
     maxHp: 100,
     heroClass: cls,

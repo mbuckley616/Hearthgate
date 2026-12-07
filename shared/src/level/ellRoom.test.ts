@@ -3,7 +3,6 @@ import { tuning } from '../config/tuning';
 import { addPlayer, type Loadout } from '../sim/coop';
 import { createEnemy, stepEnemies } from '../sim/enemies';
 import { emptyMods } from '../sim/gear';
-import { emptyTalents } from '../sim/talents';
 import { createSimState } from '../sim/world';
 import { buildWorld } from './arena';
 import { floorLevel, insidePiece, nearBlock, openMiddle, walkRoute, type PieceInfo } from './floor';
@@ -15,7 +14,7 @@ import { rectDistance } from './setPieces';
 // fight has a corner to fall back round. Enemies head for its elbow when the corner is in their way.
 
 const DT = 1 / 60;
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const kept = tuning.debug.passiveEnemies;
 afterEach(() => {
   tuning.debug.passiveEnemies = kept;

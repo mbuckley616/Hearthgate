@@ -8,12 +8,11 @@ import { arena, buildWorld } from '../level/arena';
 import { addPlayer } from './coop';
 import { emptyMods } from './gear';
 import { stepPlayer } from './player';
-import { emptyTalents } from './talents';
 import { idleCommand, type RunState } from './types';
 import { createSimState } from './world';
 
 const world = buildWorld(arena);
-const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 
 /** Ask for the bow for a second in this phase of the run; what is in hand after? */
 function swapIn(phase: RunState['phase']) {

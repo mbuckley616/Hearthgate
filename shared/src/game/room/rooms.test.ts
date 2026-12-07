@@ -4,7 +4,6 @@ import { PROTOCOL_VERSION, type ToHost, type ToPeer } from '../../net/protocol';
 import type { Loadout } from '../../sim/coop';
 import type { Purse } from '../../sim/floorRun';
 import { emptyMods } from '../../sim/gear';
-import { emptyTalents } from '../../sim/talents';
 import type { SimEvent } from '../../sim/types';
 import { upgradeCost, type VillageSave } from '../villageSave';
 import { FloorRules } from './FloorRules';
@@ -74,7 +73,7 @@ beforeEach(() => {
   };
 });
 
-const loadout = (name: string): Loadout => ({ name, xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 });
+const loadout = (name: string): Loadout => ({ name, xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 });
 const save = (over: Partial<VillageSave> = {}): VillageSave => ({ id: 'v-1', lumber: 0, stone: 0, tiers: { shrine: 1, store: 1, storehouse: 1, tavern: 1 }, ...over });
 
 function join(room: FakeRoom, peer: string, village?: VillageSave) {

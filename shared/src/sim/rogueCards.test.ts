@@ -10,7 +10,6 @@ import { deadeye, fanOfKnives, isHidden, shadowPass, shadowStrike, shadowstep, s
 import { damageEnemy } from './combat';
 import { idleCommand } from './types';
 import { stepSim } from './world';
-import { emptyTalents } from './talents';
 import type { EnemyState, ProjectileState, SimState } from './types';
 import { createSimState } from './world';
 
@@ -27,7 +26,6 @@ function rogue(cards: string[]): Loadout {
   return {
     name: 'r',
     xp: { sword: x, bow: x, staff: x },
-    talents: emptyTalents(),
     mods: wornMods({ weapon: item('iron-knives') }),
     maxHp: 100,
     heroClass: 'rogue',

@@ -10,7 +10,6 @@ import { addPlayer, type Loadout } from './coop';
 import { createEnemy } from './enemies';
 import { emptyMods, xpForLevel } from './gear';
 import { abilityTitle } from './specs';
-import { emptyTalents } from './talents';
 import { idleCommand, type PlayerCommand, type PlayerState, type SimState } from './types';
 import { createSimState, stepSim } from './world';
 
@@ -19,7 +18,7 @@ const item = (id: string): GearItem => ({ uid: id, id, rarity: 'common', perk: n
 
 const at = (level: number, over: Partial<Loadout> = {}): Loadout => {
   const x = xpForLevel(level);
-  return { name: 'Ann', xp: { sword: x, bow: x, staff: x }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100, ...over };
+  return { name: 'Ann', xp: { sword: x, bow: x, staff: x }, mods: emptyMods(), maxHp: 100, ...over };
 };
 
 describe('slots 1 and 2 (the cards item: the ability list)', () => {

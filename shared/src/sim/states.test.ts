@@ -5,7 +5,6 @@ import { burns, chills, damageEnemy, fansFlames, skewerSets, uprootPays, type Hi
 import { addPlayer, type Loadout } from './coop';
 import { createEnemy } from './enemies';
 import { emptyMods, xpForLevel } from './gear';
-import { emptyTalents } from './talents';
 import { markedMult, scoutMark } from './specs';
 import type { EnemyState, PlayerState, SimState } from './types';
 import { createSimState } from './world';
@@ -18,7 +17,6 @@ const world = buildWorld(arena);
 const loadout = (name: string): Loadout => ({
   name,
   xp: { sword: xpForLevel(30), bow: xpForLevel(30), staff: xpForLevel(30) },
-  talents: emptyTalents(),
   mods: emptyMods(),
   maxHp: 100,
 });

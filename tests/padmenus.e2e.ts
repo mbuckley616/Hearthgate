@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 /**
  * Menus with an Xbox pad (Michael, 30 Oct): B closes the hero screen without the hero dodging,
- * RB resets a talent board only on a second press inside the window, and A picks a bag item up and
+ * RB resets the champion board only on a second press inside the window, and A picks a bag item up and
  * puts it down elsewhere.
  */
 test("B closes the hero screen without a dodge, and RB resets a board only on a second press, and A moves bag items", async ({ page }) => {
@@ -22,17 +22,19 @@ test("B closes the hero screen without a dodge, and RB resets a board only on a 
   await page.goto("/?play");
   await expect.poll(() => page.evaluate(() => (window as unknown as { game: any }).game.session.playing), { timeout: 20_000 }).toBe(true);
 
-  // RB on the talents, driven straight through the screen's handler so no frame is missed.
+  // RB on the champion board (the talent board is gone), driven straight through the screen's handler
+  // so no frame is missed; as if at the shrine, where points are taken back.
   const resets = await page.evaluate(() => {
     const g = (window as unknown as { game: any }).game;
     let n = 0;
-    const reset = g.profile.resetTalents.bind(g.profile);
-    g.profile.resetTalents = (s: string) => {
+    const reset = g.profile.resetChampion.bind(g.profile);
+    g.profile.resetChampion = () => {
       n++;
-      reset(s);
+      return reset();
     };
+    g.equip.atShrine = () => true;
     g.equip.setVisible(true);
-    g.equip.setTab("talents");
+    g.equip.setTab("champion");
     const press = (a: string) => g.equip.handle({ move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, held: new Set([a]), pressed: new Set([a]) }, 0.016);
     const idle = (dt: number) => g.equip.handle({ move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, held: new Set(), pressed: new Set() }, dt);
     const counts: number[] = [];
@@ -163,11 +165,12 @@ test("the hero screen on a pad: the d-pad moves the cursor, LB and RB change tab
     const actionsOf = (button: number) => Object.entries(gamepadBindings as Record<string, number[]>).filter(([, b]) => b.includes(button)).map(([a]) => a);
     const g = (window as unknown as { game: any }).game;
     let resets = 0;
-    const reset = g.profile.resetTalents.bind(g.profile);
-    g.profile.resetTalents = (s: string) => {
+    const reset = g.profile.resetChampion.bind(g.profile);
+    g.profile.resetChampion = () => {
       resets++;
-      reset(s);
+      return reset();
     };
+    g.equip.atShrine = () => true;
     const press = (button: number) => {
       const a = actionsOf(button);
       g.equip.handle({ move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, held: new Set(a), pressed: new Set(a) }, 0.016);
@@ -195,8 +198,7 @@ test("the hero screen on a pad: the d-pad moves the cursor, LB and RB change tab
     press(5);
     r.rb = g.equip.tab === "talents" && resets === 0;
     press(5);
-    press(4);
-    r.noReset = g.equip.tab === "talents" && resets === 0;
+    r.noReset = g.equip.tab === "champion" && resets === 0;
     press(3); // Y arms
     r.armed = resets === 0 && !!document.querySelector(".talent-armed");
     g.equip.handle({ move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, held: new Set(actionsOf(3)), pressed: new Set(actionsOf(3)) }, 0.016);

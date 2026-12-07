@@ -6,11 +6,10 @@ import { lookOf, wearableBy, wornMods, type GearItem } from '../sim/catalogue';
 import { styleDamageBonus } from '../sim/combat';
 import { emptyMods } from '../sim/gear';
 import { readHenchmanCards } from '../sim/henchman';
-import { emptyTalents } from '../sim/talents';
 import { HostSession } from './HostSession';
 
 // Michael, 4 Dec: "allow you to place your items on your henchmen", and strict classes (Garrick is a sword).
-const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const world = buildWorld(arena);
 const item = (id: string, uid = id): GearItem => ({ uid, id, rarity: 'common', perk: null, bonus: null });
 const steelSword = item('steel-sword');

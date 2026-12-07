@@ -12,7 +12,6 @@ import { ADD_WEAKNESS, attackType, roleOf, telegraphTell } from './roles';
 import { SIGNATURES, offerFor, signatureItem } from './signatures';
 import { CATALOGUE, wornMods } from './catalogue';
 import { readGearItem } from '../net/validate';
-import { emptyTalents } from './talents';
 import type { EnemyState, PlayerState, SimState } from './types';
 import { createSimState, worldNow } from './world';
 
@@ -21,7 +20,7 @@ import { createSimState, worldNow } from './world';
 
 const world = buildWorld(arena);
 const DT = 1 / 60;
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const kept = { ...tuning.mason, passive: tuning.debug.passiveEnemies };
 afterEach(() => {
   const { passive, ...m } = kept;

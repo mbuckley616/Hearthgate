@@ -9,7 +9,6 @@ import { createEnemy } from './enemies';
 import { emptyMods } from './gear';
 import { stepPlayer } from './player';
 import { spawnArrow, stepProjectiles } from './projectiles';
-import { emptyTalents } from './talents';
 import { idleCommand, type PlayerCommand, type PlayerState, type SimState } from './types';
 import { createSimState } from './world';
 
@@ -26,7 +25,7 @@ const worn = (...ids: string[]): Worn => {
 
 function hero(mods = emptyMods(), style: PlayerState['style'] = 'sword') {
   const s = createSimState(arena, [], world);
-  const l: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods, maxHp: 100 };
+  const l: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods, maxHp: 100 };
   const p = addPlayer(s, world, 'p1', l, false);
   p.style = style;
   p.invulnTime = 0;
@@ -98,7 +97,7 @@ describe('the off-hand, two hands and the ammo slot (C4)', () => {
   });
 
   it('takes an off-hand and ammo from a browser only of kinds there are, and carries the press across a late input', () => {
-    const base = { name: 'Ann', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), maxHp: 100 };
+    const base = { name: 'Ann', xp: { sword: 0, bow: 0, staff: 0 }, maxHp: 100 };
     expect(readLoadout({ ...base, mods: { ...emptyMods(), offhand: 'shield', ammo: 'frost' } })?.mods).toMatchObject({ offhand: 'shield', ammo: 'frost' });
     expect(readLoadout({ ...base, mods: { ...emptyMods(), offhand: 'cauldron' } })).toBeNull();
     expect(readLoadout({ ...base, mods: { ...emptyMods(), ammo: 'fire' } })).toBeNull();

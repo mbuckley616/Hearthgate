@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { addPlayer, type Loadout } from '../sim/coop';
 import { emptyMods } from '../sim/gear';
 import { stepDoors, stepPlayer } from '../sim/player';
-import { emptyTalents } from '../sim/talents';
 import { idleCommand, type PlayerState } from '../sim/types';
 import { createSimState } from '../sim/world';
 import { buildWorld } from './arena';
@@ -10,7 +9,7 @@ import { inDoor, TALK_RANGE, village } from './village';
 
 const world = buildWorld(village);
 const v = village.village!;
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const DT = 1 / 60;
 
 /** Walk at (x, z) until `done`, or give up after a few seconds; `interact` holds F the while. */

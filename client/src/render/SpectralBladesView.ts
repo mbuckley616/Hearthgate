@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { abilityTiming, tuning } from '@hearthgate/shared/config/tuning';
 import { ELEMENT_COLOUR, bladeCount, elementFor, hasSpectralBlades, spectralBladeYaw } from '@hearthgate/shared/sim/specs';
-import { abilityRank } from '@hearthgate/shared/sim/talents';
 import type { PlayerState } from '@hearthgate/shared/sim/types';
 
 /** Four heroes, up to four blades each (the panel's ceiling). */
@@ -41,7 +40,7 @@ export class SpectralBladesView {
       if (count <= 0 || p.mode !== 'ability' || p.ability !== 'whirlwind' || !hasSpectralBlades(p)) continue;
       const u = (p.abilityTime - timing.windup) / Math.max(1e-3, timing.active);
       if (u < 0 || u > 1) continue;
-      const reach = tuning.abilities.whirlwindRadius + abilityRank(p, 'whirlwind') * tuning.talents.whirlwindRadiusPerRank;
+      const reach = tuning.abilities.whirlwindRadius;
       const len = Math.max(0.3, tuning.specs.spectralBladeReach);
       const colour = ELEMENT_COLOUR[elementFor(p, 'sword') ?? 'fire'];
       // In and out over the spin's first and last tenth, so they arrive and leave rather than pop.

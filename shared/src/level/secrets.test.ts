@@ -6,7 +6,6 @@ import { createEnemy } from '../sim/enemies';
 import { emptyMods, xpForLevel } from '../sim/gear';
 import { stepPlayer } from '../sim/player';
 import { smashArc } from '../sim/smash';
-import { emptyTalents } from '../sim/talents';
 import { idleCommand, type PlayerCommand } from '../sim/types';
 import { createSimState } from '../sim/world';
 import { buildWorld } from './arena';
@@ -25,7 +24,7 @@ function secretFloor() {
     if (!layout.secrets.length) continue;
     const world = buildWorld(level);
     const state = createSimState(level, [], world);
-    const l: Loadout = { name: 'p', xp: { sword: xpForLevel(20), bow: xpForLevel(20), staff: xpForLevel(20) }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+    const l: Loadout = { name: 'p', xp: { sword: xpForLevel(20), bow: xpForLevel(20), staff: xpForLevel(20) }, mods: emptyMods(), maxHp: 100 };
     const p = addPlayer(state, world, 'p1', l, false);
     p.style = 'sword';
     const sr = layout.secrets[0];
@@ -192,7 +191,7 @@ describe('treasure rooms (G5)', () => {
     const mid = { x: (t.inner.minX + t.inner.maxX) / 2, z: (t.inner.minZ + t.inner.maxZ) / 2 };
     const inside = resolveCircle({ ...mid }, tuning.movement.radius, t.y, t.y + 1.8, floorWorldNow(world, state).colliders);
     expect(Math.hypot(inside.x - mid.x, inside.z - mid.z)).toBeLessThan(1e-6);
-    const l: Loadout = { name: 'p', xp: { sword: xpForLevel(20), bow: xpForLevel(20), staff: xpForLevel(20) }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+    const l: Loadout = { name: 'p', xp: { sword: xpForLevel(20), bow: xpForLevel(20), staff: xpForLevel(20) }, mods: emptyMods(), maxHp: 100 };
     const p = addPlayer(state, world, 'p1', l, false);
     const dir = SIDE_DIR[t.side];
     Object.assign(p, { x: t.chest.x - dir.x * 1.2, z: t.chest.z - dir.z * 1.2, y: t.y, yaw: Math.atan2(dir.x, dir.z) });
@@ -213,7 +212,7 @@ describe('treasure rooms (G5)', () => {
     const t = level.dungeon!.treasure[0];
     const world = buildWorld(level);
     const state = createSimState(level, [], world);
-    const l: Loadout = { name: 'p', xp: { sword: xpForLevel(20), bow: xpForLevel(20), staff: xpForLevel(20) }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+    const l: Loadout = { name: 'p', xp: { sword: xpForLevel(20), bow: xpForLevel(20), staff: xpForLevel(20) }, mods: emptyMods(), maxHp: 100 };
     const p = addPlayer(state, world, 'p1', l, false);
     const mid = { x: (t.inner.minX + t.inner.maxX) / 2, z: (t.inner.minZ + t.inner.maxZ) / 2 };
     const guards = () => state.enemies.filter((e) => e.guard === t.id);
@@ -266,7 +265,7 @@ describe('treasure rooms (G5)', () => {
       const t = level.dungeon!.treasure[0];
       const world = buildWorld(level);
       const state = createSimState(level, [], world);
-      const l: Loadout = { name: 'p', xp: { sword: xpForLevel(20), bow: xpForLevel(20), staff: xpForLevel(20) }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+      const l: Loadout = { name: 'p', xp: { sword: xpForLevel(20), bow: xpForLevel(20), staff: xpForLevel(20) }, mods: emptyMods(), maxHp: 100 };
       const p = addPlayer(state, world, 'p1', l, false);
       Object.assign(p, { x: (t.inner.minX + t.inner.maxX) / 2, z: (t.inner.minZ + t.inner.maxZ) / 2 });
       state.floor!.cleared.push(t.key);

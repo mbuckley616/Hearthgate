@@ -26,7 +26,6 @@ store.set(
     xp: { sword: 400, bow: 0, staff: 900 },
     bag: [item('b-bow', 'ash-shortbow'), item('b-staff', 'ash-staff')],
     worn: { weapon: item('w-sword', 'steel-sword'), body: item('w-plate', 'iron-platebody') },
-    talents: {},
     runs: 0,
     wins: 0,
     coin: 0,

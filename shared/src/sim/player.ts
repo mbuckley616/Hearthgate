@@ -12,7 +12,7 @@ import type { PropInfo } from '../level/floor';
 import { doorBuilding, inDoor } from '../level/village';
 import { stepMagicka } from './magicka';
 import { IDLE_CAP, spendStamina, staminaReady, stepStamina } from './stamina';
-import { dodgeCancelMs, emptyTalents, familyOf, heroHit, moveSpeedMult } from './talents';
+import { dodgeCancelMs, familyOf, heroHit, moveSpeedMult } from './talents';
 import type { PlayerCommand, PlayerState, SimState } from './types';
 
 const DEG = Math.PI / 180;
@@ -44,7 +44,6 @@ export function createPlayer(id: string, x: number, z: number, yaw: number): Pla
     name: '',
     reviveProgress: 0,
     lagGrace: 0,
-    talents: emptyTalents(),
     magicka: tuning.magicka.max,
     stamina: tuning.stamina.max,
     staminaIdle: IDLE_CAP,

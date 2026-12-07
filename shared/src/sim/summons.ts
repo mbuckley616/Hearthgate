@@ -6,7 +6,6 @@ import { sweptDistance } from '../level/geometry';
 import { applyLoadout } from './coop';
 import { emptyMods, levelFor, xpForLevel } from './gear';
 import { createPlayer, levelHealth } from './player';
-import { emptyTalents } from './talents';
 import type { PlayerState, SimState } from './types';
 
 /**
@@ -75,7 +74,6 @@ export function raiseSkeleton(state: SimState, world: World, owner: PlayerState,
     {
       name: 'Skeleton',
       xp: { sword: xpForLevel(skeletonLevel(level, owner)), bow: 0, staff: 0 },
-      talents: emptyTalents(),
       mods: emptyMods(),
       maxHp: tuning.combat.heroMaxHp,
     },
