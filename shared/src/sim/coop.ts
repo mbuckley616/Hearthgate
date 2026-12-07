@@ -49,6 +49,10 @@ export interface Loadout {
   heroClass?: HeroClass;
   /** The cards learned (the cards item), by id; checked against the class and the level in `readLoadout`. */
   cards?: string[];
+  /** Slots 1 and 2 (the cards item): each the class's own or an ability card learned; absent, the class's two. */
+  slotted?: [string, string];
+  /** The attunement worn (the Sorceress's bolts): an attunement card learned. */
+  attunement?: string;
 }
 
 /** Put a loadout on a hero; refill = full health (between runs). */
@@ -71,6 +75,10 @@ export function applyLoadout(p: PlayerState, l: Loadout, refill: boolean): void 
   else delete p.look;
   if (l.heroClass) p.heroClass = l.heroClass;
   else delete p.heroClass;
+  if (l.heroClass && l.slotted) p.slotted = [l.slotted[0], l.slotted[1]];
+  else delete p.slotted;
+  if (l.heroClass && l.attunement) p.attunement = l.attunement;
+  else delete p.attunement;
   if (l.champion) p.champion = structuredClone(l.champion);
   else delete p.champion;
   if (l.bagRoom) p.bagRoom = { ...l.bagRoom };

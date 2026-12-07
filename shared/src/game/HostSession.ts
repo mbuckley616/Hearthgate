@@ -9,6 +9,7 @@ import { partyOf } from '../sim/summons';
 import { oneHeroXp, xpForLevel } from '../sim/gear';
 import { PROTOCOL_VERSION, slotPlayerId, type Cheat, type ToHost, type ToPeer } from '../net/protocol';
 import { addPlayer, applyLoadout, removePlayer, slotsOpen } from '../sim/coop';
+import { attunementProblem, slotsProblem } from '../sim/cards';
 import { refreshLevelHealth } from '../sim/player';
 import { dropFromBag } from '../sim/drops';
 import { dropMaterials } from '../sim/smash';
@@ -191,6 +192,11 @@ export class HostSession {
           else delete l.elements;
           if (p.tree) l.tree = structuredClone(p.tree);
           else delete l.tree;
+          // Slots 1 and 2 and the attunement change where slotted perks do (the cards item: "free in the village and at a rest room").
+          if (p.slotted && l.heroClass && !slotsProblem(l.heroClass, l.cards ?? [], p.slotted)) l.slotted = [p.slotted[0], p.slotted[1]];
+          else delete l.slotted;
+          if (p.attunement && !attunementProblem(l.cards ?? [], p.attunement)) l.attunement = p.attunement;
+          else delete l.attunement;
         }
         // Between runs a change of gear comes with full health; on a floor the phase is ante between fights
         // too, so wearing something there was a free heal (playtest, 29 Oct).

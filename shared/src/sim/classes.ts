@@ -1,4 +1,4 @@
-import { ABILITIES, STYLES, type AbilityKind, type Style } from '../config/tuning';
+import { ABILITIES, ABILITY_NAMES, STYLES, type AbilityKind, type Style } from '../config/tuning';
 import { CATALOGUE, type Worn } from './catalogue';
 
 /**
@@ -68,6 +68,53 @@ export const CLASS_ABILITIES: Record<HeroClass, readonly [AbilityKind, AbilityKi
 };
 
 /** A hero's slots 1 and 2: their class's, or with no class (a henchman, a hero before the class screen) their style's. */
-export function heroAbilities(p: { heroClass?: HeroClass; style: Style }): readonly [AbilityKind, AbilityKind] {
-  return p.heroClass ? CLASS_ABILITIES[p.heroClass] : ABILITIES[p.style];
+export function heroAbilities(p: { heroClass?: HeroClass; style: Style; slotted?: readonly string[] }): readonly [AbilityKind, AbilityKind] {
+  if (!p.heroClass) return ABILITIES[p.style];
+  // What the hero put on slots 1 and 2 (the cards item), checked by the server against what it knows.
+  if (p.slotted) {
+    const a = slotKind(p.slotted[0]!);
+    const b = slotKind(p.slotted[1]!);
+    if (a && b) return [a, b];
+  }
+  return CLASS_ABILITIES[p.heroClass];
 }
+
+/**
+ * The ability each ability card turns (the "From" column: a specialization's version of the style's
+ * Q or E, or its Crescendo, which takes the nearer of the two). A card slotted fires this until its
+ * own effect is built; the effect then switches on the slotted card's id, not on a specialization.
+ */
+export const CARD_ABILITY_BASE: Readonly<Record<string, AbilityKind>> = {
+  'knight.shield-rush': 'charge',
+  'knight.consecrate': 'whirlwind',
+  'knight.blazing-charge': 'charge',
+  'knight.blade-storm': 'whirlwind',
+  'knight.frost-charge': 'charge',
+  'knight.judgement': 'whirlwind',
+  'knight.blade-tempest': 'whirlwind',
+  'sorceress.thorn-ring': 'frostRing',
+  'sorceress.curse-ring': 'frostRing',
+  'sorceress.grave-call': 'frostRing',
+  'sorceress.wild-growth': 'blink',
+  'sorceress.shadow-swap': 'blink',
+  'sorceress.bone-step': 'blink',
+  'sorceress.fire-step': 'blink',
+  'sorceress.army-of-the-dead': 'frostRing',
+  'sorceress.cataclysm': 'frostRing',
+  'ranger.snare-trap': 'disengage',
+  'ranger.bramble-rain': 'volley',
+  'ranger.storm-volley': 'volley',
+  'ranger.gale-step': 'disengage',
+  'ranger.venom-volley': 'volley',
+  'ranger.wildwood': 'volley',
+  'ranger.stormcaller': 'volley',
+  'rogue.smoke-bomb': 'disengage',
+  'rogue.thousand-cuts': 'fanOfKnives',
+};
+
+/** The ability a slot entry fires: one of the class's own, or an ability card's base. */
+export function slotKind(id: string): AbilityKind | undefined {
+  return CARD_ABILITY_BASE[id] ?? (Object.hasOwn(ABILITY_NAMES, id) ? (id as AbilityKind) : undefined);
+}
+
+

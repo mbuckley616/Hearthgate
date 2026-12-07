@@ -113,3 +113,42 @@ ok('an unknown class reads as none, so the class screen opens');
   assert.notEqual(readLoadout(JSON.parse(JSON.stringify(e.loadout()))), null);
   ok('an edited save drops cards past its level, another class\'s and junk, so the server takes it');
 }
+
+// Slots 1 and 2 and the attunement (the cards item): a learned ability card goes on a slot, swapping
+// with the other when it is already there; the loadout carries it and the server takes it; a reload
+// keeps it; an edited save's slot it does not know goes back to the class's two.
+{
+  const x = xpForLevel(10);
+  store.set('hearthgate.profile.v2', JSON.stringify({ version: 2, xp: { sword: x, bow: x, staff: x }, bag: [], worn: { weapon: item('s-staff', 'oak-staff') }, talents: {}, runs: 0, wins: 0, coin: 0, name: 'Slot', heroClass: 'sorceress' }));
+  const s = new Profile();
+  assert.deepEqual(s.slots, ['frostRing', 'blink']);
+  assert.equal(s.slotAbility(0, 'sorceress.thorn-ring'), false);
+  assert.equal(s.learnCard('sorceress.thorn-ring'), true);
+  assert.equal(s.learnCard('sorceress.curse-ring'), true);
+  assert.equal(s.learnCard('sorceress.fire-bolts'), true);
+  assert.equal(s.slotAbility(0, 'sorceress.thorn-ring'), true);
+  assert.deepEqual(s.slots, ['sorceress.thorn-ring', 'blink']);
+  assert.equal(s.slotAbility(1, 'sorceress.thorn-ring'), true);
+  assert.deepEqual(s.slots, ['blink', 'sorceress.thorn-ring']);
+  assert.equal(s.attune('sorceress.frost-bolts'), false);
+  assert.equal(s.attune('sorceress.fire-bolts'), true);
+  const l = readLoadout(JSON.parse(JSON.stringify(s.loadout())));
+  assert.deepEqual(l?.slotted, ['blink', 'sorceress.thorn-ring']);
+  assert.equal(l?.attunement, 'sorceress.fire-bolts');
+  const again = new Profile();
+  assert.deepEqual(again.slots, ['blink', 'sorceress.thorn-ring']);
+  assert.equal(again.attunement, 'sorceress.fire-bolts');
+  ok('a Sorceress slots Thorn Ring, swaps it to slot 2 and wears Fire Bolts; the server takes it and a reload keeps it');
+
+  assert.equal(again.slotAbility(0, 'frostRing'), true);
+  assert.equal(again.slotAbility(1, 'blink'), true);
+  assert.equal(again.data.slotted, undefined);
+  ok('the class\'s own two in their places leave nothing slotted on the save');
+
+  store.set('hearthgate.profile.v2', JSON.stringify({ ...JSON.parse(store.get('hearthgate.profile.v2')!), slotted: ['sorceress.grave-call', 'blink'], attunement: 'sorceress.storm-bolts' }));
+  const e = new Profile();
+  assert.deepEqual(e.slots, ['frostRing', 'blink']);
+  assert.equal(e.attunement, undefined);
+  assert.notEqual(readLoadout(JSON.parse(JSON.stringify(e.loadout()))), null);
+  ok('an edited save\'s unknown slot and attunement go back to the class\'s two and plain bolts');
+}

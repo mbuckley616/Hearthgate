@@ -1,4 +1,5 @@
 import { heroAbilities } from './classes';
+import { cardById } from './cards';
 import { ABILITIES, ABILITY_NAMES, enemyStats, tuning, type Style } from '../config/tuning';
 import { sphereCast, type Collider } from '../level/geometry';
 import { damageEnemy, isTargetable, type HitSpec } from './combat';
@@ -338,9 +339,12 @@ export function heroTitle(p: Pick<PlayerState, 'spec'>, style: Style): string {
 }
 
 /** The name of a style's ability on slot 1 or 2, as its specialization turns it ("Thorn Ring" for a Druid's Frost ring). */
-export function abilityTitle(p: Pick<PlayerState, 'spec' | 'heroClass'>, style: Style, slot: 0 | 1): string {
+export function abilityTitle(p: Pick<PlayerState, 'spec' | 'heroClass' | 'slotted'>, style: Style, slot: 0 | 1): string {
+  // An ability card on the slot (the cards item) is named for itself.
+  const card = p.heroClass && p.slotted ? cardById(p.slotted[slot]) : undefined;
+  if (card) return card.name;
   // A class's own ability (the Rogue's two) is named for itself, whatever the specialization.
-  const own = heroAbilities({ heroClass: p.heroClass, style })[slot];
+  const own = heroAbilities({ heroClass: p.heroClass, style, ...(p.slotted ? { slotted: p.slotted } : {}) })[slot];
   if (own !== ABILITIES[style][slot]) return ABILITY_NAMES[own];
   const id = p.spec?.[style];
   if (id) return specInfo(id)[slot === 0 ? 'q' : 'e'][0];

@@ -1,5 +1,6 @@
 import { OFFHAND_ABILITY, type AbilityKind } from '../config/tuning';
 import { CLASS_ABILITIES, type HeroClass } from './classes';
+export { CARD_ABILITY_BASE, slotKind } from './classes';
 
 /**
  * The cards (`docs/progression.md`, "The cards"): what a hero learns at the set levels, from their
@@ -216,4 +217,31 @@ export function nextChoice(cls: HeroClass, level: number, learned: readonly stri
   if (at === undefined) return null;
   const cards = cardsOffered(cls, at, learned);
   return cards.length > 0 ? { level: at, cards } : null;
+}
+
+/** What a hero of `cls` may put on slot 1 or 2: the class's two, then each ability card learned, in order. */
+export function slottable(cls: HeroClass, learned: readonly string[]): string[] {
+  return [...CLASS_ABILITIES[cls], ...learned.filter((id) => cardById(id)?.kind === 'ability')];
+}
+
+/** Slots 1 and 2 as a hero of `cls` has them with nothing chosen: the class's two. */
+export function defaultSlots(cls: HeroClass): [string, string] {
+  return [...CLASS_ABILITIES[cls]];
+}
+
+/**
+ * Why `slots` could not be on slots 1 and 2 for a hero of `cls` who learned `learned`, or null: two
+ * entries, different, each one it has (`slottable`). The server applies it to a loadout.
+ */
+export function slotsProblem(cls: HeroClass, learned: readonly string[], slots: readonly string[]): string | null {
+  if (slots.length !== 2) return 'two slots';
+  if (slots[0] === slots[1]) return `${slots[0]} twice`;
+  const have = slottable(cls, learned);
+  for (const id of slots) if (!have.includes(id)) return `${id} is not known`;
+  return null;
+}
+
+/** The attunements a hero has learned (the Sorceress's bolts): any one may be worn, or none. */
+export function attunementProblem(learned: readonly string[], attunement: string): string | null {
+  return cardById(attunement)?.kind === 'attunement' && learned.includes(attunement) ? null : `${attunement} is not learned`;
 }

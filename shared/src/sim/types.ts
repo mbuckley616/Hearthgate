@@ -197,6 +197,10 @@ export interface PlayerState {
    * crest; absent on a hero with no class yet, and on a henchman (its kit is its class).
    */
   heroClass?: HeroClass;
+  /** Slots 1 and 2 (the cards item): the class's own abilities or ability cards learned, by id; absent, the class's two. */
+  slotted?: [string, string];
+  /** The Sorceress's worn attunement (an attunement card's id); absent, plain bolts. */
+  attunement?: string;
   /** The player's champion points (T6b), shared by their characters; absent in the slice. */
   champion?: ChampionState;
   /** Their specializations (the builds pass), one a style from level 10; absent in the slice and below it. */

@@ -21,7 +21,7 @@ import {
   type Worn,
 } from '@hearthgate/shared/sim/catalogue';
 import { heroLevel, levelFor, oneHeroXp, type Item } from '@hearthgate/shared/sim/gear';
-import { cardsProblem, keepableCards } from '@hearthgate/shared/sim/cards';
+import { attunementProblem, cardsProblem, defaultSlots, keepableCards, slotsProblem } from '@hearthgate/shared/sim/cards';
 import { HERO_CLASSES, canWear, classFromSave, type HeroClass } from '@hearthgate/shared/sim/classes';
 import type { Loadout } from '@hearthgate/shared/sim/coop';
 import { bagRoomOf, materialSpaces, roomFor, type Materials } from '@hearthgate/shared/sim/bagRoom';
@@ -86,6 +86,10 @@ export interface ProfileData {
   heroClass?: HeroClass;
   /** The cards learned (the cards item), by id, oldest first; kept only while the class and the level allow them. */
   cards?: string[];
+  /** Slots 1 and 2 (the cards item): the class's own abilities or ability cards learned; absent, the class's two. */
+  slotted?: [string, string];
+  /** The Sorceress's worn attunement, an attunement card learned; absent, plain bolts. */
+  attunement?: string;
   /** Health potions on the belt (D4): the server's count, saved so the next room starts with them. */
   potions?: number;
   /** Blue (Magicka) potions on the belt, the same way. */
@@ -335,6 +339,7 @@ export class Profile {
       const kept = out.heroClass ? keepableCards(out.heroClass, heroLevel(out), cards) : [];
       if (kept.length > 0) out.cards = kept;
       else delete out.cards;
+      settleSlots(out);
       return out;
     } catch {
       return fresh();
@@ -422,7 +427,47 @@ export class Profile {
     if (this.data.heroClass !== cls && this.data.cards) this.data.cards = keepableCards(cls, heroLevel(this.data), this.data.cards);
     this.data.heroClass = cls;
     settleWorn(this.data, cls, this.stash());
+    settleSlots(this.data);
     this.save();
+  }
+
+  /** Slots 1 and 2 as the hero has them: what was put there, or the class's two. */
+  get slots(): readonly [string, string] | null {
+    const cls = this.data.heroClass;
+    return cls ? (this.data.slotted ?? defaultSlots(cls)) : null;
+  }
+
+  /**
+   * Put an ability the hero knows on slot 1 or 2 (the Abilities tab); one already on the other slot
+   * changes places with what was here. False when it is not one this hero knows.
+   */
+  slotAbility(slot: 0 | 1, id: string): boolean {
+    const cls = this.data.heroClass;
+    const now = this.slots;
+    if (!cls || !now) return false;
+    const next: [string, string] = [now[0], now[1]];
+    if (next[1 - slot] === id) next[1 - slot] = next[slot];
+    next[slot] = id;
+    if (slotsProblem(cls, this.cards, next)) return false;
+    const plain = defaultSlots(cls);
+    if (next[0] === plain[0] && next[1] === plain[1]) delete this.data.slotted;
+    else this.data.slotted = next;
+    this.save();
+    return true;
+  }
+
+  /** The attunement worn, or none. */
+  get attunement(): string | undefined {
+    return this.data.attunement;
+  }
+
+  /** Wear an attunement learned, or none (`undefined`). False when it is not one learned. */
+  attune(id: string | undefined): boolean {
+    if (id !== undefined && attunementProblem(this.cards, id)) return false;
+    if (id === undefined) delete this.data.attunement;
+    else this.data.attunement = id;
+    this.save();
+    return true;
   }
 
   /** The cards learned, oldest first. */
@@ -868,6 +913,8 @@ export class Profile {
       xp: { ...this.data.xp },
       ...(this.data.heroClass ? { heroClass: this.data.heroClass } : {}),
       ...(this.data.heroClass && this.data.cards?.length ? { cards: [...this.data.cards] } : {}),
+      ...(this.data.heroClass && this.data.slotted ? { slotted: [this.data.slotted[0], this.data.slotted[1]] as [string, string] } : {}),
+      ...(this.data.heroClass && this.data.attunement ? { attunement: this.data.attunement } : {}),
       talents,
       mods,
       maxHp: tuning.combat.heroMaxHp + mods.maxHp,
@@ -966,4 +1013,15 @@ export class Profile {
     this.data.bluePotions = p.bluePotions ?? 0;
     if (p.mastery) this.data.mastery = { ...p.mastery };
   }
+}
+
+/**
+ * Slots and the attunement an edited or outgrown save could not have are put back to the class's two
+ * and plain bolts, so the server never refuses the loadout (as the cards themselves are kept above).
+ */
+function settleSlots(d: ProfileData): void {
+  const cls = d.heroClass;
+  const slotted = Array.isArray(d.slotted) && d.slotted.length === 2 && d.slotted.every((id) => typeof id === 'string') ? d.slotted : undefined;
+  if (!cls || !slotted || slotsProblem(cls, d.cards ?? [], slotted)) delete d.slotted;
+  if (!cls || typeof d.attunement !== 'string' || attunementProblem(d.cards ?? [], d.attunement)) delete d.attunement;
 }

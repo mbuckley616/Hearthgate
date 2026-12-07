@@ -2,6 +2,27 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 414, slots 1 and 2 hold what the hero knows (the cards item, part)
+
+**What changed**
+
+- What goes on slots 1 and 2 is the hero's choice: `Loadout.slotted` and `PlayerState.slotted` (ids: the class's own two, or an ability card learned), checked by `readLoadout` with `slotsProblem` (two, different, each in `slottable`), and the Sorceress's worn attunement, `Loadout.attunement` and `PlayerState.attunement` (an attunement card learned, `attunementProblem`). Absent, the class's two and plain bolts, so nothing changes for anyone who has slotted nothing.
+- `heroAbilities` reads the slots, so a slotted ability fires on its slot on the server and in prediction alike, with its own cooldown as before. An ability card fires the ability it turns (`CARD_ABILITY_BASE`, from the note's "From" column: Shield Rush and Blazing Charge a Charge, Thorn Ring a Frost Ring, Smoke Bomb a Disengage) until its own effect is built; the action bar names it for the card (`abilityTitle`).
+- They change only where slotted perks and specializations do (`slotsOpen`: the village, a rest room reached, the antechamber); elsewhere `HostSession` keeps the hero's, and a restart keeps them.
+- The browser's save: `ProfileData.slotted` and `attunement`, `Profile.slots`, `slotAbility(slot, id)` (one already on the other slot changes places), `attune(id)`; the loadout carries them; a new class or an edited save puts back what it could not have (`settleSlots`). No screen sets them yet.
+- Tests: `abilitySlots.test.ts` (every ability card and only those has a base; the list; each refusal; `readLoadout`; a Knight with Whirlwind on 1 and Shield Rush on 2 fires them in that order; the room keeps the slots mid-fight and takes them in the antechamber); `tests/class-save.ts` (a Sorceress slots Thorn Ring, swaps it, wears Fire Bolts; the server takes it, a reload keeps it; an edited save's unknown slot goes back).
+
+check green (964); test:net green.
+
+**Learned**
+
+- Every ability card is a specialization's version of its class's Q or E, or its Crescendo, so the slot can fire the base ability today and each card's effect can later switch on the slotted id instead of on a specialization, with nothing else to move.
+
+**Next**
+
+- The Abilities tab on the hero screen: the learned list, the two slots at the top (keys and a pad first), the Sorceress's attunement row, open where `slotsOpen` allows and read-only elsewhere; then each card's effect.
+- jump: none (nothing to see until the tab).
+
 ## 2026-12-07: Session 413, the card screen (the cards item, part)
 
 **What changed**

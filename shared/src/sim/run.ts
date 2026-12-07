@@ -189,6 +189,8 @@ export function restartRun(state: SimState, world: World): void {
     if (p.hpBase !== undefined) fresh.hpBase = p.hpBase;
     if (p.look) fresh.look = p.look;
     if (p.heroClass) fresh.heroClass = p.heroClass;
+    if (p.slotted) fresh.slotted = p.slotted;
+    if (p.attunement) fresh.attunement = p.attunement;
     if (p.champion) fresh.champion = p.champion;
     if (p.bagRoom) fresh.bagRoom = p.bagRoom;
     if (p.spec) fresh.spec = p.spec;
