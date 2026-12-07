@@ -2940,6 +2940,8 @@ export const tuning = {
      */
     galleryHall: true,
     galleryShare: 0.5,
+    /** The road's last fight (towns 3): the gatehouse's band is this many times a room's budget for its size, the tougher band `docs/towns.md` asks for. */
+    gatehouseBudget: 1.6,
     /**
      * The ember lake (dungeon scale 4, the Forge-Depths'): on this share of Forge floors one fight room is
      * a lake of lava with a causeway from every doorway to its middle and islands a running hop off it
@@ -4979,6 +4981,7 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'dungeonLook.processionalGlowOpacity': [0, 1, 0.05],
   'dungeon.chasmShare': [0, 1, 0.05],
   'dungeon.galleryShare': [0, 1, 0.05],
+  'dungeon.gatehouseBudget': [1, 3, 0.1],
   'dungeon.emberLakeShare': [0, 1, 0.05],
   'dungeonLook.hauntedCryptFogDensity': [0, 0.1, 0.001],
   'dungeonLook.goblinWarrensFogDensity': [0, 0.1, 0.001],

@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 451, the gatehouse ends the road, and a bot party runs it (Towns 3, part)
+
+**What changed**
+
+- `sim/floorRun.ts`: clearing the gatehouse ends the run as the Warden's fall does (`won`, `runWon`, a drop where the last enemy fell, the ring home after `loop.homeRingDelayS`), so the road's last stretch has an end; Towns 4 makes that ring the hand-off into town two. Its band is the tougher one `docs/towns.md` asks for: `dungeon.gatehouseBudget` (1.6, panel 1 to 3) times a room's budget for its size.
+- Tests: `level/road.test.ts` gains the gate's second half: a hero and three henchmen run both stretches of three seeds, every ambush a real fight and cleared, the first stretch reaching the camp with its two rings (on and home), the second's gatehouse (more than three enemies) ending the run with the ring home open after its count; and the band growing with `gatehouseBudget`. check 845, test:net green; the replays (no roads) hash as before.
+
+**Learned**
+
+- Nothing in the run's code needed the Warden in particular to end a run, only a room kind to say so: the ring home, the drop and the summary all follow `won`.
+- The bot party is set down in each fight in road order, as the chasm and gallery tests set theirs down; walking it gate to camp with a driven hero is the lag lab's harness's work once roads are runs.
+
+**Next**
+
+- The rest of Towns 3 is how a road looks and who is on it: cliffs and trees for walls, sky and sun, the tree or cart drawn across a shut way, the camp's fire (`client/src/render/`), and the road's band (wolves, an ogre, bandits; a roster beside `ROSTERS`, which may want a `(design)` question on whether it is E1-sized work). Then Towns 4 **(Fable)**.
+- jump: road-stretch (the first stretch; the gatehouse is on the second, no jump to it yet).
+
 ## 2026-12-07: Session 450, the road kit's pieces and a seeded stretch (Towns 3, part)
 
 **What changed**
