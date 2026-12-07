@@ -101,6 +101,13 @@ describe('the road kit', () => {
           let most = 0;
           for (let i = 0; i < 60 * 240 && !host.sim.floor!.cleared.includes(room.id); i++) {
             host.tick();
+            // The hero walks toward the fight as a player would (Session 460): left standing in a
+            // corner, the bow and the staff stay at their leader's side out of reach of a far band.
+            if (i % 180 === 0) {
+              const live = host.sim.enemies.filter((e) => e.ai !== 'dead');
+              const near = live.sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z))[0];
+              if (near && Math.hypot(near.x - me.x, near.z - me.z) > 10) Object.assign(me, { x: me.x + (near.x - me.x) * 0.6, z: me.z + (near.z - me.z) * 0.6 });
+            }
             most = Math.max(most, host.sim.enemies.filter((e) => e.ai !== 'dead').length);
           }
           // A real fight, not an empty room; the gatehouse's band outnumbers an ambush's first group.

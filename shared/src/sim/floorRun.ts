@@ -520,7 +520,7 @@ function spawnRoomGroup(state: SimState, world: World, room: PieceInfo, part: 'f
       // among the skeletons, from the same draws.
       const nth = placed.get(g.kind) ?? 0;
       placed.set(g.kind, nth + 1);
-      createEnemy(state, world, roomKindAt(g.kind, nth, dungeonTypeOf(spec)), x, z, Math.atan2(avgX - x, avgZ - z));
+      createEnemy(state, world, roomKindAt(g.kind, nth, dungeonTypeOf(spec), !!spec.road), x, z, Math.atan2(avgX - x, avgZ - z));
     }
   }
   return group.length;
@@ -564,7 +564,7 @@ function spawnMiniboss(state: SimState, world: World, room: PieceInfo): EnemySta
   const big = room.kind !== 'small' && room.kind !== 'guard';
   const tier = roomTier({ big, floor: spec.floor, difficulty: spec.difficulty ?? 1 });
   // A Warrens floor's is a Cave Ogre where the Crypt's is a Bone Brute (E1i): same draws, same spot.
-  const kind = roomKindIn(tier >= tuning.miniboss.knightFromTier ? 'knight' : 'brute', dungeonTypeOf(spec));
+  const kind = roomKindIn(tier >= tuning.miniboss.knightFromTier ? 'knight' : 'brute', dungeonTypeOf(spec), !!spec.road);
   const exit = layout.pieces[layout.def.exit].bounds;
   const ex = (exit.minX + exit.maxX) / 2;
   const ez = (exit.minZ + exit.maxZ) / 2;

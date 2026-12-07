@@ -2,6 +2,27 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 460, the road's wolves (Towns 3, part)
+
+**What changed**
+
+- The first of the road's band ("Wolves, an ogre, bandits", `docs/towns.md` 3): the Grey Wolf, a new kind `wolf` on the charger role and the Crypt Hound's brain with numbers of its own in `tuning.wolf` (50 health to the hound's 45, 5.2 m/s to 4.4, a 700 ms wind-up to 800, an 8 m lunge to 11 for 12 damage to 14 and a 2 m shove to 3.5, back in 1.8 s to 2.2; panel ranges on health, speed, wind-up, damage and cooldown). It bites (edge) and no Bone Priest raises it.
+- `ROAD_KINDS` in `roles.ts`: on a road (`FloorSpec.road`) an ambush's composer Hounds spawn as wolves and its Brutes as the Warrens' Cave Ogre, from the same draws, so a seed's clearing keeps its shape; the mini-boss's Brute too. The rest of a road's band is still the Crypt's until the bandits come.
+- Its look (`EnemyView.buildWolf`): grey fur over the Hound's stance, a pale ruff and muzzle, ears up, a low bushy tail, yellow eyes; on the colourful list, its own portrait flesh.
+- Gate: `shared/src/sim/roadWolf.test.ts` (role, type, name, no raise, its numbers against the hound's; the road's dressing and none off it; five seeds' gatehouse bands hold wolves and ogres and never a Hound or a Brute; its wind-up and its bite); `tests/enemy-draws.ts` builds it, `tests/enemy-portraits.ts` tells it from bone; `road.test.ts`'s bot party clears both stretches of three seeds, its hero now walking toward the fight.
+
+check green (850).
+
+**Learned**
+
+- The Warrens' room swap was the right seam: a road needs no composer of its own, only its dressing of each role.
+- The road's bot clear stalled once on seed 11's second stretch: not the wolves (that ambush had none) but the run's draws shifting, so a Priest and a Shieldbearer stood 17 m from the idle bot hero, past the bow's and staff's reach from their leader's side, and the sword alone could not outpace the raises. The test's hero now walks toward the nearest enemy every 3 s, as a player does; all six stretches clear in 23 to 59 s.
+
+**Next**
+
+- Towns 3: the bandits (fodder and archer, then a shield), in place of the road's skeletons. Then Towns 4 **(Fable)**.
+- jump: road-gatehouse (the gatehouse band: wolves and an ogre among it).
+
 ## 2026-12-07: Session 459, a low bank for the road's walls (Towns 3, part)
 
 **What changed**
