@@ -22,6 +22,9 @@ export interface JumpHero {
   level: number;
   worn: Partial<Record<BodySlot, string>>;
   potions: number;
+  /** The cards it has learned and what is on slots 1 and 2 (the cards item); none and the class's two when absent. */
+  cards?: string[];
+  slotted?: [string, string];
 }
 
 export interface JumpPoint {
@@ -224,6 +227,21 @@ export const JUMPS: readonly JumpPoint[] = [
     demo: WALK_IN_AND_FIGHT,
   },
   {
+    id: 'knight-cards',
+    name: "The Knight's cards",
+    question: 'With Shield Rush on 1 and Consecrate on 2, does turning a crowd onto you and standing in the holy ring feel like the Knight?',
+    run: { ...crypt(1011), level: 20 },
+    floor: 1,
+    start: 'big',
+    hero: {
+      ...KNIGHT(20, 'steel'),
+      cards: ['knight.shield-rush', 'knight.consecrate', 'knight.bulwark', 'knight.mercy', 'knight.wide-rush'],
+      slotted: ['knight.shield-rush', 'knight.consecrate'],
+    },
+    henchmen: [],
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
     id: 'crypt-residents',
     name: "The Crypt's new residents",
     question: 'Can you tell the ghoul, the cultist and the rat swarm from the skeletons, and from each other, mid-fight?',
@@ -345,6 +363,8 @@ export function jumpLoadout(j: JumpPoint, name: string): Loadout {
     look: lookOf(worn),
     heroClass: jumpClass(j),
     potions: Math.min(tuning.loop.potionMax, j.hero.potions),
+    ...(j.hero.cards ? { cards: [...j.hero.cards] } : {}),
+    ...(j.hero.slotted ? { slotted: [...j.hero.slotted] as [string, string] } : {}),
   };
 }
 

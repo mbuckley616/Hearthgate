@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 417, the knight-cards jump
+
+**What changed**
+
+- A jump's hero may carry cards and slots (`JumpHero.cards`, `slotted`), on the room's loadout and the page's throwaway profile alike, so a jump can stand a hero with cards in a fight (a jump's room puts its own loadout in place of every one the page sends, so a card learned in a jump never reaches the fight).
+- `?jump=knight-cards`: a level-20 steel Knight in the big room of the Crypt crowd's floor with Shield Rush on 1 and Consecrate on 2, Bulwark, Mercy and Wide Rush learned; its question asks whether turning a crowd onto you and standing in the ring feels like the Knight.
+- Tests: `jumps.test.ts` (every jump's loadout is one the server takes; knight-cards' slots and cards come through `readLoadout`); `abilities-tab.e2e.ts` (on the jump the server's hero has the two on its slots, the action bar names Shield Rush, the Abilities tab shows them and the three always on). The tab's own test now presses S again when a slow headless frame misses the tap, as the smoke test holds its keys.
+
+check green (969); test:net green; abilities-tab and jumps e2e green.
+
+**Learned**
+
+- Every jump's loadout already passed `readLoadout`; now a test says so, since a jump with cards is the first that could fail it.
+
+**Next**
+
+- The Spellblade's half of the Knight's cards (Blazing Charge, Blade Storm, Spectral Blades and their upgrades), then the other classes' cards, one class a session.
+- jump: knight-cards
+
 ## 2026-12-07: Session 416, the Knight's Paladin cards act (the cards item, part)
 
 **What changed**

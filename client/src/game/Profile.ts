@@ -247,7 +247,7 @@ export class Profile {
       return;
     }
     this.keys = { data: `hearthgate.jump.profile`, champion: `hearthgate.jump.champion`, village: `hearthgate.jump.village` };
-    this.data = { ...fresh(), name: Profile.load().name, xp: oneHeroXp(jumpXp(jump)), worn: jumpWorn(jump), bag: emptyBag(), potions: jump.hero.potions, heroClass: jumpClass(jump) };
+    this.data = { ...fresh(), name: Profile.load().name, xp: oneHeroXp(jumpXp(jump)), worn: jumpWorn(jump), bag: emptyBag(), potions: jump.hero.potions, heroClass: jumpClass(jump), ...(jump.hero.cards ? { cards: [...jump.hero.cards] } : {}), ...(jump.hero.slotted ? { slotted: [...jump.hero.slotted] as [string, string] } : {}) };
     this.champion = emptyChampion();
     this.village = jumpVillage(jump) ?? emptyVillage(`jump-${jump.id}`);
   }

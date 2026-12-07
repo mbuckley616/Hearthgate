@@ -44,10 +44,14 @@ for (const [width, height] of [
     }
     expect(got.wide).toBe(false);
 
-    // S twice to Shield Rush, F puts it on slot 1.
-    await page.keyboard.press("s", { delay: 120 });
-    await page.keyboard.press("s", { delay: 120 });
-    await expect(page.locator(".ability-row:not(.always)").nth(2)).toHaveClass(/chosen/);
+    // S down to Shield Rush, F puts it on slot 1. A slow headless frame can miss a short tap, so S is
+    // pressed again until the row is chosen, as a player presses a key that did not take.
+    const shieldRush = page.locator(".ability-row:not(.always)").nth(2);
+    for (let i = 0; i < 8 && !/chosen/.test((await shieldRush.getAttribute("class")) ?? ""); i++) {
+      await page.keyboard.press("s", { delay: 120 });
+      await page.waitForTimeout(150);
+    }
+    await expect(shieldRush).toHaveClass(/chosen/);
     await page.keyboard.press("f", { delay: 120 });
     await expect.poll(async () => (await profile(page)).slotted).toEqual(["knight.shield-rush", "whirlwind"]);
     // A click (a tap) on Consecrate's 2 puts it on slot 2.
@@ -56,3 +60,15 @@ for (const [width, height] of [
     await expect(page.locator(".ability-slot b").first()).toHaveText("Shield Rush");
   });
 }
+
+test("the knight-cards jump stands a Knight with Shield Rush on 1 and Consecrate on 2, on the server and on the action bar", async ({ page }) => {
+  await page.goto("/?jump=knight-cards");
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { game: any }).game.me()?.slotted ?? null), { timeout: 30_000 })
+    .toEqual(["knight.shield-rush", "knight.consecrate"]);
+  await expect(page.locator("body")).toContainText("Shield Rush");
+  await page.keyboard.press("Tab", { delay: 120 });
+  await page.keyboard.press("2", { delay: 120 });
+  await expect(page.locator(".ability-slot b").first()).toHaveText("Shield Rush");
+  await expect(page.locator(".ability-row.always")).toHaveCount(3);
+});

@@ -3,6 +3,7 @@ import type { World } from '../level/arena';
 import { floorLevel, insidePiece } from '../level/floor';
 import { SIDE_DIR } from '../level/kit';
 import { PROTOCOL_VERSION, type ToPeer } from '../net/protocol';
+import { readLoadout } from '../net/validate';
 import { CATALOGUE } from '../sim/catalogue';
 import { emptyMods, xpForLevel } from '../sim/gear';
 import { bossOf, clearsLeft } from '../sim/floorRun';
@@ -71,6 +72,13 @@ describe('jump points', () => {
       for (const id of Object.values(j.hero.worn)) expect(canWear(cls, id), `${j.id}: ${cls} in ${id}`).toBe(true);
     }
     expect(jumpClass(jumpById('party-four')!)).toBe('rogue');
+  });
+
+  it("give every hero a loadout the server takes, the knight-cards hero its cards on its slots", () => {
+    for (const j of JUMPS) expect(readLoadout(JSON.parse(JSON.stringify(jumpLoadout(j, 'p')))), j.id).not.toBeNull();
+    const l = readLoadout(JSON.parse(JSON.stringify(jumpLoadout(jumpById('knight-cards')!, 'p'))));
+    expect(l?.slotted).toEqual(['knight.shield-rush', 'knight.consecrate']);
+    expect(l?.cards).toContain('knight.wide-rush');
   });
 
   it('gravehand: Mossgate Barrow floor 2, the party just outside the boss hall, facing in', () => {
