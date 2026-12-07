@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 449, tier III and IV priced in other towns' materials, behind a switch (Towns 2, done)
+
+**What changed**
+
+- `upgradeCost(tier, town)` adds the towns note's materials (`TIER_MATERIALS`, `docs/towns.md` "What each town's upgrades need"): Hearthwick's tier III asks heartwood, IV heartwood and rime crystal, `village.materialTierIII` (12) and `materialTierIV` (20) of each; Mossford's III asks grave silver, and so on for the four. `upgradeProblem` names a short material ("12 more heartwood") and `applyUpgrade` pays it from the village save's `materials`, on the host as every build is.
+- All of it is behind `village.materialPrices`, **off**: switched on today no Hearthwick building could pass tier II until Mossford's dungeons exist (towns 5), the Random tab (shrine III) with them. The question is in `decisions.md` Pending (B recommended: on when the road to Mossford opens). Off, every price is as before.
+- The browser: `costIcons` draws the four materials (a pale ingot, a red-cored log, an ore with embers, a blue shard), each with its name for a screen reader; a keeper's card, its tier path and the village map show a material in a price as lumber and stone are shown, short in ember. The map's stock line shows a material once there is some.
+- Tests: `villageSave.test.ts` (the prices by tier and town, a tier III refused short of heartwood and paid with enough, off as before), `tests/cost-icons.ts` (a material's icon, short and ok, `canPay` and `shortBy`). check 839, test:net green.
+
+**Learned**
+
+- The approved note and today's game disagree for a while: the note expects Mossford to exist before tier III needs heartwood. Building the rule behind a switch keeps the gate testable (the panel turns it on) without closing tier III for every player until towns 5.
+
+**Next**
+
+- Towns 2's gate is met with the switch on (a run banks grave silver, Session 448; a tier III build asks for heartwood); its default waits on Michael's answer. Next: Towns 3, the road kit (outdoor pieces, sky and light, the ambush, the camp), or Dungeon scale 6's pillar lake and split hall.
+- jump: village-new (the debug panel's `village.materialPrices` on, F at Keeper Wren, Build: the tier III row asks heartwood, IV heartwood and rime crystal).
+
 ## 2026-12-07: Session 448, grave silver banks (Towns 2, part)
 
 **What changed**

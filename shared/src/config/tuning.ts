@@ -2686,6 +2686,14 @@ export const tuning = {
     upgradeStone: 30,
     upgradeCoin: 80,
     upgradeGrowth: 2.4,
+    /**
+     * Towns 2 (docs/towns.md, "What each town's upgrades need"): tier III also asks one other town's
+     * material, tier IV two others', this much of each. Off until Michael answers whether Hearthwick's
+     * tier III waits for Mossford (decisions.md, 7 Dec); off, tiers III and IV cost what they always did.
+     */
+    materialPrices: false,
+    materialTierIII: 12,
+    materialTierIV: 20,
     /** What a tier gives (P5, P9, P10 use these): the store's daily stock and the storehouse's stash. */
     stockBase: 4,
     stockPerTier: 2,
@@ -4790,6 +4798,8 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'loop.bossLumber': [0, 100, 1],
   'loop.bossStone': [0, 100, 1],
   'loop.graveSilverPerRoom': [0, 20, 1],
+  'village.materialTierIII': [0, 100, 1],
+  'village.materialTierIV': [0, 200, 1],
   'loop.bossGraveSilver': [0, 60, 1],
   'loop.bossDropsMax': [1, 5, 1],
   'loop.bossDropMinTier': [1, 5, 1],
