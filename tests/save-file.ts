@@ -39,7 +39,8 @@ assert.ok(saved.village.stash?.[3], 'the stash was saved');
 
 const text = exportSave(keyStore);
 const file = JSON.parse(text);
-assert.ok(file.keys['hearthgate.profile.v2'] && file.keys['hearthgate.village.v1'], 'the hero and the village are in the file');
+// The village lives in the world save since towns 1 (`hearthgate.world.v1`).
+assert.ok(file.keys['hearthgate.profile.v2'] && file.keys['hearthgate.world.v1'], 'the hero and the village are in the file');
 assert.ok(!('hearthgate.jump.profile' in file.keys), "a jump's throwaway hero is not");
 assert.ok(!('combat-slice.settings.v1' in file.keys), 'nor the settings');
 ok('export: the hero and the village, no jump and no settings');
@@ -64,7 +65,7 @@ store.set('hearthgate.champion.v1', '{"points":99}');
 const noChampion = readSaveFile(JSON.stringify({ game: 'hearthgate', version: 1, keys: { 'hearthgate.profile.v2': file.keys['hearthgate.profile.v2'] } }));
 assert.ok(typeof noChampion !== 'string');
 importSave(keyStore, noChampion);
-assert.ok(!store.has('hearthgate.champion.v1') && !store.has('hearthgate.village.v1'), "the browser's other save keys go");
+assert.ok(!store.has('hearthgate.champion.v1') && !store.has('hearthgate.world.v1'), "the browser's other save keys go");
 ok('import replaces, never mixes');
 
 const snapshot = JSON.stringify([...store]);

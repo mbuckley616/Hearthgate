@@ -417,7 +417,7 @@ test("solo with the network off (Solo first 2): the village, the ring onto a flo
     expect(back.code).toBe(home);
     expect(back.stats.snaps).toBe(0);
     // The village the run came home to is still this browser's own save.
-    expect(await page.evaluate(() => !!localStorage.getItem("hearthgate.village.v1"))).toBe(true);
+    expect(await page.evaluate(() => !!localStorage.getItem("hearthgate.world.v1"))).toBe(true);
     expect(errors).toEqual([]);
   } finally {
     await context.setOffline(false);

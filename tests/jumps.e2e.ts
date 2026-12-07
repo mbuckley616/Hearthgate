@@ -10,7 +10,7 @@ test("a jump plays on a throwaway save and leaves the real one alone", async ({ 
   await page.goto("/?play");
   await page.waitForFunction(() => (window as any).game?.session?.playing, null, { timeout: 30_000 });
   await page.evaluate(() => (window as any).game.profile.save());
-  const keys = ["hearthgate.profile.v2", "hearthgate.champion.v1", "hearthgate.village.v1"];
+  const keys = ["hearthgate.profile.v2", "hearthgate.champion.v1", "hearthgate.world.v1"];
   const before = await page.evaluate((ks) => ks.map((k) => localStorage.getItem(k)), keys);
   expect(before.every((v) => v !== null)).toBe(true);
 
