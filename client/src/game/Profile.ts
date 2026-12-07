@@ -20,7 +20,8 @@ import {
   type GearItem,
   type Worn,
 } from '@hearthgate/shared/sim/catalogue';
-import { levelFor, oneHeroXp, type Item } from '@hearthgate/shared/sim/gear';
+import { heroLevel, levelFor, oneHeroXp, type Item } from '@hearthgate/shared/sim/gear';
+import { cardsProblem, keepableCards } from '@hearthgate/shared/sim/cards';
 import { HERO_CLASSES, canWear, classFromSave, type HeroClass } from '@hearthgate/shared/sim/classes';
 import type { Loadout } from '@hearthgate/shared/sim/coop';
 import { bagRoomOf, materialSpaces, roomFor, type Materials } from '@hearthgate/shared/sim/bagRoom';
@@ -83,6 +84,8 @@ export interface ProfileData {
    * once for an old save. Set, it binds what the hero may wear here and on the server (`readLoadout`).
    */
   heroClass?: HeroClass;
+  /** The cards learned (the cards item), by id, oldest first; kept only while the class and the level allow them. */
+  cards?: string[];
   /** Health potions on the belt (D4): the server's count, saved so the next room starts with them. */
   potions?: number;
   /** Blue (Magicka) potions on the belt, the same way. */
@@ -327,6 +330,11 @@ export class Profile {
         // A piece with no room to come off into leaves the class unpicked, so the class screen opens and settles it with the stash.
         if (Object.values(out.worn).some((i) => i && !canWear(heroClass, i.id))) delete out.heroClass;
       } else delete out.heroClass;
+      // Cards an edited save could not have learned are dropped here, so the server never refuses the loadout.
+      const cards = Array.isArray(parsed.cards) ? parsed.cards.filter((id): id is string => typeof id === 'string') : [];
+      const kept = out.heroClass ? keepableCards(out.heroClass, heroLevel(out), cards) : [];
+      if (kept.length > 0) out.cards = kept;
+      else delete out.cards;
       return out;
     } catch {
       return fresh();
@@ -410,9 +418,26 @@ export class Profile {
    * or the class's plain starter weapon. The hero's level is unchanged.
    */
   chooseClass(cls: HeroClass): void {
+    // Another class's cards are not this one's; the shared list's stay.
+    if (this.data.heroClass !== cls && this.data.cards) this.data.cards = keepableCards(cls, heroLevel(this.data), this.data.cards);
     this.data.heroClass = cls;
     settleWorn(this.data, cls, this.stash());
     this.save();
+  }
+
+  /** The cards learned, oldest first. */
+  get cards(): readonly string[] {
+    return this.data.cards ?? [];
+  }
+
+  /** Learn a card from a choice: false when this hero could not have it now (another class's, past their level, a need unmet). */
+  learnCard(id: string): boolean {
+    const cls = this.data.heroClass;
+    const next = [...(this.data.cards ?? []), id];
+    if (!cls || cardsProblem(cls, heroLevel(this.data), next)) return false;
+    this.data.cards = next;
+    this.save();
+    return true;
   }
 
   /** Wear the item in this bag space; what was worn there goes into its place. False when the wearer may not. */
@@ -842,6 +867,7 @@ export class Profile {
       name: this.data.name || 'Player',
       xp: { ...this.data.xp },
       ...(this.data.heroClass ? { heroClass: this.data.heroClass } : {}),
+      ...(this.data.heroClass && this.data.cards?.length ? { cards: [...this.data.cards] } : {}),
       talents,
       mods,
       maxHp: tuning.combat.heroMaxHp + mods.maxHp,

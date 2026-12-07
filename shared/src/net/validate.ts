@@ -1,8 +1,9 @@
 import { FAMILY_STYLE, OFFHAND_ABILITY, STYLES, tuning, type EnemyKind, type OffhandKind, type Style, type WeaponFamily } from '../config/tuning';
 import type { Loadout } from '../sim/coop';
-import { emptyMods, type Perk, type StatKind } from '../sim/gear';
+import { emptyMods, heroLevel, type Perk, type StatKind } from '../sim/gear';
 import { BAG_SIZE, BODY_SLOTS, CATALOGUE, entryOf, socketsOf, wearableBy, type BodySlot, type GearItem, type Worn } from '../sim/catalogue';
 import { TALENT_IDS, boardProblem, type TalentRanks } from '../sim/talents';
+import { cardsProblem } from '../sim/cards';
 import { readMastery } from '../sim/mastery';
 import { CHAMPION_IDS, SLOTTED_IDS, championProblem, type ChampionRanks, type ChampionState, type SlottedId } from '../sim/champion';
 import { DAMAGE_TYPES, type DamageType, type PlayerCommand } from '../sim/types';
@@ -220,6 +221,12 @@ export function readLoadout(v: unknown): Loadout | null {
     const cls = v.heroClass as HeroClass;
     if (loadout.look && !loadout.look.every((id) => canWear(cls, id))) return null;
     loadout.heroClass = cls;
+  }
+  // The cards learned (the cards item): only with a class, each one it could have learned by its level.
+  if (v.cards !== undefined) {
+    if (!loadout.heroClass || !Array.isArray(v.cards) || !v.cards.every((id) => typeof id === 'string')) return null;
+    if (cardsProblem(loadout.heroClass, heroLevel(loadout), v.cards as string[])) return null;
+    if (v.cards.length > 0) loadout.cards = [...(v.cards as string[])];
   }
   // The potion belt (D4): a count, never past what a belt holds.
   if (v.potions !== undefined) {

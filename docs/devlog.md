@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 412, the cards learned on the save and the loadout (the cards item, part)
+
+**What changed**
+
+- `Loadout.cards` (ids, oldest first) and `readLoadout`'s check: only with a class, and refused when `cardsProblem` finds one that is another class's, past the hero's level, learned twice, an upgrade without its need, Glide, or more cards than choices so far, as the talent board is checked against its XP.
+- The browser's save: `ProfileData.cards`, `Profile.learnCard` (false for what this hero could not have now), the loadout carrying them, a reload keeping them; taking another class keeps only the shared list's cards (`keepableCards`), and an edited save drops what it could not have on load, so the server never refuses it.
+- Nothing a player sees yet: no screen offers a card, and no card does anything in the fight.
+- Tests: `cards.test.ts` (the loadout's check, each refusal, what a save keeps, an upgrade read before its need); `tests/class-save.ts` (a Knight learns two and is refused a Rogue card and a level-50 one, the server takes the loadout, a reload keeps them, a new class keeps the shared card, an edited save drops the rest).
+
+check green (956 and the checks); test:net green.
+
+**Learned**
+
+- An upgrade saved before its need reads as unmet in one pass; `keepableCards` takes a second pass so its order in an edited save does not cost it.
+
+**Next**
+
+- The card screen when a fight ends at a choice level (`cardsOffered`), then the Abilities tab with its slots and the Sorceress's attunement, then each card's effect.
+- jump: none (nothing to see yet).
+
 ## 2026-12-07: Session 411, the cards' table and what a choice offers (the cards item, part)
 
 **What changed**

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { tuning } from '../config/tuning';
-import { CARDS, CARDS_A_CHOICE, cardById, cardsOffered, choiceLevels, knownWithoutCards } from './cards';
+import { readLoadout } from '../net/validate';
+import { CARDS, CARDS_A_CHOICE, cardById, cardsOffered, cardsProblem, choiceLevels, keepableCards, knownWithoutCards } from './cards';
+import { emptyMods, xpForLevel } from './gear';
+import { emptyTalents } from './talents';
 import { HERO_CLASSES, type HeroClass } from './classes';
 
 /** Play every choice to the cap, always taking the first card offered. */
@@ -83,5 +86,38 @@ describe('the cards (the progression note, "The cards")', () => {
       expect(new Set(learned).size).toBe(learned.length);
       expect(learned).toHaveLength(13);
     }
+  });
+});
+
+describe('the cards on a loadout (the cards item: the save and the server)', () => {
+  const at = (level: number) => {
+    const x = xpForLevel(level);
+    return { name: 'Ann', xp: { sword: x, bow: x, staff: x }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+  };
+
+  it('takes cards the class could have learned by its level', () => {
+    expect(cardsProblem('knight', 4, ['knight.shield-rush', 'knight.consecrate'])).toBeNull();
+    expect(readLoadout({ ...at(4), heroClass: 'knight', cards: ['knight.shield-rush', 'shared.full-chain'] })?.cards).toEqual(['knight.shield-rush', 'shared.full-chain']);
+    expect(readLoadout({ ...at(4), heroClass: 'knight', cards: [] })?.cards).toBeUndefined();
+  });
+
+  it('refuses another class\'s card, one past the level, one twice, more than the choices, or an upgrade before its need', () => {
+    expect(cardsProblem('knight', 10, ['rogue.smoke-bomb'])).toMatch(/another class/);
+    expect(cardsProblem('knight', 2, ['knight.consecrate'])).toMatch(/opens at level 4/);
+    expect(cardsProblem('knight', 10, ['knight.mercy', 'knight.mercy'])).toMatch(/twice/);
+    expect(cardsProblem('knight', 3, ['knight.shield-rush', 'shared.full-chain'])).toMatch(/more cards/);
+    expect(cardsProblem('knight', 20, ['knight.wide-rush'])).toMatch(/needs/);
+    expect(cardsProblem('knight', 20, ['knight.shield-rush', 'knight.wide-rush'])).toBeNull();
+    // A need the class has without a card: the Rogue's Shadowstep.
+    expect(cardsProblem('rogue', 8, ['rogue.long-shadow'])).toBeNull();
+    expect(cardsProblem('knight', 50, ['shared.glide'])).toMatch(/no card/);
+    expect(readLoadout({ ...at(2), heroClass: 'knight', cards: ['knight.consecrate'] })).toBeNull();
+    expect(readLoadout({ ...at(10), cards: ['shared.full-chain'] })).toBeNull();
+    expect(readLoadout({ ...at(10), heroClass: 'knight', cards: [7] })).toBeNull();
+  });
+
+  it('keeps what an outgrown or edited save may still have, an upgrade read before its need included', () => {
+    expect(keepableCards('knight', 20, ['knight.wide-rush', 'rogue.smoke-bomb', 'knight.shield-rush', 'shared.full-chain'])).toEqual(['knight.shield-rush', 'shared.full-chain', 'knight.wide-rush']);
+    expect(keepableCards('sorceress', 20, ['knight.shield-rush', 'shared.full-chain'])).toEqual(['shared.full-chain']);
   });
 });

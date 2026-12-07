@@ -168,3 +168,33 @@ export function cardsOffered(cls: HeroClass, level: number, learned: readonly st
   const left = open.filter((c) => c.level <= previous).sort((a, b) => a.level - b.level);
   return [...fresh, ...left].slice(0, CARDS_A_CHOICE);
 }
+
+/**
+ * Why a hero of `cls` at `level` could not have learned `cards`, or null: a card that is not theirs
+ * or not yet offered at their level, one twice, more than their choices so far, or an upgrade
+ * without what it needs. The server applies it to a loadout as it applies `boardProblem` to a board.
+ */
+export function cardsProblem(cls: HeroClass, level: number, cards: readonly string[]): string | null {
+  if (cards.length > choiceLevels(level).length) return 'more cards than choices';
+  const known = new Set([...knownWithoutCards(cls), ...cards]);
+  const seen = new Set<string>();
+  for (const id of cards) {
+    const c = cardById(id);
+    if (!c || c.later) return `${id} is no card`;
+    if (c.owner !== cls && c.owner !== 'shared') return `${id} is another class's`;
+    if (c.level > level) return `${id} opens at level ${c.level}`;
+    if (seen.has(id)) return `${id} twice`;
+    seen.add(id);
+    if (c.needs && !known.has(c.needs)) return `${id} needs ${c.needs}`;
+  }
+  return null;
+}
+
+/** The cards of `cards` a hero of `cls` at `level` may keep, in order: what an edited or outgrown save keeps. */
+export function keepableCards(cls: HeroClass, level: number, cards: readonly string[]): string[] {
+  const kept: string[] = [];
+  for (const id of cards) if (!cardsProblem(cls, level, [...kept, id])) kept.push(id);
+  // An upgrade read before what it needs is dropped above; a second pass picks it up once that is kept.
+  for (const id of cards) if (!kept.includes(id) && !cardsProblem(cls, level, [...kept, id])) kept.push(id);
+  return kept;
+}
