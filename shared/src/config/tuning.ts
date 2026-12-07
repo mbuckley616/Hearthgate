@@ -3459,6 +3459,8 @@ export const tuning = {
     deflectDurationMs: 450,
     deflectRecoveryMs: 150,
     deflectCooldownMs: 2500,
+    /** Steady Guard (the Ranger's card): the deflect parries this much longer. */
+    steadyGuardMs: 150,
     // The parrying dagger's riposte (the builds pass, Michael's A, 9 Nov): a short parry on 3, and a hit
     // parried in it makes the next blow within the window a crit.
     riposteWindupMs: 0,
@@ -3467,6 +3469,8 @@ export const tuning = {
     riposteCooldownMs: 2500,
     riposteWindowMs: 2000,
     riposteCritMult: 1.5,
+    /** Quick Riposte (the Rogue's card): the riposte's cooldown is this share of its own. */
+    quickRiposteCooldownMult: 0.6,
     // The focus orb's Focus (the builds pass, Michael's A, 9 Nov): for a while every cast comes
     // faster and hits harder.
     focusWindupMs: 150,
@@ -3482,6 +3486,8 @@ export const tuning = {
     quickShotRecoveryMs: 250,
     quickShotCooldownMs: 2000,
     quickShotDamage: 0.9,
+    /** Triple Shot (the Rogue's card): a third bolt between the two, and the outer two this far apart (radians). */
+    tripleShotSpread: 0.08,
   },
 
   /** Soft targeting (brief: "Camera and controls"). */
@@ -4582,6 +4588,9 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'abilities.riposteCooldownMs': [0, 20000, 100],
   'abilities.riposteWindowMs': [0, 6000, 100],
   'abilities.riposteCritMult': [1, 3, 0.05],
+  'abilities.quickRiposteCooldownMult': [0.1, 1, 0.05],
+  'abilities.steadyGuardMs': [0, 600, 10],
+  'abilities.tripleShotSpread': [0, 0.5, 0.01],
   'abilities.focusCooldownMs': [0, 40000, 500],
   'abilities.focusSeconds': [0, 20, 0.5],
   'abilities.focusSpeed': [0, 1, 0.05],

@@ -9,7 +9,7 @@ import { levelFor } from './gear';
 import { abilityRank, castSpeedBonus, cooldownMult } from './talents';
 import { spawnArrow } from './projectiles';
 import { smashArc, smashCircle } from './smash';
-import { askSkeleton, graveCall, bladeStorm, blazingTrail, elementalStep, spectralBlades, brambleRain, consecrate, curseRing, elementalNova, novaElement, galeStep, isCurseRing, isThornRing, shadowSwap, thornRing, smokeBomb, snareTrap, fanOfKnives, shadowstep, taunt, wildGrowth } from './specs';
+import { hasCard, askSkeleton, graveCall, bladeStorm, blazingTrail, elementalStep, spectralBlades, brambleRain, consecrate, curseRing, elementalNova, novaElement, galeStep, isCurseRing, isThornRing, shadowSwap, thornRing, smokeBomb, snareTrap, fanOfKnives, shadowstep, taunt, wildGrowth } from './specs';
 import type { EnemyState, PlayerCommand, PlayerState, SimState } from './types';
 
 const DEG = Math.PI / 180;
@@ -40,7 +40,9 @@ export function startAbility(state: SimState, p: PlayerState, slot: 0 | 1 | 2, c
   else delete p.abilityCard;
   p.attackQueued = false;
   spendMagicka(p, kind);
-  if (slot === 2) p.offhandCooldown = timing.cooldown * cooldownMult(p);
+  // Quick Riposte (the Rogue's card): the riposte comes back sooner.
+  const quick = kind === 'riposte' && hasCard(p, 'rogue.quick-riposte') ? tuning.abilities.quickRiposteCooldownMult : 1;
+  if (slot === 2) p.offhandCooldown = timing.cooldown * cooldownMult(p) * quick;
   else p.cooldowns[p.style][slot] = timing.cooldown * cooldownMult(p);
   p.vx = 0;
   p.vz = 0;
@@ -234,7 +236,9 @@ function fire(state: SimState, p: PlayerState, kind: AbilityKind, cmd: PlayerCom
       // The hand crossbow (C5): two bolts from the off hand, a little apart.
       state.events.push({ kind: 'fire', playerId: p.id, projectile: 'arrow', heavy: false });
       const payload = { damage: a.quickShotDamage * base, poise: 1, knockback: 0, heavy: false };
-      for (const u of [-0.04, 0.04]) spawnArrow(state, p, payload, u, tuning.rangedCombo.arrowSpeed, false);
+      // Triple Shot (the Rogue's card): three, a little wider.
+      const spread = a.tripleShotSpread;
+      for (const u of hasCard(p, 'rogue.triple-shot') ? [-spread, 0, spread] : [-0.04, 0.04]) spawnArrow(state, p, payload, u, tuning.rangedCombo.arrowSpeed, false);
       break;
     }
     case 'bash': {
@@ -243,22 +247,27 @@ function fire(state: SimState, p: PlayerState, kind: AbilityKind, cmd: PlayerCom
       smashArc(state, props, p, p.x, p.z, a.bashRangeM, a.bashArcDeg, true);
       const fx = Math.sin(p.yaw);
       const fz = Math.cos(p.yaw);
+      // Shield Slam (the Knight's card): every enemy in the arc, not only the nearest.
+      const slam = hasCard(p, 'knight.shield-slam');
       let best: EnemyState | null = null;
       let bestD = Infinity;
+      const struck: EnemyState[] = [];
       for (const e of state.enemies) {
         if (!isTargetable(e) || Math.abs(e.y - p.y) > 1.2) continue;
         const dx = e.x - p.x;
         const dz = e.z - p.z;
         const d = Math.hypot(dx, dz);
-        if (d > a.bashRangeM + enemyStats(e.kind).radius || d >= bestD) continue;
+        if (d > a.bashRangeM + enemyStats(e.kind).radius || (!slam && d >= bestD)) continue;
         const off = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - p.yaw), Math.cos(Math.atan2(dx, dz) - p.yaw)));
         if (off > (a.bashArcDeg * DEG) / 2) continue;
         best = e;
         bestD = d;
+        if (slam) struck.push(e);
       }
-      if (best) {
-        const r = enemyStats(best.kind).radius;
-        damageEnemy(state, best, {
+      if (!slam && best) struck.push(best);
+      for (const hitE of struck) {
+        const r = enemyStats(hitE.kind).radius;
+        damageEnemy(state, hitE, {
           attackerId: p.id,
           damage: a.bashDamage * base,
           poise: 1000,
@@ -267,9 +276,9 @@ function fire(state: SimState, p: PlayerState, kind: AbilityKind, cmd: PlayerCom
           style: p.style,
           dirX: fx,
           dirZ: fz,
-          x: best.x - fx * r,
-          y: best.y + 1,
-          z: best.z - fz * r,
+          x: hitE.x - fx * r,
+          y: hitE.y + 1,
+          z: hitE.z - fz * r,
         });
         p.hitstop = hitstopFor(true);
       }

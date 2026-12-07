@@ -2,6 +2,27 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 423, the off-hand cards: Shield Slam, Triple Shot, Quick Riposte, Steady Guard (the cards item, part)
+
+**What changed**
+
+- Shield Slam (Knight): the shield's bash knocks down every enemy in its arc, not only the nearest.
+- Triple Shot (Rogue): the hand crossbow's Quick Shot looses three bolts, the outer two `abilities.tripleShotSpread` apart.
+- Quick Riposte (Rogue): the parrying dagger's Riposte cools down in `abilities.quickRiposteCooldownMult` (0.6) of its time.
+- Steady Guard (Ranger): the buckler's deflect parries `abilities.steadyGuardMs` (150 ms) past its own window.
+- All on the panel; each in `startAbility`, the ability's own case or `hurtHero`, so the server and prediction agree. `smallCards.test.ts`, 4 tests.
+
+check green (1012).
+
+**Learned**
+
+- Quick Draw (charged shots sooner) moves the line between a tap and a heavy, which the slots' `holdTicks` and the browser's charge cue both read; it is left for its own session rather than squeezed in.
+
+**Next**
+
+- Quick Draw; then the Crescendo cards (Judgement, Blade Tempest, Army of the Dead, Cataclysm, Wildwood, Stormcaller, Thousand Cuts) as abilities of their own on their slot; then jumps for each class's cards.
+- jump: knight-cards for Shield Slam once a jump carries it (the knight-cards hero has a shield, not the card).
+
 ## 2026-12-07: Session 422, Venom Blades and Vanish (the cards item, part)
 
 **What changed**

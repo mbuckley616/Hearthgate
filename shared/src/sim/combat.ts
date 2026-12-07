@@ -13,7 +13,7 @@ import { focusBonus } from './focus';
 import { pilferOn, spillSack } from './pilfer';
 import { spendStamina, staminaMax } from './stamina';
 import { countPayoff, masteryPayoffMult, masteryTwists } from './mastery';
-import { consecratedMult, elementFor, guardHoldsHeavy, hexedMult, inStance, holyPulse, isRooted, markedMult, masteryTwist, shadowStrike, venomBlade, warlockHex } from './specs';
+import { consecratedMult, elementFor, guardHoldsHeavy, hasCard, hexedMult, inStance, holyPulse, isRooted, markedMult, masteryTwist, shadowStrike, venomBlade, warlockHex } from './specs';
 
 /** Seconds a combo setup stays open: Long fuse (T6c) stretches the setter's. */
 export function comboWindow(hero: PlayerState | undefined): number {
@@ -766,7 +766,9 @@ export function hurtHero(state: SimState, p: PlayerState, hit: HeroHit): HeroHit
   // The buckler's deflect (C5): while it is up, every hit is parried.
   if (p.mode === 'ability' && p.ability === 'deflect') {
     const t = abilityTiming('deflect');
-    if (p.abilityTime >= t.windup && p.abilityTime < t.windup + t.active) {
+    // Steady Guard (the Ranger's card): it holds a moment longer.
+    const steady = hasCard(p, 'ranger.steady-guard') ? tuning.abilities.steadyGuardMs / 1000 : 0;
+    if (p.abilityTime >= t.windup && p.abilityTime < t.windup + t.active + steady) {
       parry(state, p, hit);
       return 'parried';
     }
