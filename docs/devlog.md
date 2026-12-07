@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 436, the portrait names the class (critic)
+
+**What changed**
+
+- `heroTitle(style, heroClass?)` (`shared/src/sim/specs.ts`) gives the class's name when the hero has one, the style's (Knight, Archer, Mage) only for a hero with none yet. The HUD's level line, the level-up toast and a player's party frame pass the class, so `?jump=rogue-cards` reads "Rogue · Level 40" over the Rogue's crest, a Ranger reads Ranger, a Sorceress Sorceress.
+- Tests: `classes.test.ts` (the four titles, the style's with no class); `tests/hud-names.e2e.ts` reads "Rogue" on the portrait.
+
+check green.
+
+**Learned**
+
+- `STYLE_TITLES` is now only the fallback for a save that has not met the class screen; it goes with the style titles once every save has a class.
+
+**Next**
+
+- The ability names overrunning each other, the critic's other bug from the same screenshot. jump: rogue-cards
+
 ## 2026-12-07: Session 435, the Rogue for hire (henchmen as classes)
 
 **What changed**

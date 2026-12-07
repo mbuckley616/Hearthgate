@@ -24,7 +24,7 @@ function headFor(p: PlayerState): string {
 function frameLine(p: PlayerState): string {
   if (p.henchman) return `${HIRES[kitOf(p)].title}${p.brain?.cap ? `  ·  up to Lv ${p.brain.cap}` : ''}`;
   const weapon = p.look?.map((id) => CATALOGUE.get(id)).find((e) => e?.slot === 'weapon')?.name ?? KIT_WEAPON[p.style];
-  return `${heroTitle(p.style)}  ·  ${weapon}`;
+  return `${heroTitle(p.style, p.heroClass)}  ·  ${weapon}`;
 }
 
 /**

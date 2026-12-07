@@ -1,4 +1,4 @@
-import { heroAbilities } from './classes';
+import { CLASS_NAMES, heroAbilities, type HeroClass } from './classes';
 import { cardById } from './cards';
 import { ABILITIES, ABILITY_NAMES, enemyStats, tuning, type Style } from '../config/tuning';
 import { sphereCast, type Collider } from '../level/geometry';
@@ -20,9 +20,9 @@ export type Element = 'holy' | 'fire' | 'frost' | 'earth' | 'air' | 'shadow' | '
 /** A hero's title in a style: the slice's names. */
 export const STYLE_TITLES: Record<Style, string> = { sword: 'Knight', bow: 'Archer', staff: 'Mage' };
 
-/** The hero's title in a style (a specialization's name until the removal item took them out). */
-export function heroTitle(style: Style): string {
-  return STYLE_TITLES[style];
+/** The hero's title: its class's name (a Rogue with daggers is a Rogue, not a Knight), the style's for a hero with none yet. */
+export function heroTitle(style: Style, heroClass?: HeroClass): string {
+  return heroClass ? CLASS_NAMES[heroClass] : STYLE_TITLES[style];
 }
 
 /** The name of a style's ability on slot 1 or 2: a card's on the slot, else the class's own. */

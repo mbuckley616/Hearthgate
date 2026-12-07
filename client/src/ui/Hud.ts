@@ -224,7 +224,8 @@ export class Hud {
         const unlock = levelUnlock(ev.level);
         const g = tuning.progression;
         const gains = [unlock && `${unlock} unlocked`, g.healthPerLevel > 0 && `+${Math.round(g.healthPerLevel)} health`, g.magickaPerLevel > 0 && `+${g.magickaPerLevel} Magicka`, g.staminaPerLevel > 0 && `+${g.staminaPerLevel} stamina`].filter(Boolean).join('  ·  ');
-        this.toast(`<b>${heroTitle(ev.style)} reached level ${ev.level}</b><span>${gains}</span>`, 'level');
+        const cls = sim.players.find((pl) => pl.id === localId)?.heroClass;
+        this.toast(`<b>${heroTitle(ev.style, cls)} reached level ${ev.level}</b><span>${gains}</span>`, 'level');
       }
       if (ev.kind === 'championPoint' && ev.playerId === localId) {
         this.toast(`<b>Champion point ${ev.points}</b><span>Spend it under Tab · 3 Champion</span>`, 'level');
@@ -264,9 +265,9 @@ export class Hud {
       this.crest.setAttribute('aria-label', cls ? CLASS_NAMES[cls] : '');
       this.crest.style.display = cls ? '' : 'none';
     }
-    // The hero's name follows the style, or its specialization once one is chosen (the builds pass).
+    // The hero's name is its class's; a hero with none yet (a save before the class screen) keeps the style's.
     const xp = p.xp[p.style];
-    const level = `${heroTitle(p.style)} · Level ${levelFor(xp)}`;
+    const level = `${heroTitle(p.style, p.heroClass)} · Level ${levelFor(xp)}`;
     if (level !== this.shownLevel) {
       this.shownLevel = level;
       this.levelText.innerHTML = level;
