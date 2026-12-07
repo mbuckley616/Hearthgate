@@ -7,7 +7,7 @@ import { emberLakeFor, type EmberLake } from './emberLake';
 import { hallRockFor, heapCollider, lootHeapFor, type LootHeap } from './grubnoseHall';
 import { lavaFor, type LavaStrip } from './lava';
 import { processionalFor, type Processional } from './processional';
-import { chasmColliders, chasmFor, nearChasm, type ChasmHall } from './chasm';
+import { chasmFor, chasmPits, nearChasm, type ChasmHall } from './chasm';
 import { bladesFor, crumbleCollider, crumbleFor, CRUMBLE_SIZE, spikesFor, SPIKE_SIZE, type BladeTrap, type CrumbleTile, type SpikeTile } from './traps';
 import type { BoxCollider } from './geometry';
 import { daisesFor, daisRect, daisSurfaces, galleryFor, rectDistance, sarcCollider, sarcophagiFor, sarcRect, type Dais, type Sarcophagus } from './setPieces';
@@ -254,7 +254,7 @@ export function levelFromFloor(def: FloorDef): LevelDef {
       daises.some((d) => d.piece === p.id) || chasm?.piece === p.id || processional?.piece === p.id || emberLake?.piece === p.id,
     openMiddle,
   );
-  // Its spikes go: a test room is about height alone.
+  // Its spikes go: a room with height is about the height alone.
   if (heights) spikes = spikes.filter((t) => t.piece !== heights.piece);
   // Nobody wakes over a pit, on a stair or against a ledge's side; the gallery's top is ground to take.
   if (heights) pieces[heights.piece].spots = pieces[heights.piece].spots.filter((sp) => !nearHeights(heights, sp.x, sp.z, 1));
@@ -644,7 +644,6 @@ export function buildFloorWorld(level: LevelDef): World {
     colliders.push({ ...box(`floor-${name}-${sr.id}`, c.minX, c.maxX, -10, sr.y, c.minZ, c.maxZ), blocksMovement: false, blocksCamera: true, fadeable: false });
     colliders.push(...secretWalls(sr, name));
   }
-  if (layout.chasm) colliders.push(...chasmColliders(layout.chasm));
   const gatesOf: Collider[][] = [];
   const surfaces: Surface[] = [];
   for (const info of layout.pieces) {
@@ -692,9 +691,11 @@ export function buildFloorWorld(level: LevelDef): World {
     h.ledges.forEach((l, k) => colliders.push(ledgeCollider(l, k, h.piece)));
     surfaces.push(...heightSurfaces(h));
   }
+  // Ground below the floor: a room with height's pits and the chasm hall's drop (dungeon scale 6).
+  const pits = [...(h?.pits ?? []), ...(layout.chasm ? chasmPits(layout.chasm) : [])];
   const roomColliders = gatesOf.map((g) => (g.length ? [...colliders, ...g] : colliders));
   const exitGates = (gatesOf[layout.def.exit] ?? []).map((g) => ({ ...g, id: g.id.replace('gate-', 'exitgate-') }));
-  return { level, colliders, collidersOpen: colliders, surfaces, roomColliders, exitGates, collidersLocked: [...colliders, ...exitGates], ...(h?.pits.length ? { pits: h.pits } : {}) };
+  return { level, colliders, collidersOpen: colliders, surfaces, roomColliders, exitGates, collidersLocked: [...colliders, ...exitGates], ...(pits.length ? { pits } : {}) };
 }
 
 /** The piece a point stands in, or -1 (inside a wall between two). */

@@ -6,6 +6,7 @@
  */
 import { ClientSession } from "../client/src/game/ClientSession";
 import { JUMPS, jumpLoadout } from "@hearthgate/shared/game/jumps";
+import { kitOf } from "@hearthgate/shared/sim/classes";
 import { xpForLevel } from "@hearthgate/shared/sim/gear";
 import { idleCommand } from "@hearthgate/shared/sim/types";
 import { bootServer, loadout, sleep, waitForHealth } from "./bots";
@@ -50,7 +51,7 @@ async function main() {
         check(Math.hypot(me.x - spawn.x, me.z - spawn.z) < 2.5, `${j.id}: the hero at the jump's start (${me.x.toFixed(1)}, ${me.z.toFixed(1)})`);
         const want = jumpLoadout(j, "Jumper");
         check(me.xp[j.hero.style] === xpForLevel(j.hero.level) && JSON.stringify(me.look ?? []) === JSON.stringify(want.look), `${j.id}: the table's hero (${j.hero.style} ${j.hero.level}, ${(me.look ?? []).join(" ")})`);
-        const hench = player.view().curr.players.filter((p) => p.henchman && !p.summon).map((p) => p.style);
+        const hench = player.view().curr.players.filter((p) => p.henchman && !p.summon).map((p) => kitOf(p));
         const company = [...j.henchmen.map((h) => h.style), ...(j.village?.hired ?? [])].sort();
         check(JSON.stringify([...hench].sort()) === JSON.stringify(company), `${j.id}: the company (${hench.join(", ") || "none"})`);
       } finally {

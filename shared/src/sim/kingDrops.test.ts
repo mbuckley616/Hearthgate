@@ -8,7 +8,6 @@ import { addPlayer, type Loadout } from './coop';
 import { createEnemy } from './enemies';
 import { emptyMods } from './gear';
 import { SIGNATURES, offerFor, signatureItem } from './signatures';
-import { emptyTalents } from './talents';
 import { createSimState } from './world';
 
 // K1, part one (docs/bosses.md 2.4): the Hollow King's signature drops by job, a circlet against his
@@ -19,7 +18,7 @@ const list = SIGNATURES.king!;
 /** What one 10 sword hit takes off a fresh `kind`, from a hero with `bane` or none, with `others` on the floor. */
 function dealt(kind: EnemyKind, bane?: EnemyKind, others: EnemyKind[] = []): number {
   const s = createSimState(arena, [], world);
-  const loadout: Loadout = { name: 'p', xp: { sword: 1e6, bow: 0, staff: 0 }, talents: emptyTalents(), mods: { ...emptyMods(), ...(bane ? { bane } : {}) }, maxHp: 1000 };
+  const loadout: Loadout = { name: 'p', xp: { sword: 1e6, bow: 0, staff: 0 }, mods: { ...emptyMods(), ...(bane ? { bane } : {}) }, maxHp: 1000 };
   const p = addPlayer(s, world, 'p1', loadout, false);
   others.forEach((k, i) => createEnemy(s, world, k, 12 + i * 3, 12, 0));
   const e = createEnemy(s, world, kind, 0, -9, 0);

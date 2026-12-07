@@ -8,13 +8,12 @@ import type { FloorSpec } from '../level/generate';
 import { PROTOCOL_VERSION } from '../net/protocol';
 import type { GearItem } from './catalogue';
 import { emptyMods } from './gear';
-import { emptyTalents } from './talents';
 import type { SimEvent } from './types';
 
 // Michael, 31 Oct (A): the rest room is the way out only. No heal; finds, coin, lumber, stone and the
 // henchmen's XP stay carried from floor to floor and bank at the gold ring home or a win.
 
-const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const find = (id: string): GearItem => ({ uid: '', id, rarity: 'common', perk: null, bonus: null });
 type Banked = Extract<SimEvent, { kind: 'banked' }>;
 

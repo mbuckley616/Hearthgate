@@ -5,7 +5,6 @@ import { chillHero } from './chill';
 import { addPlayer, type Loadout } from './coop';
 import { emptyMods } from './gear';
 import { stepPlayer } from './player';
-import { emptyTalents } from './talents';
 import { idleCommand, type PlayerCommand } from './types';
 import { createSimState } from './world';
 
@@ -14,7 +13,7 @@ import { createSimState } from './world';
 
 const world = buildWorld(arena);
 const DT = 1 / 60;
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 
 /** Metres covered running half a second toward +z (clear of the arena's walls), chilled or not. */
 function run(cmd: Partial<PlayerCommand>, chilled: boolean) {

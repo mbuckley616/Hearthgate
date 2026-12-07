@@ -49,22 +49,12 @@ export class Sfx {
     let hits = 0;
     for (const ev of events) {
       switch (ev.kind) {
-        case 'embers':
-          // Rune of Embers: the fire bursting where the shot stopped.
-          this.whoomph();
-          break;
-        case 'whip':
-          // Rune of the Whip: the crack of the lash over the heavy's swoosh.
-          this.whoomph();
-          break;
         case 'swing':
           this.swoosh(ev.heavy ? 0.32 : 0.2, ev.heavy ? 700 : 1100, 0.5);
           break;
         case 'fire':
           if (ev.projectile === 'arrow') this.twang(ev.heavy);
           else if (ev.projectile === 'bolt') this.zap();
-          // Rune of Blades: a thin, high swoosh for the spectral blades.
-          else if (ev.projectile === 'blade') this.swoosh(0.16, 1500, 0.35);
           else this.whoomph();
           break;
         case 'hit':
@@ -313,9 +303,6 @@ export class Sfx {
           } else if (ev.combo === 'skewer') {
             this.tone('sawtooth', 300, 1400, 0.18, 0.18, 0.002);
             this.tone('triangle', 1400, 1300, 0.35, 0.16, 0.01);
-          } else if (ev.combo === 'fan') {
-            // A gust catching the fire: a rising whoosh.
-            this.noiseBurst('bandpass', 400, 2200, 0.8, 0.45, 0.3);
           } else if (ev.combo === 'uproot') {
             // Roots tearing: a low crack and a woody snap.
             this.noiseBurst('bandpass', 900, 300, 0.6, 0.35, 0.25);

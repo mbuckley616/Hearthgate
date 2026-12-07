@@ -2,7 +2,6 @@ import { tuning } from '../config/tuning';
 import { groundHeight, type World } from '../level/arena';
 import { spaceTaken } from './bagRoom';
 import { nextRandom } from './combat';
-import { slotted } from './champion';
 import { rollGear } from './catalogue';
 import type { CatalogueEntry, GearItem, GearKind } from './catalogue';
 import { roleOf, type EnemyRole } from './roles';
@@ -79,12 +78,12 @@ export function stepDrops(state: SimState, dt: number): void {
   state.drops = state.drops.filter((d) => {
     if (d.waitAway) {
       const owner = state.players.find((pl) => pl.id === d.owner);
-      if (owner && Math.hypot(owner.x - d.x, owner.z - d.z) > r * tuning.champion.magnetRadiusMult) delete d.waitAway;
+      if (owner && Math.hypot(owner.x - d.x, owner.z - d.z) > r * tuning.gear.dropAwayMult) delete d.waitAway;
       return true;
     }
     if (d.age < 0.6) return true;
     const p = state.players.find(
-      (pl) => pl.id === d.owner && pl.mode !== 'down' && Math.hypot(pl.x - d.x, pl.z - d.z) <= (slotted(pl, 'magnet') ? r * tuning.champion.magnetRadiusMult : r) && Math.abs(pl.y - d.y) < 1.2,
+      (pl) => pl.id === d.owner && pl.mode !== 'down' && Math.hypot(pl.x - d.x, pl.z - d.z) <= r && Math.abs(pl.y - d.y) < 1.2,
     );
     if (!p) return true;
     // On a generated floor a find is carried until it is banked (P1); the slice's arena hands it over

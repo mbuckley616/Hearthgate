@@ -1,11 +1,9 @@
-import { COMBO_NAMES as COMBO_WORDS, MASTERY_PAYOFF_RANKS, MASTERY_ROMAN as ROMAN, masteryThresholds } from '@hearthgate/shared/sim/mastery';
-import { focusBonus } from '@hearthgate/shared/sim/focus';
+import { COMBO_NAMES as COMBO_WORDS } from '@hearthgate/shared/sim/comboNames';
 import { heldLine } from '@hearthgate/shared/sim/gravehand';
 import { ABILITY_NAMES, OFFHAND_ABILITY, STRING_MOVES, abilityTiming, tuning, type Style } from '@hearthgate/shared/config/tuning';
 import { levelUnlock, levelFor, levelProgress } from '@hearthgate/shared/sim/gear';
 import { gearLine, nameOf as itemNameOf } from './gearText';
-import { cooldownMult, pointsEarned, pointsSpent } from '@hearthgate/shared/sim/talents';
-import { flowTier } from '@hearthgate/shared/sim/flow';
+import { cooldownMult } from '@hearthgate/shared/sim/talents';
 import { staminaMax } from '@hearthgate/shared/sim/stamina';
 import { canPayMagicka, magickaMax } from '@hearthgate/shared/sim/magicka';
 import { topLeftColumn } from './corner';
@@ -13,19 +11,10 @@ import { ICONS, iconUrl } from './pixelArt';
 import { frameClass } from './classCrest';
 import { CLASS_NAMES, heroAbilities } from '@hearthgate/shared/sim/classes';
 import { abilityTitle, heroTitle } from '@hearthgate/shared/sim/specs';
-import type { Combo, PlayerState, SimEvent, SimState } from '@hearthgate/shared/sim/types';
+import type { PlayerState, SimEvent, SimState } from '@hearthgate/shared/sim/types';
 
-/** A style's word on the focus line (B7). */
-const STYLE_WORD: Record<Style, string> = { sword: 'sword', bow: 'bow', staff: 'staff' };
 
 const TOAST_MS = 4200;
-
-/** What the next rank asks for, or that this was the last. */
-function masteryNext(combo: Combo, rank: number): string {
-  const next = masteryThresholds()[rank];
-  const bonus = rank <= MASTERY_PAYOFF_RANKS ? `+${Math.round(rank * tuning.mastery.payoffPerRank * 100)}% to its payoff. ` : '';
-  return next === undefined ? `${bonus}Your specialization now gives every payoff its twist` : `${bonus}${next} ${COMBO_WORDS[combo]} payoffs for rank ${ROMAN[rank]}`;
-}
 
 
 /** A potion slot on the action bar: its count, dimmed when the belt has none. */
@@ -46,7 +35,7 @@ export function abilityShort(p: PlayerState): string {
 /**
  * Combat HUD from the brief: the weapon in hand’s level over health, stamina and a combo
  * counter, the ability cooldowns under them, a red edge flash when hurt and a "down" notice. The
- * other weapons' levels are on the hero screen's Talents tab (Michael, 28 Oct).
+ * levels are on the hero screen's Abilities tab.
  */
 export class Hud {
   private root = document.createElement('div');
@@ -77,8 +66,6 @@ export class Hud {
   private shownPotions = -1;
   private shownBluePotions = -1;
   /** Focus (B7): a line under the belt while a run's floors have been one style's. */
-  private focus = document.createElement('div');
-  private shownFocus = '';
   /** Chilled (E1d): a line under the bars while it lasts, with the seconds left. */
   private chill = document.createElement('div');
   private shownChill = -1;
@@ -98,9 +85,6 @@ export class Hud {
   private toasts = document.createElement('div');
   private guardText = document.createElement('div');
   /** The Flow meter (C2), under the health bar. */
-  private flow = document.createElement('div');
-  private flowFill = document.createElement('div');
-  private flowLabel = document.createElement('div');
   private comboText = document.createElement('div');
   private slots: { root: HTMLDivElement; name: HTMLDivElement; sweep: HTMLDivElement; time: HTMLDivElement; icon: HTMLImageElement; wasReady: boolean }[] = [];
   /** Which ability slots cannot be paid for now: a blue pip on the slot (the progression note's HUD). */
@@ -123,16 +107,8 @@ export class Hud {
     const bars = document.createElement('div');
     bars.className = 'hud-bars';
     this.draught.className = 'hud-draught';
-    this.focus.className = 'hud-focus';
     this.chill.className = 'hud-chill';
     this.held.className = 'hud-held';
-    this.flow.className = 'hud-flow';
-    this.flowFill.className = 'hud-flow-fill';
-    this.flowLabel.className = 'hud-flow-label';
-    const ticks = '<i style="left:33.33%"></i><i style="left:66.66%"></i>';
-    this.flow.innerHTML = ticks;
-    this.flow.prepend(this.flowFill);
-    this.flow.append(this.flowLabel);
     this.level.className = 'hud-level';
     this.levelXp.className = 'hud-level-xp';
     const xpTrack = document.createElement('div');
@@ -143,7 +119,7 @@ export class Hud {
     const face = document.createElement('div');
     face.className = 'hud-portrait-wrap';
     face.append(this.portrait, this.crest, this.levelBadge, xpTrack);
-    bars.append(this.level, hp, this.flow, this.magicka, this.pips, this.draught, this.focus, this.chill, this.held);
+    bars.append(this.level, hp, this.magicka, this.pips, this.draught, this.chill, this.held);
     this.root.append(face, bars);
     // Top left, first in the corner's column: the party's frames go under it (`corner.ts`).
     topLeftColumn().prepend(this.root);
@@ -213,9 +189,6 @@ export class Hud {
         void this.comboText.offsetWidth;
         this.comboText.classList.add('show');
       }
-      if (ev.kind === 'masteryRank' && ev.playerId === localId) {
-        this.toast(`<b>${COMBO_WORDS[ev.combo]} mastery ${ROMAN[ev.rank - 1] ?? ev.rank}</b><span>${masteryNext(ev.combo, ev.rank)}</span>`, 'level');
-      }
       if (ev.kind === 'playerJoined' && ev.playerId !== localId) this.toast(`<b>${ev.name || 'A friend'} joined</b><span>Fight beside them</span>`, 'level');
       if (ev.kind === 'playerLeft' && ev.playerId !== localId) this.toast(`<b>${ev.name || 'A friend'} left</b>`, 'common');
       if (ev.kind === 'revived') {
@@ -248,14 +221,11 @@ export class Hud {
       }
       if (ev.kind === 'block' && ev.playerId === localId && ev.broke) this.guardPop('Guard broken', 'broke');
       if (ev.kind === 'levelUp' && ev.playerId === localId) {
-        const unlock = levelUnlock(ev.level) ? `${levelUnlock(ev.level)} unlocked · ` : '';
+        const unlock = levelUnlock(ev.level);
         const g = tuning.progression;
-        const hp = [g.healthPerLevel > 0 && `+${Math.round(g.healthPerLevel)} health`, g.magickaPerLevel > 0 && `+${g.magickaPerLevel} Magicka`, g.staminaPerLevel > 0 && `+${g.staminaPerLevel} stamina`].filter(Boolean).map((t) => `  ·  ${t}`).join('');
-        const me = sim.players.find((pl) => pl.id === localId);
-        this.toast(`<b>${me ? heroTitle(me, ev.style) : heroTitle({}, ev.style)} reached level ${ev.level}</b><span>${unlock}+1 talent point${hp}</span>`, 'level');
-      }
-      if (ev.kind === 'championPoint' && ev.playerId === localId) {
-        this.toast(`<b>Champion point ${ev.points}</b><span>Spend it under Tab · 3 Champion</span>`, 'level');
+        const gains = [unlock && `${unlock} unlocked`, g.healthPerLevel > 0 && `+${Math.round(g.healthPerLevel)} health`, g.magickaPerLevel > 0 && `+${g.magickaPerLevel} Magicka`, g.staminaPerLevel > 0 && `+${g.staminaPerLevel} stamina`].filter(Boolean).join('  ·  ');
+        const cls = sim.players.find((pl) => pl.id === localId)?.heroClass;
+        this.toast(`<b>${heroTitle(ev.style, cls)} reached level ${ev.level}</b><span>${gains}</span>`, 'level');
       }
       if (ev.kind === 'pickup' && ev.playerId === localId) {
         const i = ev.item;
@@ -292,15 +262,13 @@ export class Hud {
       this.crest.setAttribute('aria-label', cls ? CLASS_NAMES[cls] : '');
       this.crest.style.display = cls ? '' : 'none';
     }
-    // The hero's name follows the style, or its specialization once one is chosen (the builds pass).
+    // The hero's name is its class's; a hero with none yet (a save before the class screen) keeps the style's.
     const xp = p.xp[p.style];
-    const unspent = pointsEarned(xp) - pointsSpent(p.talents[p.style]);
-    const level = `${heroTitle(p, p.style)} · Level ${levelFor(xp)}${unspent > 0 ? `<b>+${unspent}</b>` : ''}`;
+    const level = `${heroTitle(p.style, p.heroClass)} · Level ${levelFor(xp)}`;
     if (level !== this.shownLevel) {
       this.shownLevel = level;
       this.levelText.innerHTML = level;
       this.levelBadge.textContent = String(levelFor(xp));
-      this.level.title = unspent > 0 ? `${unspent} talent point${unspent > 1 ? 's' : ''} to spend (Tab, between runs)` : '';
     }
     this.levelXp.style.width = `${Math.round(levelProgress(xp) * 100)}%`;
     const max = p.maxHp;
@@ -308,15 +276,6 @@ export class Hud {
     this.hpFill.style.width = `${frac * 100}%`;
     this.hpFill.classList.toggle('low', frac < 0.3);
     this.hpText.textContent = `${Math.ceil(p.hp)} / ${max}`;
-    // Flow (C2): the meter and its tier; full, it says how to spend it.
-    this.flow.style.display = p.flow ? 'block' : 'none';
-    if (p.flow) {
-      const tier = flowTier(p);
-      const full = p.flow.v >= tuning.flow.max;
-      this.flowFill.style.width = `${Math.min(100, (p.flow.v / tuning.flow.max) * 100)}%`;
-      this.flow.className = `hud-flow tier${tier}${full ? ' full' : ''}`;
-      this.flowLabel.textContent = full ? 'Crescendo: charge a heavy' : tier > 0 ? `Flow ${['', 'I', 'II', 'III'][tier]}` : '';
-    }
 
     // Stamina (the progression cut): a green bar where the dodge's pips were, dimmed while run out.
     // The HUD's three bars under the portrait are the cut's next item.
@@ -350,6 +309,7 @@ export class Hud {
       const name = abilityTitle(p, p.style, i as 0 | 1);
       if (slot.name.textContent !== name) {
         slot.name.textContent = name;
+        fitAbilityName(slot.name);
         slot.icon.src = iconUrl(ICONS[kind]);
       }
       const frac = total > 0 ? Math.min(1, left / total) : 0;
@@ -375,6 +335,7 @@ export class Hud {
       const kind = OFFHAND_ABILITY[off];
       if (third.name.textContent !== ABILITY_NAMES[kind]) {
         third.name.textContent = ABILITY_NAMES[kind];
+        fitAbilityName(third.name);
         third.icon.src = iconUrl(ICONS[kind]);
       }
       const left = p.offhandCooldown ?? 0;
@@ -434,14 +395,6 @@ export class Hud {
       this.held.style.display = held ? 'block' : 'none';
       this.held.textContent = held;
     }
-    // Focus (B7): what staying in one style has earned; a swap loses it, and the line goes with it.
-    const bonus = Math.round(focusBonus(p, p.style) * 100);
-    const focus = bonus > 0 ? `Focus +${bonus}% ${STYLE_WORD[p.style]}  ·  lost on a swap` : '';
-    if (focus !== this.shownFocus) {
-      this.shownFocus = focus;
-      this.focus.style.display = focus ? 'block' : 'none';
-      this.focus.textContent = focus;
-    }
   }
 
   /**
@@ -472,4 +425,13 @@ export class Hud {
     setTimeout(() => el.classList.add('out'), TOAST_MS - 500);
     setTimeout(() => el.remove(), TOAST_MS);
   }
+}
+
+/**
+ * One long word (Shadowstep) is wider than its slot at the name's size: step the size down until it fits,
+ * so it never runs into the next slot's name. Measured only when the name changes.
+ */
+function fitAbilityName(el: HTMLElement): void {
+  el.style.fontSize = '';
+  for (let px = 12; px >= 9 && el.scrollWidth > el.clientWidth; px--) el.style.fontSize = `${px}px`;
 }

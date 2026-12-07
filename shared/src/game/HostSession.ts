@@ -1,14 +1,16 @@
 import { applyTuningEdit, tuningEdits } from '../config/edits';
-import { STYLES, tuning, type Style } from '../config/tuning';
+import { STYLES, tuning } from '../config/tuning';
 import { groundHeight, type World } from '../level/arena';
 import type { HandDungeon } from '../level/handmade';
 import { choiceLabel, type PortalChoice } from './portalChoice';
+import { KIT_STYLE, kitOf, type HenchKit } from '../sim/classes';
 import { HIRES, henchmanCard, henchmanCommand, henchmanLoadout, type HenchmanCard } from '../sim/henchman';
 import { wearableBy, type Worn } from '../sim/catalogue';
 import { partyOf } from '../sim/summons';
 import { oneHeroXp, xpForLevel } from '../sim/gear';
 import { PROTOCOL_VERSION, slotPlayerId, type Cheat, type ToHost, type ToPeer } from '../net/protocol';
 import { addPlayer, applyLoadout, removePlayer, slotsOpen } from '../sim/coop';
+import { attunementProblem, slotsProblem } from '../sim/cards';
 import { refreshLevelHealth } from '../sim/player';
 import { dropFromBag } from '../sim/drops';
 import { dropMaterials } from '../sim/smash';
@@ -59,8 +61,6 @@ export class HostSession {
    * is set as that connection's hello lands.
    */
   private awaitedLeaders = new Map<string, string>();
-  /** Focus (B7) a connection brings from the floor before, by its session here: set on its hello. */
-  private awaitedFocus = new Map<string, NonNullable<PlayerState['styleFocus']>>();
   /** Health a connection brings from the floor before (Michael, 4 Dec), by its session here: set on its hello. */
   private awaitedHealth = new Map<string, number>();
   /**
@@ -143,13 +143,6 @@ export class HostSession {
       // One hero level: a player's three weapons' XP is the hero's one, the highest of them.
       this.between(() => addPlayer(this.sim, this.world, id, { ...msg.loadout, xp: oneHeroXp(msg.loadout.xp) }, true));
       this.remotes.set(peer, { id, slots: createSlots(slotConfig()) });
-      const focus = this.awaitedFocus.get(peer);
-      if (focus) {
-        this.awaitedFocus.delete(peer);
-        // The server's own count from the floor before; a swap on the way in loses it on the first step.
-        const me = this.sim.players.find((p) => p.id === id);
-        if (me) me.styleFocus = { ...focus };
-      }
       const hp = this.awaitedHealth.get(peer);
       if (hp !== undefined) {
         this.awaitedHealth.delete(peer);
@@ -177,20 +170,13 @@ export class HostSession {
       case 'loadout': {
         const p = this.sim.players.find((pl) => pl.id === r.id);
         if (!p) break;
-        // Slotted perks change only in the village or a rest room (T6c); elsewhere the hero keeps its four.
         const l = { ...msg.loadout, xp: oneHeroXp(msg.loadout.xp) };
-        if (l.champion && !slotsOpen(this.sim, !!this.world.level.village)) {
-          const kept = p.champion?.slots;
-          l.champion = { xp: l.champion.xp, ranks: l.champion.ranks, ...(kept ? { slots: [...kept] } : {}) };
-        }
-        // A specialization changes where slotted perks do (the builds pass: "changed freely in the village or a rest room").
         if (!slotsOpen(this.sim, !!this.world.level.village)) {
-          if (p.spec) l.spec = { ...p.spec };
-          else delete l.spec;
-          if (p.elements) l.elements = { ...p.elements };
-          else delete l.elements;
-          if (p.tree) l.tree = structuredClone(p.tree);
-          else delete l.tree;
+          // Slots 1 and 2 and the attunement change where slotted perks do (the cards item: "free in the village and at a rest room").
+          if (p.slotted && l.heroClass && !slotsProblem(l.heroClass, l.cards ?? [], p.slotted)) l.slotted = [p.slotted[0], p.slotted[1]];
+          else delete l.slotted;
+          if (p.attunement && !attunementProblem(l.cards ?? [], p.attunement)) l.attunement = p.attunement;
+          else delete l.attunement;
         }
         // Between runs a change of gear comes with full health; on a floor the phase is ante between fights
         // too, so wearing something there was a free heal (playtest, 29 Oct).
@@ -234,7 +220,7 @@ export class HostSession {
         break;
       case 'henchGear': {
         // Only the hirer dresses a henchman (Michael, 4 Dec: "your henchmen"), with the player's own rule on health.
-        const h = this.sim.players.find((p) => p.henchman && !p.summon && p.style === msg.kit && p.brain?.leader === r.id);
+        const h = this.sim.players.find((p) => p.henchman && !p.summon && kitOf(p) === msg.kit && p.brain?.leader === r.id);
         if (h) this.between(() => this.dressHenchman(h, msg.worn, this.sim.run.phase === 'ante' && !this.sim.floor));
         break;
       }
@@ -294,21 +280,22 @@ export class HostSession {
    * the hero who asked, beside them, with the next free name, and (P6) the next kit in turn, a sword,
    * a bow, a staff, unless one is asked for. Not past the party's size.
    */
-  addHenchman(beside: PlayerState | undefined, style?: Style, card?: Partial<HenchmanCard>): PlayerState | null {
+  addHenchman(beside: PlayerState | undefined, style?: HenchKit, card?: Partial<HenchmanCard>): PlayerState | null {
     const sim = this.sim;
     if (partyOf(sim).length >= tuning.coop.maxPlayers) return null;
     const n = sim.players.filter((p) => p.henchman && !p.summon).length;
-    const kit: Style = style ?? card?.style ?? STYLES[n % STYLES.length];
+    const kit: HenchKit = style ?? card?.style ?? STYLES[n % STYLES.length]!;
+    const fights = KIT_STYLE[kit];
     const name = card?.name ?? HIRES[kit].name;
     const best = card?.xp ?? (beside ? Math.max(beside.xp.sword, beside.xp.bow, beside.xp.staff) : 0);
     let id = 'h1';
     for (let i = 1; sim.players.some((p) => p.id === id); i++) id = `h${i}`;
-    const xp = { sword: 0, bow: 0, staff: 0, [kit]: best };
+    const xp = { sword: 0, bow: 0, staff: 0, [fights]: best };
     // What it wears (Michael, 4 Dec), only what its kit may (the room's own cards and the messages are checked already).
     const worn = card?.worn && Object.values(card.worn).every((i) => i && wearableBy(kit, i)) ? structuredClone(card.worn) : undefined;
-    const h = addPlayer(sim, this.world, id, henchmanLoadout(name, xp, worn), false);
+    const h = addPlayer(sim, this.world, id, henchmanLoadout(name, xp, worn, kit), false);
     h.henchman = true;
-    h.style = kit;
+    h.style = fights;
     if (worn) this.henchWorn.set(id, worn);
     // Its health follows the level of its own kit, which is set only now (healthPerLevel).
     refreshLevelHealth(h);
@@ -330,11 +317,11 @@ export class HostSession {
    * its look are made from the gear here, by the player's rules, never taken from the browser.
    */
   private dressHenchman(h: PlayerState, worn: Worn, refill: boolean): void {
-    if (!Object.values(worn).every((i) => i && wearableBy(h.style, i))) return;
+    if (!Object.values(worn).every((i) => i && wearableBy(kitOf(h), i))) return;
     const kept = structuredClone(worn);
     if (Object.keys(kept).length > 0) this.henchWorn.set(h.id, kept);
     else this.henchWorn.delete(h.id);
-    applyLoadout(h, henchmanLoadout(h.name, h.xp, kept), refill);
+    applyLoadout(h, henchmanLoadout(h.name, h.xp, kept, kitOf(h)), refill);
   }
 
   /** What a henchman here wears, by its id (tests, and the cards it travels on). */
@@ -346,12 +333,12 @@ export class HostSession {
    * The Tavern's word on its henchmen (P12): the cap a tier sets, and for each kit the XP it has banked.
    * Hires in the village come back at what they banked, so a wipe loses what a run earned since.
    */
-  settleHenchmen(cap: number, banked: Partial<Record<Style, number>>, quick: boolean): void {
+  settleHenchmen(cap: number, banked: Partial<Record<HenchKit, number>>, quick: boolean): void {
     for (const h of this.sim.players) {
       if (!h.henchman || h.summon) continue;
       h.brain = { ...(h.brain ?? { threat: -1, seenAt: 0, answered: -1, guardUntil: -1 }), cap };
       if (quick) h.brain.quick = true;
-      h.xp = { sword: 0, bow: 0, staff: 0, [h.style]: Math.min(banked[h.style] ?? 0, xpForLevel(cap)) };
+      h.xp = { sword: 0, bow: 0, staff: 0, [h.style]: Math.min(banked[kitOf(h)] ?? 0, xpForLevel(cap)) };
     }
   }
 
@@ -402,18 +389,6 @@ export class HostSession {
     for (const [hid, lead] of this.awaitedLeaders) if (lead === from) this.awaitedLeaders.set(hid, to);
   }
 
-  /** A player's focus here (B7), by connection: what the next floor's room awaits for them. */
-  focusOf(peer: string): PlayerState['styleFocus'] {
-    const r = this.remotes.get(peer);
-    const f = r ? this.sim.players.find((p) => p.id === r.id)?.styleFocus : undefined;
-    return f ? { ...f } : undefined;
-  }
-
-  /** A connection arriving from the floor before brings its focus (B7): the room calls this before the hand-off. */
-  awaitFocus(peer: string, focus: NonNullable<PlayerState['styleFocus']>): void {
-    this.awaitedFocus.set(peer, { ...focus });
-  }
-
   /** A player's health here, by connection: what the next floor's room awaits for them (Michael, 4 Dec). */
   healthOf(peer: string): number | undefined {
     return this.playerOf(peer)?.hp;
@@ -432,8 +407,8 @@ export class HostSession {
   }
 
   /** A henchman let go (P10), by kit. */
-  dismissHenchman(kit: Style): boolean {
-    const h = this.sim.players.find((p) => p.henchman && !p.summon && p.style === kit);
+  dismissHenchman(kit: HenchKit): boolean {
+    const h = this.sim.players.find((p) => p.henchman && !p.summon && kitOf(p) === kit);
     if (h) this.between(() => this.dropHenchman(h.id));
     return !!h;
   }

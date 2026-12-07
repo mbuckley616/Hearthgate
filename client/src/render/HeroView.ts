@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { abilityTiming, tuning, type AbilityKind, type Style } from '@hearthgate/shared/config/tuning';
 import type { PlayerState } from '@hearthgate/shared/sim/types';
-import { flowTier } from '@hearthgate/shared/sim/flow';
 import { BODY, buildArcher, buildKnight, buildMage, buildRogue, buildSkeleton, buildTradesman, type Outfit, type Trade } from './outfits';
 import { ARROW_LENGTH, Bow, FORWARD, FROST, Palette, Staff, UP, buildArrow, buildQuiver, buildShield, buildSword, glowMaterial } from './props';
 import { buildFamilyWeapon, buildGearShield, dress, outfitParts, undress, weaponMaterial, type Look } from './wardrobe';
@@ -29,7 +28,6 @@ import { handles, mergeRigidParts, shadowFromLargeParts, skinParts } from './mer
 import { frostStep } from './frost';
 import { levelFor, maxLevel } from '@hearthgate/shared/sim/gear';
 import { heroHit } from '@hearthgate/shared/sim/talents';
-import { ELEMENT_COLOUR, elementFor } from '@hearthgate/shared/sim/specs';
 
 const GLOW_COLORS: Record<Style, number> = { sword: 0xffc35a, bow: 0x9be27a, staff: 0x7fd8ff };
 /** Every weapon's glow at the top level (T6: level 50's own cosmetic). */
@@ -879,10 +877,7 @@ export class HeroView {
     // Weapon trails sample the weapon edge in world space.
     this.root.updateMatrixWorld(true);
     const swordOn = curr.style === 'sword' ? this.trailStrength : 0;
-    // A specialization's element colours the blade's trail (the builds pass): the Paladin's holy gold,
-    // the Spellblade's chosen Fire, Frost, Earth or Air.
-    const swordEl = elementFor(curr, 'sword');
-    this.swordTrail.setColor(swordEl ? ELEMENT_COLOUR[swordEl] : SWORD_TRAIL);
+    this.swordTrail.setColor(SWORD_TRAIL);
     this.swordTrail.push(this.sword.localToWorld(new THREE.Vector3(0, 0.3, 0)), this.sword.localToWorld(new THREE.Vector3(0, 0.98, 0)), this.time, swordOn);
     const staffOn = curr.style === 'staff' ? this.trailStrength : 0;
     this.staffTrail.push(
@@ -932,7 +927,7 @@ export class HeroView {
     this.attackHop = set.hop[p.attackHit] * Math.sin(Math.PI * u) * (t < t2 ? 1 : 0);
     // Weapon trails emit from late windup to just after the active phase.
     // Flow (C2) runs the trail hotter, a step a tier.
-    this.trailStrength = t > t1 * 0.7 && t < t2 + 0.05 ? (hit.heavy ? 1 : 0.75) * (1 + 0.2 * flowTier(p)) : 0;
+    this.trailStrength = t > t1 * 0.7 && t < t2 + 0.05 ? (hit.heavy ? 1 : 0.75) : 0;
     // Power and piercing shots glow as they draw.
     this.arrowGlow = p.style === 'bow' && (p.attackHit === 2 || p.attackHit === 4) && !p.attackFired ? clamp01(t / t1) : 0;
   }

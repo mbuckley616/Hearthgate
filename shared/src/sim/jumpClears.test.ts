@@ -5,13 +5,12 @@ import { addPlayer, type Loadout } from './coop';
 import { clearsLow, hurtHero } from './combat';
 import { createEnemy } from './enemies';
 import { emptyMods } from './gear';
-import { emptyTalents } from './talents';
 import { idleCommand, type EnemyState, type PlayerCommand, type PlayerState, type SimState } from './types';
 import { createSimState, stepSim } from './world';
 
 const world = buildWorld(arena);
 const DT = 1 / 60;
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const kept = { clearHeight: tuning.jump.clearHeight };
 afterEach(() => {
   tuning.jump.clearHeight = kept.clearHeight;

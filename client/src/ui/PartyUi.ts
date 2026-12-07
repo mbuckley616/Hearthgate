@@ -3,6 +3,7 @@ import { topLeftColumn } from './corner';
 import { CATALOGUE } from '@hearthgate/shared/sim/catalogue';
 import { levelFor } from '@hearthgate/shared/sim/gear';
 import { HIRES } from '@hearthgate/shared/sim/henchman';
+import { kitOf } from '@hearthgate/shared/sim/classes';
 import { heroTitle } from '@hearthgate/shared/sim/specs';
 import { magickaMax } from '@hearthgate/shared/sim/magicka';
 import { staminaMax } from '@hearthgate/shared/sim/stamina';
@@ -21,9 +22,9 @@ function headFor(p: PlayerState): string {
 
 /** A frame's second line (P13): a henchman's title and its Tavern's cap; a player's class and weapon. */
 function frameLine(p: PlayerState): string {
-  if (p.henchman) return `${HIRES[p.style].title}${p.brain?.cap ? `  ·  up to Lv ${p.brain.cap}` : ''}`;
+  if (p.henchman) return `${HIRES[kitOf(p)].title}${p.brain?.cap ? `  ·  up to Lv ${p.brain.cap}` : ''}`;
   const weapon = p.look?.map((id) => CATALOGUE.get(id)).find((e) => e?.slot === 'weapon')?.name ?? KIT_WEAPON[p.style];
-  return `${heroTitle(p, p.style)}  ·  ${weapon}`;
+  return `${heroTitle(p.style, p.heroClass)}  ·  ${weapon}`;
 }
 
 /**

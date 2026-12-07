@@ -7,7 +7,6 @@ import { rectDistance, sarcCollider, sarcRect, SARC_HEIGHT, type Sarcophagus } f
 import { addPlayer, type Loadout } from './coop';
 import { createEnemy, stepEnemies } from './enemies';
 import { emptyMods } from './gear';
-import { emptyTalents } from './talents';
 import type { EnemyState, PlayerState, SimState } from './types';
 import { createSimState } from './world';
 
@@ -15,7 +14,7 @@ import { createSimState } from './world';
 // big fight rooms: solid to walking, an archer's line and a Wraith's sight, so a hero can take cover.
 
 const DT = 1 / 60;
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 
 const kept = tuning.debug.passiveEnemies;
 afterEach(() => {

@@ -6,9 +6,8 @@ import { addPlayer, type Loadout } from '../sim/coop';
 import { createEnemy, stepEnemies } from '../sim/enemies';
 import { emptyMods } from '../sim/gear';
 import { createPlayer, stepPlayer } from '../sim/player';
-import { emptyTalents } from '../sim/talents';
 import { idleCommand, type SimState } from '../sim/types';
-import { createSimState } from '../sim/world';
+import { createSimState, stepSim } from '../sim/world';
 import { buildWorld, groundHeight } from './arena';
 import { CHASM_WIDTH, nearChasm, type ChasmHall } from './chasm';
 import type { DungeonType } from './dungeonTypes';
@@ -20,7 +19,7 @@ import { sphereCast } from './geometry';
 // split by a drop, crossed by one or two 4 m bridges, the bridges named points enemies and henchmen take.
 
 const DT = 1 / 60;
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const kept = { hall: tuning.dungeon.chasmHall, god: tuning.debug.godMode, passive: tuning.debug.passiveEnemies };
 afterEach(() => {
   tuning.dungeon.chasmHall = kept.hall;
@@ -82,10 +81,11 @@ describe('the chasm hall (dungeon scale 4)', () => {
     }
   });
 
-  it('holds a hero walking straight at it, and lets a shot fly over it', () => {
+  it('is a real drop (dungeon scale 6): a hero who walks in falls and is put back on the near side a quarter lighter, and a shot flies over', () => {
     let tried = 0;
     for (const { level, c, room } of halls(60).slice(0, 8)) {
       const world = buildWorld(level);
+      expect(world.colliders.some((k) => k.id.startsWith('chasm-'))).toBe(false);
       const state: SimState = createSimState(level, [], world);
       // From open floor on the near side, square on to the drop's widest stretch.
       const wide = (r: (typeof c.drops)[number]) => (c.alongX ? r.maxX - r.minX : r.maxZ - r.minZ);
@@ -96,20 +96,57 @@ describe('the chasm hall (dungeon scale 4)', () => {
       const start = room.spots.find((p) => side(c, p) < 0 && runOf(p) > r0 + 1 && runOf(p) < r1 - 1);
       if (!start) continue;
       const from = c.alongX ? { x: start.x, z: c.lo - 1.5 } : { x: c.lo - 1.5, z: start.z };
-      const hero = createPlayer('p1', from.x, from.z, 0);
-      hero.y = room.y;
-      state.players.push(hero);
+      const mid = c.alongX ? { x: start.x, z: (c.lo + c.hi) / 2 } : { x: (c.lo + c.hi) / 2, z: start.z };
+      expect(groundHeight(world, mid.x, mid.z)).toBeLessThan(room.y - tuning.height.fallDepth);
+      const hero = addPlayer(state, world, 'p1', loadout, false);
+      Object.assign(hero, { x: from.x, z: from.z, y: room.y, mode: 'move', invulnTime: 0, invulnerable: false });
+      const hp = hero.hp;
       const dir = c.alongX ? { x: 0, z: 1 } : { x: 1, z: 0 };
-      for (let t = 0; t < 120; t++) stepPlayer(hero, { ...idleCommand(), moveX: dir.x, moveZ: dir.z, aimX: dir.x, aimZ: dir.z }, DT, world, state);
+      let fell = false;
+      for (let t = 0; t < 180 && !fell; t++) {
+        stepSim(state, { p1: { ...idleCommand(), moveX: dir.x, moveZ: dir.z, aimX: dir.x, aimZ: dir.z } }, DT, world);
+        fell = state.events.some((e) => e.kind === 'fell');
+      }
+      expect(fell).toBe(true);
       expect(nearChasm(c, hero.x, hero.z, 0)).toBe(false);
       expect(across(c, hero)).toBeLessThan(c.lo);
-      // A shot at a hero's height (y + 1) passes over the drop.
+      expect(hero.y).toBe(room.y);
+      expect(hero.hp).toBeCloseTo(hp - hero.maxHp * tuning.height.fallHeroFrac);
+      // A shot at a hero's height (y + 1) passes over the drop (rock standing in it aside).
       const len = CHASM_WIDTH + 3;
-      const hit = sphereCast({ x: from.x, y: room.y + 1, z: from.z }, { x: dir.x, y: 0, z: dir.z }, len, 0.2, world.colliders, (k) => k.blocksMovement && k.id.startsWith('chasm-'));
+      const hit = sphereCast({ x: from.x, y: room.y + 1, z: from.z }, { x: dir.x, y: 0, z: dir.z }, len, 0.2, world.colliders, (k) => k.blocksMovement && !k.id.includes('-block-'));
       expect(hit).toBeCloseTo(len);
       tried++;
     }
     expect(tried).toBeGreaterThan(3);
+  });
+
+  it('stops a War Pig\'s charge at the lip: an enemy\'s own rush never takes it over the drop', () => {
+    tuning.debug.passiveEnemies = false;
+    const { level, c, room } = halls(60)[0];
+    const world = buildWorld(level);
+    const state: SimState = createSimState(level, [], world);
+    // Square on to the middle of the drop's widest stretch, off every bridge.
+    const wide = (r: (typeof c.drops)[number]) => (c.alongX ? r.maxX - r.minX : r.maxZ - r.minZ);
+    const drop = c.drops.reduce((a, b) => (wide(b) > wide(a) ? b : a));
+    const run = c.alongX ? (drop.minX + drop.maxX) / 2 : (drop.minZ + drop.maxZ) / 2;
+    const lip = c.alongX ? { x: run, z: c.lo - 3 } : { x: c.lo - 3, z: run };
+    const pig = createEnemy(state, world, 'warPig', lip.x, lip.z, c.alongX ? 0 : Math.PI / 2);
+    state.enemies.push(pig);
+    Object.assign(pig, { x: lip.x, z: lip.z, y: room.y, ai: 'charge', aiTime: 0 });
+    // Its hero across the drop, straight ahead.
+    const across0 = c.alongX ? { x: lip.x, z: c.hi + 3 } : { x: c.hi + 3, z: lip.z };
+    const hero = addPlayer(state, world, 'p1', loadout, false);
+    Object.assign(hero, { x: across0.x, z: across0.z, y: room.y, mode: 'move' });
+    let charged = 0;
+    for (let t = 0; t < 60 && pig.ai === 'charge'; t++) {
+      stepEnemies(state, DT, world);
+      charged++;
+    }
+    expect(charged).toBeGreaterThan(1);
+    expect(pig.ai).not.toBe('dead');
+    expect(pig.y).toBe(room.y);
+    expect(nearChasm(c, pig.x, pig.z, 0)).toBe(false);
   });
 
   it('can be walked by a hero door to door through the middle, over a bridge', () => {
@@ -162,7 +199,10 @@ describe('the chasm hall (dungeon scale 4)', () => {
   it('is cleared by a bot party coming in on one side: a hero and three henchmen', () => {
     tuning.debug.godMode = true;
     let cleared = 0;
-    for (const { level, c, room } of halls(60).slice(0, 4)) {
+    // Seed 56's hall held a Slinger on the far lip out of the henchmen's aggro range (7 Dec).
+    const found = halls(60).filter((h, k) => k < 4 || h.seed === 56);
+    expect(found.length).toBe(5);
+    for (const { level, c, room } of found) {
       const host = new HostSession(buildWorld(level), () => {}, true, () => {});
       host.onMessage('a', { k: 'hello', version: PROTOCOL_VERSION, loadout });
       const me = host.sim.players[0];
@@ -173,6 +213,6 @@ describe('the chasm hall (dungeon scale 4)', () => {
       if (host.sim.floor!.cleared.includes(room.id)) cleared++;
       expect(host.sim.floor!.cleared, `room ${room.id}`).toContain(room.id);
     }
-    expect(cleared).toBe(4);
+    expect(cleared).toBe(5);
   });
 });

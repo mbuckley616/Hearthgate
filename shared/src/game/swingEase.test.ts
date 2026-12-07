@@ -4,7 +4,7 @@ import { arena, buildWorld } from '../level/arena';
 import { addPlayer, type Loadout } from '../sim/coop';
 import { emptyMods, xpForLevel } from '../sim/gear';
 import { stepPlayer } from '../sim/player';
-import { emptyTalents, heroHit } from '../sim/talents';
+import { heroHit } from '../sim/talents';
 import { idleCommand, type PlayerCommand, type PlayerState } from '../sim/types';
 import { createSimState } from '../sim/world';
 import { SNAP_M, swingEaseM, swingMispredicted } from './Session';
@@ -18,7 +18,7 @@ const DT = 1 / 60;
  */
 function archer(holds: number[]): PlayerState[] {
   const s = createSimState(arena, [], world);
-  const l: Loadout = { name: 'p', xp: { sword: xpForLevel(20), bow: xpForLevel(20), staff: xpForLevel(20) }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+  const l: Loadout = { name: 'p', xp: { sword: xpForLevel(20), bow: xpForLevel(20), staff: xpForLevel(20) }, mods: emptyMods(), maxHp: 100 };
   const p = addPlayer(s, world, 'p1', l, false);
   p.style = 'bow';
   p.invulnTime = 0;

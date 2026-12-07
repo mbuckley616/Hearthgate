@@ -6,7 +6,6 @@ import { createEnemy, stepEnemies } from './enemies';
 import { emptyMods } from './gear';
 import { stepProjectiles } from './projectiles';
 import { attackType, telegraphTell } from './roles';
-import { emptyTalents } from './talents';
 import type { DamageType, SimEvent } from './types';
 import { createSimState } from './world';
 
@@ -15,7 +14,7 @@ import { createSimState } from './world';
 // fight reads it yet; B4's colours and B6's resists will.
 
 const world = buildWorld(arena);
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const OZ = -9;
 const kept = { passive: tuning.debug.passiveEnemies };
 afterEach(() => {

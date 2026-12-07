@@ -1,4 +1,4 @@
-import type { Style } from '../config/tuning';
+import type { HenchKit } from '../sim/classes';
 import { CATALOGUE, type GearItem, type Worn } from '../sim/catalogue';
 import { readHenchGear } from '../net/validate';
 import { emptyVillage, readVillageSave, type BuildingId, type VillageSave } from './villageSave';
@@ -53,11 +53,11 @@ export interface WorldSave {
   /** Each town's seal, absent while dark. */
   seals: Partial<Record<TownId, SealLight>>;
   /** The kits hired and not dismissed. */
-  hired?: Style[];
+  hired?: HenchKit[];
   /** The henchmen's banked XP, by kit. */
-  hench?: Partial<Record<Style, number>>;
+  hench?: Partial<Record<HenchKit, number>>;
   /** What each kit's henchman wears. */
-  gear?: Partial<Record<Style, Worn>>;
+  gear?: Partial<Record<HenchKit, Worn>>;
   /** Marta's stash: only the owner's browser holds it, never sent. */
   stash?: (GearItem | null)[];
 }

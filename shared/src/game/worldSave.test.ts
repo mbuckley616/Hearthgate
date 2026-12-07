@@ -3,7 +3,6 @@ import { PROTOCOL_VERSION } from '../net/protocol';
 import { readToHost } from '../net/validate';
 import type { GearItem } from '../sim/catalogue';
 import { emptyMods } from '../sim/gear';
-import { emptyTalents } from '../sim/talents';
 import { emptyWorld, migrateVillage, readWorldSave, villageOf, withVillage, type WorldSave } from './worldSave';
 
 // Towns 1 (docs/towns.md, the build cut 1): the village save becomes Hearthwick inside a world save.
@@ -130,7 +129,7 @@ describe('the world save (towns 1)', () => {
   });
 
   it("the hello's village is the town's save, checked as before: the wire is unchanged", () => {
-    const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+    const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
     const hello = { k: 'hello', version: PROTOCOL_VERSION, loadout, village: villageOf(migrateVillage(oldSave, 'x')) };
     expect(readToHost(JSON.parse(JSON.stringify(hello)))).toEqual(hello);
   });

@@ -7,7 +7,6 @@ import { addPlayer, type Loadout } from './coop';
 import { createEnemy, stepEnemies } from './enemies';
 import { emptyMods } from './gear';
 import { SIGNATURES, signatureItem } from './signatures';
-import { emptyTalents } from './talents';
 import type { EnemyState, PlayerState, SimState } from './types';
 import { createSimState } from './world';
 
@@ -17,7 +16,7 @@ import { createSimState } from './world';
 const world = buildWorld(arena);
 const DT = 1 / 60;
 const piece = SIGNATURES.king!.find((p) => p.name === 'Crown-catcher Buckler')!;
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 /** A hero 10 m from the King with a guard just raised toward him (the parry window open), wearing `catcher` or not. */
 function scene(catcher: boolean): { s: SimState; p: PlayerState; k: EnemyState } {
   const s = createSimState(arena, [], world);

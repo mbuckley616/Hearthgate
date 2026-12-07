@@ -1,22 +1,18 @@
 import { FAMILY_ANIM, abilityTiming, enemyStats, stringAnim, stringMoveFor, tuning } from '../config/tuning';
 import { stepHeld } from './gravehand';
-import { loseFocusOnSwap } from './focus';
-import { galeReady, inStance, shadowPass, specCrescendo } from './specs';
+import { galeReady, hasCard, inStance, shadowPass, vanishOnDodge } from './specs';
 import { groundHeight, type World } from '../level/arena';
 import { resolveCircle, sweptDistance, type Collider } from '../level/geometry';
 import { abilityReady, freeAim, pickSoftTarget, startAbility, stepAbility, targetingRange } from './abilities';
 import { damageEnemy, hitstopFor, isTargetable, knockDown } from './combat';
 import { chainLengthFor, emptyMods, heroLevel, levelFor } from './gear';
-import { echoArrows, spawnArrow, spawnBolt, spawnBurst, spawnRuneBlades } from './projectiles';
-import { hasRune } from './runes';
-import { runeWhip } from './runeWhip';
-import { armFlow, chainEnded, newFlow, onBeat, stepFlow } from './flow';
+import { spawnArrow, spawnBolt, spawnBurst } from './projectiles';
 import { drinkBluePotion, drinkPotion, smashArc } from './smash';
 import type { PropInfo } from '../level/floor';
 import { doorBuilding, inDoor } from '../level/village';
 import { stepMagicka } from './magicka';
 import { IDLE_CAP, spendStamina, staminaReady, stepStamina } from './stamina';
-import { dodgeCancelMs, emptyTalents, familyOf, heroHit, moveSpeedMult } from './talents';
+import { dodgeCancelMs, familyOf, heroHit, moveSpeedMult } from './talents';
 import type { PlayerCommand, PlayerState, SimState } from './types';
 
 const DEG = Math.PI / 180;
@@ -48,7 +44,6 @@ export function createPlayer(id: string, x: number, z: number, yaw: number): Pla
     name: '',
     reviveProgress: 0,
     lagGrace: 0,
-    talents: emptyTalents(),
     magicka: tuning.magicka.max,
     stamina: tuning.stamina.max,
     staminaIdle: IDLE_CAP,
@@ -139,12 +134,6 @@ function startAttack(state: SimState, p: PlayerState, hitIndex: number, cmd: Pla
   p.attackQueued = false;
   p.attackSeq++;
   p.attackHitIds = [];
-  if (p.flow) {
-    // A fresh chain closes the last one; the press behind this swing was on the beat or it was not.
-    if (!prior) chainEnded(p, p.attackString);
-    p.flow.onBeat = p.flow.nextOnBeat;
-    p.flow.nextOnBeat = false;
-  }
   setStringMove(p, prior + 'L', false);
   delete p.attackHoldNext;
   if (p.style === 'sword') {
@@ -186,7 +175,6 @@ function startDodge(state: SimState, p: PlayerState, cmd: PlayerCommand, moveMag
   p.mode = 'dodge';
   p.dodgeTime = 0;
   p.attackQueued = false;
-  if (p.flow) p.flow.dodged = false;
   // Dodge-refund perk: a dodge right after a finisher is free.
   const refund = !free && p.mods.perks.includes('dodgeRefund') && p.lastFinisherAt >= 0 && state.time - p.lastFinisherAt <= tuning.gear.dodgeRefundWindowMs / 1000;
   if (free) {
@@ -199,6 +187,7 @@ function startDodge(state: SimState, p: PlayerState, cmd: PlayerCommand, moveMag
   }
   p.dodgeCooldown = tuning.dodge.minGapMs / 1000;
   p.invulnerable = false;
+  vanishOnDodge(state, p);
   // Dodge along move input; with no direction held, hop backward (Michael's call).
   p.dodgeBackstep = moveMag <= 0.01;
   p.dodgeDist = tuning.dodge.distance * (p.dodgeBackstep && !free ? tuning.dodge.backstepDistanceFrac : 1);
@@ -239,12 +228,7 @@ function fireAttack(p: PlayerState, state: SimState, colliders: readonly Collide
     }
     // Throwing knives (the builds pass) fall short.
     if (familyOf(p) === 'knives') for (let i = loosed; i < state.projectiles.length; i++) state.projectiles[i].life *= tuning.families.knivesLifeMult;
-    // Rune of Echoes: the light finisher's arrows fly again, ghosts along the same line.
-    if (hasRune(p.mods, 'echo') && isLightFinisher(p)) echoArrows(state, loosed);
-    // Rune of Embers: every charged shot bursts in fire where it stops (an echo's ghost does not).
-    if (hasRune(p.mods, 'embers')) for (let i = loosed; i < state.projectiles.length; i++) if (state.projectiles[i].charged && !state.projectiles[i].echo) state.projectiles[i].embers = true;
   } else if (p.style === 'staff') {
-    const loosed = state.projectiles.length;
     const burst = p.attackHit === 2 || p.attackHit === 4;
     state.events.push({ kind: 'fire', playerId: p.id, projectile: burst ? 'burst' : 'bolt', heavy: hit.heavy });
     // The sceptre (the builds pass): its bursts reach wider.
@@ -264,13 +248,8 @@ function fireAttack(p: PlayerState, state: SimState, colliders: readonly Collide
         spawnBolt(state, p, hit, 0, p.attackTarget, p.nextBoltCrit);
         p.nextBoltCrit = false;
     }
-    // Rune of Draining (the builds pass): every orb a heavy looses drains back what it deals.
-    if (p.attackCharge !== undefined && hasRune(p.mods, 'drain')) for (let i = loosed; i < state.projectiles.length; i++) state.projectiles[i].drains = true;
-    // Rune of Splitting: the light finisher's orb breaks into bolts where it is spent.
-    if (hasRune(p.mods, 'split') && isLightFinisher(p)) for (let i = loosed; i < state.projectiles.length; i++) state.projectiles[i].splits = true;
   } else {
     state.events.push({ kind: 'swing', playerId: p.id, heavy: hit.heavy, x: p.x, z: p.z, yaw: p.yaw, range: hit.range, arcDeg: hit.arcDeg });
-    runeWhip(state, p, hit, colliders);
   }
 }
 
@@ -278,13 +257,6 @@ function fireAttack(p: PlayerState, state: SimState, colliders: readonly Collide
 function chainLength(p: PlayerState): number {
   const fam = familyOf(p);
   return Math.min(chainLengthFor(levelFor(p.xp[p.style])), fam ? FAMILY_ANIM[fam].length : 5);
-}
-
-/** The swing is the light chain's last step, tapped: its finisher (a heavy or a charged step is not). */
-export function isLightFinisher(p: PlayerState): boolean {
-  if (p.mode !== 'attack' || p.attackCharge !== undefined) return false;
-  const step = p.attackString ? p.attackString.length - 1 : (p.attackStep ?? p.attackHit);
-  return step === chainLength(p) - 1;
 }
 
 /**
@@ -302,11 +274,6 @@ function swordHits(p: PlayerState, state: SimState, props?: readonly PropInfo[])
   // The slam lands a step ahead; swings are centred on the knight.
   const cx = p.x + (isSlam ? fx : 0);
   const cz = p.z + (isSlam ? fz : 0);
-  // Rune of Blades (the builds pass): the light finisher looses its blades once, as its hit opens.
-  if (!p.attackHitIds.includes(-2) && hasRune(p.mods, 'blades') && isLightFinisher(p)) {
-    p.attackHitIds.push(-2);
-    spawnRuneBlades(state, p, hit);
-  }
   if (isSlam && !p.attackHitIds.includes(-1)) {
     p.attackHitIds.push(-1);
     state.events.push({ kind: 'land', playerId: p.id, x: cx, z: cz, radius: hit.range });
@@ -356,7 +323,7 @@ function swordHits(p: PlayerState, state: SimState, props?: readonly PropInfo[])
  */
 function holdForHeavy(state: SimState, p: PlayerState, cmd: PlayerCommand): void {
   if (!cmd.attackHeld || p.attackHoldNext) return;
-  const c = tuning.combo;
+  const c = heavyLine(p);
   const hold = (p.attackHold ?? 0) * 1000;
   if (p.attackCharge === undefined && hold >= c.heavyHoldMs) {
     // Run out of stamina, the hold stays a light: it fires as the tap would have.
@@ -371,10 +338,22 @@ function holdForHeavy(state: SimState, p: PlayerState, cmd: PlayerCommand): void
   }
 }
 
+/**
+ * The holds that turn a step heavy and reach charge level 2. Quick Draw (the Ranger's card) draws a
+ * bow's charged shots sooner. It reads only the hero's own cards and style, so the browser's
+ * prediction crosses the same line on the same tick as the host (the slots' holdTicks count ticks;
+ * the line is decided here).
+ */
+export function heavyLine(p: Pick<PlayerState, 'style' | 'heroClass' | 'cards'>): { heavyHoldMs: number; chargeMs: number } {
+  const c = tuning.combo;
+  const quick = p.style === 'bow' && hasCard(p, 'ranger.quick-draw') ? tuning.abilities.quickDrawMult : 1;
+  return { heavyHoldMs: c.heavyHoldMs * quick, chargeMs: c.chargeMs * quick };
+}
+
 /** Whether a held attack should wait at the end of its windup rather than fire. */
 function waitingOnHold(p: PlayerState, cmd: PlayerCommand): boolean {
   if (!cmd.attackHeld || p.attackHoldNext) return false;
-  const c = tuning.combo;
+  const c = heavyLine(p);
   const hold = (p.attackHold ?? 0) * 1000;
   if (p.attackCharge === undefined) return hold < c.heavyHoldMs;
   return p.attackCharge === 1 && hold < c.heavyHoldMs + c.chargeMs;
@@ -440,7 +419,6 @@ export function stepPlayer(
   const mv = tuning.movement;
   const dg = tuning.dodge;
   refreshLevelHealth(p);
-  loseFocusOnSwap(p);
   p.invulnTime = Math.max(0, p.invulnTime - dt);
   if (p.chill !== undefined) {
     p.chill -= dt;
@@ -470,10 +448,6 @@ export function stepPlayer(
     return;
   }
 
-  if (tuning.flow.enabled) {
-    p.flow ??= newFlow();
-    stepFlow(p, dt);
-  }
   // How long attack has been held (C1): a hold long enough turns the step into a heavy.
   p.attackHold = cmd.attackHeld ? Math.max(0, (p.attackHold ?? 0) + dt * (cmd.holdTicks ?? 1)) : 0;
   // A press made mid-swing is for the next swing in the chain: its hold must not turn this one heavy.
@@ -528,11 +502,6 @@ export function stepPlayer(
     p.hitstop = Math.max(0, p.hitstop - dt);
     if (cmd.attack && p.mode === 'attack') {
       p.attackQueued = true;
-      // A press in a hit's freeze can still be on the beat (C2).
-      if (p.flow) {
-        const h = heroHit(p, p.attackHit);
-        p.flow.nextOnBeat = onBeat(p.attackTime, h.windup + h.active);
-      }
     }
     if (cmd.dodge) p.dodgeBuffered = true;
     if (p.mode === 'guard') p.guardTime += dt;
@@ -619,8 +588,6 @@ export function stepPlayer(
       p.attackQueued = false;
     } else if (cmd.attack && p.attackTime >= chainOpen - tuning.combo.inputBufferMs / 1000) {
       p.attackQueued = true;
-      // Flow (C2): the beat is the moment the chain's next step opens, judged on the tick of the press.
-      if (p.flow) p.flow.nextOnBeat = onBeat(p.attackTime, chainOpen);
     }
   } else if (p.mode === 'ability') {
     // Dodge can cancel an ability's recovery.
@@ -684,13 +651,6 @@ export function stepPlayer(
 
     const windup = hit.windup;
     if (!p.attackFired && p.attackTime >= windup) {
-      // A charged heavy at a full meter is a Crescendo (C2): it spends the meter and hits much harder.
-      if (p.flow && p.attackCharge === 2 && p.flow.v >= tuning.flow.max) {
-        p.attackCharge = 3;
-        p.flow.v = 0;
-        specCrescendo(state, p);
-      }
-      armFlow(p);
       fireAttack(p, state, colliders);
       p.attackFired = true;
       if (p.attackMove) state.events.push({ kind: 'stringMove', playerId: p.id, move: p.attackMove, charge: p.attackCharge ?? 0 });

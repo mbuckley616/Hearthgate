@@ -4,8 +4,8 @@ import type { Loadout } from '../sim/coop';
 import { CATALOGUE, lookOf, wornMods, type BodySlot, type GearItem, type Worn } from '../sim/catalogue';
 import { xpForLevel } from '../sim/gear';
 import { classFromSave, type HeroClass } from '../sim/classes';
-import type { HenchmanCard } from '../sim/henchman';
-import { emptyTalents } from '../sim/talents';
+import { HIRES, type HenchmanCard } from '../sim/henchman';
+import type { HenchKit } from '../sim/classes';
 import type { RunPlan } from './runPlan';
 import type { VillageSave } from './villageSave';
 
@@ -22,6 +22,9 @@ export interface JumpHero {
   level: number;
   worn: Partial<Record<BodySlot, string>>;
   potions: number;
+  /** The cards it has learned and what is on slots 1 and 2 (the cards item); none and the class's two when absent. */
+  cards?: string[];
+  slotted?: [string, string];
 }
 
 export interface JumpPoint {
@@ -34,7 +37,7 @@ export interface JumpPoint {
   run: Partial<RunPlan>;
   floor: number;
   /** A village jump: the village it stands in (its tiers, stock and who is hired), at its gate. */
-  village?: { tiers: VillageSave['tiers']; lumber: number; stone: number; hired: Style[]; henchLevel: number };
+  village?: { tiers: VillageSave['tiers']; lumber: number; stone: number; hired: HenchKit[]; henchLevel: number };
   /** Where the party stands on that floor (`FloorSpec.start`); the entrance when absent. */
   start?: FloorSpec['start'];
   /** A room with height on that floor (`FloorSpec.heights`, dungeon scale 5): only a jump makes one until rooms with height ship. */
@@ -43,7 +46,7 @@ export interface JumpPoint {
   /** The card screen opens on this jump (the cards item); every other jump is a set moment it would cover. */
   cardChoice?: boolean;
   /** The company: henchmen by kit and level, at the hero's side from the start. */
-  henchmen: { style: Style; level: number }[];
+  henchmen: { style: HenchKit; level: number }[];
   /**
    * A few seconds of scripted play for the clip (docs/jump-ins.md, the desktop runner), played by the
    * page with `&demo` on the link: buttons a player could press, never anything the room would not take
@@ -224,6 +227,86 @@ export const JUMPS: readonly JumpPoint[] = [
     demo: WALK_IN_AND_FIGHT,
   },
   {
+    id: 'rogue-henchman',
+    name: 'Sable, the Rogue for hire',
+    question: 'Does Sable fight like a Rogue: daggers close in, a step behind a target, a fan of knives, a dodge when a blow comes?',
+    run: { ...crypt(1011), level: 8 },
+    floor: 1,
+    start: 'big',
+    hero: KNIGHT(8, 'iron'),
+    henchmen: [{ style: 'rogue', level: 8 }],
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
+    id: 'knight-cards',
+    name: "The Knight's cards",
+    question: 'With Shield Rush on 1 and Consecrate on 2, does turning a crowd onto you and standing in the holy ring feel like the Knight?',
+    run: { ...crypt(1011), level: 20 },
+    floor: 1,
+    start: 'big',
+    hero: {
+      ...KNIGHT(20, 'steel'),
+      cards: ['knight.shield-rush', 'knight.consecrate', 'knight.bulwark', 'knight.mercy', 'knight.wide-rush'],
+      slotted: ['knight.shield-rush', 'knight.consecrate'],
+    },
+    henchmen: [],
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
+    id: 'sorceress-cards',
+    name: "The Sorceress's cards",
+    question: 'With Thorn Ring on 1 and Wild Growth on 2, does rooting a crowd and standing in your own grove feel like the Sorceress?',
+    run: { ...crypt(1011), level: 40 },
+    floor: 1,
+    start: 'big',
+    hero: {
+      style: 'staff',
+      level: 40,
+      worn: { weapon: 'yew-staff', head: 'silk-hat', body: 'silk-robeTop', legs: 'silk-robeSkirt' },
+      potions: 3,
+      cards: ['sorceress.thorn-ring', 'sorceress.wild-growth', 'sorceress.bloom', 'sorceress.strangling-thorns', 'sorceress.curse-ring', 'sorceress.leech'],
+      slotted: ['sorceress.thorn-ring', 'sorceress.wild-growth'],
+    },
+    henchmen: [],
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
+    id: 'ranger-cards',
+    name: "The Ranger's cards",
+    question: 'With Storm Volley on 1 and Snare Trap on 2, every arrow marking and charged shots drawn quickly (Quick Draw), does fighting a crowd from range feel like the Ranger?',
+    run: { ...crypt(1011), level: 40 },
+    floor: 1,
+    start: 'big',
+    hero: {
+      style: 'bow',
+      level: 40,
+      worn: { weapon: 'yew-shortbow', head: 'hardleather-coif', body: 'hardleather-jerkin' },
+      potions: 3,
+      cards: ['ranger.storm-volley', 'ranger.snare-trap', 'ranger.marked', 'ranger.thornshot', 'ranger.iron-jaws', 'ranger.forked-lightning', 'ranger.quick-draw'],
+      slotted: ['ranger.storm-volley', 'ranger.snare-trap'],
+    },
+    henchmen: [],
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
+    id: 'rogue-cards',
+    name: "The Rogue's cards",
+    question: 'With Smoke Bomb on 2, From the Shadows and Venom Blades, does slipping through a crowd and striking from behind feel like the Rogue?',
+    run: { ...crypt(1011), level: 40 },
+    floor: 1,
+    start: 'big',
+    hero: {
+      style: 'sword',
+      level: 40,
+      worn: { weapon: 'steel-daggers', head: 'hardleather-coif', body: 'hardleather-jerkin' },
+      potions: 3,
+      cards: ['rogue.from-the-shadows', 'rogue.smoke-bomb', 'rogue.venom-blades', 'rogue.long-shadow', 'rogue.thick-smoke', 'rogue.deep-cut'],
+      slotted: ['shadowstep', 'rogue.smoke-bomb'],
+    },
+    henchmen: [],
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
     id: 'crypt-residents',
     name: "The Crypt's new residents",
     question: 'Can you tell the ghoul, the cultist and the rat swarm from the skeletons, and from each other, mid-fight?',
@@ -304,6 +387,18 @@ export const JUMPS: readonly JumpPoint[] = [
     henchmen: [{ style: 'bow', level: 5 }],
     demo: WALK_IN_AND_FIGHT,
   },
+  {
+    id: 'gallery-hall',
+    name: 'The gallery hall',
+    question: 'Does the gallery make the hall feel bigger, and do enemies come up the stair and along it to you?',
+    // Dungeon scale 6: a Crypt floor whose seed takes the gallery hall (`wantsGallery`), no spec asking for it.
+    run: { ...crypt(1014), level: 6 },
+    floor: 1,
+    start: 'heights',
+    hero: KNIGHT(6, 'iron'),
+    henchmen: PARTY(6),
+    demo: WALK_IN_AND_FIGHT,
+  },
 ];
 
 export function jumpById(id: unknown): JumpPoint | undefined {
@@ -339,19 +434,19 @@ export function jumpLoadout(j: JumpPoint, name: string): Loadout {
   return {
     name: name || 'Player',
     xp: jumpXp(j),
-    talents: emptyTalents(),
     mods,
     maxHp: tuning.combat.heroMaxHp + mods.maxHp,
     look: lookOf(worn),
     heroClass: jumpClass(j),
     potions: Math.min(tuning.loop.potionMax, j.hero.potions),
+    ...(j.hero.cards ? { cards: [...j.hero.cards] } : {}),
+    ...(j.hero.slotted ? { slotted: [...j.hero.slotted] as [string, string] } : {}),
   };
 }
 
 /** The jump's company as the cards a room welcomes. */
 export function jumpHenchmen(j: JumpPoint): HenchmanCard[] {
-  const names: Record<Style, string> = { sword: 'Garrick', bow: 'Bryn', staff: 'Tamsin' };
-  return j.henchmen.map((h) => ({ name: names[h.style], style: h.style, xp: xpForLevel(h.level) }));
+  return j.henchmen.map((h) => ({ name: HIRES[h.style].name, style: h.style, xp: xpForLevel(h.level) }));
 }
 
 /** A village jump's save, the same in the room and in the page's throwaway profile; null for a floor jump. */
@@ -359,7 +454,7 @@ export function jumpVillage(j: JumpPoint): VillageSave | null {
   const v = j.village;
   if (!v) return null;
   const xp = xpForLevel(v.henchLevel);
-  const hench: Partial<Record<Style, number>> = {};
+  const hench: Partial<Record<HenchKit, number>> = {};
   for (const k of v.hired) hench[k] = xp;
   const tiers = { ...v.tiers };
   for (const b of Object.keys(tiers) as (keyof typeof tiers)[]) tiers[b] = Math.min(tuning.village.maxTier, tiers[b]);

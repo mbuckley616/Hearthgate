@@ -3,7 +3,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { tuning } from '@hearthgate/shared/config/tuning';
 import type { World } from '@hearthgate/shared/level/arena';
 import type { PieceInfo, Rect } from '@hearthgate/shared/level/floor';
-import { PIT_DEPTH, type HeightRoom } from '@hearthgate/shared/level/heights';
+import { PIT_DEPTH, type HeightRoom, type Pit } from '@hearthgate/shared/level/heights';
+import { chasmPits } from '@hearthgate/shared/level/chasm';
 import type { BoxCollider, Collider } from '@hearthgate/shared/level/geometry';
 import { DOOR_H, DOOR_W, SIDE_DIR, WALL_H as WALL_H_KIT, WALL_T as WALL_T_KIT, type Side } from '@hearthgate/shared/level/kit';
 import { DAIS_LEDGE, DAIS_STEP, SARC_HEIGHT, SARC_LONG, SARC_WIDE } from '@hearthgate/shared/level/setPieces';
@@ -89,7 +90,7 @@ export class FloorView {
     const floors = { stone: floorMat(0xffffff), rest: floorMat(0xffd9a8), boss: floorMat(0xc98a80) };
     const sideMat = wallMat();
 
-    for (const p of layout.pieces) this.buildPieceFloor(p, p.kind === 'rest' ? floors.rest : p.kind === 'boss' ? floors.boss : floors.stone, sideMat, layout.heights?.piece === p.id ? layout.heights.pits : []);
+    for (const p of layout.pieces) this.buildPieceFloor(p, p.kind === 'rest' ? floors.rest : p.kind === 'boss' ? floors.boss : floors.stone, sideMat, [...(layout.heights?.piece === p.id ? layout.heights.pits : []), ...(layout.chasm?.piece === p.id ? chasmPits(layout.chasm) : [])]);
     // A secret's cell and a treasure room (G5's C): their own floors; their walls come with the rest below.
     for (const sr of [...layout.secrets, ...layout.treasure]) {
       const c = sr.cell;
@@ -103,30 +104,9 @@ export class FloorView {
     // The dungeon's own dressing (skulls, candles, moss, puddles, embers or crystals), merged.
     this.group.add(buildDressing(layout, this.lookKey));
 
-    // The chasm hall's drop (dungeon scale 4): darkness where the floor falls away, a worn lip along its
-    // edges, so the bridges read as the only way over. Flat until height comes (step 2).
-    if (layout.chasm) {
-      const ch = layout.chasm;
-      const dark = new THREE.MeshBasicMaterial({ color: 0x020103 });
-      const lip = new THREE.MeshStandardMaterial({ map: wallTex.map, roughness: 0.95, color: new THREE.Color(wallTint).multiplyScalar(0.55) });
-      const lipW = 0.35;
-      for (const r of ch.drops) {
-        const pit = new THREE.Mesh(new THREE.PlaneGeometry(r.maxX - r.minX, r.maxZ - r.minZ), dark);
-        pit.rotation.x = -Math.PI / 2;
-        pit.position.set((r.minX + r.maxX) / 2, ch.y + 0.03, (r.minZ + r.maxZ) / 2);
-        this.group.add(pit);
-        // The lip on each long edge: the band's two sides.
-        for (const edge of [ch.lo, ch.hi]) {
-          const along = ch.alongX ? r.maxX - r.minX : r.maxZ - r.minZ;
-          const geo = boxGeometry(ch.alongX ? along : lipW, 0.08, ch.alongX ? lipW : along, WALL_TILE);
-          const m = new THREE.Mesh(geo, lip);
-          const mid = ch.alongX ? (r.minX + r.maxX) / 2 : (r.minZ + r.maxZ) / 2;
-          m.position.set(ch.alongX ? mid : edge, ch.y + 0.04, ch.alongX ? edge : mid);
-          m.receiveShadow = true;
-          this.group.add(m);
-        }
-      }
-    }
+    // The chasm hall's drop (dungeon scale 6 made it real): a shaft into darkness where the floor falls
+    // away, as a room with height's pit, so the bridges read as the only way over.
+    if (layout.chasm) this.buildShafts(chasmPits(layout.chasm), wallTint, wallTex.map);
 
     // A room with height (dungeon scale 5): the gallery, its stair, the pit's shaft.
     if (layout.heights) this.buildHeights(layout.heights, floors.stone, wallMat, wallTint, wallTex.map);
@@ -564,18 +544,23 @@ export class FloorView {
         this.group.add(mesh);
       }
     }
+    this.buildShafts(h.pits, wallTint, wallMap);
+  }
+
+  /** Each pit a shaft of dark stone into black with a worn lip round its hole; the floor is built with the hole. */
+  private buildShafts(pits: readonly Pit[], wallTint: number, wallMap: THREE.Texture): void {
     // The shaft: its sides dark dressed stone seen from inside, its bottom black a few metres down, so a
     // pit reads as a drop with nothing to land on. The sim's pit runs deeper than is drawn.
     const shaft = new THREE.MeshStandardMaterial({ map: wallMap, roughness: 0.95, color: new THREE.Color(wallTint).multiplyScalar(0.35), side: THREE.BackSide });
     const black = new THREE.MeshBasicMaterial({ color: 0x010102, side: THREE.BackSide });
     const lip = new THREE.MeshStandardMaterial({ map: wallMap, roughness: 0.95, color: new THREE.Color(wallTint).multiplyScalar(1.2) });
-    for (const p of h.pits) {
+    for (const p of pits) {
       const floorY = p.bottom + PIT_DEPTH;
       const mesh = new THREE.Mesh(boxGeometry(p.maxX - p.minX, PIT_DRAWN, p.maxZ - p.minZ, WALL_TILE), [shaft, shaft, shaft, black, shaft, shaft]);
       mesh.position.set((p.minX + p.maxX) / 2, floorY - PIT_DRAWN / 2, (p.minZ + p.maxZ) / 2);
       mesh.receiveShadow = true;
       this.group.add(mesh);
-      // A worn lip round the hole, as the chasm hall's drop has, so its edge reads from the camera's height.
+      // A worn lip round the hole, so its edge reads from the camera's height.
       for (const [x0, x1, z0, z1] of [
         [p.minX - PIT_LIP, p.maxX + PIT_LIP, p.minZ - PIT_LIP, p.minZ],
         [p.minX - PIT_LIP, p.maxX + PIT_LIP, p.maxZ, p.maxZ + PIT_LIP],

@@ -6,8 +6,6 @@ const HEX = 0xb070ff;
 
 const TRAIL_POINTS = 10;
 const PUFF_LIFE = 0.3;
-/** The Rune of Echoes' ghost arrows. */
-const GHOST = 0x9fd8ff;
 
 interface Visual {
   kind: ProjectileState['kind'];
@@ -31,9 +29,6 @@ export class ProjectileView {
   private boltHalo = new THREE.SphereGeometry(0.22, 12, 8);
   private trailGeo = new THREE.SphereGeometry(0.07, 8, 6);
   private streakGeo = new THREE.CylinderGeometry(0.0, 0.012, 1, 6).rotateX(-Math.PI / 2).translate(0, 0, -0.5);
-  // Rune of Blades: a ghostly sword flying point first, as the Spellblade's spectral blades are drawn.
-  private bladeGeo = new THREE.BoxGeometry(0.1, 0.03, 0.9).translate(0, 0, 0.1);
-  private bladeGuardGeo = new THREE.BoxGeometry(0.34, 0.05, 0.07).translate(0, 0, -0.35);
 
   private stoneGeo = new THREE.DodecahedronGeometry(0.09);
   private stoneMat = new THREE.MeshStandardMaterial({ color: 0x7a756c, roughness: 0.95 });
@@ -57,8 +52,6 @@ export class ProjectileView {
         ? new THREE.Vector3(before.x + (pr.x - before.x) * alpha, before.y + (pr.y - before.y) * alpha, before.z + (pr.z - before.z) * alpha)
         : new THREE.Vector3(pr.x, pr.y, pr.z);
       v.obj.position.copy(pos);
-      // A Rune of Echoes ghost is nowhere until it flies.
-      v.obj.visible = pr.waits === undefined;
       v.last.copy(pos);
       v.stuck = pr.stuck;
 
@@ -69,9 +62,6 @@ export class ProjectileView {
           v.streak.visible = !pr.stuck;
           v.streak.scale.set(1, 1, Math.min(1.6, pr.age * 12));
         }
-      } else if (pr.kind === 'blade') {
-        const vel = new THREE.Vector3(pr.vx, pr.vy, pr.vz);
-        if (vel.lengthSq() > 1e-6) v.obj.quaternion.setFromUnitVectors(FORWARD, vel.normalize());
       } else if (pr.kind === 'bolt') {
         v.history.unshift(pos.clone());
         if (v.history.length > TRAIL_POINTS) v.history.length = TRAIL_POINTS;
@@ -123,24 +113,12 @@ export class ProjectileView {
     }
     if (pr.kind === 'arrow') {
       const obj = buildArrow(this.palette);
-      // A Rune of Echoes ghost: the same arrow, pale and see-through.
-      if (pr.echo) {
-        obj.traverse((o) => {
-          if (o instanceof THREE.Mesh) o.material = glowMaterial(GHOST, 0.45);
-        });
-      }
       // Enemy arrows streak red so they read as danger.
-      const color = pr.echo ? GHOST : pr.hostile ? 0xff4a3a : pr.charged ? 0xffc35a : 0xfff2dc;
-      const streak = new THREE.Mesh(this.streakGeo, glowMaterial(color, pr.hostile || pr.charged || pr.echo ? 0.9 : 0.45));
+      const color = pr.hostile ? 0xff4a3a : pr.charged ? 0xffc35a : 0xfff2dc;
+      const streak = new THREE.Mesh(this.streakGeo, glowMaterial(color, pr.hostile || pr.charged ? 0.9 : 0.45));
       streak.position.z = -0.7;
       obj.add(streak);
       return { ...base, obj, streak };
-    }
-    if (pr.kind === 'blade') {
-      const obj = new THREE.Group();
-      const mat = glowMaterial(0xcfe6ff, 0.75);
-      obj.add(new THREE.Mesh(this.bladeGeo, mat), new THREE.Mesh(this.bladeGuardGeo, mat));
-      return { ...base, obj };
     }
     if (pr.kind === 'bolt') {
       const obj = new THREE.Group();

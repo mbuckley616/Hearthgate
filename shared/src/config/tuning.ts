@@ -2440,101 +2440,20 @@ export const tuning = {
   },
 
   /**
-   * Talents (added at Michael's request after M4): every level after the first
-   * gives that hero a point to spend on their own board. Respec is free
-   * between runs. Per-rank values; Q and E upgrades are per ability below.
-   */
-  talents: {
-    pointsPerLevel: 1,
-    mightDamagePerRank: 0.05,
-    /** Seven, not the slice's five: the top two are its old flat +10% at level 4. */
-    mightMaxRanks: 7,
-    /** Attack speed: every attack's windup, active and recovery shrink by this per rank. */
-    hasteSpeedPerRank: 0.04,
-    hasteMaxRanks: 5,
-    armourReductionPerRank: 0.04,
-    armourMaxRanks: 5,
-    fleetSpeedPerRank: 0.04,
-    fleetMaxRanks: 3,
-    focusCooldownPerRank: 0.07,
-    focusMaxRanks: 3,
-    /** Ranks for each ability upgrade (Q and E). */
-    abilityMaxRanks: 3,
-    chargeDamagePerRank: 0.25,
-    chargeDistancePerRank: 1,
-    whirlwindDamagePerRank: 0.2,
-    whirlwindRadiusPerRank: 0.3,
-    volleyArrowsPerRank: 1,
-    volleyDamagePerRank: 0.1,
-    disengageDamagePerRank: 0.3,
-    disengageSlowMsPerRank: 600,
-    frostRingRadiusPerRank: 0.6,
-    frostFreezeMsPerRank: 300,
-    blinkDistancePerRank: 1,
-    blinkCritPerRank: 0.25,
-    /**
-     * Milestone rows (T6, plan 3a): one talent opens at each of levels 10, 20, 30, 40 and 50, so the
-     * slice's 29 ranks and these 20 make 49, a point for every level after the first.
-     */
-    rowMaxRanks: 4,
-    /** Weight (10): more poise damage, so staggers come sooner. */
-    weightPoisePerRank: 0.1,
-    /** Finisher (20): more damage on this weapon's combo payoffs (Shatter, Skewer, Detonate). */
-    finisherDamagePerRank: 0.1,
-    /** Riposte (30): a longer parry window while this weapon is in hand. */
-    riposteParryMsPerRank: 25,
-    /** Second wind (40): stamina comes back sooner (once dodge charges). */
-    windRechargePerRank: 0.08,
-    /** Second wind also cuts a roll's recovery (D9; Michael, 28 Oct): ms off dodge.cancelAfterMs a rank. */
-    windCancelMsPerRank: 10,
-    /** Mastery (50): a little more damage. */
-    masteryDamagePerRank: 0.03,
-  },
-
-  /**
-   * Champion points (T6b, plan 3a; Michael, 27 Oct): past the top level, XP from any weapon buys
-   * points, each pointXpGrowth dearer than the last. Small ranked perks in three constellations;
-   * all of them together give at most the ceilings' damage and health (Michael: +15% each).
+   * Champion points are gone (the removal item). What is left prices an old save's points for their
+   * refund as coin (`village.championRefundCoinPerPoint`): past the top level, each point cost pointXp
+   * XP, and each pointXpGrowth more than the one before (T6b).
    */
   champion: {
     pointXp: 20000,
     pointXpGrowth: 250,
-    ceilingDamage: 0.15,
-    ceilingHealth: 0.15,
-    /** Most perks take five ranks; Precision and Vitality take enough to reach their ceiling. */
-    smallMaxRanks: 5,
-    precisionDamagePerRank: 0.01,
-    precisionMaxRanks: 15,
-    heftPoisePerRank: 0.03,
-    exploitComboPerRank: 0.03,
-    vitalityHealthPerRank: 0.015,
-    vitalityMaxRanks: 10,
-    toughnessReductionPerRank: 0.01,
-    steadyReviveCutPerRank: 0.06,
-    willCooldownPerRank: 0.015,
-    lightstepRechargePerRank: 0.03,
-    /** Light step also cuts a roll's recovery (D9): ms off dodge.cancelAfterMs a rank. */
-    lightstepCancelMsPerRank: 4,
-    strideSpeedPerRank: 0.01,
-    /**
-     * Slotted perks (T6c; Michael, 28 Oct): four active at once, changed in the village or a rest room.
-     * A constellation's slotted perks open in turn at this many, twice and three times as many points spent in it.
-     */
-    slots: 4,
-    slotUnlockStep: 5,
-    wideShatterRadiusMult: 2,
-    teamworkBonus: 0.2,
-    deepWoundsTicksMult: 2,
-    bulwarkChipMult: 0.5,
-    lifelineHpMult: 2,
-    longFuseWindowMult: 1.5,
-    momentumCooldownMs: 2000,
-    magnetRadiusMult: 2,
   },
 
   /** Gear drops (brief: three per run, one guaranteed from the Warden). */
   gear: {
     rareChance: 0.3,
+    /** A piece the hero puts down waits until they are this many pickup radii away before it can be taken again. */
+    dropAwayMult: 2,
     /**
      * Regular enemies on a generated floor drop gear of their kind now and then (Michael, 4 Dec):
      * archers ranged, casters and leaders magic, the rest melee. The chance a fallen enemy: fodder,
@@ -2622,12 +2541,6 @@ export const tuning = {
     castSpeed: 0.15,
     /** A bane weapon's damage on its boss's kind. */
     baneMult: 1.25,
-    /** B7 (Michael's A on specializing): a floor gone through in one style adds damage in it; a swap loses it. Off, it adds nothing; Focus goes with the progression cut. */
-    focus: true,
-    /** Damage a floor of focus adds to its style. */
-    focusPerFloor: 0.03,
-    /** Floors of focus that count, at most. */
-    focusMaxFloors: 3,
   },
 
   /**
@@ -2717,57 +2630,10 @@ export const tuning = {
      */
     rootedAreaBonus: 0.4,
     /**
-     * Burning's spread (10 Nov): a hit in a hero's Air element on a Burning enemy fans the Burning on to
-     * every enemy within this many metres, for what is left of it.
-     */
-    burnSpreadRadius: 4,
-    /**
      * Marked for everyone (10 Nov): seconds any hero's charged shot marks an enemy for, a plain mark
      * whose party bonus is `specs.markDamageBonus`.
      */
     huntMarkSeconds: 4,
-  },
-
-  /**
-   * Runes in weapon sockets (the builds pass, Michael's A, 11 Nov): sockets by rarity, a rune set in
-   * one changes the light finisher or every heavy (`sim/runes.ts`).
-   */
-  runes: {
-    /** Sockets on a rare weapon. */
-    rareSockets: 2,
-    /** A common weapon of this tier or better has one socket; below it, none. */
-    commonSocketTier: 3,
-    /** A rare weapon dropped with one of its style's runes already set: the way runes are found until crafting. */
-    foundChance: 0.35,
-    /** Rune of Blades: spectral blades a sword's light finisher looses ahead, fanned this many degrees apart. */
-    blades: 2,
-    bladesSpreadDeg: 6,
-    /** Each blade's hit, as a share of the finisher's. */
-    bladesDamage: 0.5,
-    bladesSpeed: 16,
-    bladesRangeM: 8,
-    /** Enemies each blade passes through before it is spent. */
-    bladesPierce: 3,
-    /** Rune of the Whip: every sword heavy lashes a fire whip this far ahead, this wide. */
-    whipRangeM: 8,
-    whipWidthM: 0.9,
-    /** Its hit on each enemy past the swing's reach, as a share of the heavy's. */
-    whipDamage: 0.6,
-    /** Rune of Draining: every staff heavy's orb gives its caster back this share of the damage it deals. */
-    drainShare: 0.2,
-    /** Rune of Splitting: a staff light finisher's orb breaks into this many bolts where it lands, fanned this wide. */
-    splitBolts: 3,
-    splitSpreadDeg: 50,
-    /** Each bolt's hit, as a share of the orb's. */
-    splitDamage: 0.35,
-    /** Rune of Echoes: a bow light finisher's arrows fly again from where they were loosed, this long after. */
-    echoDelayMs: 150,
-    /** Each echo's hit, as a share of its arrow's. */
-    echoDamage: 0.5,
-    /** Rune of Embers: every charged shot bursts where it stops in a ring of fire this wide (m)... */
-    embersRadiusM: 1.75,
-    /** ...hitting each enemy in it for this share of the shot's hit, and leaving it Burning with the element states on. */
-    embersDamage: 0.4,
   },
 
   /**
@@ -2787,46 +2653,10 @@ export const tuning = {
     skeletonHealth: 0.5,
     /** The tree: Long Dead's life (s), Thick Bones' health, Restless Dead's extra skeleton, Marrow's share of the staff level. */
     treeLongLifeS: 18,
-    treeThickBonesMult: 1.5,
     treeRestlessExtra: 1,
-    treeMarrowShare: 1,
     /** Corpse Burst: a crumbling skeleton hits every enemy this near for this share of a Charge's hit. */
     burstRadiusM: 2.5,
     burstDamage: 0.5,
-  },
-
-  /**
-   * Combo mastery (the builds pass, Michael's A on Soaked, 10 Nov): every payoff a player lands counts
-   * toward that combo's rank, I to V, at these many payoffs. Counted by the server, kept in the
-   * browser's save. Goes with the progression cut (`docs/progression.md`).
-   */
-  mastery: {
-    enabled: true,
-    rank1: 10,
-    rank2: 30,
-    rank3: 75,
-    rank4: 150,
-    rank5: 300,
-    /**
-     * What a rank gives (Michael's A, 10 Nov): each of ranks I to IV adds this much to that combo's
-     * payoff (its bonus damage, its splash; Wildfire's spread reach), so rank IV is +24%. Rank V adds
-     * a specialization's twist instead of a fifth step.
-     */
-    payoffPerRank: 0.06,
-    /** Rank V, the Paladin's twist: a payoff heals every ally within `specs.bulwarkRadius` by this much of their health. */
-    paladinHeal: 0.05,
-    /** Rank V, the Spellblade's twist: a payoff leaves a patch of their element's ground this wide, burning as Blazing Charge's trail does. */
-    spellbladeGroundWidth: 3,
-    /** Seconds the Spellblade's patch lasts. */
-    spellbladeGroundSeconds: 3,
-    /** Rank V, the Ranger's twist: a payoff seeds a bramble patch this wide where it landed (their one patch, as Bramble Rain's). */
-    rangerBrambleRadius: 2.5,
-    /** Rank V, the Scout's twist: a payoff marks every enemy within this many metres of it. */
-    scoutMarkRadius: 4,
-    /** Rank V, the Warlock's twist: a payoff hexes every enemy within this many metres of it. */
-    warlockHexRadius: 4,
-    /** Rank V, the Necromancer's twist: a payoff raises this many skeletons where it landed (within the usual cap, the oldest crumbling to make room). */
-    necromancerSkeletons: 1,
   },
 
   /**
@@ -2835,35 +2665,6 @@ export const tuning = {
    * for the fight rooms cleared on that floor: coin to each player, lumber and stone to the village
    * the run set out from. Each floor deeper pays depthBonus more, and makes a rare drop that much likelier.
    */
-  /**
-   * Flow (C2; Michael, 28 Oct): a rhythm meter. Presses as the chain's next step opens are on the beat;
-   * the attack's earnings land with its first hit. Off since Session 301; goes with the progression cut.
-   */
-  flow: {
-    enabled: false,
-    max: 300,
-    beatEarlyMs: 120,
-    beatLateMs: 160,
-    lightOnBeat: 8,
-    lightOffBeat: 3,
-    heavyOnBeat: 14,
-    heavyOffBeat: 5,
-    /** The same chain a third time running earns this share. */
-    repeatFrac: 0.5,
-    /** A perfect parry, or a dodge that slips a hit. */
-    perfectGain: 20,
-    /** A combo payoff: a whole tier. */
-    comboGain: 100,
-    idleMs: 2500,
-    drainPerSec: 40,
-    /** Flow I and up: attacks this much faster. */
-    tier1Speed: 0.05,
-    /** Two players at Flow III: a combo payoff gains this. */
-    harmonyBonus: 0.2,
-    /** A Crescendo (a charged heavy at a full meter) hits this much harder again. */
-    crescendoDamage: 2,
-  },
-
   /** The host's village (P2, P4): its four starting buildings go up to this tier in Phase 2. */
   village: {
     maxTier: 4,
@@ -2888,6 +2689,8 @@ export const tuning = {
     /** What a tier gives (P5, P9, P10 use these): the store's daily stock and the storehouse's stash. */
     stockBase: 4,
     stockPerTier: 2,
+    /** The share of the store's places rolled from what the owner's class or a hired henchman's can wear (the progression cut's store item). */
+    storeClassShare: 0.75,
     /** Marta's stash (P9; Michael, 28 Oct: 10 to 20 spaces to begin, growing with the Storehouse). */
     stashBase: 16,
     stashPerTier: 8,
@@ -2902,8 +2705,11 @@ export const tuning = {
     priceTierGrowth: 1.8,
     rarePriceMult: 3,
     sellShare: 0.3,
-    /** A champion point taken back costs this much coin (P5; decisions.md 27 Oct: free until coin came). */
-    respecCoinPerPoint: 15,
+    /**
+     * Champion points are gone (the removal item); an old save's earned points come back as this much
+     * coin each, once, as it loads: the price a point was taken back for while they lasted (P5).
+     */
+    championRefundCoinPerPoint: 15,
     /** Hiring a henchman at the Tavern (P10), paid once; they stay with the party until dismissed. 150 since G2 (Michael, 2 Nov: harder to get). */
     hireCoin: 150,
     /**
@@ -3052,6 +2858,11 @@ export const tuning = {
     guardMs: 700,
     /** It fights enemies this near itself or its leader, and keeps this near its leader otherwise. */
     aggroRange: 12,
+    /**
+     * An archer, slinger or caster this near itself or its leader is a foe too, past `aggroRange`: one
+     * holding at its range across the chasm hall's drop shot the party for good, unanswered (7 Dec).
+     */
+    answerShotRange: 16,
     followDistance: 3,
     /** It steps apart from another hero nearer than this, so three never stand as one figure. */
     spacing: 1.3,
@@ -3080,6 +2891,8 @@ export const tuning = {
      * Its health grows with the level as any hero's does (progression.healthPerLevel).
      */
     damagePerLevel: 0.02,
+    /** It sprints only while its stamina is above this (the three bars), keeping a dodge in hand. */
+    sprintKeep: 40,
   },
 
   dungeon: {
@@ -3104,6 +2917,14 @@ export const tuning = {
      */
     chasmHall: true,
     chasmShare: 0.7,
+    /**
+     * The gallery hall (dungeon scale 6, rooms with height): on this share of typed floors (a portal's
+     * Crypt or Warrens) the largest bare fight room no set piece took gets a 2.4 m gallery along a wall
+     * with no doorway and its stair (`level/heights.ts`). Only where it fits: about half of Crypt floors
+     * have such a room. Built with the floor.
+     */
+    galleryHall: true,
+    galleryShare: 0.5,
     /**
      * The ember lake (dungeon scale 4, the Forge-Depths'): on this share of Forge floors one fight room is
      * a lake of lava with a causeway from every doorway to its middle and islands a running hop off it
@@ -3219,7 +3040,6 @@ export const tuning = {
     /** The Spellblade's tree: Lingering Flame's trail time, Wide Wake's width multiple, Searing Path's burn multiple, Eye of the Storm's pull reach, Keen Edges' share a blade; Blade Tempest's trail length. */
     treeLingerSeconds: 5,
     treeWakeWidthMult: 2,
-    treeSearingMult: 2,
     treeStormRadius: 9,
     treeKeenBladeDamage: 0.5,
     tempestTrailLength: 6,
@@ -3235,13 +3055,10 @@ export const tuning = {
     treeBrambleSeconds: 8,
     treeSnareRootS: 4,
     wildwoodRadiusMult: 2,
-    /** The Scout's tree: Hunter's Mark's mark time, Forked Lightning's extra hops, Exposed's bonus, Long Arc's leap, Tailwind's window, Rising Tempo's Flow multiple; Stormcaller's reach. */
-    treeMarkSeconds: 8,
     treeForkHops: 2,
     treeExposedBonus: 0.2,
     treeArcRange: 9,
     treeGaleWindowS: 2.5,
-    treeTempoFlowMult: 2,
     stormcallRadius: 10,
     /** The Assassin's tree: Cold Eye's back arc, Virulence's stack cap, Thick Smoke's hide, Lingering Venom's time, Killing Blow's crit, Toxic Bite's multiple. */
     treeDeadeyeBackDeg: 90,
@@ -3250,24 +3067,11 @@ export const tuning = {
     treeVenomSeconds: 8,
     treeDeadeyeCritMult: 3,
     treeVenomMult: 2,
-    /** The Warlock's tree: Lasting Hex's time, Long Curse's ring hex, Deep Hex's bonus, Leech's drain, Far Swap's reach; Doom's reach. */
-    treeHexSeconds: 8,
-    treeCurseRingHexS: 10,
-    treeHexBonus: 0.2,
     treeHexDrain: 0.2,
-    treeSwapReach: 4,
-    doomRadius: 8,
-    /** The Druid's tree: Strangling Thorns' hold, Early Roots' Flow tier, Deep Grove's time, Wide Grove's width multiple, Lifespring's heal multiple (Rich Bloom doubles `heal.bloomSelf`). */
+    /** The Druid's tree: Strangling Thorns' hold, Deep Grove's time, Wide Grove's width multiple, Lifespring's heal multiple (Rich Bloom doubles `heal.bloomSelf`). */
     treeThornRingRootS: 3.5,
-    treeBloomRootTier: 1,
-    treeGroveSeconds: 8,
     treeGroveRadiusMult: 1.5,
     treeGroveHealMult: 2,
-    /** The Sorcerer's tree: Deep Attunement's multiple on Fire's burst, Air's arc and Earth's poise, and the bolt Frost freezes on; Nova Surge's ring multiple; Far Reach's multiple on the burst and arc. Lasting, Wide and Searing Step share the Spellblade's trail numbers. Cataclysm's reach and share of a Charge's hit. */
-    treeAttuneMult: 1.6,
-    treeAttuneFreezeHits: 2,
-    treeNovaMult: 1.5,
-    treeFarReachMult: 1.5,
     cataclysmRadius: 5,
     cataclysmDamage: 1,
     /** Blade Storm (the Spellblade's Whirlwind): light enemies within `bladeStormRadius` are drawn in at `bladeStormPull` m/s, to `bladeStormHold` m from the hero. */
@@ -3293,10 +3097,9 @@ export const tuning = {
     snareRadius: 1,
     snareSeconds: 12,
     snareRootS: 2,
-    /** Marked (the Scout's signature): a Scout's arrow marks for this long; party hits on the mark deal `markDamageBonus` more and give the Scout `markFlowGain` Flow. */
+    /** Marked (the Scout's signature): a Scout's arrow marks for this long; party hits on the mark deal `markDamageBonus` more. */
     markSeconds: 4,
     markDamageBonus: 0.1,
-    markFlowGain: 3,
     /** Storm Volley (the Scout's Volley): each Volley arrow that lands arcs to the nearest other enemy this close, for this share of its damage. */
     stormChainRange: 5,
     stormChainDamage: 0.5,
@@ -3307,6 +3110,8 @@ export const tuning = {
     deadeyeCritMult: 2,
     /** Smoke Bomb (the Assassin's Disengage): how long enemies lose the Assassin. */
     smokeSeconds: 2,
+    /** Vanish (the Rogue's card): every dodge hides him from enemies this long, a puff of the Smoke Bomb's smoke. */
+    vanishSeconds: 0.75,
     /** Venom Volley (the Assassin's Volley): each Volley arrow that lands adds a stack of poison, up to `venomMaxStacks`, each dealing `venomDamage` every `venomTickMs`; a new stack keeps it going `venomSeconds` more. */
     venomSeconds: 4,
     venomMaxStacks: 5,
@@ -3315,14 +3120,10 @@ export const tuning = {
     /** Hex (the Warlock's signature): a Warlock's staff hit hexes for this long; everyone's hits on a hexed enemy deal `hexDamageBonus` more, and the Warlock's own heal them `hexDrain` of the damage. */
     hexSeconds: 4,
     hexDamageBonus: 0.1,
-    hexDrain: 0.1,
     /** Curse Ring (the Warlock's frost ring): everything the ring reaches is hexed this long, and nothing is frozen. */
     curseRingHexS: 6,
     /** Shadow Swap (the Warlock's Blink): how much further than a Blink's reach a targeted enemy may stand to trade places; below 0, never. */
     swapReach: 1,
-    /** Bloom (the Druid's signature, a self-heal since 15 Nov: `heal.bloomSelf`): at this Flow tier and up a Druid's bolt roots a light enemy it hits this long. */
-    bloomRootTier: 2,
-    bloomRootS: 1,
     /** Thorn Ring (the Druid's frost ring): light enemies the ring reaches are rooted this long, heavier ones slowed as long, and nothing is frozen. */
     thornRingRootS: 2,
     /** Wild Growth (the Druid's Blink): where the Druid stood, a grove this wide for this long; every standing ally in it, the Druid too, heals this share of their health a second. */
@@ -3457,6 +3258,8 @@ export const tuning = {
     deflectDurationMs: 450,
     deflectRecoveryMs: 150,
     deflectCooldownMs: 2500,
+    /** Steady Guard (the Ranger's card): the deflect parries this much longer. */
+    steadyGuardMs: 150,
     // The parrying dagger's riposte (the builds pass, Michael's A, 9 Nov): a short parry on 3, and a hit
     // parried in it makes the next blow within the window a crit.
     riposteWindupMs: 0,
@@ -3465,6 +3268,10 @@ export const tuning = {
     riposteCooldownMs: 2500,
     riposteWindowMs: 2000,
     riposteCritMult: 1.5,
+    /** Quick Riposte (the Rogue's card): the riposte's cooldown is this share of its own. */
+    quickRiposteCooldownMult: 0.6,
+    /** Quick Draw (the Ranger's card): a bow's heavy and its second charge need this share of the hold. */
+    quickDrawMult: 0.6,
     // The focus orb's Focus (the builds pass, Michael's A, 9 Nov): for a while every cast comes
     // faster and hits harder.
     focusWindupMs: 150,
@@ -3480,6 +3287,8 @@ export const tuning = {
     quickShotRecoveryMs: 250,
     quickShotCooldownMs: 2000,
     quickShotDamage: 0.9,
+    /** Triple Shot (the Rogue's card): a third bolt between the two, and the outer two this far apart (radians). */
+    tripleShotSpread: 0.08,
   },
 
   /** Soft targeting (brief: "Camera and controls"). */
@@ -3613,8 +3422,6 @@ export const tuning = {
     stickDeadzone: 0.18,
     /** Exponent on look-stick magnitude; >1 gives finer control near center. */
     lookStickCurve: 2.0,
-    /** A board's reset (E or RB on the talents or champion screen) takes a second press inside this window (Michael, 30 Oct). */
-    resetConfirmSec: 2,
     /** Two W presses this close start the keyboard's sprint (Michael, 16 Nov, A and his note). */
     sprintDoubleTapMs: 300,
     /** The keyboard's sprint ends after this long with no move key held, so changing keys does not end it. */
@@ -3998,8 +3805,6 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'bosses.resist': [0, 0.6, 0.05],
   'bosses.castSpeed': [0, 0.5, 0.05],
   'bosses.baneMult': [1, 2, 0.05],
-  'bosses.focusPerFloor': [0, 0.1, 0.005],
-  'bosses.focusMaxFloors': [1, 5, 1],
   'sim.tickRate': [20, 120, 1],
 
   'coop.bleedOutMs': [5000, 90000, 1000],
@@ -4023,6 +3828,7 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'hirelings.dodgeChance': [0, 1, 0.05],
   'hirelings.guardMs': [0, 3000, 50],
   'hirelings.aggroRange': [2, 40, 1],
+  'hirelings.answerShotRange': [2, 40, 1],
   'hirelings.followDistance': [1, 12, 0.5],
   'hirelings.spacing': [0, 4, 0.1],
   'hirelings.stuckMs': [500, 10000, 100],
@@ -4037,6 +3843,7 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'hirelings.comboChance': [0, 1, 0.05],
   'hirelings.quickReact': [0.1, 1, 0.05],
   'hirelings.damagePerLevel': [0, 0.1, 0.005],
+  'hirelings.sprintKeep': [0, 200, 1],
   'village.hireCoin': [0, 500, 5],
   'village.henchmanCapPerTier': [1, 50, 1],
   'village.ceremonySeconds': [0, 10, 0.5],
@@ -4118,32 +3925,6 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'combos.detonateRadiusBonus': [0, 2, 0.05],
   'combos.detonateDamageBonus': [0, 2, 0.05],
   'combos.rootedAreaBonus': [0, 2, 0.05],
-  'combos.burnSpreadRadius': [0, 10, 0.25],
-  'mastery.rank1': [1, 100, 1],
-  'mastery.rank2': [1, 300, 1],
-  'mastery.rank3': [1, 600, 1],
-  'mastery.rank4': [1, 1000, 1],
-  'mastery.rank5': [1, 2000, 1],
-  'runes.rareSockets': [0, 2, 1],
-  'runes.commonSocketTier': [1, 6, 1],
-  'runes.foundChance': [0, 1, 0.05],
-  'runes.blades': [1, 5, 1],
-  'runes.bladesSpreadDeg': [0, 60, 1],
-  'runes.bladesDamage': [0, 2, 0.05],
-  'runes.bladesSpeed': [4, 40, 1],
-  'runes.bladesRangeM': [2, 20, 0.5],
-  'runes.bladesPierce': [1, 10, 1],
-  'runes.whipRangeM': [1, 15, 0.5],
-  'runes.whipWidthM': [0.2, 3, 0.1],
-  'runes.whipDamage': [0, 2, 0.05],
-  'runes.drainShare': [0, 1, 0.05],
-  'runes.splitBolts': [1, 7, 1],
-  'runes.splitSpreadDeg': [0, 180, 5],
-  'runes.splitDamage': [0, 1.5, 0.05],
-  'runes.echoDelayMs': [0, 600, 10],
-  'runes.echoDamage': [0, 1.5, 0.05],
-  'runes.embersRadiusM': [0.5, 5, 0.25],
-  'runes.embersDamage': [0, 1.5, 0.05],
   'necro.skeletonLifeS': [1, 60, 1],
   'necro.skeletonsAtStart': [1, 5, 1],
   'necro.extraSkeletonEveryLevels': [1, 40, 1],
@@ -4151,19 +3932,9 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'necro.skeletonLevelShare': [0.1, 1.5, 0.05],
   'necro.skeletonHealth': [0.1, 2, 0.05],
   'necro.treeLongLifeS': [1, 60, 1],
-  'necro.treeThickBonesMult': [1, 3, 0.05],
   'necro.treeRestlessExtra': [0, 3, 1],
-  'necro.treeMarrowShare': [0.1, 1.5, 0.05],
   'necro.burstRadiusM': [0.5, 6, 0.25],
   'necro.burstDamage': [0, 2, 0.05],
-  'mastery.payoffPerRank': [0, 0.25, 0.01],
-  'mastery.paladinHeal': [0, 0.25, 0.01],
-  'mastery.spellbladeGroundWidth': [0.5, 8, 0.25],
-  'mastery.spellbladeGroundSeconds': [0, 10, 0.5],
-  'mastery.rangerBrambleRadius': [0, 6, 0.25],
-  'mastery.scoutMarkRadius': [0, 12, 0.5],
-  'mastery.warlockHexRadius': [0, 12, 0.5],
-  'mastery.necromancerSkeletons': [0, 3, 1],
   'combos.huntMarkSeconds': [0, 12, 0.5],
   'dodge.cancelAfterMs': [0, 1000, 10],
   'dodge.cancelFloorMs': [0, 500, 10],
@@ -4451,7 +4222,6 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'specs.treeWideRushRadius': [0, 8, 0.25],
   'specs.treeLingerSeconds': [0, 15, 0.5],
   'specs.treeWakeWidthMult': [1, 4, 0.1],
-  'specs.treeSearingMult': [1, 5, 0.1],
   'specs.treeStormRadius': [0, 15, 0.5],
   'specs.treeKeenBladeDamage': [0, 2, 0.05],
   'specs.tempestTrailLength': [0, 15, 0.5],
@@ -4465,12 +4235,10 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'specs.treeBrambleSeconds': [0, 20, 0.5],
   'specs.treeSnareRootS': [0, 10, 0.25],
   'specs.wildwoodRadiusMult': [1, 4, 0.1],
-  'specs.treeMarkSeconds': [0, 20, 0.5],
   'specs.treeForkHops': [0, 5, 1],
   'specs.treeExposedBonus': [0, 1, 0.05],
   'specs.treeArcRange': [0, 15, 0.5],
   'specs.treeGaleWindowS': [0, 5, 0.1],
-  'specs.treeTempoFlowMult': [1, 5, 0.1],
   'specs.stormcallRadius': [0, 20, 0.5],
   'specs.treeDeadeyeBackDeg': [0, 180, 5],
   'specs.treeVenomStacks': [1, 15, 1],
@@ -4478,21 +4246,10 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'specs.treeVenomSeconds': [0, 20, 0.5],
   'specs.treeDeadeyeCritMult': [1, 6, 0.1],
   'specs.treeVenomMult': [1, 5, 0.1],
-  'specs.treeHexSeconds': [0, 20, 0.5],
-  'specs.treeCurseRingHexS': [0, 20, 0.5],
-  'specs.treeHexBonus': [0, 1, 0.05],
   'specs.treeHexDrain': [0, 1, 0.05],
-  'specs.treeSwapReach': [0, 10, 0.25],
-  'specs.doomRadius': [0, 20, 0.5],
   'specs.treeThornRingRootS': [0, 10, 0.25],
-  'specs.treeBloomRootTier': [0, 4, 1],
-  'specs.treeGroveSeconds': [0, 20, 0.5],
   'specs.treeGroveRadiusMult': [1, 3, 0.1],
   'specs.treeGroveHealMult': [1, 5, 0.1],
-  'specs.treeAttuneMult': [1, 4, 0.1],
-  'specs.treeAttuneFreezeHits': [1, 5, 1],
-  'specs.treeNovaMult': [1, 4, 0.1],
-  'specs.treeFarReachMult': [1, 3, 0.1],
   'specs.cataclysmRadius': [0, 12, 0.5],
   'specs.cataclysmDamage': [0, 4, 0.1],
   'specs.consecrateSeconds': [0, 20, 0.5],
@@ -4520,24 +4277,21 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'specs.snareRootS': [0, 5, 0.1],
   'specs.markSeconds': [0, 12, 0.5],
   'specs.markDamageBonus': [0, 0.5, 0.01],
-  'specs.markFlowGain': [0, 20, 1],
   'specs.stormChainRange': [0, 10, 0.5],
   'specs.stormChainDamage': [0, 2, 0.05],
   'specs.galeWindowS': [0, 3, 0.1],
   'specs.deadeyeBackDeg': [0, 90, 5],
   'specs.deadeyeCritMult': [1, 5, 0.05],
   'specs.smokeSeconds': [0, 6, 0.1],
+  'specs.vanishSeconds': [0, 3, 0.05],
   'specs.venomSeconds': [0, 12, 0.5],
   'specs.venomMaxStacks': [1, 10, 1],
   'specs.venomTickMs': [100, 2000, 50],
   'specs.venomDamage': [0, 20, 0.5],
   'specs.hexSeconds': [0, 12, 0.5],
   'specs.hexDamageBonus': [0, 0.5, 0.01],
-  'specs.hexDrain': [0, 0.5, 0.01],
   'specs.curseRingHexS': [0, 15, 0.5],
   'specs.swapReach': [-1, 8, 0.25],
-  'specs.bloomRootTier': [0, 3, 1],
-  'specs.bloomRootS': [0, 5, 0.1],
   'specs.thornRingRootS': [0, 6, 0.1],
   'specs.groveSeconds': [0, 12, 0.5],
   'specs.groveRadius': [0.5, 6, 0.1],
@@ -4579,6 +4333,10 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'abilities.riposteCooldownMs': [0, 20000, 100],
   'abilities.riposteWindowMs': [0, 6000, 100],
   'abilities.riposteCritMult': [1, 3, 0.05],
+  'abilities.quickRiposteCooldownMult': [0.1, 1, 0.05],
+  'abilities.steadyGuardMs': [0, 600, 10],
+  'abilities.quickDrawMult': [0.2, 1, 0.05],
+  'abilities.tripleShotSpread': [0, 0.5, 0.01],
   'abilities.focusCooldownMs': [0, 40000, 500],
   'abilities.focusSeconds': [0, 20, 0.5],
   'abilities.focusSpeed': [0, 1, 0.05],
@@ -4995,21 +4753,6 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'warden.spawnMs': [0, 4500, 10],
   'warden.deathMs': [0, 9000, 10],
   'warden.knockbackTaken': [0, 2, 0.01],
-  'flow.max': [30, 900, 30],
-  'flow.beatEarlyMs': [0, 400, 10],
-  'flow.beatLateMs': [0, 400, 10],
-  'flow.lightOnBeat': [0, 50, 1],
-  'flow.lightOffBeat': [0, 50, 1],
-  'flow.heavyOnBeat': [0, 80, 1],
-  'flow.heavyOffBeat': [0, 80, 1],
-  'flow.repeatFrac': [0, 1, 0.05],
-  'flow.perfectGain': [0, 150, 1],
-  'flow.comboGain': [0, 300, 5],
-  'flow.idleMs': [0, 10000, 100],
-  'flow.drainPerSec': [0, 300, 5],
-  'flow.tier1Speed': [0, 0.3, 0.01],
-  'flow.harmonyBonus': [0, 1, 0.05],
-  'flow.crescendoDamage': [1, 5, 0.1],
   'village.maxTier': [1, 10, 1],
   'village.upgradeLumber': [0, 500, 5],
   'village.upgradeStone': [0, 500, 5],
@@ -5021,6 +4764,7 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'village.upgradeGrowth': [1, 5, 0.1],
   'village.stockBase': [1, 20, 1],
   'village.stockPerTier': [0, 10, 1],
+  'village.storeClassShare': [0, 1, 0.05],
   'village.stashBase': [1, 80, 1],
   'village.stashPerTier': [0, 40, 1],
   'village.pocketBase': [0, 28, 1],
@@ -5029,7 +4773,7 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'village.priceTierGrowth': [1, 4, 0.1],
   'village.rarePriceMult': [1, 10, 0.5],
   'village.sellShare': [0, 1, 0.05],
-  'village.respecCoinPerPoint': [0, 200, 1],
+  'village.championRefundCoinPerPoint': [0, 200, 1],
   'loop.depthBonus': [0, 1, 0.05],
   'loop.coinPerRoom': [0, 100, 1],
   'loop.lumberPerRoom': [0, 40, 1],
@@ -5105,34 +4849,9 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'progression.levelGapGrowthXp': [0, 5000, 50],
   'progression.maxLevel': [5, 50, 1],
   'progression.glowLevel': [2, 50, 1],
-  'talents.pointsPerLevel': [0, 5, 1],
-  'talents.mightDamagePerRank': [0, 0.3, 0.01],
   'champion.pointXp': [1000, 200000, 1000],
   'champion.pointXpGrowth': [0, 5000, 50],
-  'champion.ceilingDamage': [0, 0.5, 0.01],
-  'champion.ceilingHealth': [0, 0.5, 0.01],
-  'champion.precisionDamagePerRank': [0, 0.05, 0.005],
-  'champion.vitalityHealthPerRank': [0, 0.05, 0.005],
-  'champion.lightstepCancelMsPerRank': [0, 20, 1],
-  'champion.slotUnlockStep': [0, 10, 1],
-  'champion.wideShatterRadiusMult': [1, 4, 0.1],
-  'champion.teamworkBonus': [0, 1, 0.05],
-  'champion.deepWoundsTicksMult': [1, 4, 0.5],
-  'champion.bulwarkChipMult': [0, 1, 0.05],
-  'champion.lifelineHpMult': [1, 3, 0.1],
-  'champion.longFuseWindowMult': [1, 3, 0.1],
-  'champion.momentumCooldownMs': [0, 6000, 250],
-  'champion.magnetRadiusMult': [1, 4, 0.1],
-  'talents.weightPoisePerRank': [0, 0.5, 0.01],
-  'talents.finisherDamagePerRank': [0, 0.5, 0.01],
-  'talents.riposteParryMsPerRank': [0, 100, 5],
-  'talents.windRechargePerRank': [0, 0.2, 0.01],
-  'talents.windCancelMsPerRank': [0, 40, 1],
-  'talents.masteryDamagePerRank': [0, 0.1, 0.005],
-  'talents.hasteSpeedPerRank': [0, 0.2, 0.01],
-  'talents.armourReductionPerRank': [0, 0.2, 0.01],
-  'talents.fleetSpeedPerRank': [0, 0.2, 0.01],
-  'talents.focusCooldownPerRank': [0, 0.2, 0.01],
+  'gear.dropAwayMult': [1, 4, 0.1],
   'gear.rareChance': [0, 1, 0.05],
   'gear.armourPerTierWeight': [0, 0.05, 0.001],
   'gear.hideArmourFactor': [0, 1, 0.05],
@@ -5202,7 +4921,6 @@ export const tuningRanges: Record<string, [number, number, number]> = {
 
   'input.stickDeadzone': [0, 0.5, 0.01],
   'input.lookStickCurve': [1, 4, 0.1],
-  'input.resetConfirmSec': [0.5, 5, 0.1],
   'input.sprintDoubleTapMs': [100, 600, 10],
   'input.sprintStopGraceMs': [0, 600, 10],
 
@@ -5241,6 +4959,7 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'dungeonLook.dressingPerRoom': [0, 4, 1],
   'dungeonLook.processionalGlowOpacity': [0, 1, 0.05],
   'dungeon.chasmShare': [0, 1, 0.05],
+  'dungeon.galleryShare': [0, 1, 0.05],
   'dungeon.emberLakeShare': [0, 1, 0.05],
   'dungeonLook.hauntedCryptFogDensity': [0, 0.1, 0.001],
   'dungeonLook.goblinWarrensFogDensity': [0, 0.1, 0.001],
@@ -5411,7 +5130,7 @@ export function stringHit(style: Style, key: string, speed = 1, charge = 1, fami
     ...base,
     windup: (t[`${k}WindupMs`] * c.durationScale) / 1000 / speed,
     // Charge 3 is a Crescendo (C2): a charged heavy at a full Flow meter.
-    damage: t[`${k}Damage`] * tuning.combat.baseDamage * (two ? c.charge2Damage : 1) * (charge >= 3 ? tuning.flow.crescendoDamage : 1),
+    damage: t[`${k}Damage`] * tuning.combat.baseDamage * (two ? c.charge2Damage : 1),
     poise: t[`${k}Poise`] * (two ? c.charge2Poise : 1),
     knockback: t[`${k}KnockbackM`],
     heavy: t[`${k}Heavy`] >= 1,
@@ -5426,7 +5145,7 @@ function familyHeavy(family: WeaponFamily, windupMs: number, damage: number, poi
   const dmg = f[`${family}HeavyDamage`];
   return {
     windup: (windupMs * f[`${family}HeavyWindup`] * c.durationScale) / 1000 / speed,
-    damage: damage * dmg * tuning.combat.baseDamage * (charge >= 2 ? c.charge2Damage : 1) * (charge >= 3 ? tuning.flow.crescendoDamage : 1),
+    damage: damage * dmg * tuning.combat.baseDamage * (charge >= 2 ? c.charge2Damage : 1),
     poise: poise * dmg * (charge >= 2 ? c.charge2Poise : 1),
   };
 }

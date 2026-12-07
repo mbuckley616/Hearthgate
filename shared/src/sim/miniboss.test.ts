@@ -8,7 +8,6 @@ import { PROTOCOL_VERSION } from '../net/protocol';
 import { guardRoomOf } from './floorRun';
 import { emptyMods } from './gear';
 import { minibossNames } from './roles';
-import { emptyTalents } from './talents';
 
 // G4, Michael's A (4 Nov): a mini-boss is a named elite, a Knight or Brute with a crown, a name and
 // more health, at most one a floor, guarding the rest room's door.
@@ -16,7 +15,7 @@ import { emptyTalents } from './talents';
 const kept = { ...tuning.miniboss };
 afterEach(() => Object.assign(tuning.miniboss, kept));
 
-const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 
 /** One hero walks into a room and stands through the intro. */
 function fightIn(spec: FloorSpec, roomId: number) {

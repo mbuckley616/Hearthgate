@@ -3,10 +3,9 @@ import { tuning } from '../config/tuning';
 import { PROTOCOL_VERSION } from '../net/protocol';
 import { readToHost } from '../net/validate';
 import { emptyMods } from '../sim/gear';
-import { emptyTalents } from '../sim/talents';
 import { applyUpgrade, buildingLook, emptyVillage, readVillageSave, tierGives, upgradeCost, upgradeProblem, villageView } from './villageSave';
 
-const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const save = { ...emptyVillage('abc123'), lumber: 40, stone: 12, tiers: { shrine: 2, store: 1, storehouse: 1, tavern: 3 } };
 
 describe('the village save (P2)', () => {

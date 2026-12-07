@@ -6,7 +6,6 @@ import type { Loadout } from '../sim/coop';
 import { emptyMods } from '../sim/gear';
 import { stepLava } from '../sim/lava';
 import { createPlayer, stepPlayer } from '../sim/player';
-import { emptyTalents } from '../sim/talents';
 import { idleCommand, type SimState } from '../sim/types';
 import { createSimState } from '../sim/world';
 import { buildWorld, groundHeight } from './arena';
@@ -20,7 +19,7 @@ import { lavaAt } from './lava';
 // room of lava, a causeway from every doorway to its middle, islands a running hop off it.
 
 const DT = 1 / 60;
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const kept = { lake: tuning.dungeon.emberLake, god: tuning.debug.godMode };
 afterEach(() => {
   tuning.dungeon.emberLake = kept.lake;

@@ -5,13 +5,12 @@ import { addPlayer, type Loadout } from './coop';
 import { createEnemy } from './enemies';
 import { emptyMods } from './gear';
 import { stepPlayer } from './player';
-import { emptyTalents } from './talents';
 import { idleCommand, type PlayerCommand } from './types';
 import { createSimState } from './world';
 
 const world = buildWorld(arena);
 const DT = 1 / 60;
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 
 /** An archer facing +z with a grunt a little off to the right, who shoots once with `aim`. */
 function shoot(aim: Partial<PlayerCommand>, lock = false) {

@@ -12,7 +12,6 @@ import { fromWire, toWire } from '@hearthgate/shared/net/pack';
 import { PROTOCOL_VERSION, type ToPeer } from '@hearthgate/shared/net/protocol';
 import { createEnemy } from '@hearthgate/shared/sim/enemies';
 import { emptyMods } from '@hearthgate/shared/sim/gear';
-import { emptyTalents } from '@hearthgate/shared/sim/talents';
 import type { EnemyKind } from '@hearthgate/shared/config/tuning';
 import { idleCommand } from '@hearthgate/shared/sim/types';
 
@@ -27,7 +26,7 @@ const host = new HostSession(world, (m) => {
 }, true);
 tuning.debug.godMode = true;
 
-host.onMessage('a', { k: 'hello', version: PROTOCOL_VERSION, loadout: { name: 'Alpha', xp: { sword: 4000, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 } });
+host.onMessage('a', { k: 'hello', version: PROTOCOL_VERSION, loadout: { name: 'Alpha', xp: { sword: 4000, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 } });
 for (let i = 0; i < 3; i++) host.onMessage('a', { k: 'cheat', cheat: 'henchman' });
 const me = host.sim.players.find((p) => !p.henchman)!;
 const kinds: EnemyKind[] = ['grunt', 'grunt', 'archer', 'brute', 'shieldbearer', 'hound', 'priest', 'knight', 'wraith'];

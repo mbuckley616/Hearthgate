@@ -6,10 +6,9 @@ import { LAVA_WIDTH, type LavaStrip } from '../level/lava';
 import { addPlayer, type Loadout } from './coop';
 import { emptyMods } from './gear';
 import { stepLava } from './lava';
-import { emptyTalents } from './talents';
 import { createSimState, stepSim } from './world';
 
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const DT = 1 / 60;
 const kept = { enemies: tuning.debug.enemiesEnabled };
 

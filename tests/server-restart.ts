@@ -5,7 +5,9 @@
  * and booted again on the same port.
  */
 import { ClientSession } from "../client/src/game/ClientSession";
+import { WorkerLink } from "../client/src/net/WorkerLink";
 import { bootServer, loadout, sleep, waitForHealth } from "./bots";
+import { localPort } from "./localHost";
 
 const PORT = 2630;
 const URL = `ws://127.0.0.1:${PORT}`;
@@ -51,6 +53,26 @@ async function main() {
     // The line flashes by when the server is already back, so the village says why (4 Dec).
     check(player.takeDroppedHome(), "the game is told once that the run was cut short");
     check(!player.takeDroppedHome(), "and only once");
+
+    // Solo first 4: a page with a worker that joined a friend's room on the server lands in a village in
+    // its own browser the moment that server goes away, with no wait for a server to come back.
+    const host = new ClientSession(null, loadout("Bravo"), URL, "village");
+    await until("the friend's village", () => host.playing, 10000);
+    let made = 0;
+    const joiner = new ClientSession(host.code, loadout("Charlie"), URL);
+    joiner.makeHome = () => {
+      made++;
+      return new WorkerLink(localPort());
+    };
+    await until("the join", () => joiner.playing, 10000);
+    check(!joiner.local && joiner.code === host.code, `joined ${host.code} on the server`);
+    check(made === 0, "no browser host is made while the server is up");
+    server.kill();
+    await new Promise((r) => (server.exitCode !== null || server.signalCode !== null ? r(null) : server.on("exit", r)));
+    await until("a village in the browser", () => joiner.playing && joiner.local, 5000);
+    check(joiner.kind === "village" && joiner.local, `home in the browser's own village (${joiner.code}) with the server still down`);
+    check(made === 1, "one browser host made");
+    check(joiner.takeDroppedHome(), "the village is told the party was cut short");
   } catch (err) {
     console.log(`FAIL  ${err instanceof Error ? err.message : String(err)}`);
     failures++;

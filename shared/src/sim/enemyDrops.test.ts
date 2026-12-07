@@ -9,10 +9,9 @@ import { killEnemy } from './combat';
 import { enemyDropRule } from './drops';
 import { createEnemy } from './enemies';
 import { emptyMods } from './gear';
-import { emptyTalents } from './talents';
 import { smashProp } from './smash';
 
-const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const kept = { ...tuning.gear };
 afterEach(() => Object.assign(tuning.gear, kept));
 

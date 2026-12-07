@@ -5,7 +5,6 @@ import { PROTOCOL_VERSION } from '../net/protocol';
 import type { Loadout } from '../sim/coop';
 import { emptyMods } from '../sim/gear';
 import { createPlayer, stepPlayer } from '../sim/player';
-import { emptyTalents } from '../sim/talents';
 import { idleCommand, type SimState } from '../sim/types';
 import { createSimState } from '../sim/world';
 import { buildWorld, groundHeight } from './arena';
@@ -20,7 +19,7 @@ import { rectDistance, sarcRect } from './setPieces';
 // hall on a Crypt run is a tall crypt with a gallery of tombs.
 
 const DT = 1 / 60;
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const kept = { halls: tuning.dungeon.bossHalls, god: tuning.debug.godMode };
 afterEach(() => {
   tuning.dungeon.bossHalls = kept.halls;

@@ -10,7 +10,6 @@ import { SIDE_DIR } from '../level/kit';
 import { PROTOCOL_VERSION } from '../net/protocol';
 import { emptyMods } from './gear';
 import { stepPlayer } from './player';
-import { emptyTalents } from './talents';
 import { idleCommand, type SimEvent } from './types';
 import { floorWorldNow } from './floorRun';
 import { ROOM_COST } from './roomMix';
@@ -28,7 +27,7 @@ afterAll(() => {
   tuning.dungeon.restHeal = restKept.restHeal;
 });
 
-const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 
 function floorSession(spec: FloorSpec) {
   const level = floorLevel(spec);

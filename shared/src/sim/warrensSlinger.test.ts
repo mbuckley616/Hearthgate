@@ -10,12 +10,11 @@ import { guardRoomOf } from './floorRun';
 import { emptyMods } from './gear';
 import { raisable } from './enemies';
 import { attackType, dressing, roleOf, roomKindIn } from './roles';
-import { emptyTalents } from './talents';
 
 // E1i: the Goblin Slinger, the Warrens' archer: a Skeleton Archer's brain, a goblin's numbers and a
 // lobbed stone that lands blunt where the aim locked.
 
-const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 
 /**
  * A fight in the floor's guard room. `roster` dresses the same floor as another type: since dungeon

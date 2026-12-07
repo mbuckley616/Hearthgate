@@ -7,7 +7,6 @@ import { addPlayer, type Loadout } from './coop';
 import { createEnemy, stepEnemies } from './enemies';
 import { emptyMods } from './gear';
 import { stepPlayer } from './player';
-import { emptyTalents } from './talents';
 import { idleCommand } from './types';
 import { createSimState } from './world';
 
@@ -15,7 +14,7 @@ import { createSimState } from './world';
 // some big fight rooms, walked onto from any side by heroes and enemies alike.
 
 const DT = 1 / 60;
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 
 const kept = tuning.debug.passiveEnemies;
 afterEach(() => {

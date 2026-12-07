@@ -1,355 +1,37 @@
-import { heroAbilities } from './classes';
+import { CLASS_NAMES, heroAbilities, type HeroClass } from './classes';
+import { cardById } from './cards';
 import { ABILITIES, ABILITY_NAMES, enemyStats, tuning, type Style } from '../config/tuning';
 import { sphereCast, type Collider } from '../level/geometry';
 import { damageEnemy, isTargetable, type HitSpec } from './combat';
 import { spawnArrow } from './projectiles';
 import { levelFor } from './gear';
 import { roleOf, type EnemyRole } from './roles';
-import { flowTier, gainFlow } from './flow';
 import { skeletonCap } from './summons';
 import type { BrambleGround, EnemyState, PlayerState, ProjectileState, SimState, TrailGround } from './types';
 
 /**
- * Specializations (the builds pass; Michael's A, 6 Nov 2026: specializations first, one style a
- * session, Melee's Paladin, Spellblade and Rogue first; trees and states wait). One a style, from
- * that style's level `specs.level`, chosen on the hero screen and kept with the loadout. Plain data
- * the sim reads; a hero with none (anyone under level 10) is unchanged.
+ * The cards' mechanics (the cards item), which began as the specializations' (the builds pass, 6 Nov
+ * 2026). The specializations, their trees and their elements came out with the progression cut's
+ * removal item; what a card does is here, read by the sim from the hero's learned and slotted cards.
  */
 
-export type SpecId = 'paladin' | 'spellblade' | 'rogue' | 'ranger' | 'scout' | 'assassin' | 'warlock' | 'druid' | 'sorcerer' | 'necromancer';
 export type Element = 'holy' | 'fire' | 'frost' | 'earth' | 'air' | 'shadow' | 'nature';
-/** A hero's specializations, one a style at most. */
-export type Specs = Partial<Record<Style, SpecId>>;
-/** The element a hero chose for a style's specialization, where it offers more than one. */
-export type SpecElements = Partial<Record<Style, Element>>;
-/** The tree nodes a hero picked for a style's specialization (Michael's A, 8 Nov): node ids, one a row at most. */
-export type SpecTree = Partial<Record<Style, string[]>>;
 
-/** One choice in a specialization's tree: it strengthens one of the specialization's three pieces. */
-export interface TreeNode {
-  id: string;
-  name: string;
-  text: string;
-}
-
-export interface SpecInfo {
-  id: SpecId;
-  style: Style;
-  name: string;
-  element: Element;
-  /** The elements it may be: the first is `element`, the one it has until another is chosen. */
-  elements: readonly Element[];
-  /** Its versions of the style's two abilities, and what each does differently. */
-  q: [string, string];
-  e: [string, string];
-  /** Its signature mechanic. */
-  sig: [string, string];
-  /** Built and choosable; the rest are shown as coming. */
-  built: boolean;
-  /** Its tree (Michael's A, 8 Nov): two choices a row at `TREE_LEVELS`, one pick a row. Absent until built. */
-  tree?: readonly (readonly [TreeNode, TreeNode])[];
-  /** Its Crescendo at level 50: one capstone that fires as a Flow Crescendo lands. Absent until built. */
-  crescendo?: [string, string];
-}
-
-/** The style levels a tree's rows open at, and the Crescendo's. */
-export const TREE_LEVELS: readonly number[] = [20, 30, 40];
-export const CRESCENDO_LEVEL = 50;
-
-/** The combat builds page's specializations (Michael's Keep, 28 Oct), in the order they are built. */
-export const SPECS: readonly SpecInfo[] = [
-  {
-    id: 'paladin',
-    style: 'sword',
-    name: 'Paladin',
-    element: 'holy',
-    elements: ['holy'],
-    q: ['Shield Rush', 'Charge taunts the enemy it hits: it turns on you for 3 s.'],
-    e: ['Consecrate', 'Whirlwind leaves a holy ring; allies inside take 15% less damage.'],
-    sig: ['Bulwark', 'Your guard holds against heavy hits. A perfect parry heals you.'],
-    built: true,
-    tree: [
-      [
-        { id: 'long-grudge', name: 'Long Grudge', text: 'Shield Rush\'s taunt lasts 5 s.' },
-        { id: 'hallowed-ground', name: 'Hallowed Ground', text: 'Consecrate\'s ring is half as wide again.' },
-      ],
-      [
-        { id: 'sanctuary', name: 'Sanctuary', text: 'Consecrate\'s ring lasts 10 s.' },
-        { id: 'rallying-light', name: 'Rallying Light', text: 'Bulwark\'s pulse reaches allies within 7 m.' },
-      ],
-      [
-        { id: 'oath-of-mercy', name: 'Oath of Mercy', text: 'Bulwark\'s pulse heals twice as much.' },
-        { id: 'wide-rush', name: 'Wide Rush', text: 'Shield Rush also taunts every enemy within 3 m of the one it hits.' },
-      ],
-    ],
-    crescendo: ['Judgement', 'A Crescendo consecrates the ground where you stand and taunts every enemy inside the ring.'],
-  },
-  {
-    id: 'spellblade',
-    style: 'sword',
-    name: 'Spellblade',
-    element: 'fire',
-    // The Fighter became the Spellblade, choosing as the Sorcerer does (decisions.md, the builds page).
-    elements: ['fire', 'frost', 'earth', 'air'],
-    q: ['Blazing Charge', 'Charge leaves a trail of your element.'],
-    e: ['Blade Storm', 'Whirlwind pulls light enemies in.'],
-    sig: ['Spectral blades', 'Your spins conjure two blades that circle past your reach.'],
-    built: true,
-    tree: [
-      [
-        { id: 'lingering-flame', name: 'Lingering Flame', text: 'Blazing Charge\'s trail lasts 5 s.' },
-        { id: 'third-blade', name: 'Third Blade', text: 'Your spins conjure three spectral blades.' },
-      ],
-      [
-        { id: 'wide-wake', name: 'Wide Wake', text: 'Blazing Charge\'s trail is twice as wide.' },
-        { id: 'eye-of-the-storm', name: 'Eye of the Storm', text: 'Blade Storm draws in light enemies from 9 m.' },
-      ],
-      [
-        { id: 'searing-path', name: 'Searing Path', text: 'Blazing Charge\'s trail burns twice as hard.' },
-        { id: 'keen-edges', name: 'Keen Edges', text: 'Each spectral blade hits for half of a Whirlwind\'s hit.' },
-      ],
-    ],
-    crescendo: ['Blade Tempest', 'A Crescendo lays a trail of your element through where you stand, and your spectral blades strike everything around you at once.'],
-  },
-  {
-    id: 'rogue',
-    style: 'sword',
-    name: 'Rogue',
-    element: 'shadow',
-    elements: ['shadow', 'nature'],
-    q: ['Shadowstep', 'Charge becomes a step behind the target.'],
-    e: ['Fan of Knives', 'Whirlwind throws knives in a circle.'],
-    sig: ['From the shadows', 'Dodging through an enemy makes your next hit a crit from behind.'],
-    built: true,
-    tree: [
-      [
-        { id: 'long-shadow', name: 'Long Shadow', text: 'Shadowstep reaches a target 4 m past the Charge.' },
-        { id: 'knife-storm', name: 'Knife Storm', text: 'Fan of Knives throws twelve.' },
-      ],
-      [
-        { id: 'patient-blade', name: 'Patient Blade', text: 'From the shadows waits 6 s for your next hit.' },
-        { id: 'honed-knives', name: 'Honed Knives', text: 'Each knife of the fan hits twice as hard.' },
-      ],
-      [
-        { id: 'deep-cut', name: 'Deep Cut', text: 'From the shadows crits for 3x.' },
-        { id: 'vanishing-step', name: 'Vanishing Step', text: 'A Shadowstep primes From the shadows.' },
-      ],
-    ],
-    crescendo: ['Thousand Cuts', 'A Crescendo throws a Fan of Knives and primes From the shadows.'],
-  },
-  {
-    id: 'ranger',
-    style: 'bow',
-    name: 'Ranger',
-    element: 'nature',
-    elements: ['nature', 'earth'],
-    q: ['Bramble Rain', 'Volley seeds brambles that root.'],
-    e: ['Snare Trap', 'Disengage leaves a trap where you stood.'],
-    sig: ['Thornshot', 'Charged shots root light enemies and slow heavier ones.'],
-    built: true,
-    tree: [
-      [
-        { id: 'deep-roots', name: 'Deep Roots', text: 'Thornshot roots for 2.5 s.' },
-        { id: 'thicket', name: 'Thicket', text: 'Bramble Rain\'s patch is half as wide again.' },
-      ],
-      [
-        { id: 'overgrowth', name: 'Overgrowth', text: 'Bramble Rain\'s patch lasts 8 s.' },
-        { id: 'iron-jaws', name: 'Iron Jaws', text: 'Snare Trap holds for 4 s.' },
-      ],
-      [
-        { id: 'twin-snares', name: 'Twin Snares', text: 'Two of your Snare Traps can wait at once.' },
-        { id: 'grasping-thorns', name: 'Grasping Thorns', text: 'Thornshot roots every enemy but a boss.' },
-      ],
-    ],
-    crescendo: ['Wildwood', 'A Crescendo grows brambles twice as wide around where you stand.'],
-  },
-  {
-    id: 'scout',
-    style: 'bow',
-    name: 'Scout',
-    element: 'air',
-    elements: ['air'],
-    q: ['Storm Volley', 'Volley arrows chain lightning to one more enemy.'],
-    e: ['Gale Step', 'Disengage twice in a row; the second is a full dodge.'],
-    sig: ['Marked', 'Your shots mark. Any party hit on a marked enemy deals 10% more and fills your Flow.'],
-    built: true,
-    tree: [
-      [
-        { id: 'hunters-mark', name: 'Hunter\'s Mark', text: 'Your marks last 8 s.' },
-        { id: 'forked-lightning', name: 'Forked Lightning', text: 'Storm Volley\'s lightning arcs on to two more enemies.' },
-      ],
-      [
-        { id: 'exposed', name: 'Exposed', text: 'Party hits on your marks deal 20% more.' },
-        { id: 'long-arc', name: 'Long Arc', text: 'Storm Volley\'s lightning leaps 9 m.' },
-      ],
-      [
-        { id: 'tailwind', name: 'Tailwind', text: 'Gale Step\'s second press waits 2.5 s.' },
-        { id: 'rising-tempo', name: 'Rising Tempo', text: 'Hits on your marks fill your Flow twice as fast.' },
-      ],
-    ],
-    crescendo: ['Stormcaller', 'A Crescendo marks every enemy within 10 m of you.'],
-  },
-  {
-    id: 'assassin',
-    style: 'bow',
-    name: 'Assassin',
-    element: 'shadow',
-    elements: ['shadow', 'nature'],
-    q: ['Venom Volley', 'Volley arrows poison; each one more stacks it.'],
-    e: ['Smoke Bomb', 'Disengage drops smoke; you vanish for 2 s.'],
-    sig: ['Deadeye', 'A charged shot into an enemy\'s back is a crit.'],
-    built: true,
-    tree: [
-      [
-        { id: 'cold-eye', name: 'Cold Eye', text: 'Deadeye counts any shot into an enemy\'s back half.' },
-        { id: 'virulence', name: 'Virulence', text: 'Venom stacks to eight.' },
-      ],
-      [
-        { id: 'thick-smoke', name: 'Thick Smoke', text: 'Smoke Bomb hides you for 4 s.' },
-        { id: 'lingering-venom', name: 'Lingering Venom', text: 'Venom lasts 8 s.' },
-      ],
-      [
-        { id: 'killing-blow', name: 'Killing Blow', text: 'Deadeye crits for 3x.' },
-        { id: 'toxic-bite', name: 'Toxic Bite', text: 'Each stack of venom bites twice as hard.' },
-      ],
-    ],
-    crescendo: ['Vanish', 'A Crescendo drops a Smoke Bomb where you stand.'],
-  },
-  {
-    id: 'warlock',
-    style: 'staff',
-    name: 'Warlock',
-    element: 'shadow',
-    elements: ['shadow'],
-    q: ['Curse Ring', 'Frost ring hexes everything inside.'],
-    e: ['Shadow Swap', 'Blink swaps places with the targeted enemy.'],
-    sig: ['Hex', 'Your spells hex. Hexed enemies take 10% more from everyone, and your hits on them drain health.'],
-    built: true,
-    tree: [
-      [
-        { id: 'lasting-hex', name: 'Lasting Hex', text: 'Your hex lasts 8 s.' },
-        { id: 'long-curse', name: 'Long Curse', text: 'Curse Ring\'s hex lasts 10 s.' },
-      ],
-      [
-        { id: 'deep-hex', name: 'Deep Hex', text: 'Your hexed enemies take 20% more from everyone.' },
-        { id: 'leech', name: 'Leech', text: 'Your hits on the hexed drain 20% back.' },
-      ],
-      [
-        { id: 'binding-swap', name: 'Binding Swap', text: 'Shadow Swap hexes the enemy you trade places with.' },
-        { id: 'far-swap', name: 'Far Swap', text: 'Shadow Swap reaches 4 m past a Blink.' },
-      ],
-    ],
-    crescendo: ['Doom', 'A Crescendo hexes every enemy within 8 m of you.'],
-  },
-  {
-    id: 'druid',
-    style: 'staff',
-    name: 'Druid',
-    element: 'nature',
-    elements: ['nature', 'earth'],
-    q: ['Thorn Ring', 'Frost ring becomes thorns that root.'],
-    e: ['Wild Growth', 'Blink leaves a grove for 4 s that heals you while you stand in it.'],
-    sig: ['Bloom', 'Your bolts heal you a little as they land, and root enemies they hit at Flow II and up.'],
-    built: true,
-    tree: [
-      [
-        { id: 'rich-bloom', name: 'Rich Bloom', text: 'Your bolts heal you twice as much.' },
-        { id: 'strangling-thorns', name: 'Strangling Thorns', text: 'Thorn Ring holds for 3.5 s.' },
-      ],
-      [
-        { id: 'early-roots', name: 'Early Roots', text: 'Bloom roots from Flow I.' },
-        { id: 'deep-grove', name: 'Deep Grove', text: 'Wild Growth\'s grove lasts 8 s.' },
-      ],
-      [
-        { id: 'wide-grove', name: 'Wide Grove', text: 'Wild Growth\'s grove is half as wide again.' },
-        { id: 'lifespring', name: 'Lifespring', text: 'Your groves heal twice as fast.' },
-      ],
-    ],
-    crescendo: ['Heartwood', 'A Crescendo grows a Wild Growth grove where you stand.'],
-  },
-  {
-    id: 'sorcerer',
-    style: 'staff',
-    name: 'Sorcerer',
-    element: 'fire',
-    elements: ['fire', 'frost', 'earth', 'air'],
-    q: ['Elemental Nova', 'Frost ring becomes a ring of your element.'],
-    e: ['Elemental Step', 'Blink leaves a trail of your element that burns.'],
-    sig: ['Attunement', 'Your bolts take your element: Fire bursts, Frost chills then freezes, Earth staggers, Air knocks back and arcs on.'],
-    built: true,
-    tree: [
-      [
-        { id: 'deep-attunement', name: 'Deep Attunement', text: 'Attunement is stronger: Fire\'s burst and Air\'s arc hit 60% harder, Earth staggers sooner, Frost freezes on the second bolt.' },
-        { id: 'nova-surge', name: 'Nova Surge', text: 'Your frost ring, in any element, hits 1.5x as hard.' },
-      ],
-      [
-        { id: 'lasting-step', name: 'Lasting Step', text: 'Elemental Step\'s trail lasts 5 s.' },
-        { id: 'wide-step', name: 'Wide Step', text: 'Elemental Step\'s trail is twice as wide.' },
-      ],
-      [
-        { id: 'searing-step', name: 'Searing Step', text: 'Elemental Step\'s trail burns twice as hard.' },
-        { id: 'far-reach', name: 'Far Reach', text: 'Fire\'s burst and Air\'s arc reach half as far again.' },
-      ],
-    ],
-    crescendo: ['Cataclysm', 'A Crescendo bursts in your element around you: Fire burns, Frost freezes, Earth staggers, Air throws.'],
-  },
-  {
-    // The fourth staff specialization (Michael's A, 12 Nov, "what after runes"): its summons are henchmen with a short life (`sim/summons.ts`).
-    id: 'necromancer',
-    style: 'staff',
-    name: 'Necromancer',
-    element: 'shadow',
-    elements: ['shadow'],
-    q: ['Grave Call', 'Frost ring turns to shadow and raises a skeleton beside you; it freezes nothing.'],
-    e: ['Bone Step', 'Blink raises a skeleton where you stood.'],
-    sig: ['Legion', 'Your skeletons fight for 12 s. More stand at once as your staff level grows (two at 25, three at 40), and each fights harder.'],
-    built: true,
-    tree: [
-      [
-        { id: 'long-dead', name: 'Long Dead', text: 'Your skeletons stand for 18 s.' },
-        { id: 'thick-bones', name: 'Thick Bones', text: 'Your skeletons have half as much health again.' },
-      ],
-      [
-        { id: 'restless-dead', name: 'Restless Dead', text: 'One more skeleton may stand at once.' },
-        { id: 'grasping-dead', name: 'Grasping Dead', text: 'Grave Call raises two skeletons.' },
-      ],
-      [
-        { id: 'corpse-burst', name: 'Corpse Burst', text: 'A skeleton bursts in shadow as it crumbles, hitting every enemy within 2.5 m.' },
-        { id: 'marrow', name: 'Marrow', text: 'Your skeletons fight at your full staff level.' },
-      ],
-    ],
-    crescendo: ['Army of the Dead', 'A Crescendo raises a full legion of skeletons around you.'],
-  },
-];
-
-export const SPEC_IDS: readonly SpecId[] = SPECS.map((s) => s.id);
-
-export function specInfo(id: SpecId): SpecInfo {
-  return SPECS.find((s) => s.id === id)!;
-}
-
-/** A hero's title in a style with no specialization: the slice's names. */
+/** A hero's title in a style: the slice's names. */
 export const STYLE_TITLES: Record<Style, string> = { sword: 'Knight', bow: 'Archer', staff: 'Mage' };
 
-/** The hero's title in a style: its specialization's name once one is chosen ("Druid"), else the style's ("Mage"). */
-export function heroTitle(p: Pick<PlayerState, 'spec'>, style: Style): string {
-  const id = p.spec?.[style];
-  return id ? specInfo(id).name : STYLE_TITLES[style];
+/** The hero's title: its class's name (a Rogue with daggers is a Rogue, not a Knight), the style's for a hero with none yet. */
+export function heroTitle(style: Style, heroClass?: HeroClass): string {
+  return heroClass ? CLASS_NAMES[heroClass] : STYLE_TITLES[style];
 }
 
-/** The name of a style's ability on slot 1 or 2, as its specialization turns it ("Thorn Ring" for a Druid's Frost ring). */
-export function abilityTitle(p: Pick<PlayerState, 'spec' | 'heroClass'>, style: Style, slot: 0 | 1): string {
-  // A class's own ability (the Rogue's two) is named for itself, whatever the specialization.
-  const own = heroAbilities({ heroClass: p.heroClass, style })[slot];
+/** The name of a style's ability on slot 1 or 2: a card's on the slot, else the class's own. */
+export function abilityTitle(p: Pick<PlayerState, 'heroClass' | 'slotted'>, style: Style, slot: 0 | 1): string {
+  const card = p.heroClass && p.slotted ? cardById(p.slotted[slot]) : undefined;
+  if (card) return card.name;
+  const own = heroAbilities({ heroClass: p.heroClass, style, ...(p.slotted ? { slotted: p.slotted } : {}) })[slot];
   if (own !== ABILITIES[style][slot]) return ABILITY_NAMES[own];
-  const id = p.spec?.[style];
-  if (id) return specInfo(id)[slot === 0 ? 'q' : 'e'][0];
   return ABILITY_NAMES[ABILITIES[style][slot]];
-}
-
-/** The specializations a style offers. */
-export function specsFor(style: Style): readonly SpecInfo[] {
-  return SPECS.filter((s) => s.style === style);
 }
 
 /** The colour each element tints a hero's attacks (the combat builds page's swatches). */
@@ -375,65 +57,14 @@ export const ELEMENT_NAMES: Record<Element, string> = {
 
 export const ELEMENT_IDS = Object.keys(ELEMENT_COLOUR) as Element[];
 
-/** Why a choice of elements could not go with these specializations, or null: each a chosen specialization's, and one it offers. */
-export function elementProblem(specs: Specs, elements: SpecElements): string | null {
-  for (const [style, el] of Object.entries(elements) as [Style, Element][]) {
-    const id = specs[style];
-    if (!id) return `no ${style} specialization to be ${String(el)}`;
-    if (!specInfo(id).elements.includes(el)) return `${specInfo(id).name} cannot be ${String(el)}`;
-  }
-  return null;
+/** Whether a hero with a class learned this card (the cards item): its passives and upgrades act on it. */
+export function hasCard(p: Pick<PlayerState, 'heroClass' | 'cards'>, id: string): boolean {
+  return !!p.heroClass && !!p.cards?.includes(id);
 }
 
-/** The element a style's specialization has for this hero: the one they chose, or its own first. */
-export function elementFor(p: Pick<PlayerState, 'spec' | 'elements'>, style: Style): Element | undefined {
-  const id = p.spec?.[style];
-  if (!id) return undefined;
-  const chosen = p.elements?.[style];
-  const info = specInfo(id);
-  return chosen && info.elements.includes(chosen) ? chosen : info.element;
-}
-
-/** Why a set of specializations could not be this hero's, or null: its style's, built, and earned by level. */
-export function specProblem(xp: Record<Style, number>, specs: Specs): string | null {
-  for (const [style, id] of Object.entries(specs) as [Style, SpecId][]) {
-    const info = SPECS.find((s) => s.id === id);
-    if (!info) return `unknown specialization ${String(id)}`;
-    if (info.style !== style) return `${info.name} is not a ${style} specialization`;
-    if (!info.built) return `${info.name} is not built yet`;
-    if (levelFor(xp[style] ?? 0) < tuning.specs.level) return `${style} is under level ${tuning.specs.level}`;
-  }
-  return null;
-}
-
-/** The hero's specialization in the style they hold now, if any. */
-export function specOf(p: PlayerState): SpecId | undefined {
-  return p.spec?.[p.style];
-}
-
-/** Why these tree picks could not be this hero's, or null: each a node of that style's chosen specialization, one a row, its row opened by level. */
-export function treeProblem(xp: Record<Style, number>, specs: Specs, tree: SpecTree): string | null {
-  for (const [style, ids] of Object.entries(tree) as [Style, string[]][]) {
-    const id = specs[style];
-    if (!id) return `no ${style} specialization for a tree`;
-    const rows = specInfo(id).tree;
-    if (!rows) return `${specInfo(id).name} has no tree yet`;
-    const level = levelFor(xp[style] ?? 0);
-    const taken = new Set<number>();
-    for (const node of ids) {
-      const row = rows.findIndex((r) => r.some((n) => n.id === node));
-      if (row < 0) return `${node} is not in the ${specInfo(id).name}'s tree`;
-      if (taken.has(row)) return `two picks in row ${row + 1}`;
-      if (level < TREE_LEVELS[row]) return `row ${row + 1} opens at ${style} level ${TREE_LEVELS[row]}`;
-      taken.add(row);
-    }
-  }
-  return null;
-}
-
-/** Whether this hero took a tree node of their current specialization (in the style they hold). */
-export function hasNode(p: PlayerState, node: string): boolean {
-  return !!specOf(p) && !!p.tree?.[p.style]?.includes(node);
+/** Whether the ability under way was started from this card on its slot. */
+export function firing(p: Pick<PlayerState, 'abilityCard'>, id: string): boolean {
+  return p.abilityCard === id;
 }
 
 /**
@@ -444,7 +75,8 @@ export function hasNode(p: PlayerState, node: string): boolean {
  */
 function cataclysm(state: SimState, p: PlayerState): void {
   const s = tuning.specs;
-  const el = elementFor(p, 'staff') ?? 'fire';
+  // A Sorceress's worn attunement (the Cataclysm card), else the Sorcerer's element.
+  const el = (p.heroClass && p.attunement ? ATTUNEMENT_ELEMENT[p.attunement] : undefined) ?? 'fire';
   state.events.push({ kind: 'attune', playerId: p.id, element: el, x: p.x, y: p.y + 1.1, z: p.z, radius: s.cataclysmRadius });
   for (const e of state.enemies) {
     if (!isTargetable(e) || Math.abs(e.y - p.y) > 1.2) continue;
@@ -471,44 +103,28 @@ function cataclysm(state: SimState, p: PlayerState): void {
   }
 }
 
-/** Whether this hero took a tree node of their specialization in `style`, whatever they hold now (a trap laid with the bow still bites). */
-export function hasStyleNode(p: PlayerState, style: Style, node: string): boolean {
-  return !!p.spec?.[style] && !!p.tree?.[style]?.includes(node);
-}
-
-/** Whether this hero's current specialization's Crescendo is theirs: its style at level 50, and the specialization has one. */
-export function hasCrescendo(p: PlayerState): boolean {
-  const id = specOf(p);
-  return !!id && !!specInfo(id).crescendo && levelFor(p.xp[p.style] ?? 0) >= CRESCENDO_LEVEL;
-}
-
-/** The capstone, fired as a Crescendo's charged heavy comes out (player.ts), on the server and in prediction alike. */
-export function specCrescendo(state: SimState, p: PlayerState): void {
-  if (!hasCrescendo(p)) return;
-  if (specOf(p) === 'paladin') judgement(state, p);
-  else if (specOf(p) === 'spellblade') bladeTempest(state, p);
-  else if (specOf(p) === 'ranger') {
-    // Wildwood: Bramble Rain's patch at the Ranger's feet, twice as wide.
-    const s = tuning.specs;
-    seedBrambles(state, p, p.x, p.z, s.brambleRadius * s.wildwoodRadiusMult * (hasStyleNode(p, 'bow', 'thicket') ? s.treeThicketMult : 1));
-  } else if (specOf(p) === 'scout') {
-    // Stormcaller: every standing enemy near is marked, as an arrow would.
+/**
+ * The Crescendo cards (the cards item): on its slot each fires its specialization's capstone as the
+ * ability it rides on goes off, so a hero with no specialization and Flow off still has it. Called
+ * from the ability's fire, on the server and in prediction alike, as the capstones always were.
+ */
+export function cardCrescendo(state: SimState, p: PlayerState): void {
+  const card = p.abilityCard;
+  if (!card || !p.heroClass) return;
+  const s = tuning.specs;
+  if (card === 'knight.judgement') judgement(state, p);
+  else if (card === 'knight.blade-tempest') bladeTempest(state, p);
+  else if (card === 'sorceress.cataclysm') cataclysm(state, p);
+  else if (card === 'sorceress.army-of-the-dead') armyOfTheDead(p);
+  else if (card === 'ranger.wildwood') seedBrambles(state, p, p.x, p.z, s.brambleRadius * s.wildwoodRadiusMult * (hasCard(p, 'ranger.thicket') ? s.treeThicketMult : 1));
+  else if (card === 'ranger.stormcaller') {
+    // A charged shot's mark on each, or a Scout's with the Marked card.
     for (const e of state.enemies) {
-      if (isTargetable(e) && Math.abs(e.y - p.y) < 1.2 && Math.hypot(e.x - p.x, e.z - p.z) <= tuning.specs.stormcallRadius) scoutMark(state, p, e);
+      if (isTargetable(e) && Math.abs(e.y - p.y) < 1.2 && Math.hypot(e.x - p.x, e.z - p.z) <= s.stormcallRadius) scoutMark(state, p, e, true);
     }
-  } else if (specOf(p) === 'assassin') smokeBomb(state, p);
-  else if (specOf(p) === 'druid') wildGrowth(state, p, p.x, p.z);
-  else if (specOf(p) === 'sorcerer') cataclysm(state, p);
-  else if (specOf(p) === 'warlock') {
-    // Doom: every standing enemy near is hexed, as a staff hit would hex it.
-    for (const e of state.enemies) {
-      if (isTargetable(e) && Math.abs(e.y - p.y) < 1.2 && Math.hypot(e.x - p.x, e.z - p.z) <= tuning.specs.doomRadius) hexOn(state, p, e);
-    }
-  }
-  else if (specOf(p) === 'necromancer') armyOfTheDead(p);
-  else if (specOf(p) === 'rogue') {
-    // Thousand Cuts: the fan, and the priming a roll through an enemy would give.
-    fanOfKnives(state, p);
+  } else if (card === 'rogue.thousand-cuts') {
+    // A second fan on the class's own, and the priming a roll through an enemy would give.
+    fanOfKnives(state, p, true);
     primeShadow(state, p);
   }
 }
@@ -560,12 +176,17 @@ function bladeTempest(state: SimState, p: PlayerState): void {
 
 /** How many spectral blades circle this Spellblade's spin: `specs.spectralBlades`, one more with Third Blade, four at most. */
 export function bladeCount(p: PlayerState): number {
-  return Math.min(4, Math.round(tuning.specs.spectralBlades) + (hasNode(p, 'third-blade') ? 1 : 0));
+  return Math.min(4, Math.round(tuning.specs.spectralBlades) + (hasCard(p, 'knight.third-blade') ? 1 : 0));
+}
+
+/** Whether this hero's spins conjure spectral blades: a Spellblade's, or a hero with the Spectral Blades card (the cards item). */
+export function hasSpectralBlades(p: PlayerState): boolean {
+  return hasCard(p, 'knight.spectral-blades');
 }
 
 /** The share of a Whirlwind's hit each blade deals: `specs.spectralBladeDamage`, or Keen Edges'. */
 function bladeDamage(p: PlayerState): number {
-  return hasNode(p, 'keen-edges') ? tuning.specs.treeKeenBladeDamage : tuning.specs.spectralBladeDamage;
+  return hasCard(p, 'knight.keen-edges') ? tuning.specs.treeKeenBladeDamage : tuning.specs.spectralBladeDamage;
 }
 
 /**
@@ -588,12 +209,13 @@ function judgement(state: SimState, p: PlayerState): void {
  */
 export function taunt(state: SimState, p: PlayerState, e: EnemyState, alone = false): void {
   const s = tuning.specs;
-  if (specOf(p) !== 'paladin' || s.tauntSeconds <= 0) return;
-  const seconds = hasNode(p, 'long-grudge') ? s.treeTauntSeconds : s.tauntSeconds;
+  // A Paladin's Charge, or the Shield Rush card's (the cards item).
+  if ((!firing(p, 'knight.shield-rush') && !firing(p, 'knight.judgement')) || s.tauntSeconds <= 0) return;
+  const seconds = hasCard(p, 'knight.long-grudge') ? s.treeTauntSeconds : s.tauntSeconds;
   e.taunt = { by: p.id, until: state.time + seconds };
   state.events.push({ kind: 'taunt', playerId: p.id, enemyId: e.id, x: e.x, z: e.z });
   // Wide Rush (the tree's third row): the enemies about the one hit turn too.
-  if (alone || !hasNode(p, 'wide-rush')) return;
+  if (alone || !(hasCard(p, 'knight.wide-rush'))) return;
   for (const o of state.enemies) {
     if (o !== e && isTargetable(o) && Math.hypot(o.x - e.x, o.z - e.z) <= s.treeWideRushRadius) taunt(state, p, o, true);
   }
@@ -617,11 +239,14 @@ export function tauntedBy(state: SimState, e: EnemyState): PlayerState | null {
  * draws its own at once and the server's copy replaces it with the next snapshot.
  */
 export function consecrate(state: SimState, p: PlayerState): void {
-  if (specOf(p) !== 'paladin' || tuning.specs.consecrateSeconds <= 0) return;
+  // A Paladin's Whirlwind, or the Consecrate card's (the cards item).
+  if ((!firing(p, 'knight.consecrate') && !firing(p, 'knight.judgement')) || tuning.specs.consecrateSeconds <= 0) return;
   const s = tuning.specs;
   const kept = (state.consecrated ?? []).filter((g) => g.by !== p.id && g.until > state.time);
-  const radius = s.consecrateRadius * (hasNode(p, 'hallowed-ground') ? s.treeHallowedRadiusMult : 1);
-  const seconds = hasNode(p, 'sanctuary') ? s.treeSanctuarySeconds : s.consecrateSeconds;
+  // Hallowed Ground the card is the tree's Hallowed Ground and Sanctuary together.
+  const hallowed = hasCard(p, 'knight.hallowed-ground');
+  const radius = s.consecrateRadius * (hallowed ? s.treeHallowedRadiusMult : 1);
+  const seconds = hallowed ? s.treeSanctuarySeconds : s.consecrateSeconds;
   kept.push({ by: p.id, x: p.x, y: p.y, z: p.z, radius, until: state.time + seconds });
   state.consecrated = kept;
 }
@@ -645,7 +270,7 @@ export function fadeConsecrated(state: SimState): void {
 
 /** Bulwark (the Paladin's signature): whether this hero's guard holds against a heavy hit instead of breaking. */
 export function guardHoldsHeavy(p: PlayerState): boolean {
-  return tuning.specs.bulwarkHolds && specOf(p) === 'paladin';
+  return tuning.specs.bulwarkHolds && (hasCard(p, 'knight.bulwark'));
 }
 
 /**
@@ -664,13 +289,14 @@ export function inStance(p: PlayerState): boolean {
  */
 export function holyPulse(state: SimState, p: PlayerState): void {
   const s = tuning.specs;
-  if (specOf(p) !== 'paladin') return;
+  // A Paladin's, or a hero with the Mercy card (the cards item).
+  if (!hasCard(p, 'knight.mercy')) return;
   // B8: the pulse also gives the Paladin a short reduction, the tank's breath after a perfect parry.
   if (s.bulwarkReduction > 0) p.bulwarkUntil = state.time + s.bulwarkReductionMs / 1000;
   if (s.bulwarkHeal <= 0) return;
   let healed = 0;
-  const reach = hasNode(p, 'rallying-light') ? s.treeRallyingRadius : s.bulwarkRadius;
-  const heal = s.bulwarkHeal * (hasNode(p, 'oath-of-mercy') ? s.treeMercyMult : 1);
+  const reach = hasCard(p, 'knight.rallying-light') ? s.treeRallyingRadius : s.bulwarkRadius;
+  const heal = s.bulwarkHeal * (hasCard(p, 'knight.oath-of-mercy') ? s.treeMercyMult : 1);
   for (const o of state.players) {
     // Self-heals only (Michael, 15 Nov, A): the pulse heals the Paladin alone.
     if (o !== p) continue;
@@ -699,11 +325,11 @@ export function isRooted(state: SimState, e: EnemyState): boolean {
  * `specs.thornSlowS`. Called as the arrow lands; enemies are the server's, so only its copy holds.
  */
 export function thornshot(state: SimState, owner: PlayerState | undefined, e: EnemyState): void {
-  if (!owner || owner.spec?.bow !== 'ranger' || e.ai === 'dead') return;
+  if (!owner || !hasCard(owner, 'ranger.thornshot') || e.ai === 'dead') return;
   const s = tuning.specs;
-  const grasp = hasStyleNode(owner, 'bow', 'grasping-thorns') && roleOf(e.kind) !== 'boss';
+  const grasp = hasCard(owner, 'ranger.grasping-thorns') && roleOf(e.kind) !== 'boss';
   if (LIGHT_ROLES.has(roleOf(e.kind)) || grasp) {
-    const hold = hasStyleNode(owner, 'bow', 'deep-roots') ? s.treeThornRootS : s.thornRootS;
+    const hold = hasCard(owner, 'ranger.deep-roots') ? s.treeThornRootS : s.thornRootS;
     if (hold <= 0) return;
     const fresh = !isRooted(state, e);
     e.rootUntil = Math.max(e.rootUntil ?? 0, state.time + hold);
@@ -721,19 +347,20 @@ export function thornshot(state: SimState, owner: PlayerState | undefined, e: En
  */
 export function brambleRain(state: SimState, p: PlayerState, colliders: readonly Collider[]): void {
   const s = tuning.specs;
-  if (p.spec?.bow !== 'ranger' || p.style !== 'bow' || s.brambleSeconds <= 0) return;
+  if (!firing(p, 'ranger.bramble-rain') || s.brambleSeconds <= 0) return;
   const dir = { x: Math.sin(p.yaw), y: 0, z: Math.cos(p.yaw) };
   const free = sphereCast({ x: p.x, y: p.y + 1, z: p.z }, dir, s.brambleRange, 0.3, colliders, (c) => c.blocksMovement);
   const d = free >= s.brambleRange ? s.brambleRange : Math.max(0, free - 0.3);
-  seedBrambles(state, p, p.x + dir.x * d, p.z + dir.z * d, s.brambleRadius * (hasStyleNode(p, 'bow', 'thicket') ? s.treeThicketMult : 1));
+  seedBrambles(state, p, p.x + dir.x * d, p.z + dir.z * d, s.brambleRadius * (hasCard(p, 'ranger.thicket') ? s.treeThicketMult : 1));
 }
 
 /** A Ranger's bramble patch at (x, z), replacing their last; Overgrowth's lasts longer. */
 function seedBrambles(state: SimState, p: PlayerState, x: number, z: number, radius: number): void {
   const s = tuning.specs;
   const kept = (state.brambles ?? []).filter((g) => g.by !== p.id && g.until > state.time);
-  const element = elementFor(p, 'bow') ?? 'nature';
-  const seconds = hasStyleNode(p, 'bow', 'overgrowth') ? s.treeBrambleSeconds : s.brambleSeconds;
+  const element: Element = 'nature';
+  // Thicket the card is the tree's Thicket and Overgrowth together.
+  const seconds = hasCard(p, 'ranger.thicket') ? s.treeBrambleSeconds : s.brambleSeconds;
   kept.push({ by: p.id, x, y: p.y, z, radius, until: state.time + seconds, element });
   state.brambles = kept;
 }
@@ -767,13 +394,14 @@ export function stepBrambles(state: SimState): void {
  */
 export function snareTrap(state: SimState, p: PlayerState): void {
   const s = tuning.specs;
-  if (p.spec?.bow !== 'ranger' || p.style !== 'bow' || s.snareSeconds <= 0) return;
+  if (!firing(p, 'ranger.snare-trap') || s.snareSeconds <= 0) return;
   const live = (state.snares ?? []).filter((g) => g.until > state.time);
   // One a Ranger, or two with Twin Snares: the newest of the old ones stays.
   const mine = live.filter((g) => g.by === p.id);
-  const keep = hasStyleNode(p, 'bow', 'twin-snares') ? mine.slice(-1) : [];
+  // Iron Jaws the card is the tree's Twin Snares and Iron Jaws together.
+  const keep = hasCard(p, 'ranger.iron-jaws') ? mine.slice(-1) : [];
   const kept = [...live.filter((g) => g.by !== p.id), ...keep];
-  const element = elementFor(p, 'bow') ?? 'nature';
+  const element: Element = 'nature';
   kept.push({ by: p.id, x: p.x, y: p.y, z: p.z, radius: s.snareRadius, until: state.time + s.snareSeconds, element });
   state.snares = kept;
 }
@@ -794,7 +422,7 @@ export function stepSnares(state: SimState): void {
       continue;
     }
     const owner = state.players.find((o) => o.id === g.by);
-    const hold = owner && hasStyleNode(owner, 'bow', 'iron-jaws') ? tuning.specs.treeSnareRootS : tuning.specs.snareRootS;
+    const hold = owner && hasCard(owner, 'ranger.iron-jaws') ? tuning.specs.treeSnareRootS : tuning.specs.snareRootS;
     if (LIGHT_ROLES.has(roleOf(e.kind))) e.rootUntil = Math.max(e.rootUntil ?? 0, state.time + hold);
     else e.slowTime = Math.max(e.slowTime, hold);
     state.events.push({ kind: 'rooted', playerId: g.by, enemyId: e.id, x: e.x, z: e.z });
@@ -813,13 +441,18 @@ export function stepSnares(state: SimState): void {
  */
 export function scoutMark(state: SimState, owner: PlayerState | undefined, e: EnemyState, charged = false): void {
   if (!owner || tuning.specs.markSeconds <= 0 || !isTargetable(e)) return;
-  if (owner.spec?.bow !== 'scout') {
+  if (!marksLikeScout(owner)) {
     huntMark(state, owner, e, charged);
     return;
   }
   const fresh = !e.scoutMark || e.scoutMark.until <= state.time;
-  e.scoutMark = { by: owner.id, until: state.time + (hasStyleNode(owner, 'bow', 'hunters-mark') ? tuning.specs.treeMarkSeconds : tuning.specs.markSeconds) };
+  e.scoutMark = { by: owner.id, until: state.time + tuning.specs.markSeconds };
   if (fresh) state.events.push({ kind: 'scoutMarked', playerId: owner.id, enemyId: e.id, x: e.x, z: e.z });
+}
+
+/** Whether every arrow this hero lands marks (a Scout's, or a hero with the Marked card), not only a charged shot. */
+export function marksLikeScout(p: PlayerState): boolean {
+  return hasCard(p, 'ranger.marked');
 }
 
 function huntMark(state: SimState, owner: PlayerState, e: EnemyState, charged: boolean): void {
@@ -827,7 +460,8 @@ function huntMark(state: SimState, owner: PlayerState, e: EnemyState, charged: b
   if (!charged || c.huntMarkSeconds <= 0) return;
   const m = e.scoutMark;
   const live = !!m && m.until > state.time;
-  if (live && m!.by !== owner.id && state.players.find((p) => p.id === m!.by)?.spec?.bow === 'scout') return;
+  const marker = state.players.find((p) => p.id === m?.by);
+  if (live && m!.by !== owner.id && marker && marksLikeScout(marker)) return;
   e.scoutMark = { by: owner.id, until: Math.max(live ? m!.until : 0, state.time + c.huntMarkSeconds) };
   if (!live) state.events.push({ kind: 'scoutMarked', playerId: owner.id, enemyId: e.id, x: e.x, z: e.z });
 }
@@ -848,10 +482,9 @@ export function markedMult(state: SimState, e: EnemyState, hero: PlayerState | u
   const s = tuning.specs;
   const marker = state.players.find((p) => p.id === m.by);
   // A hunter's mark (anyone's charged shot) pays the party and nothing more: the Flow and the tree are the Scout's.
-  if (marker?.spec?.bow !== 'scout') return 1 + s.markDamageBonus;
+  if (!marker || !marksLikeScout(marker)) return 1 + s.markDamageBonus;
   const scout = marker;
-  gainFlow(scout, s.markFlowGain * (scout && hasStyleNode(scout, 'bow', 'rising-tempo') ? s.treeTempoFlowMult : 1));
-  return 1 + (scout && hasStyleNode(scout, 'bow', 'exposed') ? s.treeExposedBonus : s.markDamageBonus);
+  return 1 + (scout && hasCard(scout, 'ranger.exposed') ? s.treeExposedBonus : s.markDamageBonus);
 }
 
 /**
@@ -866,28 +499,26 @@ export function hexedMult(state: SimState, e: EnemyState, hero: PlayerState | un
     return 1;
   }
   if (!hero || dot) return 1;
-  const warlock = state.players.find((p) => p.id === h.by);
-  return 1 + (warlock && hasStyleNode(warlock, 'staff', 'deep-hex') ? tuning.specs.treeHexBonus : tuning.specs.hexDamageBonus);
+  return 1 + tuning.specs.hexDamageBonus;
 }
 
 /**
- * Hex (the Warlock's signature), after a hit's damage: a Warlock's staff hit on an enemy already
- * hexed drains `specs.hexDrain` of its damage back as the Warlock's health, and every staff hit of
- * theirs hexes (again) for `specs.hexSeconds`. Bolts and bursts are the server's, so the drain is too.
+ * Leech (the card), after a hit's damage: a Sorceress's staff hit on an enemy a Curse Ring hexed
+ * drains `specs.treeHexDrain` of its damage back as her health. Bolts and bursts are the server's,
+ * so the drain is too.
  */
-export function warlockHex(state: SimState, e: EnemyState, hero: PlayerState | undefined, hit: HitSpec, damage: number, wasHexed: boolean): void {
+export function warlockHex(hero: PlayerState | undefined, hit: HitSpec, damage: number, wasHexed: boolean): void {
   const s = tuning.specs;
-  if (!hero || hero.spec?.staff !== 'warlock' || hit.style !== 'staff' || hit.dot || s.hexSeconds <= 0) return;
-  const drain = hasStyleNode(hero, 'staff', 'leech') ? s.treeHexDrain : s.hexDrain;
-  if (wasHexed && hero.mode !== 'down' && drain > 0) hero.hp = Math.min(hero.maxHp, hero.hp + Math.max(0, damage) * drain);
-  hexOn(state, hero, e);
+  if (!hero || hit.style !== 'staff' || hit.dot || s.hexSeconds <= 0) return;
+  // The Leech card (the cards item) drains from a hex anyone's Curse Ring left, and hexes nothing itself.
+  if (wasHexed && hasCard(hero, 'sorceress.leech') && hero.mode !== 'down' && s.treeHexDrain > 0) hero.hp = Math.min(hero.maxHp, hero.hp + Math.max(0, damage) * s.treeHexDrain);
 }
 
 /** Hex an enemy for the Warlock's `specs.hexSeconds` (Lasting Hex's, with it), never cutting short a longer one. */
 function hexOn(state: SimState, hero: PlayerState, e: EnemyState): void {
   const s = tuning.specs;
   const fresh = !e.hex || e.hex.until <= state.time;
-  const seconds = hasStyleNode(hero, 'staff', 'lasting-hex') ? s.treeHexSeconds : s.hexSeconds;
+  const seconds = s.hexSeconds;
   // An orb never cuts short a longer hex a Curse Ring left.
   e.hex = { by: hero.id, until: Math.max(fresh ? 0 : e.hex!.until, state.time + seconds) };
   if (fresh) state.events.push({ kind: 'hexed', playerId: hero.id, enemyId: e.id, x: e.x, y: e.y, z: e.z });
@@ -895,7 +526,7 @@ function hexOn(state: SimState, hero: PlayerState, e: EnemyState): void {
 
 /** Whether this hero's frost ring is a Warlock's Curse Ring: it hexes, and freezes nothing. */
 export function isCurseRing(p: PlayerState): boolean {
-  return p.spec?.staff === 'warlock' && p.style === 'staff' && tuning.specs.curseRingHexS > 0;
+  return firing(p, 'sorceress.curse-ring') && tuning.specs.curseRingHexS > 0;
 }
 
 /**
@@ -905,7 +536,7 @@ export function isCurseRing(p: PlayerState): boolean {
  */
 export function curseRing(state: SimState, p: PlayerState, e: EnemyState): void {
   if (!isCurseRing(p) || !isTargetable(e)) return;
-  const until = state.time + (hasNode(p, 'long-curse') ? tuning.specs.treeCurseRingHexS : tuning.specs.curseRingHexS);
+  const until = state.time + tuning.specs.curseRingHexS;
   if (!e.hex || e.hex.until < until) e.hex = { by: p.id, until };
 }
 
@@ -916,10 +547,10 @@ export function curseRing(state: SimState, p: PlayerState, e: EnemyState): void 
  * prediction swaps at once and the server's copy of the enemy settles where it lands.
  */
 export function shadowSwap(state: SimState, p: PlayerState, blinkDistance: number): boolean {
-  if (p.spec?.staff !== 'warlock' || p.style !== 'staff' || tuning.specs.swapReach < 0 || p.attackTarget < 0) return false;
+  if (!firing(p, 'sorceress.shadow-swap') || tuning.specs.swapReach < 0 || p.attackTarget < 0) return false;
   const e = state.enemies.find((o) => o.id === p.attackTarget);
   if (!e || !isTargetable(e) || roleOf(e.kind) === 'boss' || Math.abs(e.y - p.y) > 1.2) return false;
-  if (Math.hypot(e.x - p.x, e.z - p.z) > blinkDistance + (hasNode(p, 'far-swap') ? tuning.specs.treeSwapReach : tuning.specs.swapReach)) return false;
+  if (Math.hypot(e.x - p.x, e.z - p.z) > blinkDistance + tuning.specs.swapReach) return false;
   const from = { x: p.x, z: p.z };
   p.x = e.x;
   p.z = e.z;
@@ -928,7 +559,7 @@ export function shadowSwap(state: SimState, p: PlayerState, blinkDistance: numbe
   e.yaw += Math.PI;
   p.yaw = Math.atan2(e.x - p.x, e.z - p.z);
   state.events.push({ kind: 'blink', playerId: p.id, fromX: from.x, fromZ: from.z, toX: p.x, toZ: p.z, swap: true });
-  if (hasNode(p, 'binding-swap')) hexOn(state, p, e);
+  if (hasCard(p, 'sorceress.binding-swap')) hexOn(state, p, e);
   return true;
 }
 
@@ -939,32 +570,19 @@ export function shadowSwap(state: SimState, p: PlayerState, blinkDistance: numbe
  */
 export function bloomSelfHeal(state: SimState, owner: PlayerState | undefined, pr: ProjectileState): void {
   const h = tuning.heal;
-  if (h.bloomSelf <= 0 || !owner || owner.spec?.staff !== 'druid' || pr.kind !== 'bolt' || pr.style !== 'staff' || pr.hostile) return;
+  if (h.bloomSelf <= 0 || !owner || !hasCard(owner, 'sorceress.bloom') || pr.kind !== 'bolt' || pr.style !== 'staff' || pr.hostile) return;
   if (owner.mode === 'down' || owner.hp <= 0 || pr.healedIds?.includes(owner.id)) return;
   (pr.healedIds ??= []).push(owner.id);
-  const share = hasStyleNode(owner, 'staff', 'rich-bloom') ? h.bloomSelf * 2 : h.bloomSelf;
+  const share = h.bloomSelf;
   const healed = Math.min(owner.maxHp - owner.hp, owner.maxHp * share);
   if (healed <= 0) return;
   owner.hp += healed;
   state.events.push({ kind: 'bloom', playerId: owner.id, healedId: owner.id, x: owner.x, y: owner.y, z: owner.z, healed });
 }
 
-/**
- * Bloom's root: a Druid's bolt that lands while they are at Flow tier `specs.bloomRootTier` or above
- * roots a light enemy for `specs.bloomRootS`, as a Thornshot does (a heavier one is not slowed).
- */
-export function bloomRoot(state: SimState, owner: PlayerState | undefined, pr: ProjectileState, e: EnemyState): void {
-  const s = tuning.specs;
-  if (!owner || owner.spec?.staff !== 'druid' || pr.kind !== 'bolt' || s.bloomRootS <= 0 || e.ai === 'dead') return;
-  if (flowTier(owner) < (hasStyleNode(owner, 'staff', 'early-roots') ? s.treeBloomRootTier : s.bloomRootTier) || !LIGHT_ROLES.has(roleOf(e.kind))) return;
-  const fresh = !isRooted(state, e);
-  e.rootUntil = Math.max(e.rootUntil ?? 0, state.time + s.bloomRootS);
-  if (fresh) state.events.push({ kind: 'rooted', playerId: owner.id, enemyId: e.id, x: e.x, z: e.z });
-}
-
 /** Whether this hero's frost ring is a Druid's Thorn Ring: it roots, and freezes nothing. */
 export function isThornRing(p: PlayerState): boolean {
-  return p.spec?.staff === 'druid' && p.style === 'staff' && tuning.specs.thornRingRootS > 0;
+  return firing(p, 'sorceress.thorn-ring') && tuning.specs.thornRingRootS > 0;
 }
 
 /**
@@ -974,7 +592,7 @@ export function isThornRing(p: PlayerState): boolean {
  */
 export function thornRing(state: SimState, p: PlayerState, e: EnemyState): void {
   if (!isThornRing(p) || !isTargetable(e)) return;
-  const t = hasNode(p, 'strangling-thorns') ? tuning.specs.treeThornRingRootS : tuning.specs.thornRingRootS;
+  const t = hasCard(p, 'sorceress.strangling-thorns') ? tuning.specs.treeThornRingRootS : tuning.specs.thornRingRootS;
   if (LIGHT_ROLES.has(roleOf(e.kind))) {
     const fresh = !isRooted(state, e);
     e.rootUntil = Math.max(e.rootUntil ?? 0, state.time + t);
@@ -991,10 +609,12 @@ export function thornRing(state: SimState, p: PlayerState, e: EnemyState): void 
  */
 export function stormChain(state: SimState, owner: PlayerState | undefined, pr: ProjectileState, from: EnemyState): void {
   const s = tuning.specs;
-  if (!owner || owner.spec?.bow !== 'scout' || !pr.marks || s.stormChainDamage <= 0) return;
+  // A Scout's Volley arrows, or the Storm Volley card's (the cards item, carried on the arrow).
+  if (!owner || pr.card !== 'ranger.storm-volley' || !pr.marks || s.stormChainDamage <= 0) return;
   // Forked Lightning hops on from each enemy it reaches; never back to one the arrow or a hop has hit.
-  const hops = 1 + (hasStyleNode(owner, 'bow', 'forked-lightning') ? Math.round(s.treeForkHops) : 0);
-  const range = hasStyleNode(owner, 'bow', 'long-arc') ? s.treeArcRange : s.stormChainRange;
+  // Forked Lightning the card is the tree's Forked Lightning and Long Arc together.
+  const hops = 1 + (hasCard(owner, 'ranger.forked-lightning') ? Math.round(s.treeForkHops) : 0);
+  const range = hasCard(owner, 'ranger.forked-lightning') ? s.treeArcRange : s.stormChainRange;
   const struck = [from];
   let at = from;
   for (let h = 0; h < hops; h++) {
@@ -1038,14 +658,14 @@ export function stormChain(state: SimState, owner: PlayerState | undefined, pr: 
  * step it, so prediction rolls at once.
  */
 export function galeStep(state: SimState, p: PlayerState, activeS: number): void {
-  if (p.spec?.bow !== 'scout' || p.style !== 'bow' || tuning.specs.galeWindowS <= 0) return;
-  p.galeUntil = state.time + activeS + (hasNode(p, 'tailwind') ? tuning.specs.treeGaleWindowS : tuning.specs.galeWindowS);
+  if (!firing(p, 'ranger.gale-step') || tuning.specs.galeWindowS <= 0) return;
+  p.galeUntil = state.time + activeS + (hasCard(p, 'ranger.tailwind') ? tuning.specs.treeGaleWindowS : tuning.specs.galeWindowS);
 }
 
 /** Whether this hero's second Gale Step press would roll now; a spent window is dropped. */
 export function galeReady(state: SimState, p: PlayerState): boolean {
   if (p.galeUntil === undefined) return false;
-  if (p.galeUntil > state.time && p.spec?.bow === 'scout' && p.style === 'bow') return true;
+  if (p.galeUntil > state.time && hasCard(p, 'ranger.gale-step')) return true;
   delete p.galeUntil;
   return false;
 }
@@ -1057,11 +677,13 @@ export function galeReady(state: SimState, p: PlayerState): boolean {
  */
 export function deadeye(owner: PlayerState | undefined, pr: ProjectileState, e: EnemyState, dirX: number, dirZ: number): number {
   const s = tuning.specs;
-  if (!owner || owner.spec?.bow !== 'assassin' || !pr.charged || pr.style !== 'bow') return 1;
+  // An Assassin's charged shot, or any knife a Rogue with the Deadeye card throws (the cards item).
+  const card = pr.style === 'bow' && hasCard(owner ?? {}, 'rogue.deadeye');
+  if (!owner || !card) return 1;
   const len = Math.hypot(dirX, dirZ) || 1;
   const along = (dirX / len) * Math.sin(e.yaw) + (dirZ / len) * Math.cos(e.yaw);
-  const arc = hasStyleNode(owner, 'bow', 'cold-eye') ? s.treeDeadeyeBackDeg : s.deadeyeBackDeg;
-  const crit = hasStyleNode(owner, 'bow', 'killing-blow') ? s.treeDeadeyeCritMult : s.deadeyeCritMult;
+  const arc = hasCard(owner, 'rogue.cold-eye') ? s.treeDeadeyeBackDeg : s.deadeyeBackDeg;
+  const crit = hasCard(owner, 'rogue.killing-blow') ? s.treeDeadeyeCritMult : s.deadeyeCritMult;
   return along >= Math.cos((arc * Math.PI) / 180) ? crit : 1;
 }
 
@@ -1072,12 +694,29 @@ export function deadeye(owner: PlayerState | undefined, pr: ProjectileState, e: 
  * running keeps its beat, so a fresh arrow never makes a tick come early.
  */
 export function venomVolley(state: SimState, owner: PlayerState | undefined, pr: ProjectileState, e: EnemyState): void {
+  if (!owner || pr.card !== 'ranger.venom-volley' || !pr.marks) return;
+  addVenom(state, owner, e);
+}
+
+/**
+ * Venom Blades (the Rogue's card): every blow of a Rogue's daggers and every knife that lands adds a
+ * stack of Venom Volley's poison. Called after a hit's damage; a poison's own tick adds nothing.
+ */
+export function venomBlade(state: SimState, e: EnemyState, hero: PlayerState | undefined, hit: HitSpec): void {
+  if (!hero || hit.dot || (hit.style !== 'sword' && hit.style !== 'bow') || e.hp <= 0 || !hasCard(hero, 'rogue.venom-blades')) return;
+  addVenom(state, hero, e);
+}
+
+/** A stack of poison from this hero on this enemy, up to the cap, kept going `specs.venomSeconds` from now. */
+function addVenom(state: SimState, owner: PlayerState, e: EnemyState): void {
   const s = tuning.specs;
-  if (!owner || owner.spec?.bow !== 'assassin' || !pr.marks || s.venomSeconds <= 0 || s.venomDamage <= 0 || !isTargetable(e)) return;
+  if (s.venomSeconds <= 0 || s.venomDamage <= 0 || !isTargetable(e)) return;
   const v = e.venom && e.venom.until > state.time ? e.venom : undefined;
-  const cap = hasStyleNode(owner, 'bow', 'virulence') ? s.treeVenomStacks : s.venomMaxStacks;
+  // Lingering Venom the card is the tree's Virulence and Lingering Venom together.
+  const lingering = hasCard(owner, 'rogue.lingering-venom');
+  const cap = hasCard(owner, 'ranger.lingering-venom') || lingering ? s.treeVenomStacks : s.venomMaxStacks;
   const stacks = Math.min(Math.max(1, Math.round(cap)), (v?.stacks ?? 0) + 1);
-  const seconds = hasStyleNode(owner, 'bow', 'lingering-venom') ? s.treeVenomSeconds : s.venomSeconds;
+  const seconds = hasCard(owner, 'ranger.lingering-venom') || lingering ? s.treeVenomSeconds : s.venomSeconds;
   e.venom = { by: owner.id, stacks, until: state.time + seconds, next: v ? v.next : state.time + s.venomTickMs / 1000 };
   state.events.push({ kind: 'venom', playerId: owner.id, enemyId: e.id, stacks, x: e.x, y: e.y, z: e.z });
 }
@@ -1097,7 +736,7 @@ export function stepVenom(state: SimState, e: EnemyState, height: number): void 
   if (state.time < v.next) return;
   v.next += Math.max(0.05, tuning.specs.venomTickMs / 1000);
   const owner = state.players.find((o) => o.id === v.by);
-  const bite = owner && hasStyleNode(owner, 'bow', 'toxic-bite') ? tuning.specs.treeVenomMult : 1;
+  const bite = owner && (hasCard(owner, 'ranger.toxic-bite') || hasCard(owner, 'rogue.toxic-bite')) ? tuning.specs.treeVenomMult : 1;
   damageEnemy(state, e, {
     attackerId: v.by,
     damage: tuning.specs.venomDamage * v.stacks * bite,
@@ -1121,8 +760,21 @@ export function stepVenom(state: SimState, e: EnemyState, height: number): void 
  * stands (and stops, if no one does). Their hits and a strike already swinging still land.
  */
 export function smokeBomb(state: SimState, p: PlayerState): void {
-  if (p.spec?.bow !== 'assassin' || p.style !== 'bow' || tuning.specs.smokeSeconds <= 0) return;
-  p.hiddenUntil = state.time + (hasNode(p, 'thick-smoke') ? tuning.specs.treeSmokeSeconds : tuning.specs.smokeSeconds);
+  if (!firing(p, 'rogue.smoke-bomb') || tuning.specs.smokeSeconds <= 0) return;
+  // Smoke Step (the cards item): the smoke readies From the Shadows.
+  if (hasCard(p, 'rogue.smoke-step')) primeShadow(state, p);
+  p.hiddenUntil = state.time + (hasCard(p, 'rogue.thick-smoke') ? tuning.specs.treeSmokeSeconds : tuning.specs.smokeSeconds);
+  state.events.push({ kind: 'smokeBomb', playerId: p.id, x: p.x, y: p.y, z: p.z });
+}
+
+/**
+ * Vanish (the Rogue's card): as a dodge starts, a puff of smoke hides him `specs.vanishSeconds`, never
+ * cutting short a Smoke Bomb's. Stepped in stepPlayer, both sides; only the server's enemies read it.
+ */
+export function vanishOnDodge(state: SimState, p: PlayerState): void {
+  const t = tuning.specs.vanishSeconds;
+  if (t <= 0 || !hasCard(p, 'rogue.vanish')) return;
+  p.hiddenUntil = Math.max(p.hiddenUntil ?? 0, state.time + t);
   state.events.push({ kind: 'smokeBomb', playerId: p.id, x: p.x, y: p.y, z: p.z });
 }
 
@@ -1140,7 +792,8 @@ export function isHidden(state: SimState, p: PlayerState): boolean {
  * walls, and let go `specs.bladeStormHold` from them so the spin's edge still finds them.
  */
 export function bladeStorm(state: SimState, p: PlayerState): void {
-  if (specOf(p) !== 'spellblade') return;
+  // A Spellblade's Whirlwind, or the Blade Storm card's (the cards item).
+  if (!firing(p, 'knight.blade-storm')) return;
   const s = tuning.specs;
   const v = s.bladeStormPull;
   for (const e of state.enemies) {
@@ -1148,7 +801,7 @@ export function bladeStorm(state: SimState, p: PlayerState): void {
     const dx = p.x - e.x;
     const dz = p.z - e.z;
     const d = Math.hypot(dx, dz);
-    if (d > (hasNode(p, 'eye-of-the-storm') ? s.treeStormRadius : s.bladeStormRadius) || d <= s.bladeStormHold) continue;
+    if (d > (hasCard(p, 'knight.eye-of-the-storm') ? s.treeStormRadius : s.bladeStormRadius) || d <= s.bladeStormHold) continue;
     // Set, not add: a pull is a steady draw, never a launch that grows tick on tick.
     e.kbx = (dx / d) * v;
     e.kbz = (dz / d) * v;
@@ -1182,7 +835,7 @@ export function spectralBlades(state: SimState, p: PlayerState, u0: number, u1: 
   const s = tuning.specs;
   const blades = bladeCount(p);
   const share = bladeDamage(p);
-  if (specOf(p) !== 'spellblade' || blades <= 0 || share <= 0 || u1 <= u0) return;
+  if (!hasSpectralBlades(p) || blades <= 0 || share <= 0 || u1 <= u0) return;
   for (const e of state.enemies) {
     if (!isTargetable(e) || Math.abs(e.y - p.y) > 1.2) continue;
     const er = enemyStats(e.kind).radius;
@@ -1227,7 +880,8 @@ export function spectralBlades(state: SimState, p: PlayerState, u0: number, u1: 
  * second. Laid in stepAbility, so prediction draws its own at once; only the server's burns.
  */
 export function blazingTrail(state: SimState, p: PlayerState, fromX: number, fromZ: number, charge: number): void {
-  if (specOf(p) !== 'spellblade' || tuning.specs.blazingTrailSeconds <= 0) return;
+  // A Spellblade's Charge, or the Blazing Charge or Frost Charge card's (the cards item).
+  if ((!firing(p, 'knight.blazing-charge') && !firing(p, 'knight.frost-charge')) || tuning.specs.blazingTrailSeconds <= 0) return;
   const mine = state.trails?.find((g) => g.by === p.id && g.seq === p.abilitySeq);
   if (mine) {
     mine.x1 = p.x;
@@ -1245,14 +899,15 @@ export function blazingTrail(state: SimState, p: PlayerState, fromX: number, fro
  * burn alike. Fired with the Blink in stepAbility; only the server's burns.
  */
 export function elementalStep(state: SimState, p: PlayerState, fromX: number, fromZ: number): boolean {
-  if (p.spec?.staff !== 'sorcerer' || p.style !== 'staff' || tuning.specs.blazingTrailSeconds <= 0) return false;
+  if (!firing(p, 'sorceress.fire-step') || tuning.specs.blazingTrailSeconds <= 0) return false;
   layTrail(state, p, fromX, fromZ, tuning.abilities.chargeDamage * tuning.combat.baseDamage, 'staff');
   return true;
 }
 
 /** How long a trail this hero lays lasts: `specs.blazingTrailSeconds`, or Lingering Flame's for a Spellblade. */
 function trailSeconds(p: PlayerState, style: 'sword' | 'staff'): number {
-  const longer = style === 'sword' ? hasNode(p, 'lingering-flame') : hasNode(p, 'lasting-step');
+  // Lingering Flame the card is the tree's Wide Wake and Lingering Flame together.
+  const longer = style === 'sword' ? hasCard(p, 'knight.lingering-flame') : false;
   return longer ? tuning.specs.treeLingerSeconds : tuning.specs.blazingTrailSeconds;
 }
 
@@ -1270,11 +925,12 @@ function layTrail(state: SimState, p: PlayerState, fromX: number, fromZ: number,
     x1: p.x,
     z1: p.z,
     y: p.y,
-    width: s.blazingTrailWidth * (hasNode(p, style === 'sword' ? 'wide-wake' : 'wide-step') ? s.treeWakeWidthMult : 1),
+    width: s.blazingTrailWidth * (style === 'sword' && hasCard(p, 'knight.lingering-flame') ? s.treeWakeWidthMult : 1),
     until: state.time + trailSeconds(p, style),
-    tickDamage: damage * s.blazingTrailDamage * tick * (hasNode(p, style === 'sword' ? 'searing-path' : 'searing-step') ? s.treeSearingMult : 1),
+    tickDamage: damage * s.blazingTrailDamage * tick,
     next: state.time + tick,
-    element: elementFor(p, style) ?? 'fire',
+    // Frost Charge's trail is frost and Blazing Charge's fire, whatever a specialization's element.
+    element: firing(p, 'knight.frost-charge') ? 'frost' : firing(p, 'knight.blazing-charge') || firing(p, 'sorceress.fire-step') ? 'fire' : 'fire',
   });
   state.trails = kept;
 }
@@ -1334,11 +990,11 @@ export function stepTrails(state: SimState): void {
  */
 export function shadowstep(state: SimState, p: PlayerState, colliders: readonly Collider[], own = false): EnemyState | null {
   // `own`: the Rogue class's Shadowstep (class abilities), whatever the specialization, with its own reach.
-  if ((!own && specOf(p) !== 'rogue') || p.attackTarget < 0) return null;
+  if (!own || p.attackTarget < 0) return null;
   const e = state.enemies.find((o) => o.id === p.attackTarget);
   if (!e || !isTargetable(e) || Math.abs(e.y - p.y) > 1.2) return null;
   const er = enemyStats(e.kind).radius;
-  const longer = hasNode(p, 'long-shadow') ? tuning.specs.treeShadowstepReach - tuning.specs.shadowstepReach : 0;
+  const longer = hasCard(p, 'rogue.long-shadow') ? tuning.specs.treeShadowstepReach - tuning.specs.shadowstepReach : 0;
   const reach = (own ? tuning.abilities.shadowstepReachM : tuning.abilities.chargeDistance + tuning.specs.shadowstepReach) + longer + er;
   if (Math.hypot(e.x - p.x, e.z - p.z) > reach) return null;
   // Behind it is opposite its facing; a wall there leaves the Rogue as far round as it allows.
@@ -1351,7 +1007,7 @@ export function shadowstep(state: SimState, p: PlayerState, colliders: readonly 
   p.z = e.z + dir.z * d;
   p.yaw = Math.atan2(e.x - p.x, e.z - p.z);
   state.events.push({ kind: 'shadowstep', playerId: p.id, fromX: from.x, fromZ: from.z, x: p.x, y: p.y, z: p.z });
-  if (hasNode(p, 'vanishing-step')) primeShadow(state, p);
+  if (hasCard(p, 'rogue.vanishing-step')) primeShadow(state, p);
   return e;
 }
 
@@ -1365,10 +1021,10 @@ export function fanOfKnives(state: SimState, p: PlayerState, own = false): void 
   // `own`: the Rogue class's Fan of Knives (class abilities), a throw of its own with no spin.
   const s = tuning.specs;
   const a = tuning.abilities;
-  const storm = hasNode(p, 'knife-storm') ? s.treeFanKnives / Math.max(1, s.fanKnives) : 1;
+  const storm = hasCard(p, 'rogue.knife-storm') ? s.treeFanKnives / Math.max(1, s.fanKnives) : 1;
   const n = Math.round((own ? a.fanOfKnivesKnives : s.fanKnives) * storm);
-  if ((!own && specOf(p) !== 'rogue') || n <= 0) return;
-  const honed = hasNode(p, 'honed-knives') ? s.treeKnifeMult : 1;
+  if (!own || n <= 0) return;
+  const honed = hasCard(p, 'rogue.honed-knives') ? s.treeKnifeMult : 1;
   const each = own ? a.fanOfKnivesDamage : a.whirlwindDamage * s.fanKnifeDamage;
   const payload = { damage: each * honed * tuning.combat.baseDamage, poise: 0.5, knockback: 0, heavy: false };
   state.events.push({ kind: 'fire', playerId: p.id, projectile: 'arrow', heavy: true });
@@ -1382,26 +1038,32 @@ export function fanOfKnives(state: SimState, p: PlayerState, own = false): void 
  * prediction primes it too, against the last snapshot's enemies.
  */
 export function shadowPass(state: SimState, p: PlayerState): void {
-  if (specOf(p) !== 'rogue' || tuning.specs.shadowWindowS <= 0) return;
+  if (!shadowsOf(p) || tuning.specs.shadowWindowS <= 0) return;
   const through = state.enemies.some(
     (e) => isTargetable(e) && Math.abs(e.y - p.y) < 1.2 && Math.hypot(e.x - p.x, e.z - p.z) < tuning.movement.radius + enemyStats(e.kind).radius,
   );
   if (through) primeShadow(state, p);
 }
 
+/** Whether a roll through an enemy primes this hero: a Rogue specialization's, or the From the Shadows card's. */
+function shadowsOf(p: PlayerState): boolean {
+  return hasCard(p, 'rogue.from-the-shadows');
+}
+
 /** Prime From the shadows for `specs.shadowWindowS` (Patient Blade's, with it), with its cue when it was not already primed. */
 function primeShadow(state: SimState, p: PlayerState): void {
   const fresh = (p.shadowUntil ?? -1) <= state.time;
-  p.shadowUntil = state.time + (hasNode(p, 'patient-blade') ? tuning.specs.treeShadowWindowS : tuning.specs.shadowWindowS);
+  p.shadowUntil = state.time + (hasCard(p, 'rogue.patient-blade') ? tuning.specs.treeShadowWindowS : tuning.specs.shadowWindowS);
   if (fresh) state.events.push({ kind: 'shadowPrimed', playerId: p.id, x: p.x, y: p.y, z: p.z });
 }
 
 /** The multiplier a primed Rogue's hit takes (and spends the priming on), or 1. A bleed's tick never spends it. */
 export function shadowStrike(state: SimState, hero: PlayerState, hit: HitSpec): number {
   if (hero.shadowUntil === undefined || hit.dot) return 1;
-  const live = hero.shadowUntil > state.time && specOf(hero) === 'rogue';
+  // A priming from Shadowstep or Smoke Step counts for a Rogue without the From the Shadows card too.
+  const live = hero.shadowUntil > state.time && (shadowsOf(hero) || hero.heroClass === 'rogue');
   delete hero.shadowUntil;
-  return live ? (hasNode(hero, 'deep-cut') ? tuning.specs.treeShadowCritMult : tuning.specs.shadowCritMult) : 1;
+  return live ? (hasCard(hero, 'rogue.deep-cut') ? tuning.specs.treeShadowCritMult : tuning.specs.shadowCritMult) : 1;
 }
 
 /**
@@ -1412,11 +1074,12 @@ export function shadowStrike(state: SimState, hero: PlayerState, hit: HitSpec): 
  */
 export function wildGrowth(state: SimState, p: PlayerState, x: number, z: number): boolean {
   const s = tuning.specs;
-  if (p.spec?.staff !== 'druid' || p.style !== 'staff' || s.groveSeconds <= 0) return false;
+  if (!firing(p, 'sorceress.wild-growth') || s.groveSeconds <= 0) return false;
   const kept = (state.groves ?? []).filter((g) => g.by !== p.id && g.until > state.time);
-  const element = elementFor(p, 'staff') ?? 'nature';
-  const radius = s.groveRadius * (hasNode(p, 'wide-grove') ? s.treeGroveRadiusMult : 1);
-  const seconds = hasNode(p, 'deep-grove') ? s.treeGroveSeconds : s.groveSeconds;
+  const element: Element = 'nature';
+  // Lifespring the card is the tree's Wide Grove and Lifespring together.
+  const radius = s.groveRadius * (hasCard(p, 'sorceress.lifespring') ? s.treeGroveRadiusMult : 1);
+  const seconds = s.groveSeconds;
   kept.push({ by: p.id, x, y: p.y, z, radius, until: state.time + seconds, element });
   state.groves = kept;
   return true;
@@ -1445,17 +1108,27 @@ export function stepGroves(state: SimState, dt: number): void {
       if (g.by !== o.id) continue;
       if (Math.abs(o.y - g.y) >= 1.2 || Math.hypot(o.x - g.x, o.z - g.z) > g.radius) continue;
       const druid = state.players.find((d) => d.id === g.by);
-      mult = Math.max(mult, druid && hasStyleNode(druid, 'staff', 'lifespring') ? tuning.specs.treeGroveHealMult : 1);
+      mult = Math.max(mult, druid && (hasCard(druid, 'sorceress.lifespring')) ? tuning.specs.treeGroveHealMult : 1);
     }
     if (mult <= 0) continue;
     o.hp = Math.min(o.maxHp, o.hp + o.maxHp * rate * mult * dt);
   }
 }
 
+/** Each attunement card's element: Storm Bolts are Air's knock and arc, Stone Bolts Earth's stagger. */
+export const ATTUNEMENT_ELEMENT: Readonly<Record<string, Element>> = {
+  'sorceress.fire-bolts': 'fire',
+  'sorceress.frost-bolts': 'frost',
+  'sorceress.storm-bolts': 'air',
+  'sorceress.stone-bolts': 'earth',
+};
+
 /** The element a Sorcerer's staff bolt carries (Attunement), or undefined for anyone else's. */
 export function attunedElement(owner: PlayerState | undefined, pr: ProjectileState): Element | undefined {
-  if (!owner || owner.spec?.staff !== 'sorcerer' || pr.kind !== 'bolt' || pr.style !== 'staff' || pr.hostile) return undefined;
-  return elementFor(owner, 'staff');
+  if (!owner || pr.kind !== 'bolt' || pr.style !== 'staff' || pr.hostile) return undefined;
+  // The attunement worn (the cards item) before a Sorcerer's element: the worn one is the hero's choice.
+  const worn = owner.heroClass && owner.attunement ? ATTUNEMENT_ELEMENT[owner.attunement] : undefined;
+  return worn;
 }
 
 /**
@@ -1468,10 +1141,9 @@ export function attunedElement(owner: PlayerState | undefined, pr: ProjectileSta
 export function attuneHit(state: SimState, owner: PlayerState | undefined, pr: ProjectileState, e: EnemyState, hit: HitSpec): void {
   const el = attunedElement(owner, pr);
   const s = tuning.specs;
-  const deep = !!owner && hasStyleNode(owner, 'staff', 'deep-attunement');
   if (el === 'frost' && s.attuneChillS > 0) {
     const hits = (e.attuneChill && e.attuneChill.until >= state.time ? e.attuneChill.hits : 0) + 1;
-    const need = deep ? Math.min(s.attuneFreezeHits, s.treeAttuneFreezeHits) : s.attuneFreezeHits;
+    const need = s.attuneFreezeHits;
     if (need > 0 && hits >= need) {
       hit.freezeTime = Math.max(hit.freezeTime ?? 0, s.attuneFreezeS);
       delete e.attuneChill;
@@ -1480,7 +1152,7 @@ export function attuneHit(state: SimState, owner: PlayerState | undefined, pr: P
       e.attuneChill = { hits, until: state.time + s.attuneChillS };
     }
   } else if (el === 'earth') {
-    hit.poise *= s.attuneEarthPoise * (deep ? s.treeAttuneMult : 1);
+    hit.poise *= s.attuneEarthPoise;
   } else if (el === 'air') {
     hit.knockback = Math.max(hit.knockback, s.attuneAirKnockback);
   }
@@ -1497,9 +1169,7 @@ export function attuneAfter(state: SimState, owner: PlayerState | undefined, pr:
   if (!owner || !el) return;
   const s = tuning.specs;
   const y = from.y + 1.1;
-  const harder = hasStyleNode(owner, 'staff', 'deep-attunement') ? s.treeAttuneMult : 1;
-  const further = hasStyleNode(owner, 'staff', 'far-reach') ? s.treeFarReachMult : 1;
-  const fireRadius = s.attuneFireRadius * further;
+  const fireRadius = s.attuneFireRadius;
   if (el === 'fire' && s.attuneFireDamage > 0) {
     state.events.push({ kind: 'attune', playerId: owner.id, element: el, x: from.x, y, z: from.z, radius: fireRadius });
     for (const e of state.enemies) {
@@ -1509,7 +1179,7 @@ export function attuneAfter(state: SimState, owner: PlayerState | undefined, pr:
       const d = Math.hypot(dx, dz);
       if (d > fireRadius + enemyStats(e.kind).radius) continue;
       damageEnemy(state, e, {
-        attackerId: owner.id, damage: pr.damage * s.attuneFireDamage * harder, poise: 0.3, knockback: 0.3, heavy: false,
+        attackerId: owner.id, damage: pr.damage * s.attuneFireDamage, poise: 0.3, knockback: 0.3, heavy: false,
         dirX: d > 0 ? dx / d : 0, dirZ: d > 0 ? dz / d : 1, x: e.x, y: e.y + 1, z: e.z, style: 'staff', projectile: true, area: true,
       });
     }
@@ -1517,7 +1187,7 @@ export function attuneAfter(state: SimState, owner: PlayerState | undefined, pr:
   }
   if (el === 'air' && s.attuneAirDamage > 0) {
     let best: EnemyState | null = null;
-    let bestD = s.attuneAirRange * further;
+    let bestD = s.attuneAirRange;
     for (const e of state.enemies) {
       if (e === from || !isTargetable(e) || pr.hitIds.includes(e.id) || Math.abs(e.y - from.y) > 1.2) continue;
       const d = Math.hypot(e.x - from.x, e.z - from.z);
@@ -1533,7 +1203,7 @@ export function attuneAfter(state: SimState, owner: PlayerState | undefined, pr:
     const len = bestD || 1;
     state.events.push({ kind: 'attune', playerId: owner.id, element: el, x: from.x, y, z: from.z, radius: 0, toX: best.x, toZ: best.z });
     damageEnemy(state, best, {
-      attackerId: owner.id, damage: pr.damage * s.attuneAirDamage * harder, poise: 0.3, knockback: s.attuneAirKnockback, heavy: false,
+      attackerId: owner.id, damage: pr.damage * s.attuneAirDamage, poise: 0.3, knockback: s.attuneAirKnockback, heavy: false,
       dirX: (best.x - from.x) / len, dirZ: (best.z - from.z) / len, x: best.x, y: best.y + 1.1, z: best.z, style: 'staff', projectile: true,
     });
     return;
@@ -1547,10 +1217,7 @@ export function attuneAfter(state: SimState, owner: PlayerState | undefined, pr:
  */
 export function novaElement(p: PlayerState): Element | undefined {
   // A Necromancer's Grave Call is the ring in shadow (and freezes nothing, as a Nova does).
-  if (isGraveCall(p)) return 'shadow';
-  if (p.spec?.staff !== 'sorcerer' || p.style !== 'staff') return undefined;
-  const el = elementFor(p, 'staff');
-  return el === 'frost' ? undefined : el;
+  return isGraveCall(p) ? 'shadow' : undefined;
 }
 
 /**
@@ -1560,8 +1227,6 @@ export function novaElement(p: PlayerState): Element | undefined {
  * them `specs.attuneAirKnockback` outward. Stepped where the ring fires, both sides.
  */
 export function elementalNova(p: PlayerState, hit: HitSpec): void {
-  // Nova Surge counts for a Frost Sorcerer's ring too, which is otherwise the plain frost ring.
-  if (p.spec?.staff === 'sorcerer' && p.style === 'staff' && hasNode(p, 'nova-surge')) hit.damage *= tuning.specs.treeNovaMult;
   const el = novaElement(p);
   if (!el) return;
   const s = tuning.specs;
@@ -1571,110 +1236,10 @@ export function elementalNova(p: PlayerState, hit: HitSpec): void {
   else if (el === 'air') hit.knockback = Math.max(hit.knockback, s.attuneAirKnockback);
 }
 
-/**
- * Rank V of a combo's mastery (Michael's A, 10 Nov): the payer's specialization in the style they hold
- * gives each payoff of that combo a twist. The sword's three: the Paladin's heals the Paladin a little (self-heals only, Michael 15 Nov),
- * the Spellblade's leaves a patch of their element's ground where it landed, the Rogue's resets
- * Shadowstep. The bow's, each from its own kit: the Ranger's seeds brambles where it landed, the
- * Scout's marks every enemy near it, the Assassin's resets Smoke Bomb. The staff's: the Warlock's
- * hexes every enemy near it, the Druid's grows a grove at their feet, the Sorcerer's resets
- * Elemental Step, the Necromancer's raises a skeleton where it landed (asked, as Grave Call asks, so
- * only the server's `stepSummons` raises it; a payoff late in the tick raises it the next). Called from `payCombo`, so prediction runs the payer's own as Momentum's cut is run;
- * the server's heal and ground are the truth. Returns whether a twist fired.
- */
-export function masteryTwist(state: SimState, p: PlayerState, x: number, z: number): boolean {
-  const m = tuning.mastery;
-  switch (specOf(p)) {
-    case 'paladin': {
-      if (m.paladinHeal <= 0) return false;
-      let healed = 0;
-      for (const o of state.players) {
-        if (o !== p) continue;
-        if (o.mode === 'down' || o.hp <= 0 || Math.hypot(o.x - p.x, o.z - p.z) > tuning.specs.bulwarkRadius) continue;
-        const before = o.hp;
-        o.hp = Math.min(o.maxHp, o.hp + o.maxHp * m.paladinHeal);
-        if (o.hp > before) healed++;
-      }
-      // Bulwark's pulse, its light and sound, a smaller dose.
-      state.events.push({ kind: 'holyPulse', playerId: p.id, x: p.x, y: p.y, z: p.z, healed });
-      return true;
-    }
-    case 'spellblade': {
-      if (m.spellbladeGroundSeconds <= 0) return false;
-      const s = tuning.specs;
-      const tick = Math.max(0.05, s.blazingTrailTickMs / 1000);
-      const half = m.spellbladeGroundWidth / 2;
-      // A square patch: a strip as long as it is wide, across the hero's facing. Its seq is no Charge's,
-      // so a Blazing Charge never stretches it, and it sits beside the hero's own trail.
-      const ax = Math.cos(p.yaw) * half;
-      const az = -Math.sin(p.yaw) * half;
-      (state.trails ??= []).push({
-        by: p.id,
-        seq: -1,
-        style: 'sword',
-        x0: x - ax,
-        z0: z - az,
-        x1: x + ax,
-        z1: z + az,
-        y: p.y,
-        width: m.spellbladeGroundWidth,
-        until: state.time + m.spellbladeGroundSeconds,
-        tickDamage: tuning.abilities.chargeDamage * tuning.combat.baseDamage * s.blazingTrailDamage * tick,
-        next: state.time + tick,
-        element: elementFor(p, 'sword') ?? 'fire',
-      });
-      return true;
-    }
-    case 'rogue':
-      p.cooldowns.sword[0] = 0;
-      return true;
-    case 'ranger':
-      if (m.rangerBrambleRadius <= 0 || tuning.specs.brambleSeconds <= 0) return false;
-      seedBrambles(state, p, x, z, m.rangerBrambleRadius);
-      return true;
-    case 'scout': {
-      if (m.scoutMarkRadius <= 0) return false;
-      for (const e of state.enemies) {
-        if (Math.hypot(e.x - x, e.z - z) <= m.scoutMarkRadius + enemyStats(e.kind).radius) scoutMark(state, p, e);
-      }
-      return true;
-    }
-    case 'assassin':
-      // Smoke Bomb is the Assassin's Disengage, the bow's second.
-      p.cooldowns.bow[1] = 0;
-      return true;
-    case 'warlock': {
-      if (m.warlockHexRadius <= 0 || tuning.specs.hexSeconds <= 0) return false;
-      for (const e of state.enemies) {
-        if (isTargetable(e) && Math.hypot(e.x - x, e.z - z) <= m.warlockHexRadius + enemyStats(e.kind).radius) hexOn(state, p, e);
-      }
-      return true;
-    }
-    case 'druid':
-      // A Wild Growth grove at the Druid's feet, their one grove as a Blink's is.
-      return wildGrowth(state, p, p.x, p.z);
-    case 'sorcerer':
-      // Elemental Step is the Sorcerer's Blink, the staff's second.
-      p.cooldowns.staff[1] = 0;
-      return true;
-    case 'necromancer': {
-      const n = Math.round(m.necromancerSkeletons);
-      if (n <= 0 || !isGraveCall(p)) return false;
-      // More than one stand a little apart across the payoff's spot, as Grasping Dead's pair does.
-      for (let i = 0; i < n; i++) {
-        const off = (i - (n - 1) / 2) * 0.9;
-        askSkeleton(p, x + Math.cos(p.yaw) * off, z - Math.sin(p.yaw) * off);
-      }
-      return true;
-    }
-    default:
-      return false;
-  }
-}
-
 /** Whether this hero's frost ring is Grave Call (the Necromancer's): it raises a skeleton. */
 export function isGraveCall(p: PlayerState): boolean {
-  return p.spec?.staff === 'necromancer' && p.style === 'staff';
+  // Or the Grave Call or Bone Step card on its slot (the cards item): the ring in shadow, or the Blink, raising one.
+  return firing(p, 'sorceress.grave-call') || firing(p, 'sorceress.bone-step') || firing(p, 'sorceress.army-of-the-dead');
 }
 
 /**
@@ -1689,10 +1254,11 @@ export function askSkeleton(p: PlayerState, x: number, z: number): void {
 
 /** Grave Call: a skeleton a step ahead, or two either side of it with Grasping Dead. */
 export function graveCall(p: PlayerState): void {
+  // Army of the Dead's ring raises the whole legion itself (cardCrescendo).
+  if (firing(p, 'sorceress.army-of-the-dead')) return;
   const fx = Math.sin(p.yaw);
   const fz = Math.cos(p.yaw);
-  if (!hasNode(p, 'grasping-dead')) return askSkeleton(p, p.x + fx * 1.5, p.z + fz * 1.5);
-  for (const side of [-1, 1]) askSkeleton(p, p.x + fx * 1.5 + fz * side * 0.9, p.z + fz * 1.5 - fx * side * 0.9);
+  askSkeleton(p, p.x + fx * 1.5, p.z + fz * 1.5);
 }
 
 /** Army of the Dead (the Necromancer's Crescendo): a full legion, as many as may stand, in a ring around them. */

@@ -6,9 +6,8 @@ import type { FloorSpec } from '../level/generate';
 import { PROTOCOL_VERSION } from '../net/protocol';
 import { createEnemy } from './enemies';
 import { emptyMods } from './gear';
-import { emptyTalents } from './talents';
 
-const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 // The floor the bug was seen on (29 Oct): its fourth piece a fight room off a hall.
 const spec: FloorSpec = { seed: 3183875831, pieces: 16, floor: 1, floors: 3 };
 

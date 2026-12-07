@@ -8,7 +8,6 @@ import { PROTOCOL_VERSION } from '../net/protocol';
 import { readToHost } from '../net/validate';
 import type { GearItem } from './catalogue';
 import { emptyMods } from './gear';
-import { emptyTalents } from './talents';
 import type { SimEvent } from './types';
 
 // These pin P1's rest-room bank and D7's full heal, kept behind loop.bankAtRest and dungeon.restHeal;
@@ -23,7 +22,7 @@ afterAll(() => {
   tuning.dungeon.restHeal = restKept.restHeal;
 });
 
-const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const sword: GearItem = { uid: 'u1', id: 'bronze-sword', rarity: 'common', perk: null, bonus: null };
 
 function session(level: LevelDef) {

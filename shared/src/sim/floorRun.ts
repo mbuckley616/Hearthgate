@@ -9,12 +9,12 @@ import { createEnemy, willRise } from './enemies';
 import { stepLoot, stepPotions } from './smash';
 import { composeRoom, roomTier, type Place } from './roomMix';
 import { minibossNames, roleOf, roomKindAt, roomKindIn } from './roles';
-import { earnFocus } from './focus';
 import { SIGNATURES, offerFor, signatureItem, type JobScores } from './signatures';
 import { dungeonTypeOf, type DungeonType } from '../level/dungeonTypes';
 import type { EnemyState } from './types';
 import { difficultyMult } from '../game/portalChoice';
 import type { GearItem } from './catalogue';
+import { kitOf } from './classes';
 import type { Item } from './gear';
 import type { SimState } from './types';
 
@@ -331,8 +331,6 @@ export function leaveFloor(state: SimState, world: World, to: 'deeper' | 'villag
     if (!tuning.loop.bankAtRest || !f.rested) bank(state, world, f);
     return;
   }
-  // A floor gone through in one style (B7): focus grows for whoever still holds the style they had.
-  for (const p of state.players) earnFocus(p);
   for (const d of state.drops) {
     if (d.dropped) continue;
     (f.carried[d.owner] ??= []).push(d.item);
@@ -352,7 +350,7 @@ function bank(state: SimState, world: World, f: FloorRunState): void {
   f.home = true;
   const floor = world.level.dungeon!.def.spec.floor;
   // Carried finds are in the browser's bag already (D3): the bank makes them safe. Finds still on the ground come now.
-  const henchmen = state.players.filter((p) => p.henchman && !p.summon).map((p) => ({ style: p.style, xp: Math.floor(p.xp[p.style]) }));
+  const henchmen = state.players.filter((p) => p.henchman && !p.summon).map((p) => ({ style: kitOf(p), xp: Math.floor(p.xp[p.style]) }));
   const hench = henchmen.length > 0 ? { hench: henchmen } : {};
   for (const p of state.players) {
     // A summon banks nothing: it is gone before the party is home.

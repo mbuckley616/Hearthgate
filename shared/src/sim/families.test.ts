@@ -8,7 +8,7 @@ import { addPlayer, type Loadout } from './coop';
 import { createEnemy } from './enemies';
 import { emptyMods, xpForLevel, type Mods } from './gear';
 import { stepPlayer } from './player';
-import { emptyTalents, heroHit } from './talents';
+import { heroHit } from './talents';
 import { idleCommand, type PlayerCommand, type PlayerState, type SimState } from './types';
 import { createSimState } from './world';
 
@@ -18,7 +18,7 @@ const item = (id: string): GearItem => ({ uid: id, id, rarity: 'common', perk: n
 
 function hero(mods: Partial<Mods>, style: Style, n = 1) {
   const s = createSimState(arena, [], world);
-  const l: Loadout = { name: 'p', xp: { sword: xpForLevel(20), bow: xpForLevel(20), staff: xpForLevel(20) }, talents: emptyTalents(), mods: { ...emptyMods(), ...mods }, maxHp: 100 };
+  const l: Loadout = { name: 'p', xp: { sword: xpForLevel(20), bow: xpForLevel(20), staff: xpForLevel(20) }, mods: { ...emptyMods(), ...mods }, maxHp: 100 };
   const ps = Array.from({ length: n }, (_, i) => addPlayer(s, world, `p${i + 1}`, l, false));
   for (const p of ps) {
     p.style = style;
@@ -81,7 +81,7 @@ describe('weapon families (C5)', () => {
     expect(wornMods(w(['weapon', 'bronze-mace'], ['shield', 'linen-tome'])).offhand).toBeUndefined();
     expect(wornMods(w(['weapon', 'bronze-axe'], ['shield', 'bronze-kiteshield']))).toMatchObject({ family: 'axe', offhand: 'shield' });
     expect(wornMods(w(['weapon', 'bronze-daggers'], ['shield', 'bronze-squareShield']))).toMatchObject({ family: 'daggers', offhand: 'shield' });
-    const base = { name: 'Ann', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), maxHp: 100 };
+    const base = { name: 'Ann', xp: { sword: 0, bow: 0, staff: 0 }, maxHp: 100 };
     expect(readLoadout({ ...base, mods: { ...emptyMods(), family: 'mace', offhand: 'shield' } })?.mods).toMatchObject({ family: 'mace', offhand: 'shield' });
   });
 
@@ -338,7 +338,7 @@ describe('weapon families (C5)', () => {
   });
 
   it('takes a family from a browser only if it is one', () => {
-    const base = { name: 'Ann', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), maxHp: 100 };
+    const base = { name: 'Ann', xp: { sword: 0, bow: 0, staff: 0 }, maxHp: 100 };
     expect(readLoadout({ ...base, mods: { ...emptyMods(), family: 'wand', offhand: 'tome' } })?.mods).toMatchObject({ family: 'wand', offhand: 'tome' });
     expect(readLoadout({ ...base, mods: { ...emptyMods(), family: 'halberd' } })).toBeNull();
   });

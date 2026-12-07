@@ -5,7 +5,6 @@ import { addPlayer, applyLoadout, type Loadout } from './coop';
 import { grantXp } from './combat';
 import { emptyMods, xpForLevel } from './gear';
 import { refreshLevelHealth, stepPlayer } from './player';
-import { emptyTalents } from './talents';
 import { idleCommand } from './types';
 import { createSimState } from './world';
 
@@ -13,7 +12,6 @@ const world = buildWorld(arena);
 const loadout = (swordLevel: number): Loadout => ({
   name: 'p',
   xp: { sword: xpForLevel(swordLevel), bow: 0, staff: 0 },
-  talents: emptyTalents(),
   mods: emptyMods(),
   maxHp: 100,
 });

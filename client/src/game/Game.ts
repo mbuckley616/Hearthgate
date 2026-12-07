@@ -1,15 +1,16 @@
-import { championPointsSpent } from '@hearthgate/shared/sim/champion';
 import * as THREE from 'three';
 import { Music, type Mood } from '../audio/Music';
 import { Sfx } from '../audio/Sfx';
 import { OrbitCamera } from '../camera/OrbitCamera';
-import { STYLES, tuning } from '@hearthgate/shared/config/tuning';
+import { tuning } from '@hearthgate/shared/config/tuning';
 import { DebugPanel } from '../debug/DebugPanel';
 import { HitboxOverlay } from '../debug/HitboxOverlay';
 import { GamepadSource } from '../input/GamepadSource';
 import { InputManager } from '../input/InputManager';
 import { KeyboardMouseSource } from '../input/KeyboardMouseSource';
 import { emptyFrame, type ActionFrame } from '../input/actions';
+import { OtherTabCard } from '../ui/OtherTabCard';
+import { holdTheSave, takeOver } from './tabLock';
 import { GAME_KEYS } from '../input/bindings';
 import { nameOf } from '../ui/gearText';
 import type { World } from '@hearthgate/shared/level/arena';
@@ -40,7 +41,6 @@ import type { PlayerCommand, PlayerState, SimEvent, SimState } from '@hearthgate
 import { slotsOpen } from '@hearthgate/shared/sim/coop';
 import { worldNow } from '@hearthgate/shared/sim/world';
 import { clearsLeft } from '@hearthgate/shared/sim/floorRun';
-import { flowTier } from '@hearthgate/shared/sim/flow';
 import { CrtOverlay } from '../ui/CrtOverlay';
 import { EquipScreen } from '../ui/EquipScreen';
 import { Hud, abilityShort } from '../ui/Hud';
@@ -65,7 +65,7 @@ import { PromptStrip } from '../ui/prompts';
 import { MenuFocus, focusShown, reachable } from '../ui/menuFocus';
 import { HireScreen } from '../ui/HireScreen';
 import { HIRES } from '@hearthgate/shared/sim/henchman';
-import type { Style } from '@hearthgate/shared/config/tuning';
+import { HENCH_KITS, kitOf, type HenchKit } from '@hearthgate/shared/sim/classes';
 import { STORY, choiceLabel } from '@hearthgate/shared/game/portalChoice';
 import { BUILDING_NAMES, capital, roman } from '../ui/villageWords';
 import { bankHenchmen, tierGives, upgradeCost, upgradeProblem, type BuildingId } from '@hearthgate/shared/game/villageSave';
@@ -90,9 +90,6 @@ import { fightOn } from '@hearthgate/shared/sim/player';
 import { jumpById } from '@hearthgate/shared/game/jumps';
 import { restartJump, showJumpBanner } from '../ui/jumps';
 
-/** How near Keeper Wren a hero stands to be at the shrine (m): the square in front of it. */
-const SHRINE_REACH = 6;
-
 /** Another player's hero on screen. */
 interface RemoteHero {
   view: HeroView;
@@ -114,7 +111,7 @@ export class Game {
   private readonly settings = new Settings();
   private readonly session: ClientSession;
   /** This browser's own host (Solo first 2), when the game began solo: Invite moves the game off it and back (Solo first 3). */
-  private readonly worker: WorkerLink | null;
+  private worker: WorkerLink | null;
 
   private readonly music = new Music();
   private readonly title: TitleScreen;
@@ -149,6 +146,8 @@ export class Game {
   private readonly summary = new RunSummary();
   /** Between Play and the room's welcome, which the free server can take a minute to send. */
   private readonly loading = new LoadingCard();
+  /** One tab at a time (Solo first 5): up once another tab holds the save; this tab has stopped. */
+  private readonly otherTab = new OtherTabCard(() => takeOver());
   /** This page has been in a room once: a wait after that is a portal's hand-off, not the server waking. */
   private playedOnce = false;
   /**
@@ -285,6 +284,8 @@ export class Game {
     this.worker = solo ? new WorkerLink() : null;
     this.session = new ClientSession(join ? join.toUpperCase() : null, this.profile.loadout(), this.worker ?? undefined, create, createOptions);
     this.session.homeLink = this.worker;
+    // A game begun on the server (a join, a jump, ?host=server) lands in a worker village if that server goes away.
+    if (typeof Worker !== 'undefined') this.session.makeHome = () => (this.worker ??= new WorkerLink());
     this.session.setVillageSave(this.profile.village);
     this.builtWorld = this.world;
     setLookMood(this.session.kind, this.world.level.dungeon?.def.spec);
@@ -365,7 +366,6 @@ export class Game {
         this.session.request({ k: 'drop', item });
         this.sfx.item(item, true);
       },
-      () => this.atShrine(),
       (kind, n) => {
         this.session.request({ k: 'dropMats', kind, n });
         // The bag has room again: the server learns it with the loadout.
@@ -558,10 +558,22 @@ export class Game {
   }
 
   start(): void {
+    // The lock's answer comes later; the game starts now and stops only if another tab has the save.
+    if (!this.jump) holdTheSave(() => this.elsewhere());
     this.lastTime = performance.now();
     this.updateOverlay();
     requestAnimationFrame(this.frame);
     this.keepAliveWhenHidden();
+  }
+
+  /**
+   * Another tab holds the save, or has just taken it: stop saving, pause a solo world and say so. A
+   * party's room plays on without this tab's keys, as it would for a player who stepped away.
+   */
+  private elsewhere(): void {
+    this.profile.readOnly = true;
+    this.kbm.exitPointerLock();
+    this.otherTab.show();
   }
 
   /**
@@ -747,7 +759,6 @@ export class Game {
     if (this.keeperNote) return this.keeperNote;
     const building = near.building!;
     if (this.session.village!.view.tiers[building] < 1) return `The ${BUILDING_NAMES[building]} will stand here.`;
-    if (building === 'shrine' && championPointsSpent(this.profile.champion.ranks) > 0) return `${near.line} Champion points back: ${tuning.village.respecCoinPerPoint} coin each.`;
     return near.line;
   }
 
@@ -858,11 +869,11 @@ export class Game {
    * here, and any their save dresses who is back at the Tavern, so a dismissed one's things are never
    * out of reach.
    */
-  private myHenchmen(): Style[] {
+  private myHenchmen(): HenchKit[] {
     const me = this.session.localId;
-    const here = this.session.view().curr?.players.filter((p) => p.henchman && !p.summon && p.brain?.leader === me).map((p) => p.style) ?? [];
-    const dressed = Object.entries(this.profile.village.gear ?? {}).filter(([, w]) => w && Object.keys(w).length > 0).map(([k]) => k as Style);
-    return STYLES.filter((s) => here.includes(s) || dressed.includes(s));
+    const here = this.session.view().curr?.players.filter((p) => p.henchman && !p.summon && p.brain?.leader === me).map((p) => kitOf(p)) ?? [];
+    const dressed = Object.entries(this.profile.village.gear ?? {}).filter(([, w]) => w && Object.keys(w).length > 0).map(([k]) => k as HenchKit);
+    return HENCH_KITS.filter((s) => here.includes(s) || dressed.includes(s));
   }
 
   /** A keeper's menu, from their card: Wren's portal menu (P7), Aldous's shop (P5), Fenn's board (P10), Marta's stash (P9). */
@@ -876,7 +887,7 @@ export class Game {
       this.updateOverlay();
     } else if (near.building === 'store') this.openStore();
     else if (near.building === 'tavern') {
-      const hired = this.session.view().curr.players.filter((p) => p.henchman && !p.summon).map((p) => p.style);
+      const hired = this.session.view().curr.players.filter((p) => p.henchman && !p.summon).map((p) => kitOf(p));
       this.hire.open(hired, v.view.tiers.tavern, this.profile.data.coin);
       this.talk.clear();
       this.kbm.exitPointerLock();
@@ -897,13 +908,6 @@ export class Game {
   private keeperShot(building: BuildingId): { from: THREE.Vector3; at: THREE.Vector3 } | null {
     const keeper = this.world.level.village?.villagers.find((n) => n.building === building);
     return keeper ? { from: new THREE.Vector3(keeper.x + 1.2, 2.1, keeper.z + 4.6), at: new THREE.Vector3(keeper.x + 2.6, 1.25, keeper.z) } : null;
-  }
-
-  /** Near Keeper Wren in the village: where champion points are taken back (P5; Michael, 28 Oct). */
-  private atShrine(): boolean {
-    const me = this.me();
-    const wren = this.world.level.village?.villagers.find((n) => n.building === 'shrine');
-    return !!me && !!wren && Math.hypot(me.x - wren.x, me.z - wren.z) < SHRINE_REACH;
   }
 
   /** Close Keeper Wren's menu and take the hero back. */
@@ -1038,9 +1042,14 @@ export class Game {
     const realDt = Math.min(0.1, frameDt);
     this.lastTime = clock.last;
     // A solo game's host is this browser's own: the pause card stops its world (Solo first 2). A party's runs on.
-    this.session.setPaused(this.paused);
+    this.session.setPaused(this.paused || this.otherTab.visible);
 
     let actions = this.input.poll(realDt);
+    // A tab that has lost the save takes only Play here: F or a pad's A.
+    if (this.otherTab.visible) {
+      if (actions.pressed.has('interact')) takeOver();
+      actions = emptyFrame();
+    }
     // Before the next room's level: arriving in a village forgets carried finds the old room never banked.
     const departed = this.session.takeDeparted();
     if (departed) this.progress(departed.events, 0, departed.id);
@@ -1131,7 +1140,7 @@ export class Game {
     const riteShot = this.rite && this.room instanceof VillageView ? this.room.ceremonyShot(this.rite) : null;
     this.cam.setShot(riteShot ?? (framed ? this.keeperShot(framed) : this.hire.visible ? this.hireShot() : null));
     // Who is with the party (P10): their figure leaves the tavern's row, and the board keeps up.
-    const hiredKits = new Set<Style>(world.players.filter((p) => p.henchman && !p.summon).map((p) => p.style));
+    const hiredKits = new Set<HenchKit>(world.players.filter((p) => p.henchman && !p.summon).map((p) => kitOf(p)));
     if (this.room instanceof VillageView) this.room.setHired(hiredKits);
     if (this.hire.visible) this.hire.update([...hiredKits], this.session.village?.view.tiers.tavern ?? 1, this.profile.data.coin);
     this.cam.applyLook(actions.look);
@@ -1295,7 +1304,6 @@ export class Game {
     if (draw) this.gfx.render();
     this.crt.update();
     this.music.setMood(Game.moodFor(world));
-    this.music.setFlow(flowTier(this.me() ?? undefined));
     this.music.update(realDt);
 
     this.debug.setExtra(
@@ -1590,7 +1598,7 @@ export class Game {
     return null;
   }
 
-  /** Re-send saved levels, talents and gear to the fight (refill = full health, between runs). */
+  /** Re-send saved levels and gear to the fight (refill = full health, between runs). */
   private applyProfile(refill: boolean): void {
     const p = this.me();
     if (p) this.profile.syncFrom(p);

@@ -9,7 +9,6 @@ import { readCommand, readLoadout } from '../net/validate';
 import { addPlayer, type Loadout } from './coop';
 import { emptyMods } from './gear';
 import { stepPlayer } from './player';
-import { emptyTalents } from './talents';
 import { idleCommand, type PlayerCommand, type SimEvent } from './types';
 import { createSimState, stepSim } from './world';
 
@@ -25,7 +24,7 @@ afterAll(() => {
   tuning.dungeon.restHeal = restKept.restHeal;
 });
 
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const spec = { seed: 202, pieces: 18, floor: 1, floors: 3 };
 const level = floorLevel(spec);
 const world = buildWorld(level);

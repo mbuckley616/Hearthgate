@@ -4,13 +4,12 @@ import { arena, buildWorld } from '../level/arena';
 import { addPlayer, type Loadout } from './coop';
 import { createEnemy, stepEnemies } from './enemies';
 import { emptyMods } from './gear';
-import { emptyTalents } from './talents';
 import type { EnemyState, PlayerState, SimState } from './types';
 import { createSimState } from './world';
 
 const world = buildWorld(arena);
 const DT = 1 / 60;
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const kept = { chance: tuning.warden.chainChance, passive: tuning.debug.passiveEnemies };
 afterEach(() => {
   tuning.warden.chainChance = kept.chance;

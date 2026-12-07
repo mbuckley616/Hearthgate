@@ -8,7 +8,6 @@ import { addPlayer, type Loadout } from './coop';
 import { createEnemy } from './enemies';
 import { emptyMods } from './gear';
 import { SIGNATURES, signatureItem } from './signatures';
-import { emptyTalents } from './talents';
 import { createSimState } from './world';
 
 // The Mason's third drop (Michael, 17 Nov, A; docs/bosses.md 2.2): the Gallery Longbow, whose arrow
@@ -16,7 +15,7 @@ import { createSimState } from './world';
 
 const world = buildWorld(arena);
 const piece = SIGNATURES.mason!.find((p) => p.name === 'Gallery Longbow')!;
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 /** The Chanter's time out after `style`'s hit breaks its rebuild, the hero wearing the bow or not. */
 function brokenFor(bow: boolean, style: 'bow' | 'sword' = 'bow'): number {
   const s = createSimState(arena, [], world);

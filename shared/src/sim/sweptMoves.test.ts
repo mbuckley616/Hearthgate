@@ -7,12 +7,11 @@ import { damageEnemy } from './combat';
 import { createEnemy, stepEnemies } from './enemies';
 import { emptyMods } from './gear';
 import { stepPlayer } from './player';
-import { emptyTalents } from './talents';
 import { idleCommand, type PlayerCommand } from './types';
 import { createSimState } from './world';
 
 const DT = 1 / 60;
-const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const base = buildWorld(arena);
 /** A thin wall (0.2 m, full height) across the arena's open west at x = -6. */
 const wall: Collider = { kind: 'box', id: 'thin', fadeable: false, min: { x: -6.1, y: 0, z: -14 }, max: { x: -5.9, y: 7, z: 14 }, blocksMovement: true, blocksCamera: true };

@@ -5,7 +5,6 @@ import { addPlayer, type Loadout } from '../sim/coop';
 import { hurtHero } from '../sim/combat';
 import { emptyMods, xpForLevel } from '../sim/gear';
 import { stepPlayer } from '../sim/player';
-import { emptyTalents } from '../sim/talents';
 import { idleCommand, type PlayerCommand, type PlayerState, type SimState } from '../sim/types';
 import { createSimState } from '../sim/world';
 import { SNAP_M, longestKnockbackM, placedBy, thrownBy, thrownEaseM } from './Session';
@@ -15,7 +14,7 @@ const DT = 1 / 60;
 
 function hero(): { s: SimState; p: PlayerState } {
   const s = createSimState(arena, [], world);
-  const l: Loadout = { name: 'p', xp: { sword: xpForLevel(5), bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+  const l: Loadout = { name: 'p', xp: { sword: xpForLevel(5), bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
   const p = addPlayer(s, world, 'p1', l, false);
   p.invulnTime = 0;
   return { s, p };

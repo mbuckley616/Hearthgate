@@ -117,7 +117,7 @@ const SHOTS: Shot[] = [
       await page.waitForTimeout(800);
       await shoot(page, "02-village-hud", size);
 
-      for (const [i, tab] of (["gear", "talents", "champion"] as const).entries()) {
+      for (const [i, tab] of (["gear", "abilities"] as const).entries()) {
         await page.evaluate((tab) => {
           const g = (window as any).game;
           g.equip.setVisible(true);

@@ -8,7 +8,6 @@ import { PROTOCOL_VERSION } from '../net/protocol';
 import { killEnemy } from './combat';
 import { guardRoomOf } from './floorRun';
 import { emptyMods } from './gear';
-import { emptyTalents } from './talents';
 import type { EnemyState } from './types';
 
 // E1i's twist, Pilfer (Michael's A, 19 Nov): a Goblin Cutter's cut snatches a share of the party's
@@ -17,7 +16,7 @@ import type { EnemyState } from './types';
 const kept = { ...tuning.pilfer };
 afterEach(() => Object.assign(tuning.pilfer, kept));
 
-const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, talents: emptyTalents(), mods: emptyMods(), maxHp: 100 };
+const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const spec: FloorSpec = { seed: 7, pieces: 20, floor: 2, floors: 3, type: 'goblinWarrens' };
 
 function fightIn() {
