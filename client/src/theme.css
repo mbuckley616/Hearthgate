@@ -484,6 +484,35 @@ body.on-title .run-banner {
   min-width: 300px;
 }
 
+/* Your save (Solo first 5): export and import under the sliders. */
+.settings-save {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--frame-inner);
+  max-width: 340px;
+}
+
+.settings-save-title {
+  font-size: 14px;
+  color: var(--gold);
+}
+
+.settings-save-line {
+  margin: 6px 0 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.settings-save-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.settings-save-buttons .menu-btn {
+  min-height: 48px;
+}
+
 .settings-row {
   display: grid;
   grid-template-columns: 1fr 120px 44px;

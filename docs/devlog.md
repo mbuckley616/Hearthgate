@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 439, the save as a file (Solo first 5, part)
+
+**What changed**
+
+- Settings (the title's cog and the pause card's) ends in **Your save**: Export save downloads one `.json` (`hearthgate-<hero>-<day>.json`) with every key the browser keeps under `hearthgate.`: the hero and bag, the champion points, the village and Marta's stash, the editor's dungeons, and whatever later saves add (Towns 1's world save among them) with no change here. A jump's throwaway keys never ride it.
+- Import save takes a file, reads it (`readSaveFile`: Hearthgate's, version 1, every value stored JSON, a hero in it; otherwise "That file is not a Hearthgate save.", "That save file is damaged." or "has no hero in it", and nothing changes), then asks in the panel: Replace my save (focused, so Enter or F answers) or Keep mine. Replacing removes every save key the file lacks, writes the file's and reloads, so an import is the file's game, never a mix of two. The Profile checks what it loads as it checks any stored save.
+- The confirm is two buttons in the panel, not `window.confirm`, which a pad cannot answer. Every button 48 px.
+- `client/src/game/saveFile.ts` works on any `Storage`-shaped store; `tests/save-file.ts` (check): a Ranger with a rare piece, coin, lumber and a stashed piece exported, storage cleared, imported, the same hero, bag and village; refusals. `tests/save-file.e2e.ts`: the gate in Chromium, through the buttons, the download and the file chooser.
+
+check green.
+
+**Learned**
+
+- Storing each key as its stored text keeps the file format free of the save's shape, which Towns 1 (PR #287) is changing as this lands.
+
+**Next**
+
+- The rest of Solo first 5: `navigator.storage.persist()` and one tab at a time (a Web Lock, "Hearthgate is open in another tab" with Take over). jump: none (the title's Settings; no moment in play to jump to).
+
 ## 2026-12-07: Session 438, a dropped party lands in the browser (Solo first 4)
 
 **What changed**

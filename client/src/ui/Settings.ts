@@ -1,4 +1,5 @@
 import { tuning, tuningDefaults } from '@hearthgate/shared/config/tuning';
+import { exportSave, HERO_KEY, importSave, readSaveFile, saveFileName, type SaveFile } from '../game/saveFile';
 
 const STORAGE_KEY = 'combat-slice.settings.v1';
 
@@ -151,6 +152,87 @@ export class Settings {
       this.render();
     });
     this.panel.appendChild(reset);
+    this.panel.appendChild(this.saveRow());
+  }
+
+  /**
+   * Your save (Solo first 5): export it as one file, or import one in its place after a confirm. Plain buttons,
+   * so keys and a pad reach them as they reach the sliders; the import's confirm is two more buttons here,
+   * not the browser's own dialog, which a pad cannot answer. An import reloads the page to load it.
+   */
+  private saveRow(): HTMLElement {
+    const box = document.createElement('div');
+    box.className = 'settings-save';
+    const title = document.createElement('span');
+    title.className = 'settings-save-title';
+    title.textContent = 'Your save';
+    const line = document.createElement('p');
+    line.className = 'settings-save-line';
+    line.textContent = 'Your hero, bag, village and stash live in this browser. Export a copy to keep or to move to another machine.';
+    const btn = (text: string, act: () => void) => {
+      const b = document.createElement('button');
+      b.className = 'menu-btn small';
+      b.textContent = text;
+      b.addEventListener('click', act);
+      return b;
+    };
+    const say = (text: string) => (line.textContent = text);
+    const picker = document.createElement('input');
+    picker.type = 'file';
+    picker.accept = '.json,application/json';
+    picker.hidden = true;
+    const buttons = document.createElement('div');
+    buttons.className = 'settings-save-buttons';
+    const plain = () => buttons.replaceChildren(btn('Export save', exportFile), btn('Import save', () => picker.click()));
+    const exportFile = () => {
+      try {
+        let name = '';
+        try {
+          name = String((JSON.parse(localStorage.getItem(HERO_KEY) ?? '{}') as { name?: unknown }).name ?? '');
+        } catch {
+          // An unreadable hero still exports; the file is named for no one.
+        }
+        const url = URL.createObjectURL(new Blob([exportSave(localStorage)], { type: 'application/json' }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = saveFileName(name, new Date());
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        say(`Saved ${a.download}.`);
+      } catch {
+        say('This browser would not hand over the save.');
+      }
+    };
+    const confirm = (file: SaveFile) => {
+      say('Replace the save in this browser with the one in the file? The hero and village here now are lost unless exported first.');
+      const yes = btn('Replace my save', () => {
+        try {
+          importSave(localStorage, file);
+          location.reload();
+        } catch {
+          say('This browser would not take the save.');
+          plain();
+        }
+      });
+      buttons.replaceChildren(yes, btn('Keep mine', () => {
+        say('Nothing changed.');
+        plain();
+      }));
+      yes.focus({ focusVisible: true } as FocusOptions);
+    };
+    picker.addEventListener('change', () => {
+      const f = picker.files?.[0];
+      picker.value = '';
+      if (!f) return;
+      void f.text().then((text) => {
+        const read = readSaveFile(text);
+        if (typeof read === 'string') say(read);
+        else confirm(read);
+      });
+    });
+    plain();
+    box.append(title, line, buttons, picker);
+    return box;
   }
 
   private set<K extends keyof SettingsData>(key: K, value: SettingsData[K]): void {
