@@ -2,6 +2,33 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-06: Session 409, Invite moves the game to the server (Solo first 3)
+
+**What changed**
+
+- Invite in a solo game no longer reloads the page onto the server. It wakes the server (`wakeServer`, a call to `/health`, the player playing on in the worker meanwhile; "Waking the server…" where the link goes), then:
+  - in the village, at once: `ClientSession.moveTo` leaves the worker's room as a hand-off leaves one and makes a server village from the hello's save, the hires with it at their banked XP; the code comes up as before.
+  - during a run, at the next ring ("Your next ring opens to friends"): the worker's lobby goes `away`, and the deeper ring makes the next floor on the server with the run's purse, the hero's health and focus and the henchmen; the ring home, or the end card's, makes the village there.
+- Between two hosts a hand-off cannot reserve a seat, so `RoomRules.handOff` and `handOne` send an **away seat** (`shared/src/game/room/carry.ts`): the room to make on the other host and its create options, the run plan without its `home`, the henchmen, and a `carry` (purse, health, focus, the henchmen's leader) that the first hello there takes. The page follows it once the old room's events are saved (`takeAway`, `followAway`), adding its village save, from which a carried floor makes the run a home village on its new host: the banks go there and the ring home leads there, so a friend who came along lands in the inviter's village.
+- Back to solo: once a friend has been and gone, the page tells each server room `solo` (a new message, `{ k: 'solo', on }`), and a room whose only player said so sends them away to their own worker at the next ring. A reload starts in the worker as before. A server that goes away lands a game that began solo in a worker village at once, with no retrying (`homeLink`); a move the server refuses falls back to the worker, the run's floor made there.
+- A village made with a carried save welcomes its owner's hires on their first hello (it used to be only when the hello brought the save), and closes after the 30 s a run's village waits if nobody comes.
+- CLAUDE.md's "Two hosts" paragraph rewritten for the new Invite.
+- Tests: `rooms.test.ts` (an invited worker's ring sends the run away carrying plan, purse, health and henchmen and makes nothing; a carried floor is whole on the other host, its home made from the save and paid by its bank; a carried village nobody reached closes; the server sends away only a lone player who said `solo`; the end card away; a carry read for shape alone), `validate.test.ts` (`solo`), and `tests/invite.ts` in test:net: solo in a worker host, a bow hired; Invite moves the village to the server with the bow and the lumber; a friend joins by the code and leaves; the village's ring then makes the run in the browser with the bow; floor 1 walked and the gold ring home banks 8 lumber into the save and the worker's village; a second run, Invite during it, and the deeper ring makes floor 2 on the server with the bow; the server killed, and the party is in the browser's village at once, the bank and the bow still there.
+
+check green (948); test:net green, `tests/invite.ts` three runs of three. The lag lab's path (`?play&dungeon` on the server, no browser host of its own) never sends `solo` or moves, so its numbers are untouched; the hosted run is left for after the merge.
+
+**Learned**
+
+- A page's frame is where the old room's events reach the save (`takeDeparted`): a test that waits on `playing` alone can miss the bank when the hand-off and the welcome land inside one sleep. Game always runs its frames; the test now runs a few after each ring.
+- The one trust change: a carry's purse and health come from the browser in create options, where 31 Oct kept the purse in the lobby so no browser could send one. A solo game's host already is the browser, so the purse it hands the server is its own word either way; it is read for shape and bounds (`readCarry`), the risk solo-first.md's "What a party trusts" accepts.
+- Owners are known by the save's id in the hello, so a home village made from a carried save needs nothing new to know its owner when they walk in.
+
+**Next**
+
+- The lag lab against the hosted build once this merges (the gate's numbers: 33/46/37 corrections a minute at 0/50/150 ms); nothing in the fight or the netcode's shape changed, so it should sit within noise.
+- Solo first 4 and 5 (builder): every player, not only the inviter, lands in a browser village when a party's server goes away; saves with export and import.
+- jump: none fits and none is needed: Play on the hosted build opens the solo village, and Esc, Invite friends is the moment; the gate's (Michael) playtest is a friend, or the lab's bot, joining by the code.
+
 ## 2026-12-06: Session 408, the figure follows the class (the classes item, its builder part done)
 
 **What changed**

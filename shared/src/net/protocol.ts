@@ -68,7 +68,13 @@ export type ToHost =
    * The hero screen changed what the player's henchman of this kit wears (Michael, 4 Dec): the whole
    * set, from the browser's save. Any room; only the henchman this player leads takes it.
    */
-  | { k: 'henchGear'; kit: Style; worn: Worn };
+  | { k: 'henchGear'; kit: Style; worn: Worn }
+  /**
+   * Solo first 3: this player's browser can host them alone (it has a worker of its own) and they are
+   * alone again after a party (on), or a friend is back (off). A room on the server that has only them
+   * in it sends them home to their browser at the next ring instead of making the next room here.
+   */
+  | { k: 'solo'; on: boolean };
 
 /** Server -> players. */
 export type ToPeer =

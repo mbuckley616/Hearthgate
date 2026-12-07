@@ -15,6 +15,7 @@ import { stepPlayer } from '@hearthgate/shared/sim/player';
 import type { PlayerCommand, PlayerState, SimEvent, SimState } from '@hearthgate/shared/sim/types';
 import { createSimState, worldNow } from '@hearthgate/shared/sim/world';
 import { addArrivalSample, createClockSync, remoteTimeAt, type ClockConfig, type ClockSync } from '@hearthgate/shared/net/clock';
+import { awaySeat, type AwaySeat } from '@hearthgate/shared/game/room/carry';
 import { CLOSE_INPUT_FLOOD, ServerLink, type HostLink, type LinkEvent } from '../net/ServerLink';
 import { SNAP_M, isPredictedFor, placedBy, placedEaseM, swingEaseM, thrownBy, thrownEaseM, swingMispredicted, withoutPresses, type Blend, type Session } from '@hearthgate/shared/game/Session';
 
@@ -140,6 +141,21 @@ export class ClientSession implements Session {
   /** The room's four-letter code once joined. */
   code: string;
   private relay: HostLink;
+  /** The links this session has listened to: each gets one listener, which hears only while it is the relay. */
+  private readonly heard = new WeakSet<HostLink>();
+  /**
+   * This browser's own host (Solo first 3), when it has one: a party on the server comes home to it
+   * when the server goes away, and a move to the server that fails falls back to it.
+   */
+  homeLink: HostLink | null = null;
+  /** A move to the server under way, and what to make in the worker instead if the server refuses it. */
+  private fallback: { create: 'village' | 'floor'; options: Record<string, unknown> } | null = null;
+  /** A hand-off to the other host waiting for the game to follow it (`takeAway`, `followAway`). */
+  private away: AwaySeat['away'] | null = null;
+  /** Seen another player since this session last played alone in its own browser. */
+  private sawFriend = false;
+  /** What this room was last told by `solo` (Solo first 3): that we are alone again and may go home. */
+  private soloSaid = false;
   /** A solo game's clock stopped by Esc (Solo first 2): nothing is predicted and the drawn clock holds. */
   private paused = false;
   private state: 'joining' | 'playing' | 'refused' | 'hostLeft' = 'joining';
@@ -234,8 +250,57 @@ export class ClientSession implements Session {
     this.code = code ?? '';
     this.loadout = loadout;
     this.empty = createSimState(this.world.level, [], this.world);
-    this.relay.onEvent((ev) => this.onRelay(ev));
+    this.listen(this.relay);
     void this.relay.join(code, create, createOptions);
+  }
+
+  private listen(link: HostLink): void {
+    if (this.heard.has(link)) return;
+    this.heard.add(link);
+    link.onEvent((ev) => link === this.relay && this.onRelay(ev));
+  }
+
+  /**
+   * Move the game to another host (Solo first 3): leave this room as a hand-off leaves it, drop the
+   * old link, and make a room on the new one, which the views then build as a portal's next room.
+   * The worker's pause is let go first: a party's game is never paused, and the worker's clock must
+   * run when the game comes back to it.
+   */
+  moveTo(link: HostLink, create: 'village' | 'floor', options: Record<string, unknown> = {}): void {
+    if (this.paused) {
+      this.tickClock();
+      this.relay.pause(false);
+      this.paused = false;
+    }
+    this.leaveRoom();
+    const old = this.relay;
+    this.relay = link;
+    if (old !== link) old.close();
+    this.code = '';
+    this.fallback = !link.local && this.homeLink ? { create, options } : null;
+    if (link.local) this.sawFriend = false;
+    this.listen(link);
+    void link.join(null, create, options);
+  }
+
+  /** A hand-off to the other host, once (Solo first 3): the game follows it after it has saved what the old room owed. */
+  takeAway(): AwaySeat['away'] | null {
+    const a = this.away;
+    this.away = null;
+    return a;
+  }
+
+  /**
+   * Follow a hand-off to the other host: make its room on `link`. A run's floor takes this browser's
+   * village save in its carry, from which that host makes the run's home.
+   */
+  followAway(away: AwaySeat['away'], link: HostLink): void {
+    const options = { ...away.options };
+    if (away.kind === 'floor' && this.villageSave) {
+      const carry = typeof options.carry === 'object' && options.carry !== null ? options.carry : {};
+      options.carry = { ...carry, village: villageOnly(this.villageSave) };
+    }
+    this.moveTo(link, away.kind, options);
   }
 
   get playing(): boolean {
@@ -454,10 +519,18 @@ export class ClientSession implements Session {
         if (ev.kind !== 'floor') this.enterWorld(ev.kind, worldFor(ev.kind));
         this.send({ k: 'hello', version: PROTOCOL_VERSION, loadout: this.loadout, ...(ev.kind === 'village' && this.villageSave ? { village: villageOnly(this.villageSave) } : {}) });
         break;
-      case 'error':
+      case 'error': {
+        // A move to the server that failed lands back in this browser's own host, the run's floor made there.
+        const back = this.fallback;
+        if (back && this.homeLink && this.relay !== this.homeLink) {
+          console.warn('[session] the server refused the move; playing on in the browser', ev.reason);
+          this.moveTo(this.homeLink, back.create, back.options);
+          break;
+        }
         this.state = 'refused';
         this.message = ev.reason;
         break;
+      }
       case 'closed':
         if (this.state !== 'playing' && this.state !== 'joining') break;
         if (ev.code === CLOSE_INPUT_FLOOD) {
@@ -468,7 +541,9 @@ export class ClientSession implements Session {
         // village of our own rather than leave the player on a dead room (3 Dec playtest).
         this.leaveRoom();
         this.homeward = true;
-        void this.relay.home();
+        // A party that began as this browser's own game goes home to the browser, at once (Solo first 3).
+        if (!this.relay.local && this.homeLink) this.moveTo(this.homeLink, 'village');
+        else void this.relay.home();
         break;
       case 'msg':
         this.onMessage(fromWire(ev.d as ToPeerWire));
@@ -482,6 +557,7 @@ export class ClientSession implements Session {
       this.homeward = false;
       this.localId = msg.id;
       this.state = 'playing';
+      this.fallback = null;
       if (msg.floor) this.enterWorld('floor', floorWorldFor(msg.floor));
     } else if (msg.k === 'refused') {
       this.state = 'refused';
@@ -504,7 +580,10 @@ export class ClientSession implements Session {
       this.villageVersion++;
     } else if (msg.k === 'handoff') {
       this.leaveRoom();
-      void this.relay.handoff(msg.reservation);
+      // To the other host (Solo first 3): the game follows once it has saved what this room owed.
+      const away = awaySeat(msg.reservation);
+      if (away) this.away = away;
+      else void this.relay.handoff(msg.reservation);
     }
   }
 
@@ -538,6 +617,22 @@ export class ClientSession implements Session {
     this.village = null;
     this.villageVersion++;
     this.diagPred.clear();
+    this.soloSaid = false;
+  }
+
+  /**
+   * On the server with a browser host of our own (Solo first 3): once a friend has been here and gone,
+   * tell the room we are alone again, so its next ring sends us home to the browser; a friend back
+   * takes it back.
+   */
+  private sayAlone(s: SimState): void {
+    if (this.relay.local || !this.homeLink || this.state !== 'playing') return;
+    const people = s.players.filter((p) => !p.henchman).length;
+    if (people > 1) this.sawFriend = true;
+    const alone = this.sawFriend && people === 1;
+    if (alone === this.soloSaid) return;
+    this.soloSaid = alone;
+    this.send({ k: 'solo', on: alone });
   }
 
   /** This room runs that level: build its empty state and tell the game to rebuild its views. */
@@ -556,6 +651,7 @@ export class ClientSession implements Session {
     this.snaps.push({ s, recv: now });
     if (this.snaps.length > 12) this.snaps.shift();
     this.stats.snapshots++;
+    this.sayAlone(s);
 
     // Track the server's clock on its least-delayed snapshots (clock.ts): a late one cannot drag it later.
     addArrivalSample(this.sync, clockConfig(), now * 1000, s.time * 1000);

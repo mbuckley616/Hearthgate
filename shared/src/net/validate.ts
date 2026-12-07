@@ -390,6 +390,8 @@ export function readToHost(v: unknown): ToHost | null {
       return { k: 'restart' };
     case 'home':
       return { k: 'home' };
+    case 'solo':
+      return typeof v.on === 'boolean' ? { k: 'solo', on: v.on } : null;
     case 'drop': {
       const item = readGearItem(v.item);
       return item ? { k: 'drop', item } : null;

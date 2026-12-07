@@ -270,3 +270,120 @@ describe('a run\'s floors (T4, P1, P10)', () => {
     expect(v.keptOpen).toBe(false);
   });
 });
+
+describe('moving between hosts (Solo first 3)', () => {
+  const portal = (r: FakeRoom, to?: string) => (r.rules as unknown as { onPortal(to?: string): void }).onPortal(to);
+
+  it('sends a worker\'s party away at the next ring once its player has invited, carrying the run', async () => {
+    let away = false;
+    lobby.away = () => away;
+    const floor = make('floor', { home: 'HOME', floor: 1, seed: 7, floors: 3, henchmen: [{ name: 'Pell', style: 'bow', xp: 120, leader: 'a' }] });
+    join(floor, 'a');
+    const me = floor.rules.host.playerOf('a')!;
+    me.hp = 37;
+    floor.rules.host.sim.floor!.purse = { coin: 11, lumber: 3, stone: 1 };
+    away = true;
+    portal(floor, 'deeper');
+    await settle();
+    // Nothing is made on this host: the page makes the next floor on the server.
+    expect([...rooms.values()].filter((r) => r.rules instanceof FloorRules)).toHaveLength(1);
+    expect(lobby.purses.size).toBe(0);
+    const handoff = to(floor, 'a', 'handoff');
+    expect(handoff).toHaveLength(1);
+    const seat = handoff[0].reservation as { away: { kind: string; options: Record<string, unknown> } };
+    expect(seat.away.kind).toBe('floor');
+    const opts = seat.away.options;
+    expect(opts.home).toBeUndefined();
+    expect(opts).toMatchObject({ seed: 7, floors: 3, floor: 2 });
+    expect(opts.carry).toMatchObject({ leader: 'a', hp: 37 });
+    expect((opts.carry as { purse: Purse }).purse.coin).toBeGreaterThanOrEqual(11);
+    expect(opts.henchmen).toMatchObject([{ style: 'bow', leader: 'a', xp: 120 }]);
+    expect(henchmen(floor)).toHaveLength(0);
+  });
+
+  it('makes a carried floor whole on the other host: purse, home village, health and the henchmen\'s leader', async () => {
+    const carried = {
+      seed: 7, floors: 3, floor: 2,
+      henchmen: [{ name: 'Pell', style: 'bow', xp: 120, leader: 'old-session', hp: 20 }],
+      carry: { purse: { coin: 11, lumber: 3, stone: 1 }, hp: 37, leader: 'old-session', village: save({ id: 'mine', lumber: 50, hired: ['bow'], hench: { bow: 120 } }) },
+    };
+    const floor = make('floor', carried);
+    await settle();
+    expect(floor.rules.host.sim.floor!.purse).toEqual({ coin: 11, lumber: 3, stone: 1 });
+    const rules = floor.rules as FloorRules<string>;
+    const home = rooms.get(rules.home)!;
+    expect(home.rules).toBeInstanceOf(VillageRules);
+    expect(village(home)).toMatchObject({ id: 'mine', lumber: 50 });
+    expect(home.keptOpen).toBe(true);
+    join(floor, 'b');
+    expect(floor.rules.host.playerOf('b')!.hp).toBe(37);
+    const me = floor.rules.host.playerOf('b')!;
+    expect(henchmen(floor)[0].brain?.leader).toBe(me.id);
+    // A bank pays the carried home, and the ring home leads there.
+    const bank: SimEvent = { kind: 'banked', playerId: me.id, items: [], kept: 0, coin: 5, lumber: 30, stone: 12, floor: 2 };
+    floor.rules.onEvents([bank]);
+    expect(village(home).lumber).toBe(80);
+    portal(floor, 'village');
+    await settle();
+    expect(String(to(floor, 'b', 'handoff')[0].reservation)).toMatch(new RegExp(`^seat:${home.code}:`));
+  });
+
+  it('closes a carried home nobody reached', () => {
+    const v = make('village', { carry: { village: save({ id: 'mine' }) } });
+    expect(village(v).id).toBe('mine');
+    for (const t of v.timers.splice(0)) t.fn();
+    expect(v.closed).toBe(true);
+  });
+
+  it('welcomes the owner\'s hires in a carried village on their first hello', () => {
+    const mine = save({ id: 'mine', tiers: { shrine: 1, store: 1, storehouse: 1, tavern: 3 }, hired: ['staff'], hench: { staff: 300 } });
+    const v = make('village', { carry: { village: mine } });
+    join(v, 'a', mine);
+    expect(henchmen(v).map((h) => [h.style, h.xp.staff])).toEqual([['staff', 300]]);
+  });
+
+  it('on the server, sends a player home to their browser only when alone after a party and they said so', async () => {
+    const v = make('village');
+    join(v, 'a', save({ id: 'mine' }));
+    join(v, 'b');
+    say(v, 'a', { k: 'solo', on: true });
+    // A friend is still here: the run is made on the server as ever.
+    portal(v);
+    await settle();
+    expect(to(v, 'a', 'handoff')[0].reservation).toMatch(/^seat:/);
+
+    const w = make('village');
+    join(w, 'a', save({ id: 'mine' }));
+    portal(w);
+    await settle();
+    // Alone, but never said so (no friend has been and gone): still the server's.
+    expect(to(w, 'a', 'handoff')[0].reservation).toMatch(/^seat:/);
+
+    const x = make('village');
+    join(x, 'a', save({ id: 'mine' }));
+    say(x, 'a', { k: 'solo', on: true });
+    const before = rooms.size;
+    portal(x);
+    await settle();
+    const seat = to(x, 'a', 'handoff')[0].reservation as { away: { kind: string; options: Record<string, unknown> } };
+    expect(seat.away.kind).toBe('floor');
+    expect(seat.away.options).toMatchObject({ floor: 1 });
+    expect(seat.away.options.home).toBeUndefined();
+    expect(rooms.size).toBe(before);
+  });
+
+  it('sends a lone player home from the end card to a village on the other host', () => {
+    lobby.away = () => true;
+    const floor = make('floor', { home: 'HOME', floor: 1, seed: 7 });
+    join(floor, 'a');
+    (floor.rules as unknown as { onHome(peer: string): void }).onHome('a');
+    expect(to(floor, 'a', 'handoff')[0].reservation).toEqual({ away: { kind: 'village', options: {} } });
+  });
+
+  it('reads a carry for shape and bounds alone', () => {
+    const f = make('floor', { seed: 7, carry: { purse: { coin: -5, lumber: 1, stone: 1 }, hp: 'lots', focus: { style: 'axe', floors: 2 } } });
+    expect(f.rules.host.sim.floor!.purse).toBeUndefined();
+    join(f, 'a');
+    expect(f.rules.host.playerOf('a')!.hp).toBe(f.rules.host.playerOf('a')!.maxHp);
+  });
+});

@@ -21,8 +21,8 @@ export function workerPort(): HostPort {
 
 /**
  * ServerLink's events over postMessage (Solo first 2): a solo game's host in this browser's worker
- * (LocalHost). Joining by code is the server's; a worker's rooms have no friends to let in until
- * Invite moves the game (card 3).
+ * (LocalHost). Joining by code is the server's; a worker's rooms have no friends to let in, so
+ * Invite moves the game to the server (Solo first 3: ClientSession.moveTo).
  */
 export class WorkerLink implements HostLink {
   readonly local = true;
@@ -74,6 +74,11 @@ export class WorkerLink implements HostLink {
 
   pause(on: boolean): void {
     this.post({ t: 'pause', on });
+  }
+
+  /** Solo first 3: the next ring opens on the server (the player invited during a run), or stays here. */
+  awayNext(on: boolean): void {
+    this.post({ t: 'away', on });
   }
 
   close(): void {
