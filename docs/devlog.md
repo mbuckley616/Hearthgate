@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 447, champion points out of the fight (the removal item, done)
+
+**What changed**
+
+- The sim: champion points' nine ranked perks (Precision, Heft, Exploit, Vitality, Toughness, Steady hands, Will, Light step, Stride) and nine slotted ones (Wide shatter, Teamwork, Deep wounds, Counterstep, Bulwark, Lifeline, Long fuse, Momentum, Magnet) are gone from `combat.ts`, `coop.ts`, `talents.ts` and `drops.ts`, with `PlayerState.champion`, `Loadout.champion`, the `championPoint` event, the setters kept for Teamwork (`shatterBy`, `skewerBy`, `detonateBy`) and `HostSession`'s rule keeping slotted perks away from the village. `comboWindow` takes no hero. A drop the hero put down still waits until they are two pickup radii away, now `gear.dropAwayMult` (it borrowed Magnet's radius).
+- `readLoadout` passes an old page's champion points by instead of checking them, as it does runes and the board.
+- `champion.ts` keeps only `championXpFor` and `championPointsEarned`, and `tuning.champion` only `pointXp` and `pointXpGrowth`, which price an old save's refund (Session 446).
+- The hero screen's `tab3` and `menuReset` actions and `input.resetConfirmSec` went with the last board that used them.
+- Tests: `slotted.test.ts` retired; `champion.test.ts` now pins the pricing and that an old loadout's points are passed by and no XP banks or announces any; `dodge.test.ts` and `restart.test.ts` lose Light step and the champion field. check 834 (from 847).
+
+**Learned**
+
+- No fight changes for anyone: since Session 446 no page sends points, so every perk already read zero. The replays (no champion in any) hash as before.
+
+**Next**
+
+- The removal item is done; its gate is `tests/removal-save.ts`. Next in the section: Towns 2 and 3 (grave silver; the road kit), now that Towns 1 is on main, or Dungeon scale 6's pillar lake and split hall.
+- jump: none (nothing to see beyond Session 446's two tabs).
+
 ## 2026-12-07: Session 446, champion points out, refunded as coin (the removal item, part)
 
 **What changed**

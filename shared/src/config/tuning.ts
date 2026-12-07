@@ -2440,49 +2440,20 @@ export const tuning = {
   },
 
   /**
-   * Champion points (T6b, plan 3a; Michael, 27 Oct): past the top level, XP from any weapon buys
-   * points, each pointXpGrowth dearer than the last. Small ranked perks in three constellations;
-   * all of them together give at most the ceilings' damage and health (Michael: +15% each).
+   * Champion points are gone (the removal item). What is left prices an old save's points for their
+   * refund as coin (`village.championRefundCoinPerPoint`): past the top level, each point cost pointXp
+   * XP, and each pointXpGrowth more than the one before (T6b).
    */
   champion: {
     pointXp: 20000,
     pointXpGrowth: 250,
-    ceilingDamage: 0.15,
-    ceilingHealth: 0.15,
-    /** Most perks take five ranks; Precision and Vitality take enough to reach their ceiling. */
-    smallMaxRanks: 5,
-    precisionDamagePerRank: 0.01,
-    precisionMaxRanks: 15,
-    heftPoisePerRank: 0.03,
-    exploitComboPerRank: 0.03,
-    vitalityHealthPerRank: 0.015,
-    vitalityMaxRanks: 10,
-    toughnessReductionPerRank: 0.01,
-    steadyReviveCutPerRank: 0.06,
-    willCooldownPerRank: 0.015,
-    lightstepRechargePerRank: 0.03,
-    /** Light step also cuts a roll's recovery (D9): ms off dodge.cancelAfterMs a rank. */
-    lightstepCancelMsPerRank: 4,
-    strideSpeedPerRank: 0.01,
-    /**
-     * Slotted perks (T6c; Michael, 28 Oct): four active at once, changed in the village or a rest room.
-     * A constellation's slotted perks open in turn at this many, twice and three times as many points spent in it.
-     */
-    slots: 4,
-    slotUnlockStep: 5,
-    wideShatterRadiusMult: 2,
-    teamworkBonus: 0.2,
-    deepWoundsTicksMult: 2,
-    bulwarkChipMult: 0.5,
-    lifelineHpMult: 2,
-    longFuseWindowMult: 1.5,
-    momentumCooldownMs: 2000,
-    magnetRadiusMult: 2,
   },
 
   /** Gear drops (brief: three per run, one guaranteed from the Warden). */
   gear: {
     rareChance: 0.3,
+    /** A piece the hero puts down waits until they are this many pickup radii away before it can be taken again. */
+    dropAwayMult: 2,
     /**
      * Regular enemies on a generated floor drop gear of their kind now and then (Michael, 4 Dec):
      * archers ranged, casters and leaders magic, the rest melee. The chance a fallen enemy: fodder,
@@ -3451,8 +3422,6 @@ export const tuning = {
     stickDeadzone: 0.18,
     /** Exponent on look-stick magnitude; >1 gives finer control near center. */
     lookStickCurve: 2.0,
-    /** A board's reset (E or RB on the talents or champion screen) takes a second press inside this window (Michael, 30 Oct). */
-    resetConfirmSec: 2,
     /** Two W presses this close start the keyboard's sprint (Michael, 16 Nov, A and his note). */
     sprintDoubleTapMs: 300,
     /** The keyboard's sprint ends after this long with no move key held, so changing keys does not end it. */
@@ -4882,20 +4851,7 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'progression.glowLevel': [2, 50, 1],
   'champion.pointXp': [1000, 200000, 1000],
   'champion.pointXpGrowth': [0, 5000, 50],
-  'champion.ceilingDamage': [0, 0.5, 0.01],
-  'champion.ceilingHealth': [0, 0.5, 0.01],
-  'champion.precisionDamagePerRank': [0, 0.05, 0.005],
-  'champion.vitalityHealthPerRank': [0, 0.05, 0.005],
-  'champion.lightstepCancelMsPerRank': [0, 20, 1],
-  'champion.slotUnlockStep': [0, 10, 1],
-  'champion.wideShatterRadiusMult': [1, 4, 0.1],
-  'champion.teamworkBonus': [0, 1, 0.05],
-  'champion.deepWoundsTicksMult': [1, 4, 0.5],
-  'champion.bulwarkChipMult': [0, 1, 0.05],
-  'champion.lifelineHpMult': [1, 3, 0.1],
-  'champion.longFuseWindowMult': [1, 3, 0.1],
-  'champion.momentumCooldownMs': [0, 6000, 250],
-  'champion.magnetRadiusMult': [1, 4, 0.1],
+  'gear.dropAwayMult': [1, 4, 0.1],
   'gear.rareChance': [0, 1, 0.05],
   'gear.armourPerTierWeight': [0, 0.05, 0.001],
   'gear.hideArmourFactor': [0, 1, 0.05],
@@ -4965,7 +4921,6 @@ export const tuningRanges: Record<string, [number, number, number]> = {
 
   'input.stickDeadzone': [0, 0.5, 0.01],
   'input.lookStickCurve': [1, 4, 0.1],
-  'input.resetConfirmSec': [0.5, 5, 0.1],
   'input.sprintDoubleTapMs': [100, 600, 10],
   'input.sprintStopGraceMs': [0, 600, 10],
 

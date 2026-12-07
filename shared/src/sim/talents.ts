@@ -1,10 +1,9 @@
 import { FAMILY_STYLE, comboHit, familyHit, stringHit, tuning, type WeaponFamily, type ComboHit } from '../config/tuning';
-import { championArmour, championCooldown, championRecharge, championRecovery, championSpeed } from './champion';
 import type { PlayerState } from './types';
 
 /**
- * What a hero's attacks, guard, roll, speed and cooldowns come to from gear, signatures and the
- * champion perks. The talent board that once added its ranks here is gone (the progression cut's
+ * What a hero's attacks, guard, roll, speed and cooldowns come to from gear and signatures. The
+ * talent board and the champion perks that once added their ranks here are gone (the progression cut's
  * removal); the file keeps its name so the many imports of `heroHit` stay put.
  */
 
@@ -38,32 +37,26 @@ export function heroHit(p: PlayerState, i: number): ComboHit {
   return comboHit(p.style, i, attackSpeed(p));
 }
 
-/** The share added to stamina's regen by gear and the champion perks (once a dodge charge's recharge). */
+/** The share added to stamina's regen by gear (once a dodge charge's recharge). */
 export function dodgeRechargeCut(p: PlayerState): number {
-  return p.mods.dodgeRecharge + championRecharge(p);
+  return p.mods.dodgeRecharge;
 }
 
-/**
- * When a roll's tail may be cut short (D9; Michael, 28 Oct): Light step brings it
- * sooner, never under dodge.cancelFloorMs. With neither it is cancelAfterMs to the bit.
- */
-export function dodgeCancelMs(p: PlayerState): number {
-  const dg = tuning.dodge;
-  const cut = championRecovery(p);
-  return cut > 0 ? Math.max(Math.min(dg.cancelFloorMs, dg.cancelAfterMs), dg.cancelAfterMs - cut) : dg.cancelAfterMs;
+/** When a roll's tail may be cut short (D9; Michael, 28 Oct). Light step, which brought it sooner, went with the champion perks. */
+export function dodgeCancelMs(_p: PlayerState): number {
+  return tuning.dodge.cancelAfterMs;
 }
 
-export function damageTakenMult(p: PlayerState): number {
-  return Math.max(0.2, 1 - championArmour(p));
+export function damageTakenMult(_p: PlayerState): number {
+  return 1;
 }
 
 export function moveSpeedMult(p: PlayerState): number {
-  const base = 1 + championSpeed(p);
-  // Chill (E1d) takes its share off whatever the hero's speed is.
-  return p.chill !== undefined ? base * (1 - tuning.chill.slow) : base;
+  // Chill (E1d) takes its share off the hero's speed.
+  return p.chill !== undefined ? 1 - tuning.chill.slow : 1;
 }
 
-/** Cooldown multiplier from gear and the champion perks. */
+/** Cooldown multiplier from gear. */
 export function cooldownMult(p: PlayerState): number {
-  return Math.max(0.2, 1 - p.mods.cooldowns - championCooldown(p));
+  return Math.max(0.2, 1 - p.mods.cooldowns);
 }

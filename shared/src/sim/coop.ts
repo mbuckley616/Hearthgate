@@ -8,7 +8,6 @@ import type { Mods } from './gear';
 import { createPlayer, levelHealth } from './player';
 import { reflectFromHero } from './projectiles';
 import type { HeroClass } from './classes';
-import { championHealth, championRevive, slotted, type ChampionState } from './champion';
 import type { PlayerCommand, PlayerState, SimState } from './types';
 
 /**
@@ -25,8 +24,6 @@ export interface Loadout {
   maxHp: number;
   /** The catalogue ids of what the hero wears (T5c), so every player draws it. Absent in the slice. */
   look?: string[];
-  /** The player's champion points (T6b). Absent in the slice. */
-  champion?: ChampionState;
   /** Health potions on the belt (D4), kept in the browser's save between rooms; taken on joining only. */
   potions?: number;
   /** Blue (Magicka) potions on the belt, the same way. */
@@ -48,8 +45,7 @@ export function applyLoadout(p: PlayerState, l: Loadout, refill: boolean): void 
   p.name = l.name;
   p.xp = { ...l.xp };
   p.mods = structuredClone(l.mods);
-  // Vitality is applied here, on the server's numbers, so its ceiling holds whatever the browser sends.
-  const base = l.champion ? Math.round(l.maxHp * (1 + championHealth(l.champion))) : l.maxHp;
+  const base = l.maxHp;
   // Each level's health (healthPerLevel) comes on top, here and each tick after (refreshLevelHealth).
   if (tuning.progression.healthPerLevel > 0) {
     p.hpBase = base;
@@ -68,8 +64,6 @@ export function applyLoadout(p: PlayerState, l: Loadout, refill: boolean): void 
   else delete p.attunement;
   if (l.heroClass && l.cards?.length) p.cards = [...l.cards];
   else delete p.cards;
-  if (l.champion) p.champion = structuredClone(l.champion);
-  else delete p.champion;
   if (l.bagRoom) p.bagRoom = { ...l.bagRoom };
   else delete p.bagRoom;
   p.hp = refill ? p.maxHp : Math.min(p.hp, p.maxHp);
@@ -149,12 +143,12 @@ export function stepRevives(state: SimState, commands: Record<string, PlayerComm
       continue;
     }
     down.reviveProgress += dt;
-    if (down.reviveProgress * 1000 >= c.reviveMs * (1 - championRevive(helper))) {
+    if (down.reviveProgress * 1000 >= c.reviveMs) {
       const draught = down.bleed !== undefined && down.bleed <= 0;
       if (draught) helper.draughts = (helper.draughts ?? 1) - 1;
       delete down.bleed;
       down.mode = 'move';
-      down.hp = Math.max(1, down.maxHp * (slotted(helper, 'lifeline') ? Math.min(1, c.reviveHpFrac * tuning.champion.lifelineHpMult) : c.reviveHpFrac));
+      down.hp = Math.max(1, down.maxHp * c.reviveHpFrac);
       down.invulnTime = tuning.combat.reviveInvulnMs / 1000;
       down.reviveProgress = 0;
       down.downTime = 0;

@@ -3,7 +3,6 @@ import type { Loadout } from '../sim/coop';
 import { emptyMods, heroLevel, type Perk, type StatKind } from '../sim/gear';
 import { BAG_SIZE, BODY_SLOTS, CATALOGUE, entryOf, wearableBy, type BodySlot, type GearItem, type Worn } from '../sim/catalogue';
 import { attunementProblem, cardsProblem, slotsProblem } from '../sim/cards';
-import { CHAMPION_IDS, SLOTTED_IDS, championProblem, type ChampionRanks, type ChampionState, type SlottedId } from '../sim/champion';
 import { DAMAGE_TYPES, type DamageType, type PlayerCommand } from '../sim/types';
 import { KIND_ROLE } from '../sim/roles';
 import { checkHandDungeon, readDungeon } from '../level/handmade';
@@ -154,24 +153,7 @@ export function readLoadout(v: unknown): Loadout | null {
     mods.hornCharges = true;
   }
   const loadout: Loadout = { name: v.name.replace(/[^\w \-']/g, '').trim().slice(0, 16), xp, mods, maxHp: v.maxHp };
-  // Champion points (T6b): the banked XP must have bought every rank.
-  if (v.champion !== undefined) {
-    const c = v.champion;
-    if (!isObj(c) || !isNum(c.xp) || c.xp < 0 || c.xp > 1e12 || !isObj(c.ranks)) return null;
-    const ranks: ChampionRanks = {};
-    for (const [id, n] of Object.entries(c.ranks)) {
-      if (!CHAMPION_IDS.includes(id as never) || !isNum(n) || n < 0) return null;
-      ranks[id as keyof ChampionRanks] = Math.trunc(n);
-    }
-    const champion: ChampionState = { xp: c.xp, ranks };
-    // Slotted perks (T6c): known ids; championProblem counts them.
-    if (c.slots !== undefined) {
-      if (!Array.isArray(c.slots) || c.slots.length > SLOTTED_IDS.length || !c.slots.every((id) => SLOTTED_IDS.includes(id as never))) return null;
-      champion.slots = [...(c.slots as SlottedId[])];
-    }
-    if (championProblem(champion)) return null;
-    loadout.champion = champion;
-  }
+  // Champion points are gone (the removal item): an old page's are passed by, as its runes and board are.
   // What the hero wears (T5c): catalogue ids, at most one a slot. Only drawn, never fought with.
   if (v.look !== undefined) {
     if (!Array.isArray(v.look) || v.look.length > BODY_SLOTS.length) return null;

@@ -16,19 +16,17 @@ const loadout: Loadout = {
   mods: emptyMods(),
   maxHp: 100,
   look: ['elm-staff'],
-  champion: { xp: 0, ranks: {} },
   potions: 2,
 };
 
 describe('restartRun', () => {
-  it('keeps champion, look and belt', () => {
+  it('keeps look and belt', () => {
     const s = createSimState(arena, [], world);
     addPlayer(s, world, 'p1', loadout, false);
     s.players[0].hp = 3;
     restartRun(s, world);
     const p = s.players[0];
     expect(p.look).toEqual(['elm-staff']);
-    expect(p.champion).toEqual({ xp: 0, ranks: {} });
     expect(p.potions).toBe(2);
     expect(p.hp).toBe(p.maxHp);
   });
@@ -38,6 +36,6 @@ describe('restartRun', () => {
     addPlayer(s, world, 'p1', { name: 'p1', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 }, false);
     restartRun(s, world);
     const p = s.players[0];
-    for (const k of ['champion', 'look', 'potions', 'bagRoom', 'henchman', 'brain'] as const) expect(p[k]).toBeUndefined();
+    for (const k of ['look', 'potions', 'bagRoom', 'henchman', 'brain'] as const) expect(p[k]).toBeUndefined();
   });
 });

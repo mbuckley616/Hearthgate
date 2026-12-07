@@ -1,5 +1,4 @@
 import type { BagRoom } from './bagRoom';
-import type { ChampionState } from './champion';
 import type { AbilityKind, EnemyKind, Style } from '../config/tuning';
 import type { Item, Mods, Perk } from './gear';
 import type { GearItem } from './catalogue';
@@ -198,8 +197,6 @@ export interface PlayerState {
   cards?: string[];
   /** The ability card on the slot that started the ability under way, so its effect acts and the base's alone does not. */
   abilityCard?: string;
-  /** The player's champion points (T6b), shared by their characters; absent in the slice. */
-  champion?: ChampionState;
   /** A Rogue's roll went through an enemy: their next hit crits from behind until this sim time (From the shadows). */
   shadowUntil?: number;
   /** The parrying dagger's Riposte parried a hit: the next blow before this sim time crits. Absent otherwise. */
@@ -362,10 +359,6 @@ export interface EnemyState {
   hex?: { by: string; until: number };
   /** A Frost Sorcerer's Chill (Attunement, the builds pass): bolts landed while it holds, until `until`; the next that reaches the count freezes. The server's alone. */
   attuneChill?: { hits: number; until: number };
-  /** Who made each setup, for Teamwork (T6c); kept only for heroes with champion points, so never in the slice. */
-  shatterBy?: string;
-  skewerBy?: string;
-  detonateBy?: string;
 }
 
 /** Arrows, magic bolts and bursts. Bursts sit still and expand. */
@@ -545,7 +538,6 @@ export type SimEvent =
   | { kind: 'runWon'; time: number }
   | { kind: 'runLost'; wave: number }
   | { kind: 'levelUp'; playerId: string; style: Style; level: number }
-  | { kind: 'championPoint'; playerId: string; points: number }
   | { kind: 'dropSpawned'; owner: string; x: number; z: number; rarity: Item['rarity'] }
   | { kind: 'combo'; combo: Combo; playerId: string; x: number; y: number; z: number }
   | { kind: 'revived'; playerId: string; by: string; draught?: boolean }

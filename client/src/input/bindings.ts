@@ -28,8 +28,7 @@ export const keyboardBindings: Record<ButtonAction, string[]> = {
   drinkBlue: ['KeyV', 'Digit5'],
   tab1: ['Digit1'],
   tab2: ['Digit2'],
-  tab3: ['Digit3'],
-  // [ and ] step through the hero screen's tabs, as LB and RB do: the fourth tab has no number of its own.
+  // [ and ] step through the hero screen's tabs, as LB and RB do.
   tabPrev: ['BracketLeft'],
   tabNext: ['BracketRight'],
   menuUp: [],
@@ -37,7 +36,6 @@ export const keyboardBindings: Record<ButtonAction, string[]> = {
   menuLeft: [],
   menuRight: [],
   menuTake: [],
-  menuReset: [],
   // C for companions: whose gear the bag and body tab shows (Michael, 4 Dec).
   wearerNext: ['KeyC'],
   // T for target: Tab is the hero screen's (Michael, 28 Oct).
@@ -104,7 +102,6 @@ export const gamepadBindings: Partial<Record<ButtonAction, number[]>> = {
   menuLeft: [14],
   menuRight: [15],
   menuTake: [2],
-  menuReset: [3],
   // LT on the hero screen (it blocks in a fight, where the screen is shut): whose gear, in turn.
   wearerNext: [6],
   // Off the hero screen d-pad up is the blue potion in play (still zoom in on the menus that read it) and

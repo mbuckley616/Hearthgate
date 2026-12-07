@@ -44,12 +44,7 @@ describe('the dodge’s recovery (D9)', () => {
     expect(roll().safe).toBe(true);
   });
 
-  it('cuts sooner with Light step, never under the floor (Michael, 28 Oct)', () => {
-    const dg = tuning.dodge;
-    expect(dodgeCancelMs(roll().p)).toBe(dg.cancelAfterMs);
-    const five = roll((p) => (p.champion = { xp: 0, ranks: { lightstep: 5 } }));
-    expect(dodgeCancelMs(five.p)).toBe(Math.max(dg.cancelFloorMs, dg.cancelAfterMs - 5 * tuning.champion.lightstepCancelMsPerRank));
-    expect(dodgeCancelMs(roll((p) => (p.champion = { xp: 0, ranks: { lightstep: 99 } })).p)).toBeGreaterThanOrEqual(dg.cancelFloorMs);
-    expect(five.safe).toBe(true);
+  it('cuts at cancelAfterMs (Michael, 28 Oct; Light step went with the champion perks)', () => {
+    expect(dodgeCancelMs(roll().p)).toBe(tuning.dodge.cancelAfterMs);
   });
 });

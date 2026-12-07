@@ -283,11 +283,7 @@ function hitWithProjectile(state: SimState, pr: ProjectileState, e: EnemyState, 
     e.bleedOwner = pr.owner;
   }
   // Detonate setup: volley arrows mark.
-  if (pr.marks) {
-    const hero = state.players.find((p) => p.id === pr.owner);
-    e.detonateUntil = state.time + comboWindow(hero);
-    if (hero?.champion) e.detonateBy = hero.id;
-  }
+  if (pr.marks) e.detonateUntil = state.time + comboWindow();
   if (!skewer) pr.pierce--;
   if (pr.kind === 'bolt') bloomSelfHeal(state, state.players.find((p) => p.id === pr.owner), pr);
   if (pr.kind === 'bolt' && !pr.chained) chainBolt(state, pr, e);

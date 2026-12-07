@@ -170,12 +170,7 @@ export class HostSession {
       case 'loadout': {
         const p = this.sim.players.find((pl) => pl.id === r.id);
         if (!p) break;
-        // Slotted perks change only in the village or a rest room (T6c); elsewhere the hero keeps its four.
         const l = { ...msg.loadout, xp: oneHeroXp(msg.loadout.xp) };
-        if (l.champion && !slotsOpen(this.sim, !!this.world.level.village)) {
-          const kept = p.champion?.slots;
-          l.champion = { xp: l.champion.xp, ranks: l.champion.ranks, ...(kept ? { slots: [...kept] } : {}) };
-        }
         if (!slotsOpen(this.sim, !!this.world.level.village)) {
           // Slots 1 and 2 and the attunement change where slotted perks do (the cards item: "free in the village and at a rest room").
           if (p.slotted && l.heroClass && !slotsProblem(l.heroClass, l.cards ?? [], p.slotted)) l.slotted = [p.slotted[0], p.slotted[1]];
