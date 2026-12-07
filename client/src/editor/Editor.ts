@@ -32,6 +32,11 @@ const NAMES: Record<PieceKind, string> = {
   caveLarge: 'Deep cave (for four)',
   rest: 'Rest room',
   boss: 'Warden’s hall',
+  roadGate: 'Town gate (road)',
+  road: 'Road (road)',
+  roadBend: 'Road bend (road)',
+  clearing: 'Ambush clearing (road)',
+  gatehouse: 'Gatehouse (road)',
 };
 const DRAFT_KEY = 'hearthgate.editor.draft';
 /** Held buttons and keys repeat after this long, this often (s). */

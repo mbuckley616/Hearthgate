@@ -44,6 +44,13 @@ export interface FloorSpec {
    * (the build cut's item 6); the floor is otherwise the seed's.
    */
   heights?: 'gallery';
+  /**
+   * A stretch of road (towns 3, `docs/towns.md` "The road"): built from the road kit instead of the
+   * dungeon's, a winding chain from the town gate past its ambushes to a camp (the rest room), or to the
+   * new town's gatehouse on the road's last stretch (`floor` of `floors`). `type`, `start` and `heights`
+   * do not apply.
+   */
+  road?: true;
 }
 
 export type FloorStart = 'exit' | 'big' | 'cave' | 'nave' | 'chasm' | 'lake' | 'heights';
@@ -537,6 +544,7 @@ function attempt(spec: FloorSpec, seed: number, strict = true): FloorDef | null 
  * always gives the same floor.
  */
 export function generateFloor(spec: FloorSpec): FloorDef {
+  if (spec.road) return generateRoad(spec);
   for (let i = 0; i < 64; i++) {
     const def = attempt(spec, (spec.seed + Math.imul(i, 0x9e3779b1)) >>> 0);
     if (def) return def;
@@ -549,6 +557,52 @@ export function generateFloor(spec: FloorSpec): FloorDef {
     if (def) return def;
   }
   throw new Error(`no floor for seed ${spec.seed} with ${spec.pieces} pieces`);
+}
+
+/** A stretch's ambushes: a few open fights (`docs/towns.md`), more on a longer stretch. */
+export function ambushCount(pieces: number): number {
+  return Math.max(2, Math.min(4, Math.round(pieces / 7)));
+}
+
+/** One try at a stretch of road; null if it wound into itself before reaching its end. */
+function roadAttempt(spec: FloorSpec, seed: number): FloorDef | null {
+  const target = Math.max(MIN_PIECES, Math.min(MAX_PIECES, Math.round(spec.pieces)));
+  const rnd = seeded(seed);
+  const b = new Builder(rnd);
+  const gate = b.place('roadGate', 0, 0, 0, 0);
+  // The ambushes spread evenly along the stretch, never the first piece out of the gate.
+  const between = target - 2;
+  const fights = ambushCount(target);
+  const ambushAt = new Set<number>();
+  for (let i = 1; i <= fights; i++) ambushAt.add(1 + Math.round((i * between) / (fights + 1)));
+  let tip: Open = { p: gate.id, s: 0 };
+  for (let i = 1; i <= between; i++) {
+    const want: PieceKind = ambushAt.has(i) ? 'clearing' : rnd() < 0.32 ? 'roadBend' : 'road';
+    const tries: PieceKind[] = want === 'clearing' ? ['clearing'] : [want, want === 'road' ? 'roadBend' : 'road'];
+    let piece: Piece | null = null;
+    for (const kind of tries) if ((piece = b.attach(kind, tip))) break;
+    if (!piece) return null;
+    const next = piece.sockets.findIndex((sk) => sk.link < 0);
+    tip = { p: piece.id, s: next };
+  }
+  const final = spec.floor >= spec.floors;
+  const exit = b.attach(final ? 'gatehouse' : 'rest', tip);
+  if (!exit) return null;
+  for (const p of b.pieces) p.fight = p.kind === 'clearing' || p.kind === 'gatehouse';
+  return { spec, pieces: b.pieces, entrance: gate.id, exit: exit.id };
+}
+
+/**
+ * A stretch of road for a spec with `road` (towns 3): seeded and pure as a floor is, so the server and
+ * every browser build the same stretch. A try that winds into itself moves on to the next seed, as a
+ * floor's does.
+ */
+export function generateRoad(spec: FloorSpec): FloorDef {
+  for (let i = 0; i < 64; i++) {
+    const def = roadAttempt(spec, (spec.seed + Math.imul(i, 0x9e3779b1)) >>> 0);
+    if (def) return def;
+  }
+  throw new Error(`no road for seed ${spec.seed} with ${spec.pieces} pieces`);
 }
 
 /** A piece's footprint in metres. */

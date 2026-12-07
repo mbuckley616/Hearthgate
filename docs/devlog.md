@@ -2,6 +2,212 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 459, a low bank for the road's walls (Towns 3, part)
+
+**What changed**
+
+- `FloorView`: on a road the walls are drawn as a bank of rock 1.6 m high (`ROAD_BANK_H`) instead of a crypt's full-height faces, and the lintels over its ways are not drawn, so the woods of Session 458 stand over the bank and the sky is open above every doorway. Drawn only: the wall colliders stay full height (the camera never collided with a floor's walls; they fade), so movement and the fight are unchanged.
+- check 846, `road-look.e2e` green; a held-afternoon shot of `road-stretch` (my own look, not committed) reads as a dirt road between banks through a pine wood.
+
+**Learned**
+
+- The bank, the track and the woods together were what the road needed; the sky alone (Session 452) left it a roofless crypt.
+
+**Next**
+
+- Towns 3: the road's band (wolves, an ogre, bandits), likely a **(design)** question on its size beside the E1 rosters. Then Towns 4 **(Fable)**.
+- jump: road-stretch (hold the day with `villageLook.dayHold` on the panel).
+
+## 2026-12-07: Session 458, the road runs through woods (Towns 3, part)
+
+**What changed**
+
+- `client/src/render/roadBlock.ts`: `treeLine`, trees every few metres just beyond each of a road's walls, on whichever side is outside every piece, spacing and size jittered from the position alone so every browser grows the same wood; `buildTreeLine` draws the lot as two merged meshes (trunks, crowns), 129 trees on the first stretch of seed 1077 for two draws.
+- `FloorView`: a road's walls have the tree line beyond them, so the road reads as a way through woods rather than between bare walls. Drawn only: the walls stay the colliders they were.
+- Tests: `tests/road-blockade.ts` gains the tree line (the same twice, over 40 trees, none inside a piece, two meshes). check 846, `road-look.e2e` green; shots of `road-stretch` and `road-camp` at a held afternoon (my own look, not committed) show the grass, the dirt track running into the camp's fire, and the trees over the walls without hiding the hero.
+
+**Learned**
+
+- The walls themselves still read as tall flat faces in daylight; with the woods behind them, lowering their drawn height (or rock faces) is the last piece of the road's look.
+
+**Next**
+
+- Towns 3: the walls drawn as low rock or a bank (cliffs), then the road's band (wolves, an ogre, bandits), likely a **(design)** question on its size.
+- jump: road-stretch (hold the day with `villageLook.dayHold` on the panel: the track, the grass and the woods); road-camp.
+
+## 2026-12-07: Session 457, a dirt track over grass (Towns 3, part)
+
+**What changed**
+
+- `client/src/render/roadBlock.ts`: `roadTrack`, the dirt track worn along a stretch, piece by piece so it meets itself at every doorway: a straight or a clearing door to door (the clearing's slant its trees stand clear of), a bend round its elbow, the gate, the camp and the gatehouse from their one way in to their middle (the camp's fire). `buildTrack` lays it as one flat mesh a stretch, 2.6 m wide, just over the ground.
+- `FloorView`: a road's ground is grass (`tuning.dungeonLook.roadFloorColor` now a muted green, was dusty earth) with the track over it (`roadTrackColor`).
+- Tests: `tests/road-blockade.ts` gains the track (eight stretches over four seeds, both ends: every open way reached, every run inside one piece at its height, 118 runs, one mesh). check 846, `road-look.e2e` green.
+
+**Learned**
+
+- The headless shot is at the village's night, so a road's colours can only be judged on a desktop or with `villageLook.dayHold` on the panel; the shot here showed the line "The road to Mossford, stretch 1 of 2 · a camp at the far end" in place.
+
+**Next**
+
+- Towns 3's look, the rest: cliffs and tree lines for walls (lower than a crypt's, their own geometry). Then the road's band (wolves, an ogre, bandits).
+- jump: road-stretch (the track from the gate through each clearing; hold the day on the panel to see it in daylight).
+
+## 2026-12-07: Session 456, jumps to the camp and the gatehouse (Towns 3, part)
+
+**What changed**
+
+- `shared/src/game/jumps.ts`: two jump points for the road's ends, so the last three sessions' look can be judged from a link. `road-camp`: the first stretch of seed 1077's road, the party outside the camp (`start: 'exit'`, which also waives the clears before it), to see the fire and both rings. `road-gatehouse`: the last stretch, the party outside the gatehouse, to fight the tougher band that ends the run.
+- Tests: `jumps.test.ts` (each builds a road, its far end the rest room or the gatehouse, the party within 3.5 m of it). `tests/jumps.ts` in test:net plays every jump, the two new ones with their company. check 846, test:net green.
+
+**Learned**
+
+- A jump's `start: 'exit'` already works on a road unchanged: the road's far end is the floor's exit, as the rest room or the Warden's hall is below ground.
+
+**Next**
+
+- Towns 3's look, the rest: cliffs and tree lines for walls, a dirt-track ground. Then the road's band (wolves, an ogre, bandits).
+- jump: road-camp (the camp's fire and its two rings); road-gatehouse (the last fight, and the ring home after it).
+
+## 2026-12-07: Session 455, the camp's fire (Towns 3, part)
+
+**What changed**
+
+- `client/src/render/decor.ts`: `buildCampfire`, a roadside camp's fire on the ground: a ring of nine stones, three crossed logs, glowing coals and a flame under a metre, and two fallen logs to sit on, clear of the camp's two rings. It flickers and lights the camp through the floor's fire pool as a brazier does, a little stronger.
+- `FloorView`: on a road the rest room (the camp between stretches) burns the campfire where a dungeon's rest room stands its iron brazier; the gatehouse keeps its brazier.
+- Tests: `tests/road-blockade.ts` gains the camp's fire (the flame its own, everything between the ground and 1.2 m, within 2.7 m of its middle). check 845 plus the checks, `road-look.e2e` green.
+
+**Learned**
+
+- Three's `Box3.setFromObject` without `precise` measures a rotated mesh by its rotated bounding box, so a tilted stone reads 10 cm under the ground it sits on; the test asks for the precise box.
+
+**Next**
+
+- Towns 3's look, the rest: cliffs and tree lines for walls, a dirt-track ground. Then the road's band (wolves, an ogre, bandits).
+- jump: road-stretch (the camp is at the far end of the first stretch; there is no jump into the camp yet).
+
+## 2026-12-07: Session 454, a fallen tree or a cart across the road (Towns 3, part)
+
+**What changed**
+
+- `client/src/render/roadBlock.ts`: an ambush's shut way on a road is a fallen tree (its trunk on its side, a root plate, snapped branches, a crown of leaves spilling past the wall) or an overturned cart (its bed on edge, two wheels, a shaft and sacks), not a portcullis, as `docs/towns.md` "The road" asks. Which one is fixed by the gate's id (`blockadeFor`, about a third carts), so every browser draws the same; each is built once and spans its doorway wall to wall.
+- `FloorView`: on a road the gates are blockades (`buildBlockadeGate`); they do not drop from the lintel but lie across the way while the clearing is shut and are gone once it is clear (`Gate.ground`). The colliders are the gate's as below ground, so nothing in the fight changes. A road's bark and leaves are made before the gates; the cart's wood is `tuning.dungeonLook.roadCartColor`.
+- Tests: `tests/road-blockade.ts` in check (the same gate gets the same blockade, both kinds turn up, 55 carts in 160 gates; each spans the doorway, lies across the way and sits on the ground under 2.6 m, along x and z). `road-look.e2e` still plays with no page error. check 845 plus the new check.
+
+**Learned**
+
+- A blockade that appears whole reads better than one animated: a tree falling from lintel height, as the portcullis drops, would look like it fell from the sky.
+
+**Next**
+
+- Towns 3's look, the rest: the camp's fire for the rest room, cliffs and tree lines for walls, a dirt-track ground. Then the road's band (wolves, an ogre, bandits).
+- jump: road-stretch (walk into the first clearing: its ways shut behind a fallen tree or a cart until the fight ends).
+
+## 2026-12-07: Session 453, the road names itself (Towns 3, part)
+
+**What changed**
+
+- `client/src/ui/RunUi.ts`: a road no longer says "Haunted Crypt, floor 1 of 2 · the Warden waits at the far end". Arriving, its line is "The road to Mossford, stretch 1 of 2 · a camp at the far end" (the last stretch: "the gatehouse at the far end"); the corner's clock counts stretches, a won road reads "Road cleared", and a wipe "Fell on stretch 2 of 2". With `look.floorBanners` on, its fights are "Ambush N · the road is blocked" and the last "The gatehouse". `runTitle`, `legOf` and `arrivalLine` are exported for the test; the road is always Mossford's until towns 4 says which road a run is on.
+- Tests: `tests/floor-banners.ts` (a road's name, stretch count and far end on both stretches, no Crypt, Warden or floor in its line; a dungeon's line as before; a road's banners). check 845, test:net green.
+
+**Learned**
+
+- The arriving line was the only place a road still read the run's type; the summary card and the pause card name no dungeon.
+
+**Next**
+
+- Towns 3's look, the rest: the fallen tree or overturned cart across an ambush's shut way, the camp's fire, cliffs and tree lines for walls, a dirt-track ground. Then the road's band (wolves, an ogre, bandits).
+- jump: road-stretch (arrive: the line names the road and the camp ahead).
+
+## 2026-12-07: Session 452, the road under the open sky (Towns 3, part)
+
+**What changed**
+
+- `render/look.ts`: a road's look key is `road` whatever its run's type, and `outdoors()` says the scene is on one. A road is lit as the village is, by `villageLight` at the village's time of day (same sky, same sun, same fog), so walking out of Hearthwick at dusk the road is at dusk too. Only its ground, rock and fires are its own: `tuning.dungeonLook.roadFloorColor`, `roadWallColor`, `roadTorchColor`, and `roadBarkColor` and `roadLeafColor` for its trees; it has no fog or fill, so it is never a dungeon look.
+- `SceneRenderer`: the sky dome and the sun's bearing show on a road as in the village.
+- `FloorView`: on a road the ground and walls are plain earth and rock (no tile or brick map or bump), there is no vault over a clearing, and a clearing's pillars are trees (`buildTree`: a trunk the pillar's width, three tiers of leaves above head height, fading as a pillar does). `level/floor.ts`: no torches on a road's walls.
+- Tests: `tests/dungeon-look.ts` (a road's key and its light are the village's at its time of day, its ground its own, a dungeon floor never outdoors), `tests/road-look.e2e.ts` (`?jump=road-stretch` plays with the sky up and no page error; its shot, for my own look, is in `test-results/`). check 845, test:net green.
+
+**Learned**
+
+- With the village's sky over it and the brick taken off, a stretch already reads as an open road at dusk in the shot; what still says dungeon is the walls' height and flat faces and the floor banner ("Haunted Crypt, floor 1 of 2"), which reads the run's type.
+
+**Next**
+
+- Towns 3's look, the rest: cliffs and tree lines for walls (their own geometry or textures, lower than a crypt's), a grass and dirt-track ground, the fallen tree or overturned cart drawn across an ambush's shut way in place of the portcullis, the camp's fire for the rest room, and the banner naming the road. Then the road's band (wolves, an ogre, bandits).
+- jump: road-stretch (the road under the village's sky, trees in each clearing).
+
+## 2026-12-07: Session 451, the gatehouse ends the road, and a bot party runs it (Towns 3, part)
+
+**What changed**
+
+- `sim/floorRun.ts`: clearing the gatehouse ends the run as the Warden's fall does (`won`, `runWon`, a drop where the last enemy fell, the ring home after `loop.homeRingDelayS`), so the road's last stretch has an end; Towns 4 makes that ring the hand-off into town two. Its band is the tougher one `docs/towns.md` asks for: `dungeon.gatehouseBudget` (1.6, panel 1 to 3) times a room's budget for its size.
+- Tests: `level/road.test.ts` gains the gate's second half: a hero and three henchmen run both stretches of three seeds, every ambush a real fight and cleared, the first stretch reaching the camp with its two rings (on and home), the second's gatehouse (more than three enemies) ending the run with the ring home open after its count; and the band growing with `gatehouseBudget`. check 845, test:net green; the replays (no roads) hash as before.
+
+**Learned**
+
+- Nothing in the run's code needed the Warden in particular to end a run, only a room kind to say so: the ring home, the drop and the summary all follow `won`.
+- The bot party is set down in each fight in road order, as the chasm and gallery tests set theirs down; walking it gate to camp with a driven hero is the lag lab's harness's work once roads are runs.
+
+**Next**
+
+- The rest of Towns 3 is how a road looks and who is on it: cliffs and trees for walls, sky and sun, the tree or cart drawn across a shut way, the camp's fire (`client/src/render/`), and the road's band (wolves, an ogre, bandits; a roster beside `ROSTERS`, which may want a `(design)` question on whether it is E1-sized work). Then Towns 4 **(Fable)**.
+- jump: road-stretch (the first stretch; the gatehouse is on the second, no jump to it yet).
+
+## 2026-12-07: Session 450, the road kit's pieces and a seeded stretch (Towns 3, part)
+
+**What changed**
+
+- `level/kit.ts`: the road kit on the 6 m grid, flat: `roadGate` (the town gate the party leaves, 2x2), `road` (a straight, 1x2), `roadBend` (a wide 2x2 bend), `clearing` (a 4x4 ambush room, its two ways offset so the road crosses on a slant, three trees standing clear of that line) and `gatehouse` (3x3, the last stretch's tougher fight). The camp between stretches is the rest room, so its rings and portal work as below ground.
+- `level/generate.ts`: `FloorSpec.road` builds a stretch (`generateRoad`) instead of a dungeon floor: one chain from the gate, straights and bends (about a third bends), `ambushCount` clearings (2 to 4, by length) spread evenly and never first out of the gate, ending in the camp, or the gatehouse on the road's last stretch. Seeded and pure; a try that winds into itself takes the next seed, as a floor's does. The ambush is a fight room, so its shut doors are the blocked road until the fight ends.
+- `level/floor.ts`: a road gets none of the dungeon's traps, tombs, lava, chasm, nave, gallery or secrets; its crates and barrels stay. The gate counts as the entrance for spots and torches. The minimap labels the gate IN and the gatehouse GATE; the editor names the pieces (not on its palette).
+- A jump, `road-stretch` (`JumpPoint.road`, passed by `FloorRules`): the first of two stretches, gate to camp, a level-4 Knight and a bow henchman. Drawn with the Crypt's walls and roster for now.
+- Tests: `level/road.test.ts` (the same two stretches from a spec and from its JSON, levels included; 720 stretches over 120 seeds, three lengths and both ends each one chain, flat, its ambushes counted and fought; a walk route gate to end, each ambush shutting its two ways, no dungeon set piece), `jumps.test.ts` (the jump's room builds the road, the party at the gate). check 843, test:net green.
+
+**Learned**
+
+- The dungeon's machinery already is the ambush: a fight room whose doors shut is a road closed ahead and behind until the fight ends, so the kit needed pieces and a chain, not new rules. The set pieces chose rooms by size, though, so tombs and spikes landed in clearings until a road turned them off.
+
+**Next**
+
+- The rest of Towns 3: the outdoor look (cliffs and trees for walls, sky and sun, the tree or cart across a shut way, the camp's fire), the road's own band (wolves, an ogre, bandits) and a stretch-ending gatehouse that ends the run, then the gate's second half, a bot party running both stretches to the end.
+- jump: road-stretch (walk the road from the gate; each clearing shuts until its fight ends; the camp's rings at the end).
+
+## 2026-12-07: Session 449, tier III and IV priced in other towns' materials, behind a switch (Towns 2, done)
+
+**What changed**
+
+- `upgradeCost(tier, town)` adds the towns note's materials (`TIER_MATERIALS`, `docs/towns.md` "What each town's upgrades need"): Hearthwick's tier III asks heartwood, IV heartwood and rime crystal, `village.materialTierIII` (12) and `materialTierIV` (20) of each; Mossford's III asks grave silver, and so on for the four. `upgradeProblem` names a short material ("12 more heartwood") and `applyUpgrade` pays it from the village save's `materials`, on the host as every build is.
+- All of it is behind `village.materialPrices`, **off**: switched on today no Hearthwick building could pass tier II until Mossford's dungeons exist (towns 5), the Random tab (shrine III) with them. The question is in `decisions.md` Pending (B recommended: on when the road to Mossford opens). Off, every price is as before.
+- The browser: `costIcons` draws the four materials (a pale ingot, a red-cored log, an ore with embers, a blue shard), each with its name for a screen reader; a keeper's card, its tier path and the village map show a material in a price as lumber and stone are shown, short in ember. The map's stock line shows a material once there is some.
+- Tests: `villageSave.test.ts` (the prices by tier and town, a tier III refused short of heartwood and paid with enough, off as before), `tests/cost-icons.ts` (a material's icon, short and ok, `canPay` and `shortBy`). check 839, test:net green.
+
+**Learned**
+
+- The approved note and today's game disagree for a while: the note expects Mossford to exist before tier III needs heartwood. Building the rule behind a switch keeps the gate testable (the panel turns it on) without closing tier III for every player until towns 5.
+
+**Next**
+
+- Towns 2's gate is met with the switch on (a run banks grave silver, Session 448; a tier III build asks for heartwood); its default waits on Michael's answer. Next: Towns 3, the road kit (outdoor pieces, sky and light, the ambush, the camp), or Dungeon scale 6's pillar lake and split hall.
+- jump: village-new (the debug panel's `village.materialPrices` on, F at Keeper Wren, Build: the tier III row asks heartwood, IV heartwood and rime crystal).
+
+## 2026-12-07: Session 448, grave silver banks (Towns 2, part)
+
+**What changed**
+
+- Grave silver, town one's material (`docs/towns.md` 2), now comes out of every dungeon run, all of today's being Hearthwick's: `tuning.loop.graveSilverPerRoom` (1) a fight room cleared and `bossGraveSilver` (6) for the Warden's hall, at the floor's depth and difficulty bonus, both on the panel. It rides the run's purse (`runPurse`, `Purse.graveSilver`, optional so a purse from before reads as none) from floor to floor, banks with the gold ring home or the Warden's fall in the `banked` event's `graveSilver`, and is lost with a wipe, as lumber is.
+- The village save carries the purse's four materials (`VillageSave.materials`, absent for none, checked whole by `readVillageSave` as a tier is): `villageOf` sends what the world holds, `withVillage` takes back what the room says. `VillageRules.credit` adds a bank's grave silver and tells the village; a carried purse (`readCarry`) keeps it between hosts.
+- The browser: the owner's save adds the bank's grave silver, the run's summary card says "+N grave silver" when there is some, and the village corner shows the count once there is any.
+- Tests: `restRoomStakes.test.ts` (a run carries a room's grave silver deeper and banks it; the Warden's hall at floor 3 pays its bonus at the depth multiplier; the wipe loses a carried purse with it), `worldSave.test.ts` (the materials go out with the town and come back; a bad material refuses the save), `rooms.test.ts` (a bank pays the home village's grave silver and the village message says so). check 836, test:net green.
+
+**Learned**
+
+- The village save is the wire, so the purse's materials had to travel in it for a room to add a bank and, next, to charge a tier III build. Absent means none, so a room's answer is the whole truth and a spent material can reach zero without a field left behind.
+
+**Next**
+
+- Towns 2's other half: tier III and IV prices name a material (`towns.md`, "What each town's upgrades need": Hearthwick's III heartwood, IV heartwood and rime crystal), on the keeper's card and the village map, paid by `applyUpgrade`. Gate: a tier III build asks for heartwood.
+- jump: none yet (a jump that banks a run would show the summary's grave silver line; the next part adds the costs to look at).
+
 ## 2026-12-07: Session 447, champion points out of the fight (the removal item, done)
 
 **What changed**

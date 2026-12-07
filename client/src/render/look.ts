@@ -18,8 +18,10 @@ export function setLookMood(kind: LevelKind, spec?: FloorSpec | null): void {
 }
 
 /** A story dungeon's look by its id in camel case, else its type's, if `tuning.dungeonLook` has one. */
-export function dungeonLookKey(spec: Pick<FloorSpec, 'story' | 'type'>): string | null {
+export function dungeonLookKey(spec: Pick<FloorSpec, 'story' | 'type' | 'road'>): string | null {
   const has = (k: string) => `${k}FloorColor` in tuning.dungeonLook;
+  // A road is outdoors (towns 3): its own ground and rock under the village's sky.
+  if (spec.road) return 'road';
   const story = spec.story?.replace(/-(\w)/g, (_, c: string) => c.toUpperCase());
   if (story && has(story)) return story;
   const type = spec.type ?? 'hauntedCrypt';
@@ -41,7 +43,7 @@ export interface DungeonLook {
 const FIELDS = ['floorColor', 'wallColor', 'fogColor', 'fogDensity', 'hemiSkyColor', 'hemiGroundColor', 'moonColor', 'torchColor', 'backgroundColor'] as const;
 
 /** One of a dungeon's look values without building the whole look (for a view's per-frame update). */
-export function dungeonValue(key: string | null, field: keyof DungeonLook, fallback: number): number {
+export function dungeonValue(key: string | null, field: keyof DungeonLook | 'barkColor' | 'leafColor' | 'cartColor' | 'trackColor', fallback: number): number {
   if (!key || !tuning.dungeonLook.enabled) return fallback;
   const v = (tuning.dungeonLook as unknown as Record<string, number>)[key + field[0].toUpperCase() + field.slice(1)];
   return typeof v === 'number' ? v : fallback;
@@ -148,9 +150,14 @@ export function villageLight(t: number): Record<DayField, number> {
   return out;
 }
 
-/** tuning.look, with the village's values over it while in the village, or the floor's dungeon's on a floor. */
+/** On a stretch of road (towns 3): under the open sky, lit as the village is. */
+export function outdoors(): boolean {
+  return mood === 'floor' && dungeon === 'road';
+}
+
+/** tuning.look, with the village's values over it while in the village or on the road, or the floor's dungeon's on a floor. */
 export function activeLook(): Look {
-  if (mood === 'village') return { ...tuning.look, ...tuning.villageLook, ...villageLight(villageDayTime()) };
+  if (mood === 'village' || outdoors()) return { ...tuning.look, ...tuning.villageLook, ...villageLight(villageDayTime()) };
   const d = mood === 'floor' ? dungeonLook() : null;
   if (!d) return tuning.look;
   const { floorColor: _f, wallColor: _w, ...light } = d;

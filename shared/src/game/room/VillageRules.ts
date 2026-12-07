@@ -7,7 +7,7 @@ import type { HenchmanCard } from '../../sim/henchman';
 import { choiceDifficulty, maxDifficulty, randomOpen } from '../portalChoice';
 import { planChoice, planRun } from '../runPlan';
 import { buyPrice, dailyStock, sellPrice, storeDay } from '../store';
-import { applyUpgrade, bankHenchmen, henchmanCap, plotsOf, tavernHenchmen, upgradeProblem, villageView, type VillageSave } from '../villageSave';
+import { applyUpgrade, bankHenchmen, henchmanCap, materialOf, plotsOf, tavernHenchmen, upgradeProblem, villageView, type VillageSave } from '../villageSave';
 import { RoomRules, type RoomLink } from './RoomRules';
 
 /** How long an empty village waits for its party after their run closes (their seats are on the way). */
@@ -234,12 +234,13 @@ export class VillageRules<Seat = unknown> extends RoomRules<Seat> {
    * A floor of this village's run banked (P1, P2): its lumber and stone are the village's, and the XP
    * its henchmen have earned is theirs to keep (P12).
    */
-  credit(lumber: number, stone: number, hench: readonly { style: HenchKit; xp: number }[] = []) {
+  credit(lumber: number, stone: number, hench: readonly { style: HenchKit; xp: number }[] = [], graveSilver = 0) {
     if (!this.save) return;
     const kept = bankHenchmen(this.save, hench);
-    if (lumber <= 0 && stone <= 0 && !kept) return;
+    if (lumber <= 0 && stone <= 0 && graveSilver <= 0 && !kept) return;
     this.save.lumber += lumber;
     this.save.stone += stone;
+    if (graveSilver > 0) this.save.materials = { ...this.save.materials, graveSilver: materialOf(this.save, 'graveSilver') + graveSilver };
     this.sendVillageToAll();
   }
 

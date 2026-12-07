@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { tuning } from '@hearthgate/shared/config/tuning';
 import { STORY } from '@hearthgate/shared/game/portalChoice';
 import { DUNGEON_TYPES, type DungeonType } from '@hearthgate/shared/level/dungeonTypes';
-import { activeLook, dungeonLook, dungeonLookKey, lavaColour, lavaPeakLuminance, setLookMood, stoneBases } from '../client/src/render/look';
+import { activeLook, dungeonLook, dungeonLookKey, dungeonValue, lavaColour, lavaPeakLuminance, outdoors, setLookMood, stoneBases, villageDayTime, villageLight } from '../client/src/render/look';
 
 const keys = new Set<string>();
 for (const s of STORY) {
@@ -65,4 +65,26 @@ console.log('ok    a floor is lit in its dungeon\'s fog and torches; the arena a
   assert.deepEqual(stoneBases().floor, [92, 84, 78]);
   tuning.look.violetStone = true;
   console.log(`ok    lava peaks at luminance ${lavaPeakLuminance().toFixed(2)} under the bloom's ${tuning.look.bloomThreshold}; the stone is violet-grey`);
+}
+
+// The road (towns 3): outdoors under the village's sky and sun at the same time of day, on its own
+// ground and rock, whatever dungeon type its run carries; a dungeon floor is never outdoors.
+{
+  const roadSpec = { seed: 1, floor: 1, floors: 2, pieces: 16, road: true, type: 'hauntedCrypt' } as const;
+  assert.equal(dungeonLookKey(roadSpec), 'road');
+  assert.equal(dungeonLook('road'), null, 'no fog or fill of its own: never a dungeon look');
+  setLookMood('floor', roadSpec);
+  assert.ok(outdoors());
+  const light = villageLight(villageDayTime());
+  assert.equal(activeLook().fogColor, light.fogColor);
+  assert.equal(activeLook().skyTopColor, light.skyTopColor);
+  assert.notEqual(activeLook().fogColor, tuning.dungeonLook.hauntedCryptFogColor);
+  assert.equal(dungeonValue('road', 'floorColor', 0), tuning.dungeonLook.roadFloorColor);
+  assert.equal(dungeonValue('road', 'leafColor', 0), tuning.dungeonLook.roadLeafColor);
+  setLookMood('floor', { seed: 1, floor: 1, floors: 2, pieces: 16, type: 'hauntedCrypt' });
+  assert.ok(!outdoors());
+  setLookMood('village');
+  assert.ok(!outdoors());
+  setLookMood('arena');
+  console.log("ok    a road is lit by the village's sky at its time of day, on its own ground; a dungeon floor is not outdoors");
 }

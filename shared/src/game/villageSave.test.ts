@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { tuning } from '../config/tuning';
 import { PROTOCOL_VERSION } from '../net/protocol';
 import { readToHost } from '../net/validate';
 import { emptyMods } from '../sim/gear';
-import { applyUpgrade, buildingLook, emptyVillage, readVillageSave, tierGives, upgradeCost, upgradeProblem, villageView } from './villageSave';
+import { applyUpgrade, buildingLook, emptyVillage, readVillageSave, tierGives, upgradeCost, upgradeProblem, villageView, type VillageSave } from './villageSave';
 
 const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
 const save = { ...emptyVillage('abc123'), lumber: 40, stone: 12, tiers: { shrine: 2, store: 1, storehouse: 1, tavern: 3 } };
@@ -55,6 +55,36 @@ describe('raising a building (P4)', () => {
     expect(paid.coin).toBe(v.upgradeCoin);
     rich.tiers.store = v.maxTier;
     expect(upgradeProblem(villageView(rich), 'store', 1e6)).toBe('at its highest tier');
+  });
+
+  describe('with other towns\' materials (towns 2)', () => {
+    const was = v.materialPrices;
+    beforeEach(() => void (v.materialPrices = true));
+    afterEach(() => void (v.materialPrices = was));
+
+    it('asks Hearthwick\'s tier III for heartwood and IV for heartwood and rime crystal, none below', () => {
+      expect(upgradeCost(2).materials).toBeUndefined();
+      expect(upgradeCost(3).materials).toEqual({ heartwood: v.materialTierIII });
+      expect(upgradeCost(4).materials).toEqual({ heartwood: v.materialTierIV, rimeCrystal: v.materialTierIV });
+      // Mossford's tier III is paid in grave silver, so its road sends the player back to town one.
+      expect(upgradeCost(3, 'mossford').materials).toEqual({ graveSilver: v.materialTierIII });
+    });
+
+    it('refuses a tier III build short of heartwood and pays it when there is enough', () => {
+      const rich: VillageSave = { ...emptyVillage('x'), tiers: { shrine: 2, store: 2, storehouse: 1, tavern: 1 }, lumber: 1000, stone: 1000, materials: { graveSilver: 50 } };
+      expect(upgradeProblem(villageView(rich), 'shrine', 1e6)).toBe(`${v.materialTierIII} more heartwood`);
+      rich.materials = { graveSilver: 50, heartwood: v.materialTierIII + 3 };
+      expect(upgradeProblem(villageView(rich), 'shrine', 1e6)).toBeNull();
+      applyUpgrade(rich, 'shrine');
+      expect(rich.tiers.shrine).toBe(3);
+      expect(rich.materials).toEqual({ graveSilver: 50, heartwood: 3 });
+    });
+
+    it('off, tiers III and IV cost what they always did', () => {
+      v.materialPrices = false;
+      expect(upgradeCost(3).materials).toBeUndefined();
+      expect(upgradeCost(4).materials).toBeUndefined();
+    });
   });
 
   it('gives each building more as it rises, and the upgrade travels on the wire', () => {

@@ -9,6 +9,14 @@ answer here. Answered entries override the backlog.
 
 ## Answered
 
+### 2026-12-07: Hearthwick's tier III before Mossford exists (builder)
+The towns note (approved as written, 4 Dec) prices Hearthwick's tier III in heartwood and tier IV in heartwood and rime crystal, which only Mossford's and Rimeholm's dungeons drop. Mossford is towns 5, several steps away, so switched on today no building in Hearthwick goes past tier II, the Random tab (shrine III) included, until it ships; tiers already built stay. Session 449 builds the prices behind `village.materialPrices` on the panel, off until you answer.
+- **A.** On now, as the note says: tier III waits for Mossford.
+- **B.** On when the road to Mossford opens (towns 4); until then tiers III and IV keep today's lumber, stone and coin. *(recommended: nothing a player has today closes for weeks, and the rule lands with the town that pays it)*
+- **C.** Until Mossford, Hearthwick's tier III and IV ask grave silver in its place, so the new material has a use at once; heartwood takes over when Mossford opens.
+
+Michael: **B, on when the road to Mossford opens (towns 4)**. (2026-12-07, on the control room)
+
 ### 2026-12-06: Blocker — Towns 1 conflicts with main (producer)
 Towns 1: the world save (PR #287) finished just after Dungeon scale 5 merged, and both wrote a Session 391 devlog entry, so it conflicts with main in docs/devlog.md only; the code is untouched.
 - **A.** Deep Work merges main into its branch at its next hourly check and renumbers its entry. *(recommended)*

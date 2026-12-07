@@ -4,6 +4,7 @@ import { readToHost } from '../net/validate';
 import type { GearItem } from '../sim/catalogue';
 import { emptyMods } from '../sim/gear';
 import { emptyWorld, migrateVillage, readWorldSave, villageOf, withVillage, type WorldSave } from './worldSave';
+import { readVillageSave } from './villageSave';
 
 // Towns 1 (docs/towns.md, the build cut 1): the village save becomes Hearthwick inside a world save.
 const item = (id: string, uid = id): GearItem => ({ uid, id, rarity: 'common', perk: null, bonus: null });
@@ -126,6 +127,23 @@ describe('the world save (towns 1)', () => {
     expect(after.stash).toEqual(w.stash);
     // The world it came from is untouched.
     expect(w.towns.hearthwick.tiers.store).toBe(2);
+  });
+
+  it('sends the purse\'s materials with the town and takes back what the room banked or spent (towns 2)', () => {
+    const w = migrateVillage(oldSave, 'x');
+    expect(villageOf(w).materials).toBeUndefined();
+    w.purse.graveSilver = 9;
+    w.purse.heartwood = 2;
+    const v = villageOf(w);
+    expect(v.materials).toEqual({ graveSilver: 9, heartwood: 2 });
+    expect(readVillageSave(JSON.parse(JSON.stringify(v)))?.materials).toEqual({ graveSilver: 9, heartwood: 2 });
+    v.materials = { graveSilver: 14 };
+    const after = withVillage(w, v);
+    expect(after.purse).toMatchObject({ graveSilver: 14, heartwood: 0, emberOre: 0, rimeCrystal: 0 });
+    // A village save with a bad material is refused whole, as a bad tier is.
+    expect(readVillageSave({ ...v, materials: { graveSilver: -1 } })).toBeNull();
+    expect(readVillageSave({ ...v, materials: { mithril: 3 } })).toBeNull();
+    expect(readVillageSave({ ...v, materials: { graveSilver: 1.5 } })).toBeNull();
   });
 
   it("the hello's village is the town's save, checked as before: the wire is unchanged", () => {

@@ -63,7 +63,12 @@ export type PieceKind =
   | 'cave'
   | 'caveLarge'
   | 'rest'
-  | 'boss';
+  | 'boss'
+  | 'roadGate'
+  | 'road'
+  | 'roadBend'
+  | 'clearing'
+  | 'gatehouse';
 
 /** A doorway on the unrotated piece: which side, which cell along it, and how far above the piece's floor (staircases). */
 export interface SocketDef {
@@ -472,6 +477,31 @@ export const KIT: Record<PieceKind, PieceDef> = {
   },
   // A dead end the party reaches at the far side of a floor: the rings to go deeper or go home.
   rest: { kind: 'rest', w: 3, d: 3, sockets: [s('s', 1)], room: false, title: 'A place to rest', pillars: [], braziers: [{ x: 9, z: 9 }] },
+  // The road kit (towns 3, `docs/towns.md` "The road"): a road's stretch is a chain of these on the same
+  // 6 m grid, flat, walled by what will be drawn as cliffs and trees. The camp between stretches is the
+  // rest room, so its rings and portal work as they do below ground.
+  roadGate: { kind: 'roadGate', w: 2, d: 2, sockets: [s('n', 0)], room: false, title: 'The town gate', pillars: [], braziers: [] },
+  road: { kind: 'road', w: 1, d: 2, sockets: [s('n', 0), s('s', 0)], room: false, title: 'The road', pillars: [], braziers: [] },
+  // A wide bend, so a stretch winds without a dungeon's tight corners.
+  roadBend: { kind: 'roadBend', w: 2, d: 2, sockets: [s('s', 0), s('e', 0)], room: false, title: 'The road bends', pillars: [], braziers: [] },
+  // An ambush: a fight room whose shut doors are the fallen tree or the overturned cart across the road.
+  // Its two ways are offset so the road crosses it on a slant; the trees stand clear of that line.
+  clearing: {
+    kind: 'clearing',
+    w: 4,
+    d: 4,
+    sockets: [s('s', 1), s('n', 2)],
+    room: true,
+    title: 'An ambush',
+    pillars: [
+      { x: 4, z: 5, radius: 0.8 },
+      { x: 20, z: 7, radius: 0.8 },
+      { x: 5, z: 19, radius: 0.8 },
+    ],
+    braziers: [],
+  },
+  // The last stretch's end: the tougher band at the new town's gatehouse.
+  gatehouse: { kind: 'gatehouse', w: 3, d: 3, sockets: [s('s', 1)], room: true, title: 'The gatehouse', pillars: [], braziers: [{ x: 9, z: 3 }] },
   // The last floor's end: the Warden's hall, as wide as the slice's arena.
   boss: {
     kind: 'boss',

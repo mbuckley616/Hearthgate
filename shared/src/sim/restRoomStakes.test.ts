@@ -115,11 +115,25 @@ describe('the rest room is the way out, not a vault (Michael, 31 Oct)', () => {
     const b = next.events.find((e): e is Banked => e.kind === 'banked')!;
     expect(b.coin).toBe(tuning.loop.coinPerRoom);
     expect(b.floor).toBe(2);
+    // Grave silver (towns 2): town one's dungeons pay it by the room, carried and banked as lumber is.
+    expect(tuning.loop.graveSilverPerRoom).toBeGreaterThan(0);
+    expect(purse.graveSilver).toBe(tuning.loop.graveSilverPerRoom);
+    expect(b.graveSilver).toBe(tuning.loop.graveSilverPerRoom);
+  });
+
+  it('pays the Warden\'s hall more grave silver, at the floor\'s depth', () => {
+    const s = session({ ...spec, floor: 3 });
+    const boss = s.world.level.dungeon!.pieces.find((pc) => pc.kind === 'boss');
+    s.host.sim.floor!.cleared.push(s.fights()[0].id, ...(boss ? [boss.id] : []));
+    const l = tuning.loop;
+    expect(boss).toBeDefined();
+    const mult = 1 + l.depthBonus * 2;
+    expect(s.host.runPurse()!.graveSilver).toBe(Math.round((2 * l.graveSilverPerRoom + l.bossGraveSilver) * mult));
   });
 
   it('loses the purse from the floors before with a wipe', () => {
     const s = session({ ...spec, floor: 2 });
-    s.host.receivePurse({ coin: 40, lumber: 8, stone: 6 });
+    s.host.receivePurse({ coin: 40, lumber: 8, stone: 6, graveSilver: 5 });
     s.host.sim.floor!.room = s.fights()[0].id;
     s.host.sim.run.phase = 'wave';
     for (const pl of s.host.sim.players) pl.mode = 'down';

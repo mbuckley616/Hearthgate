@@ -42,6 +42,8 @@ export interface JumpPoint {
   start?: FloorSpec['start'];
   /** A room with height on that floor (`FloorSpec.heights`, dungeon scale 5): only a jump makes one until rooms with height ship. */
   heights?: FloorSpec['heights'];
+  /** A stretch of road instead of the run's dungeon floor (`FloorSpec.road`, towns 3): only a jump makes one until roads are runs (towns 4). */
+  road?: true;
   hero: JumpHero;
   /** The card screen opens on this jump (the cards item); every other jump is a set moment it would cover. */
   cardChoice?: boolean;
@@ -397,6 +399,45 @@ export const JUMPS: readonly JumpPoint[] = [
     start: 'heights',
     hero: KNIGHT(6, 'iron'),
     henchmen: PARTY(6),
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
+    id: 'road-stretch',
+    name: 'A stretch of road',
+    question: 'Does the road read as one way on, and does each ambush close it until the fight ends?',
+    // Towns 3's road kit: the first of two stretches, the town gate to the camp. Drawn with the dungeon's
+    // walls and enemies until the outdoor look and the road's own roster come.
+    run: { ...crypt(1077, 2), level: 4 },
+    floor: 1,
+    road: true,
+    hero: KNIGHT(4, 'iron'),
+    henchmen: [{ style: 'bow', level: 4 }],
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
+    id: 'road-camp',
+    name: 'The roadside camp',
+    question: 'Does the camp between stretches read as a rest by a fire, with the way on and the way home?',
+    // The first stretch's far end (towns 3): the rest room on a road, its fire on the ground and both rings.
+    run: { ...crypt(1077, 2), level: 4 },
+    floor: 1,
+    road: true,
+    start: 'exit',
+    hero: KNIGHT(4, 'iron'),
+    henchmen: [{ style: 'bow', level: 4 }],
+    demo: WALK_IN_AND_LOOK,
+  },
+  {
+    id: 'road-gatehouse',
+    name: 'The gatehouse',
+    question: 'Does the gatehouse feel like the road\'s last, tougher fight, and its end?',
+    // The road's last stretch ends at the new town's gatehouse (towns 3), its band `dungeon.gatehouseBudget`.
+    run: { ...crypt(1077, 2), level: 4 },
+    floor: 2,
+    road: true,
+    start: 'exit',
+    hero: KNIGHT(4, 'iron'),
+    henchmen: [{ style: 'bow', level: 4 }],
     demo: WALK_IN_AND_FIGHT,
   },
 ];
