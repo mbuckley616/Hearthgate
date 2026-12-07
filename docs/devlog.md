@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 450, the road kit's pieces and a seeded stretch (Towns 3, part)
+
+**What changed**
+
+- `level/kit.ts`: the road kit on the 6 m grid, flat: `roadGate` (the town gate the party leaves, 2x2), `road` (a straight, 1x2), `roadBend` (a wide 2x2 bend), `clearing` (a 4x4 ambush room, its two ways offset so the road crosses on a slant, three trees standing clear of that line) and `gatehouse` (3x3, the last stretch's tougher fight). The camp between stretches is the rest room, so its rings and portal work as below ground.
+- `level/generate.ts`: `FloorSpec.road` builds a stretch (`generateRoad`) instead of a dungeon floor: one chain from the gate, straights and bends (about a third bends), `ambushCount` clearings (2 to 4, by length) spread evenly and never first out of the gate, ending in the camp, or the gatehouse on the road's last stretch. Seeded and pure; a try that winds into itself takes the next seed, as a floor's does. The ambush is a fight room, so its shut doors are the blocked road until the fight ends.
+- `level/floor.ts`: a road gets none of the dungeon's traps, tombs, lava, chasm, nave, gallery or secrets; its crates and barrels stay. The gate counts as the entrance for spots and torches. The minimap labels the gate IN and the gatehouse GATE; the editor names the pieces (not on its palette).
+- A jump, `road-stretch` (`JumpPoint.road`, passed by `FloorRules`): the first of two stretches, gate to camp, a level-4 Knight and a bow henchman. Drawn with the Crypt's walls and roster for now.
+- Tests: `level/road.test.ts` (the same two stretches from a spec and from its JSON, levels included; 720 stretches over 120 seeds, three lengths and both ends each one chain, flat, its ambushes counted and fought; a walk route gate to end, each ambush shutting its two ways, no dungeon set piece), `jumps.test.ts` (the jump's room builds the road, the party at the gate). check 843, test:net green.
+
+**Learned**
+
+- The dungeon's machinery already is the ambush: a fight room whose doors shut is a road closed ahead and behind until the fight ends, so the kit needed pieces and a chain, not new rules. The set pieces chose rooms by size, though, so tombs and spikes landed in clearings until a road turned them off.
+
+**Next**
+
+- The rest of Towns 3: the outdoor look (cliffs and trees for walls, sky and sun, the tree or cart across a shut way, the camp's fire), the road's own band (wolves, an ogre, bandits) and a stretch-ending gatehouse that ends the run, then the gate's second half, a bot party running both stretches to the end.
+- jump: road-stretch (walk the road from the gate; each clearing shuts until its fight ends; the camp's rings at the end).
+
 ## 2026-12-07: Session 449, tier III and IV priced in other towns' materials, behind a switch (Towns 2, done)
 
 **What changed**

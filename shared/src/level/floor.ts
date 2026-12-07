@@ -190,29 +190,31 @@ export function levelFromFloor(def: FloorDef): LevelDef {
   const torches: FloorLayout['torches'] = [];
   for (const info of pieces) torches.push(...torchesFor(info, def.pieces[info.id]));
   // A Forge floor's ember lake is its lava; every other floor keeps D6's strips.
-  const emberLake = emberLakeFor(def, pieces, openMiddle);
-  const lava = emberLake ? emberLake.lava : lavaFor(def, pieces);
+  // A road (towns 3) is outdoors: none of the dungeon's traps, tombs or set pieces; its crates and barrels stay.
+  const road = !!def.spec.road;
+  const emberLake = road ? null : emberLakeFor(def, pieces, openMiddle);
+  const lava = emberLake ? emberLake.lava : road ? [] : lavaFor(def, pieces);
   if (lava.length) {
     const room = pieces[lava[0].piece];
     room.title = emberLake ? EMBER_LAKE_TITLE : LAVA_TITLE;
     // Nobody wakes standing in it.
     room.spots = room.spots.filter((sp) => !lava.some((l) => sp.x > l.minX - 1 && sp.x < l.maxX + 1 && sp.z > l.minZ - 1 && sp.z < l.maxZ + 1));
   }
-  let spikes = spikesFor(def, pieces, lava);
+  let spikes = road ? [] : spikesFor(def, pieces, lava);
   // Nobody wakes standing on spikes either.
   for (const t of spikes) {
     const room = pieces[t.piece];
     room.spots = room.spots.filter((sp) => Math.abs(sp.x - t.x) > SPIKE_SIZE / 2 + 0.6 || Math.abs(sp.z - t.z) > SPIKE_SIZE / 2 + 0.6);
   }
-  const blades = bladesFor(def, pieces, spikes);
-  const crumble = crumbleFor(def, pieces, lava, spikes);
+  const blades = road ? [] : bladesFor(def, pieces, spikes);
+  const crumble = road ? [] : crumbleFor(def, pieces, lava, spikes);
   // Nobody wakes on a tile that will fall.
   for (const t of crumble) {
     const room = pieces[t.piece];
     room.spots = room.spots.filter((sp) => Math.abs(sp.x - t.x) > CRUMBLE_SIZE / 2 + 0.6 || Math.abs(sp.z - t.z) > CRUMBLE_SIZE / 2 + 0.6);
   }
   const crumbleWalls = crumble.map(crumbleCollider);
-  const sarcophagi = sarcophagiFor(def, pieces, lava, spikes, crumble, openMiddle);
+  const sarcophagi = road ? [] : sarcophagiFor(def, pieces, lava, spikes, crumble, openMiddle);
   // Nobody wakes inside a tomb, nor pressed against one.
   for (const t of sarcophagi) {
     const room = pieces[t.piece];
@@ -221,7 +223,7 @@ export function levelFromFloor(def: FloorDef): LevelDef {
     room.spots = room.spots.filter((sp) => rectDistance(r, sp.x, sp.z) > 0.9);
   }
   // After the props' and tombs' places are settled, so adding it moved neither; it takes rooms without tombs.
-  const daises = daisesFor(def, pieces, lava, spikes, crumble, sarcophagi);
+  const daises = road ? [] : daisesFor(def, pieces, lava, spikes, crumble, sarcophagi);
   // Nobody wakes on its steps: a room's spots stay on its own floor, and the dais is the ground to take.
   for (const d of daises) {
     const room = pieces[d.piece];
@@ -229,13 +231,15 @@ export function levelFromFloor(def: FloorDef): LevelDef {
     room.spots = room.spots.filter((sp) => rectDistance(daisRect(d), sp.x, sp.z) > 0.6);
   }
   // The Warden's gallery of tombs (dungeon scale 4), after the dais so the boss's hall is still bare to it.
-  for (const t of galleryFor(def, pieces, tuning.dungeon.bossHalls)) {
+  for (const t of road ? [] : galleryFor(def, pieces, tuning.dungeon.bossHalls)) {
     sarcophagi.push(t);
     const room = pieces[t.piece];
     room.spots = room.spots.filter((sp) => rectDistance(sarcRect(t), sp.x, sp.z) > 0.9);
   }
   // The chasm hall takes a room none of the others did.
-  const chasm = chasmFor(
+  const chasm = road
+    ? null
+    : chasmFor(
     def,
     pieces,
     (p) => lava.some((l) => l.piece === p.id) || spikes.some((t) => t.piece === p.id) || crumble.some((t) => t.piece === p.id) || sarcophagi.some((t) => t.piece === p.id) || daises.some((d) => d.piece === p.id),
@@ -244,9 +248,11 @@ export function levelFromFloor(def: FloorDef): LevelDef {
   // Nobody wakes over the drop.
   if (chasm) pieces[chasm.piece].spots = pieces[chasm.piece].spots.filter((sp) => !nearChasm(chasm, sp.x, sp.z, 1));
   // Reads only the pieces, so it moves nothing placed before it; worked out here so the room with height keeps out of it.
-  const processional = processionalFor(def, pieces);
+  const processional = road ? null : processionalFor(def, pieces);
   // The room with height (dungeon scale 5) takes a room no set piece did.
-  const heights = galleryRoomFor(
+  const heights = road
+    ? null
+    : galleryRoomFor(
     def,
     pieces,
     (p) =>
@@ -278,7 +284,7 @@ export function levelFromFloor(def: FloorDef): LevelDef {
   if (lootHeap) props = props.filter((pr) => pr.piece !== lootHeap.piece || rectDistance(lootHeap, pr.x, pr.z) > 0.8).map((pr, id) => ({ ...pr, id }));
   // After everything else is placed, so a seed builds the same floor with a crack in it as without.
   // A crack behind a gallery would open under it: the room with height has none.
-  const secrets = secretsFor(def, pieces, lava, spikes, crumble, sarcophagi, daises).filter((sr) => !heights || sr.piece !== heights.piece);
+  const secrets = (road ? [] : secretsFor(def, pieces, lava, spikes, crumble, sarcophagi, daises)).filter((sr) => !heights || sr.piece !== heights.piece);
   const treasure = treasureFor(def, pieces, secrets);
   const smashable = [...props, ...secrets.flatMap((sr) => [sr.crack, sr.chest]), ...treasure.map((t) => t.chest)];
   const bounds = {
@@ -388,7 +394,7 @@ function pieceInfo(p: Piece, seed: number, caveHall = false): PieceInfo {
   const info: PieceInfo = { id: p.id, kind: p.kind, title: def.title, bounds: b, inner, y, top, fight: p.fight, doors, spots: [], pillars, braziers, ramp, rings, blocks, wallH: wallHeightFor(p.kind) };
   if (def.elbow) info.elbow = at(def.elbow.x, def.elbow.z);
   if (heap) info.lootHeap = heap;
-  if (def.room || p.kind === 'rest' || p.kind === 'entrance') info.spots = spotsFor(info);
+  if (def.room || p.kind === 'rest' || p.kind === 'entrance' || p.kind === 'roadGate') info.spots = spotsFor(info);
   // Nobody wakes in the hoard.
   if (heap) info.spots = info.spots.filter((sp) => rectDistance(heap, sp.x, sp.z) > 1.2);
   return info;
@@ -567,7 +573,7 @@ function clustersFor(
 /** Torches on a piece's walls: every other wall cell in a room, one per cell in a hall, never over a doorway. */
 function torchesFor(info: PieceInfo, p: Piece): FloorLayout['torches'] {
   const out: FloorLayout['torches'] = [];
-  const room = KIT[p.kind].room || p.kind === 'rest' || p.kind === 'entrance';
+  const room = KIT[p.kind].room || p.kind === 'rest' || p.kind === 'entrance' || p.kind === 'roadGate';
   const b = info.bounds;
   const sides: Side[] = room ? ['n', 'e', 's', 'w'] : p.w >= p.d ? ['n'] : ['w'];
   for (const side of sides) {

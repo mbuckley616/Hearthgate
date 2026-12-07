@@ -175,6 +175,17 @@ describe('jump points', () => {
     expect(d).toBeLessThan(3.5);
   });
 
+  it('road-stretch: the room builds the first stretch of road, the gate to the camp, the party at the gate', () => {
+    const w = worldOf(floorRoom({ jump: 'road-stretch' }).rules);
+    const layout = w.level.dungeon!;
+    expect(layout.def.spec.road).toBe(true);
+    expect(layout.pieces[layout.def.entrance].kind).toBe('roadGate');
+    expect(layout.pieces[layout.def.exit].kind).toBe('rest');
+    expect(layout.pieces.filter((p) => p.kind === 'clearing').length).toBeGreaterThanOrEqual(2);
+    const gate = layout.pieces[layout.def.entrance].bounds;
+    expect(w.level.spawn.x > gate.minX && w.level.spawn.x < gate.maxX && w.level.spawn.z > gate.minZ && w.level.spawn.z < gate.maxZ).toBe(true);
+  });
+
   it('a village jump: the table village, its hires back at their level, and a floor room ignores it', () => {
     const sent: ToPeer[] = [];
     const peers: string[] = [];

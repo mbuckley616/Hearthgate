@@ -309,7 +309,7 @@ function drawPlan(layout: FloorLayout, cleared: readonly number[], opened: reado
  * Gravehand a story's last hall is often not the Warden's (critic, 19 Nov).
  */
 export function pieceLabel(kind: PieceInfo['kind']): string {
-  return kind === 'entrance' ? 'IN' : kind === 'rest' ? 'REST' : kind === 'boss' ? 'BOSS' : '';
+  return kind === 'entrance' || kind === 'roadGate' ? 'IN' : kind === 'gatehouse' ? 'GATE' : kind === 'rest' ? 'REST' : kind === 'boss' ? 'BOSS' : '';
 }
 
 function label(g: CanvasRenderingContext2D, p: PieceInfo, X: (x: number) => number, Y: (z: number) => number): void {

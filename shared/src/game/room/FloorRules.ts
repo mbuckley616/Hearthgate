@@ -33,7 +33,7 @@ export class FloorRules<Seat = unknown> extends RoomRules<Seat> {
     // A jump may stand in a dungeon type with no runs open yet (the ember lake's Forge-Depths): only from the table.
     if (jump?.run.type) plan.type = jump.run.type;
     const floor = typeof options.floor === 'number' ? Math.max(1, Math.min(plan.floors, Math.round(options.floor))) : 1;
-    const spec = { ...floorSpecFor(plan, floor), ...(jump?.start ? { start: jump.start } : {}), ...(jump?.heights ? { heights: jump.heights } : {}) };
+    const spec = { ...floorSpecFor(plan, floor), ...(jump?.start ? { start: jump.start } : {}), ...(jump?.heights ? { heights: jump.heights } : {}), ...(jump?.road ? { road: true as const } : {}) };
     link.log(`floor ${spec.floor} of ${spec.floors}, seed ${spec.seed}, ${spec.pieces} pieces${jump ? `, jump ${jump.id}` : ''}`);
     super(link, floorLevel(spec), jump ?? null);
     this.homeCode = home;
