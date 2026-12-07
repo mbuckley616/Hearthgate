@@ -6,7 +6,10 @@ import type { HitSpec } from './combat';
 import { addPlayer, type Loadout } from './coop';
 import { createEnemy } from './enemies';
 import { xpForLevel } from './gear';
-import { deadeye, fanOfKnives, isHidden, shadowPass, shadowStrike, shadowstep, smokeBomb } from './specs';
+import { deadeye, fanOfKnives, isHidden, shadowPass, shadowStrike, shadowstep, smokeBomb, stepVenom } from './specs';
+import { damageEnemy } from './combat';
+import { idleCommand } from './types';
+import { stepSim } from './world';
 import { emptyTalents } from './talents';
 import type { EnemyState, ProjectileState, SimState } from './types';
 import { createSimState } from './world';
@@ -119,5 +122,41 @@ describe("the Rogue's cards", () => {
     expect(crit(['rogue.deadeye'], between)).toBe(1);
     expect(crit(['rogue.deadeye', 'rogue.cold-eye'], between)).toBe(tuning.specs.deadeyeCritMult);
     expect(crit(['rogue.deadeye', 'rogue.killing-blow'], 0)).toBe(tuning.specs.treeDeadeyeCritMult);
+  });
+
+  it('Venom Blades: every dagger blow or knife adds a stack of poison; Lingering Venom higher; Toxic Bite harder', () => {
+    const stabbed = (cards: string[], n = 1) => {
+      const { s, e } = scene(cards);
+      for (let i = 0; i < n; i++) damageEnemy(s, e, { ...hit(), style: 'sword' });
+      return { s, e };
+    };
+    expect(stabbed([]).e.venom).toBeUndefined();
+    expect(stabbed(['rogue.venom-blades']).e.venom?.stacks).toBe(1);
+    expect(stabbed(['rogue.venom-blades'], 20).e.venom?.stacks).toBe(Math.round(tuning.specs.venomMaxStacks));
+    expect(stabbed(['rogue.venom-blades', 'rogue.lingering-venom'], 20).e.venom?.stacks).toBe(Math.round(tuning.specs.treeVenomStacks));
+    // A poison's own tick adds nothing.
+    const { s, e } = stabbed(['rogue.venom-blades']);
+    damageEnemy(s, e, { ...hit(), style: 'bow', dot: true });
+    expect(e.venom?.stacks).toBe(1);
+    const bite = (cards: string[]) => {
+      const t = stabbed(cards);
+      const before = t.e.hp;
+      t.s.time = t.e.venom!.next;
+      stepVenom(t.s, t.e, 1.8);
+      return before - t.e.hp;
+    };
+    expect(bite(['rogue.venom-blades', 'rogue.toxic-bite'])).toBeCloseTo(bite(['rogue.venom-blades']) * tuning.specs.treeVenomMult);
+  });
+
+  it('Vanish: every dodge hides him a moment, in a puff of smoke', () => {
+    const dodge = (cards: string[]) => {
+      const { s, p } = scene(cards, 8);
+      p.stamina = 1000;
+      stepSim(s, { p1: { ...idleCommand(), aimX: 0, aimZ: -1, moveX: 1, dodge: true } }, 1 / 60, world);
+      expect(p.mode).toBe('dodge');
+      return { hidden: isHidden(s, p), smoke: s.events.some((ev) => ev.kind === 'smokeBomb') };
+    };
+    expect(dodge([])).toEqual({ hidden: false, smoke: false });
+    expect(dodge(['rogue.vanish'])).toEqual({ hidden: true, smoke: true });
   });
 });

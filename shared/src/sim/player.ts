@@ -1,7 +1,7 @@
 import { FAMILY_ANIM, abilityTiming, enemyStats, stringAnim, stringMoveFor, tuning } from '../config/tuning';
 import { stepHeld } from './gravehand';
 import { loseFocusOnSwap } from './focus';
-import { galeReady, inStance, shadowPass, specCrescendo } from './specs';
+import { galeReady, inStance, shadowPass, specCrescendo, vanishOnDodge } from './specs';
 import { groundHeight, type World } from '../level/arena';
 import { resolveCircle, sweptDistance, type Collider } from '../level/geometry';
 import { abilityReady, freeAim, pickSoftTarget, startAbility, stepAbility, targetingRange } from './abilities';
@@ -199,6 +199,7 @@ function startDodge(state: SimState, p: PlayerState, cmd: PlayerCommand, moveMag
   }
   p.dodgeCooldown = tuning.dodge.minGapMs / 1000;
   p.invulnerable = false;
+  vanishOnDodge(state, p);
   // Dodge along move input; with no direction held, hop backward (Michael's call).
   p.dodgeBackstep = moveMag <= 0.01;
   p.dodgeDist = tuning.dodge.distance * (p.dodgeBackstep && !free ? tuning.dodge.backstepDistanceFrac : 1);

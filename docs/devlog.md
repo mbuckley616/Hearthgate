@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 422, Venom Blades and Vanish (the cards item, part)
+
+**What changed**
+
+- Venom Blades, once learned: every blow of a Rogue's daggers and every knife that lands adds a stack of Venom Volley's poison (`venomBlade` after a hit's damage in `damageEnemy`, `addVenom` the one stacking rule both share); a poison's own tick adds nothing. The Rogue's Lingering Venom builds higher and lasts longer, Toxic Bite bites harder.
+- Vanish, once learned: every dodge hides him from enemies for `specs.vanishSeconds` (0.75 s, on the panel), in a puff of the Smoke Bomb's smoke, never cutting a longer smoke short. Stepped as the dodge starts, so prediction agrees.
+- `rogueCards.test.ts` gains 2 tests (7).
+
+check green (1008).
+
+**Learned**
+
+- Every class's cards now act but the new small ones; the venom rule was one function in two places, so it is one now.
+
+**Next**
+
+- Shield Slam, Triple Shot, Quick Riposte, Quick Draw and Steady Guard (each new, each small); then the Crescendo cards (Judgement, Blade Tempest, Army of the Dead, Cataclysm, Wildwood, Stormcaller, Thousand Cuts) as abilities of their own; then jumps for the classes' cards.
+- jump: party-four (the hero is a Rogue) shows none of these until a jump carries the cards; a rogue-cards jump comes with the jumps session.
+
 ## 2026-12-07: Session 421, the Rogue's cards act (the cards item, part)
 
 **What changed**

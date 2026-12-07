@@ -13,7 +13,7 @@ import { focusBonus } from './focus';
 import { pilferOn, spillSack } from './pilfer';
 import { spendStamina, staminaMax } from './stamina';
 import { countPayoff, masteryPayoffMult, masteryTwists } from './mastery';
-import { consecratedMult, elementFor, guardHoldsHeavy, hexedMult, inStance, holyPulse, isRooted, markedMult, masteryTwist, shadowStrike, warlockHex } from './specs';
+import { consecratedMult, elementFor, guardHoldsHeavy, hexedMult, inStance, holyPulse, isRooted, markedMult, masteryTwist, shadowStrike, venomBlade, warlockHex } from './specs';
 
 /** Seconds a combo setup stays open: Long fuse (T6c) stretches the setter's. */
 export function comboWindow(hero: PlayerState | undefined): number {
@@ -287,6 +287,7 @@ export function damageEnemy(state: SimState, e: EnemyState, hit: HitSpec): boole
   e.hp -= damage;
   e.lastHitAt = state.time;
   warlockHex(state, e, hero, hit, Math.min(damage, damage + e.hp), e.hex !== undefined);
+  venomBlade(state, e, hero, hit);
   // Flow (C2): an attack's earnings land with its first hit, so a swing at nothing earns nothing.
   if (hero?.flow && hero.flow.pending > 0 && !hit.dot) {
     gainFlow(hero, hero.flow.pending);

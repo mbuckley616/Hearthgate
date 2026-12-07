@@ -1118,13 +1118,29 @@ export function deadeye(owner: PlayerState | undefined, pr: ProjectileState, e: 
  * running keeps its beat, so a fresh arrow never makes a tick come early.
  */
 export function venomVolley(state: SimState, owner: PlayerState | undefined, pr: ProjectileState, e: EnemyState): void {
+  if (!owner || (owner.spec?.bow !== 'assassin' && pr.card !== 'ranger.venom-volley') || !pr.marks) return;
+  addVenom(state, owner, e);
+}
+
+/**
+ * Venom Blades (the Rogue's card): every blow of a Rogue's daggers and every knife that lands adds a
+ * stack of Venom Volley's poison. Called after a hit's damage; a poison's own tick adds nothing.
+ */
+export function venomBlade(state: SimState, e: EnemyState, hero: PlayerState | undefined, hit: HitSpec): void {
+  if (!hero || hit.dot || (hit.style !== 'sword' && hit.style !== 'bow') || e.hp <= 0 || !hasCard(hero, 'rogue.venom-blades')) return;
+  addVenom(state, hero, e);
+}
+
+/** A stack of poison from this hero on this enemy, up to the cap, kept going `specs.venomSeconds` from now. */
+function addVenom(state: SimState, owner: PlayerState, e: EnemyState): void {
   const s = tuning.specs;
-  if (!owner || (owner.spec?.bow !== 'assassin' && pr.card !== 'ranger.venom-volley') || !pr.marks || s.venomSeconds <= 0 || s.venomDamage <= 0 || !isTargetable(e)) return;
+  if (s.venomSeconds <= 0 || s.venomDamage <= 0 || !isTargetable(e)) return;
   const v = e.venom && e.venom.until > state.time ? e.venom : undefined;
   // Lingering Venom the card is the tree's Virulence and Lingering Venom together.
-  const cap = nodeOrCard(owner, 'bow', 'virulence', 'ranger.lingering-venom') ? s.treeVenomStacks : s.venomMaxStacks;
+  const lingering = hasCard(owner, 'rogue.lingering-venom');
+  const cap = nodeOrCard(owner, 'bow', 'virulence', 'ranger.lingering-venom') || lingering ? s.treeVenomStacks : s.venomMaxStacks;
   const stacks = Math.min(Math.max(1, Math.round(cap)), (v?.stacks ?? 0) + 1);
-  const seconds = nodeOrCard(owner, 'bow', 'lingering-venom', 'ranger.lingering-venom') ? s.treeVenomSeconds : s.venomSeconds;
+  const seconds = nodeOrCard(owner, 'bow', 'lingering-venom', 'ranger.lingering-venom') || lingering ? s.treeVenomSeconds : s.venomSeconds;
   e.venom = { by: owner.id, stacks, until: state.time + seconds, next: v ? v.next : state.time + s.venomTickMs / 1000 };
   state.events.push({ kind: 'venom', playerId: owner.id, enemyId: e.id, stacks, x: e.x, y: e.y, z: e.z });
 }
@@ -1144,7 +1160,7 @@ export function stepVenom(state: SimState, e: EnemyState, height: number): void 
   if (state.time < v.next) return;
   v.next += Math.max(0.05, tuning.specs.venomTickMs / 1000);
   const owner = state.players.find((o) => o.id === v.by);
-  const bite = owner && nodeOrCard(owner, 'bow', 'toxic-bite', 'ranger.toxic-bite') ? tuning.specs.treeVenomMult : 1;
+  const bite = owner && (nodeOrCard(owner, 'bow', 'toxic-bite', 'ranger.toxic-bite') || hasCard(owner, 'rogue.toxic-bite')) ? tuning.specs.treeVenomMult : 1;
   damageEnemy(state, e, {
     attackerId: v.by,
     damage: tuning.specs.venomDamage * v.stacks * bite,
@@ -1172,6 +1188,17 @@ export function smokeBomb(state: SimState, p: PlayerState): void {
   // Smoke Step (the cards item): the smoke readies From the Shadows.
   if (hasCard(p, 'rogue.smoke-step')) primeShadow(state, p);
   p.hiddenUntil = state.time + (hasNode(p, 'thick-smoke') || hasCard(p, 'rogue.thick-smoke') ? tuning.specs.treeSmokeSeconds : tuning.specs.smokeSeconds);
+  state.events.push({ kind: 'smokeBomb', playerId: p.id, x: p.x, y: p.y, z: p.z });
+}
+
+/**
+ * Vanish (the Rogue's card): as a dodge starts, a puff of smoke hides him `specs.vanishSeconds`, never
+ * cutting short a Smoke Bomb's. Stepped in stepPlayer, both sides; only the server's enemies read it.
+ */
+export function vanishOnDodge(state: SimState, p: PlayerState): void {
+  const t = tuning.specs.vanishSeconds;
+  if (t <= 0 || !hasCard(p, 'rogue.vanish')) return;
+  p.hiddenUntil = Math.max(p.hiddenUntil ?? 0, state.time + t);
   state.events.push({ kind: 'smokeBomb', playerId: p.id, x: p.x, y: p.y, z: p.z });
 }
 

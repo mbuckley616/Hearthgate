@@ -3307,6 +3307,8 @@ export const tuning = {
     deadeyeCritMult: 2,
     /** Smoke Bomb (the Assassin's Disengage): how long enemies lose the Assassin. */
     smokeSeconds: 2,
+    /** Vanish (the Rogue's card): every dodge hides him from enemies this long, a puff of the Smoke Bomb's smoke. */
+    vanishSeconds: 0.75,
     /** Venom Volley (the Assassin's Volley): each Volley arrow that lands adds a stack of poison, up to `venomMaxStacks`, each dealing `venomDamage` every `venomTickMs`; a new stack keeps it going `venomSeconds` more. */
     venomSeconds: 4,
     venomMaxStacks: 5,
@@ -4527,6 +4529,7 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'specs.deadeyeBackDeg': [0, 90, 5],
   'specs.deadeyeCritMult': [1, 5, 0.05],
   'specs.smokeSeconds': [0, 6, 0.1],
+  'specs.vanishSeconds': [0, 3, 0.05],
   'specs.venomSeconds': [0, 12, 0.5],
   'specs.venomMaxStacks': [1, 10, 1],
   'specs.venomTickMs': [100, 2000, 50],
