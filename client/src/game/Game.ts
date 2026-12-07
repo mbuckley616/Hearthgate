@@ -83,6 +83,10 @@ import { findDungeon, playableDungeons } from '../editor/store';
 import { LockOn } from './LockOn';
 import { JumpDemo } from './jumpDemo';
 import { Profile } from './Profile';
+import { CardScreen } from '../ui/CardScreen';
+import { nextChoice } from '@hearthgate/shared/sim/cards';
+import { heroLevel } from '@hearthgate/shared/sim/gear';
+import { fightOn } from '@hearthgate/shared/sim/player';
 import { jumpById } from '@hearthgate/shared/game/jumps';
 import { restartJump, showJumpBanner } from '../ui/jumps';
 
@@ -167,6 +171,16 @@ export class Game {
   private rite: BuildingId | null = null;
   /** The village from above (P14, M or Start in the village). */
   private readonly villageMap = new VillageMap(() => this.closeVillageMap());
+  /** The card screen (the cards item): a choice waiting opens it once no fight is on. */
+  private readonly cardScreen = new CardScreen(
+    (id) => this.learnCard(id),
+    () => {
+      this.cardsLater = true;
+      this.kbm.requestPointerLock();
+    },
+  );
+  /** Later on the card screen: it waits for the next fight to end. */
+  private cardsLater = false;
   /** The shot behind Old Fenn's hiring board: the three for hire, in a row before his bar. */
   private hireShot(): { from: THREE.Vector3; at: THREE.Vector3 } | null {
     const tavern = this.world.level.village?.interiors.find((r) => r.building === 'tavern');
@@ -469,6 +483,11 @@ export class Game {
     canvas.addEventListener('click', () => this.kbm.requestPointerLock());
     this.runUi.onHome = () => this.session.request({ k: 'home' });
     document.addEventListener('pointerlockchange', () => {
+      // A lock asked for as one card was taken can land after the next choice opened: the pointer is the screen's.
+      if (this.kbm.pointerLocked && this.cardScreen?.visible) {
+        this.kbm.exitPointerLock();
+        return;
+      }
       if (this.kbm.pointerLocked) this.paused = false;
       else if (!this.panelOpen()) {
         this.paused = true;
@@ -1085,6 +1104,9 @@ export class Game {
     } else if (this.villageMap.visible) {
       this.villageMap.handle(actions, realDt);
       actions = emptyFrame();
+    } else if (this.cardScreen.visible) {
+      this.cardScreen.handle(actions, realDt);
+      actions = emptyFrame();
     }
 
     // Slow motion is the server's (debug.slowMo through the panel or backslash); each snapshot says how fast it runs.
@@ -1192,6 +1214,7 @@ export class Game {
     if (closeSummary) this.summary.hide();
     this.talkTo(this.villagerInReach(this.me()), actions.pressed.has('interact') && !closeSummary, realDt);
     if ((this.lastPhase === 'won' || this.lastPhase === 'lost') && world.run.phase === 'ante') this.restarted();
+    this.offerCards(world);
     this.lastPhase = world.run.phase;
 
     // Present.
@@ -1259,7 +1282,7 @@ export class Game {
     this.cam.setShoulder(free);
     this.aim = free && curr ? freeAimFrom(this.cam.camera, curr, world, worldNow(this.world, world).colliders) : null;
     const aim = this.cam.basis();
-    this.reticle.update(this.cam.camera, world, curr, this.hero.root.position, { x: aim.fx, z: aim.fz }, this.lockOn.targetId, !this.equip.visible && !this.store.visible && !this.bank.visible && !this.portalMenu.visible && !this.hire.visible && !this.keeperCard.visible && !this.villageMap.visible && !ended && this.overlay.style.display === 'none', realDt, this.aim);
+    this.reticle.update(this.cam.camera, world, curr, this.hero.root.position, { x: aim.fx, z: aim.fz }, this.lockOn.targetId, !this.equip.visible && !this.store.visible && !this.bank.visible && !this.portalMenu.visible && !this.hire.visible && !this.keeperCard.visible && !this.villageMap.visible && !this.cardScreen.visible && !ended && this.overlay.style.display === 'none', realDt, this.aim);
     if (this.room instanceof FloorView) {
       this.room.sync(world.floor && world.run.gateClosed ? world.floor.room : -1, this.hero.root.position, clearsLeft(this.world, world), world.floor?.cleared);
       this.gfx.followShadow(this.hero.root.position.x, this.hero.root.position.z);
@@ -1633,7 +1656,43 @@ export class Game {
 
   /** Whether a screen that takes the keys is up. */
   private menuUp(): boolean {
-    return this.equip.visible || this.store.visible || this.bank.visible || this.portalMenu.visible || this.hire.visible || this.keeperCard.visible || this.villageMap.visible;
+    return this.equip.visible || this.store.visible || this.bank.visible || this.portalMenu.visible || this.hire.visible || this.keeperCard.visible || this.villageMap.visible || this.cardScreen.visible;
+  }
+
+  /**
+   * The card screen opens on a choice waiting (`nextChoice`) when no fight is on, never mid-fight
+   * (the progression note's screens), and not over another screen, the pause card, the run's card or a
+   * downed hero. A jump is a set moment, so only a jump made for it opens the screen.
+   */
+  private offerCards(world: SimState): void {
+    if (fightOn(world)) {
+      this.cardsLater = false;
+      return;
+    }
+    if (this.cardScreen.visible || this.cardsLater || this.paused || this.menuUp() || this.summary.visible || this.rite || this.title.visible || this.wiped) return;
+    if (!this.session.playing || (this.jump && !this.jump.cardChoice)) return;
+    const me = this.me();
+    const cls = this.profile.data.heroClass;
+    if (!me || me.mode === 'down' || !cls) return;
+    const choice = nextChoice(cls, heroLevel(this.profile.data), this.profile.cards);
+    if (!choice) return;
+    this.cardScreen.open(choice.level, choice.cards);
+    this.kbm.exitPointerLock();
+    this.updateOverlay();
+  }
+
+  /** A card taken: on the save, then the loadout to the room, which checks it (`cardsProblem`). */
+  private learnCard(id: string): void {
+    const p = this.me();
+    if (p) this.profile.syncFrom(p);
+    if (this.profile.learnCard(id)) {
+      this.profile.save();
+      this.sfx.fanfare();
+      this.applyProfile(false);
+    } else this.sfx.refuse();
+    // Another choice waiting opens next frame; the pointer stays free for it.
+    const cls = this.profile.data.heroClass;
+    if (!cls || !nextChoice(cls, heroLevel(this.profile.data), this.profile.cards)) this.kbm.requestPointerLock();
   }
 
   private handleMetaActions(actions: ActionFrame): void {
@@ -1675,6 +1734,10 @@ export class Game {
       return;
     }
     // M, Start and B the map takes itself (VillageMap.handle), so the press that closes it never reopens it.
+    if (this.cardScreen.visible && actions.pressed.has('menuBack')) {
+      this.cardScreen.later();
+      return;
+    }
     if (this.villageMap.visible && (actions.pressed.has('inventory') || actions.pressed.has('menuBack'))) {
       this.closeVillageMap();
       return;
@@ -1804,7 +1867,7 @@ export class Game {
 
   /** A screen of its own is up: the hero screen, a keeper's menu, the title or the end card. */
   private panelOpen(): boolean {
-    return this.debug.visible || this.equip.visible || !!this.store?.visible || !!this.bank?.visible || !!this.portalMenu?.visible || !!this.hire?.visible || !!this.keeperCard?.visible || !!this.villageMap?.visible || !!this.title?.visible || this.wiped;
+    return this.debug.visible || this.equip.visible || !!this.store?.visible || !!this.bank?.visible || !!this.portalMenu?.visible || !!this.hire?.visible || !!this.keeperCard?.visible || !!this.villageMap?.visible || !!this.cardScreen?.visible || !!this.title?.visible || this.wiped;
   }
 
   private openVillageMap(): void {

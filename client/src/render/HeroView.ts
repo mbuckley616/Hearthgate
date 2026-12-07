@@ -204,6 +204,18 @@ const ABILITY_POSES: Record<AbilityKind, { windup: UpperPose; strike: UpperPose;
     strike: pose(SWORD_GUARD, { crouch: 0.14, lean: 32, offYaw: 8, offHeight: 0.26, offReach: 0.46, handYaw: -60, handHeight: 0, handReach: 0.3, bladeYaw: -170, bladePitch: 10 }),
     hop: 0,
   },
+  // The Rogue's Shadowstep (class abilities): low and coiled, then the blade driven in from behind.
+  shadowstep: {
+    windup: pose(SWORD_GUARD, { crouch: 0.26, lean: 18, offYaw: 30, offHeight: 0.1, offReach: 0.2, handYaw: -30, bladeYaw: -120, bladePitch: 30 }),
+    strike: pose(SWORD_GUARD, { crouch: 0.12, lean: 26, offYaw: 10, offHeight: 0.2, offReach: 0.4, handYaw: 10, handHeight: 0.1, handReach: 0.5, bladeYaw: -10, bladePitch: 0 }),
+    hop: 0,
+  },
+  // The Rogue's Fan of Knives: arms crossed in, then flung wide as the knives leave.
+  fanOfKnives: {
+    windup: pose(SWORD_GUARD, { crouch: 0.18, twist: 25, offYaw: 40, offHeight: 0.2, offReach: 0.1, handYaw: -40, handReach: 0.1 }),
+    strike: pose(SWORD_GUARD, { crouch: 0.06, twist: -20, offYaw: -60, offHeight: 0.3, offReach: 0.5, handYaw: 60, handHeight: 0.3, handReach: 0.5, lean: -4 }),
+    hop: 0.1,
+  },
   // The shield bash (C4): the off arm drives the shield out, the sword held back.
   bash: {
     windup: pose(SWORD_GUARD, { crouch: 0.16, lean: 6, offYaw: 30, offHeight: 0.24, offReach: 0.2, twist: 20 }),

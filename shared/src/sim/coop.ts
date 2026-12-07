@@ -47,6 +47,8 @@ export interface Loadout {
   mastery?: ComboMastery;
   /** The hero's class (the progression cut's classes item); absent on a save from before the class screen. */
   heroClass?: HeroClass;
+  /** The cards learned (the cards item), by id; checked against the class and the level in `readLoadout`. */
+  cards?: string[];
 }
 
 /** Put a loadout on a hero; refill = full health (between runs). */

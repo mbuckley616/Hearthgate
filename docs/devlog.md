@@ -2,6 +2,90 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 413, the card screen (the cards item, part)
+
+**What changed**
+
+- `nextChoice(class, level, learned)` in `shared/src/sim/cards.ts`: the first choice a hero has not made (each card learned is one choice made), offered as at its own level, so an old save at 20 with no cards walks its choices from 2 one at a time; none when nothing is left to offer.
+- The card screen (`client/src/ui/CardScreen.ts`): "Level N: learn one" over two or three cards side by side, each the kind's mark as its picture and on its corner, a name and one line; left and right (A and D, the arrows, the stick or d-pad) choose, F or A takes, a click or a tap takes at once, Esc or B is Later. Cards are 300 px tall on a desktop, stacked rows at least 76 px on a phone; the first card is chosen on open.
+- `Game.offerCards`: it opens when no fight is on (`fightOn`), never over another screen, the pause card, the run's card or a downed hero; Later waits for the next fight to end. A pick goes on the save (`Profile.learnCard`), plays the fanfare and sends the loadout, which the room checks (`cardsProblem`). A pick with another choice waiting keeps the pointer free, and a pointer lock that lands while the screen is up is let go, so a mouse can take the second card.
+- Jumps are set moments, so only a jump marked `cardChoice` opens it: the new `card-choice` jump stands a level-4 Knight in a fresh village with two choices waiting.
+- Cards still do nothing in the fight, and there is no Abilities tab yet.
+- Tests: `cards.test.ts` (none at 1, one at 2 and none once made, every class's missed choices walked one at a time from 20); `tests/card-screen.e2e.ts` (at 1920x1080 and 390x844: keys take the level-2 choice, a click the level-4 one, both saved, then nothing waiting; Later learns nothing; another jump never opens it).
+
+check green (958); test:net green; card-screen, jumps, class-screen, smoke and menus-focus e2e green.
+
+**Learned**
+
+- A pointer lock asked for on a pick is granted after the next frame opened the next choice, so the mouse was captured on the second screen; the lock is now let go whenever it lands with the screen up.
+
+**Next**
+
+- The Abilities tab on the hero screen: the learned list, slots 1 and 2 where `slotsOpen` allows, the Sorceress's attunement; then each card's effect, moved from its specialization; cards with pictures of their own.
+- jump: card-choice
+
+## 2026-12-07: Session 412, the cards learned on the save and the loadout (the cards item, part)
+
+**What changed**
+
+- `Loadout.cards` (ids, oldest first) and `readLoadout`'s check: only with a class, and refused when `cardsProblem` finds one that is another class's, past the hero's level, learned twice, an upgrade without its need, Glide, or more cards than choices so far, as the talent board is checked against its XP.
+- The browser's save: `ProfileData.cards`, `Profile.learnCard` (false for what this hero could not have now), the loadout carrying them, a reload keeping them; taking another class keeps only the shared list's cards (`keepableCards`), and an edited save drops what it could not have on load, so the server never refuses it.
+- Nothing a player sees yet: no screen offers a card, and no card does anything in the fight.
+- Tests: `cards.test.ts` (the loadout's check, each refusal, what a save keeps, an upgrade read before its need); `tests/class-save.ts` (a Knight learns two and is refused a Rogue card and a level-50 one, the server takes the loadout, a reload keeps them, a new class keeps the shared card, an edited save drops the rest).
+
+check green (956 and the checks); test:net green.
+
+**Learned**
+
+- An upgrade saved before its need reads as unmet in one pass; `keepableCards` takes a second pass so its order in an edited save does not cost it.
+
+**Next**
+
+- The card screen when a fight ends at a choice level (`cardsOffered`), then the Abilities tab with its slots and the Sorceress's attunement, then each card's effect.
+- jump: none (nothing to see yet).
+
+## 2026-12-07: Session 411, the cards' table and what a choice offers (the cards item, part)
+
+**What changed**
+
+- `shared/src/sim/cards.ts`: the note's 86 cards as data (twenty a class, six shared), each with its level, name, kind (ability, upgrade, passive, move, attunement), its one line, and for an upgrade what it waits on: another card (Wide Rush on Shield Rush) or an ability the class has without one (Long Shadow on Shadowstep, Shield Slam on the shield's Bash, Triple Shot on the hand crossbow's Quick Shot). Glide is marked for later, until floors have height.
+- `choiceLevels` (2, 4, 6, 8, 10, then every 5: 13 to 50) and `cardsOffered(class, level, learned)`: the class's and the shared list's, none learned, none waiting on what the hero does not know, the cards new since the last choice first, then the oldest left over, three at most. Pure, so the host and the browser will offer alike.
+- Nothing a player sees yet: no screen, no save key, no effects.
+- `cards.test.ts`: the counts and unique ids; the 13 levels; every upgrade's need reachable in its class at or before its level; level 2 offers two or three; across every class and three picking habits no upgrade is offered before what it needs; an unpicked card comes back; new cards first; never another class's, a learned one or Glide.
+
+check green (953).
+
+**Learned**
+
+- A Knight's first choice is Full Chain against Shield Rush; at 4 the two new cards fill two of the three places and the third is the oldest left over.
+
+**Next**
+
+- The rest of the cards item: the learned cards on the save and the loadout (checked against the level, as the talent board is), the card screen when a fight ends at a choice level, the Abilities tab and slotting where `slotsOpen` allows, the Sorceress's attunement; then each card's effect, moved from its specialization.
+- jump: none (nothing to see yet).
+
+## 2026-12-07: Session 410, class abilities (the Rogue's Shadowstep and Fan of Knives as abilities of their own)
+
+**What changed**
+
+- Slots 1 and 2 are the class's, not the style's (`CLASS_ABILITIES`, `heroAbilities` in `shared/src/sim/classes.ts`): `abilityReady`, `startAbility`, `abilityRank`, the action bar and its names and icons all ask it. Knight, Sorceress and Ranger keep their style's pair, so nothing changes for them; a hero with no class (a henchman, a hero before the class screen) keeps the style's.
+- The Rogue's two are new `AbilityKind`s, `shadowstep` and `fanOfKnives`, the same with daggers (the sword underneath) and knives (the bow underneath). Shadowstep: a target within `abilities.shadowstepReachM` (8 m) is stepped behind and struck from there (`shadowstepDamage` 1.4, a stagger, invulnerable through the step as Charge's dash is); with none in reach it is a dash of `shadowstepDistance` (5 m). Fan of Knives: `fanOfKnivesKnives` (10) knives thrown evenly round the Rogue, `fanOfKnivesDamage` (0.6) each, no spin. Costs `magicka.shadowstepCost` 25 and `fanOfKnivesCost` 35; cooldowns 3.5 s and 4 s. All on the panel.
+- The views: a pose for each (`HeroView`), a 16 x 16 icon for each (`pixelArt.ts`), Shadowstep's swoosh and Fan of Knives' higher one (`Sfx`), the fan's ring decal (`FxView`). The smoke of a step behind is the old `shadowstep` event's, unchanged.
+- A Rogue specialization's Charge and Whirlwind still turn into the old versions for a hero of another class; that leaves with the specializations (the removal item).
+- `shared/src/sim/classAbilities.test.ts`: each class's two fire with each of its weapons (four Knight weapons, three Sorceress, three Ranger, daggers and knives); Shadowstep steps behind and strikes, or dashes with nothing in reach; the fan throws its ten with either weapon; a Rogue switching daggers for knives between floors fires both on each and hashes the same twice and when taken up halfway from a JSON copy.
+
+check green (946); test:net green.
+
+**Learned**
+
+- Only the Rogue's pair differed from its style's; the other three classes are one style each, so "abilities belong to the class" changed nothing for them.
+- Cooldowns are still kept by style, so a Rogue's knives start a floor with their own cooldowns after the daggers'. Weapons change only out of a fight (`combo.swapInFight` off), so it cannot be used to skip one.
+
+**Next**
+
+- Cards and the ability list (the next item), where the Rogue's upgrades (Long Shadow, Knife Storm, Honed Knives) become cards on these two.
+- jump: none fits a Rogue in a fight yet beyond party-four (the hero is a Rogue: 1 is Shadowstep, 2 Fan of Knives).
+
 ## 2026-12-06: Session 409, Invite moves the game to the server (Solo first 3)
 
 **What changed**

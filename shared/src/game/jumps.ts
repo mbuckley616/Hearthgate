@@ -40,6 +40,8 @@ export interface JumpPoint {
   /** A room with height on that floor (`FloorSpec.heights`, dungeon scale 5): only a jump makes one until rooms with height ship. */
   heights?: FloorSpec['heights'];
   hero: JumpHero;
+  /** The card screen opens on this jump (the cards item); every other jump is a set moment it would cover. */
+  cardChoice?: boolean;
   /** The company: henchmen by kit and level, at the hero's side from the start. */
   henchmen: { style: Style; level: number }[];
   /**
@@ -162,6 +164,18 @@ export const JUMPS: readonly JumpPoint[] = [
     floor: 0,
     village: { tiers: { shrine: 1, store: 0, storehouse: 0, tavern: 0 }, lumber: 0, stone: 0, hired: [], henchLevel: 1 },
     hero: { style: 'sword', level: 1, worn: { weapon: 'bronze-sword' }, potions: 0 },
+    henchmen: [],
+    demo: WALK_IN_AND_LOOK,
+  },
+  {
+    id: 'card-choice',
+    name: 'Learning a card',
+    question: 'At level 4 with two choices waiting, is it plain what each card does and how to take one?',
+    run: {},
+    floor: 0,
+    village: { tiers: { shrine: 1, store: 0, storehouse: 0, tavern: 0 }, lumber: 0, stone: 0, hired: [], henchLevel: 1 },
+    hero: { style: 'sword', level: 4, worn: { weapon: 'bronze-sword' }, potions: 0 },
+    cardChoice: true,
     henchmen: [],
     demo: WALK_IN_AND_LOOK,
   },
