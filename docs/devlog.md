@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 433, the store by class
+
+**What changed**
+
+- Aldous's shelves lean to the village: each place is `village.storeClassShare` (0.75, on the panel) likely to be rolled from what the owner's class or a hired henchman's kit can wear (a weapon place then takes any weapon of theirs, whatever its kind); the rest roll as before, so another class's piece still turns up. Over 200 days at a tier 3 store, a Knight alone finds 83% Knight gear (35% before), a Knight with a hired Sorceress 91% that one of them can wear (`store.test.ts`).
+- The room rolls for the classes it knows: the owner's from their hello, the hires from the save; the shelves are rolled again when either changes (`VillageRules.shelves`), what was bought today staying sold.
+- The shelves show the crossed crest on a piece the hero's class cannot wear, as the bag does.
+- `KIT_CLASS` (a henchman's kit as its class) moved from the client's crest to `shared/src/sim/classes.ts` so the room can use it.
+- Drops: Michael's note on the answer ("Drops can be randomized. Up to player to decide if they want to keep & bank, or keep and sell") stands over the gate's "only Knight and Sorceress gear in drops", so drops stay as Session 312 made them, random and leaning to the enemy's kind.
+
+check green (816); test:net green.
+
+**Learned**
+
+- The first three places were a weapon of each kind; for a Knight two of those can never fit, which held the lean to 65% until a leaning weapon place could take any weapon of the class.
+
+**Next**
+
+- Henchmen as classes; champion points out once Towns 1 (PR #287) is on main. No jump fits the store (jumps are floor rooms); it is in the village at Aldous's counter.
+
 ## 2026-12-07: Session 432, the specializations out (the removal item, part)
 
 **What changed**

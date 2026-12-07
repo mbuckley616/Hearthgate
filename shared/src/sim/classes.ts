@@ -33,6 +33,9 @@ export function classesFor(id: string): readonly HeroClass[] {
   return ARMOUR[e.material.family] ?? HERO_CLASSES;
 }
 
+/** A henchman's kit is its class until the henchmen-as-classes item gives them one of their own. */
+export const KIT_CLASS: Record<Style, HeroClass> = { sword: 'knight', bow: 'ranger', staff: 'sorceress' };
+
 export function canWear(cls: HeroClass, id: string): boolean {
   return classesFor(id).includes(cls);
 }

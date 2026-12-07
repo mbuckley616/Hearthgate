@@ -1,7 +1,6 @@
-import { CLASS_NAMES, canWear, classesFor, type HeroClass } from '@hearthgate/shared/sim/classes';
+import { CLASS_NAMES, KIT_CLASS, canWear, classesFor, type HeroClass } from '@hearthgate/shared/sim/classes';
 import type { GearItem } from '@hearthgate/shared/sim/catalogue';
 import type { PlayerState } from '@hearthgate/shared/sim/types';
-import type { Style } from '@hearthgate/shared/config/tuning';
 
 /**
  * The crossed crest (the progression note, "What you cannot wear"): a piece the hero's class may not
@@ -28,8 +27,6 @@ export function crestLine(item: GearItem, cls: HeroClass | undefined): string {
   return `A ${all.join(' or ')}'s: a ${CLASS_NAMES[cls!]} cannot wear it. Sell it, keep it in Marta's stash, or give it to a henchman who can.`;
 }
 
-/** A henchman's kit is its class until the henchmen-as-classes item gives them one of their own. */
-const KIT_CLASS: Record<Style, HeroClass> = { sword: 'knight', bow: 'ranger', staff: 'sorceress' };
 
 /** Whose class a frame or the portrait shows: a hero's chosen class, a henchman's kit; none before a pick. */
 export function frameClass(p: PlayerState): HeroClass | null {

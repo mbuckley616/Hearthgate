@@ -2718,6 +2718,8 @@ export const tuning = {
     /** What a tier gives (P5, P9, P10 use these): the store's daily stock and the storehouse's stash. */
     stockBase: 4,
     stockPerTier: 2,
+    /** The share of the store's places rolled from what the owner's class or a hired henchman's can wear (the progression cut's store item). */
+    storeClassShare: 0.75,
     /** Marta's stash (P9; Michael, 28 Oct: 10 to 20 spaces to begin, growing with the Storehouse). */
     stashBase: 16,
     stashPerTier: 8,
@@ -4773,6 +4775,7 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'village.upgradeGrowth': [1, 5, 0.1],
   'village.stockBase': [1, 20, 1],
   'village.stockPerTier': [0, 10, 1],
+  'village.storeClassShare': [0, 1, 0.05],
   'village.stashBase': [1, 80, 1],
   'village.stashPerTier': [0, 40, 1],
   'village.pocketBase': [0, 28, 1],
