@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 425, a jump for each class's cards
+
+**What changed**
+
+- `?jump=sorceress-cards`: a level-40 Sorceress in silk with a yew staff, Thorn Ring on 1 and Wild Growth on 2, Bloom, Strangling Thorns, Curse Ring and Leech learned, in the big room of the Crypt crowd's floor (the knight-cards run, at 40).
+- `?jump=ranger-cards`: a level-40 Ranger in hard leather with a yew shortbow, Storm Volley on 1 and Snare Trap on 2, Marked, Thornshot, Iron Jaws and Forked Lightning learned.
+- `?jump=rogue-cards`: a level-40 Rogue with steel daggers, Shadowstep on 1 and Smoke Bomb on 2, From the Shadows, Venom Blades, Long Shadow, Thick Smoke and Deep Cut learned.
+- Each asks whether its cards feel like the class. `jumps.test.ts`: each hero's class, and its slots through `readLoadout`.
+
+check green (1020); test:net green (its jump check walks every jump).
+
+**Learned**
+
+- A jump's hero cannot wear an attunement yet (`JumpHero` has cards and slots only), so the Sorceress's jump shows plain bolts; Fire Bolts there wants `JumpHero.attunement` carried to the room's loadout and the page's profile alike.
+
+**Next**
+
+- Quick Draw, the cards item's last card; then the removal item (the talent board, specializations, champion points refunded as coin, Flow, Focus, mastery and runes out).
+- jump: sorceress-cards, ranger-cards, rogue-cards
+
 ## 2026-12-07: Session 424, the Crescendo cards as abilities (the cards item, part)
 
 **What changed**

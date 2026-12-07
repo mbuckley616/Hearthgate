@@ -79,6 +79,15 @@ describe('jump points', () => {
     const l = readLoadout(JSON.parse(JSON.stringify(jumpLoadout(jumpById('knight-cards')!, 'p'))));
     expect(l?.slotted).toEqual(['knight.shield-rush', 'knight.consecrate']);
     expect(l?.cards).toContain('knight.wide-rush');
+    for (const [id, cls, slotted] of [
+      ['sorceress-cards', 'sorceress', ['sorceress.thorn-ring', 'sorceress.wild-growth']],
+      ['ranger-cards', 'ranger', ['ranger.storm-volley', 'ranger.snare-trap']],
+      ['rogue-cards', 'rogue', ['shadowstep', 'rogue.smoke-bomb']],
+    ] as const) {
+      const j = jumpById(id)!;
+      expect(jumpClass(j), id).toBe(cls);
+      expect(readLoadout(JSON.parse(JSON.stringify(jumpLoadout(j, 'p'))))?.slotted, id).toEqual(slotted);
+    }
   });
 
   it('gravehand: Mossgate Barrow floor 2, the party just outside the boss hall, facing in', () => {
