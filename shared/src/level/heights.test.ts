@@ -19,10 +19,12 @@ import { heightWaypoint, ledgeAt, nearHeights, pitAt, PIT_DEPTH, pitWaypoint, ty
 
 const DT = 1 / 60;
 const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
-const kept = { god: tuning.debug.godMode, passive: tuning.debug.passiveEnemies };
+const kept = { god: tuning.debug.godMode, passive: tuning.debug.passiveEnemies, hall: tuning.dungeon.galleryHall, share: tuning.dungeon.galleryShare };
 afterEach(() => {
   tuning.debug.godMode = kept.god;
   tuning.debug.passiveEnemies = kept.passive;
+  tuning.dungeon.galleryHall = kept.hall;
+  tuning.dungeon.galleryShare = kept.share;
 });
 
 const specFor = (seed: number, heights = true): FloorSpec => ({
@@ -64,7 +66,8 @@ function heroAt(state: SimState, world: World, x: number, z: number): PlayerStat
 }
 
 describe('a room with height (dungeon scale 5)', () => {
-  it('is only on a floor whose spec asks for it, which is otherwise the seed\'s floor', () => {
+  it('is on a floor whose spec asks for it, which is otherwise the seed\'s floor (the gallery hall switched off)', () => {
+    tuning.dungeon.galleryHall = false;
     for (const seed of SEEDS) {
       const { level, h, room } = roomOf(seed);
       expect(room.fight).toBe(true);
@@ -434,5 +437,72 @@ describe('a room with height (dungeon scale 5)', () => {
     const a = run(-1);
     expect(run(-1)).toEqual(a);
     expect(run(300)).toEqual(a);
+  });
+});
+
+// Dungeon scale 6, rooms with height: the gallery hall on a typed floor's share of seeds.
+describe('the gallery hall (dungeon scale 6)', () => {
+  const typed = (seed: number): FloorSpec => ({ seed, pieces: 24, floor: 1, floors: 3, type: 'hauntedCrypt' });
+  function halls(seeds: number) {
+    const out: { seed: number; level: ReturnType<typeof floorLevel>; h: HeightRoom; room: PieceInfo }[] = [];
+    for (let seed = 1; seed <= seeds; seed++) {
+      const level = floorLevel(typed(seed));
+      const h = level.dungeon!.heights;
+      if (h) out.push({ seed, level, h, room: level.dungeon!.pieces[h.piece] });
+    }
+    return out;
+  }
+
+  it('stands in a bare fight room on a share of typed floors, never a typeless one or with the switch off', () => {
+    const found = halls(60);
+    // About half of Crypt floors have a room it fits, and half of those take it.
+    expect(found.length).toBeGreaterThanOrEqual(6);
+    expect(found.length).toBeLessThanOrEqual(30);
+    for (const { room, h } of found) {
+      expect(room.fight).toBe(true);
+      expect(room.kind).not.toBe('boss');
+      expect(room.blocks.length).toBe(0);
+      expect(h.ledges.length).toBe(1);
+      expect(h.stairs.length).toBe(1);
+      expect(h.pits.length).toBeLessThanOrEqual(1);
+    }
+    for (let seed = 1; seed <= 60; seed++) expect(floorLevel({ seed, pieces: 24, floor: 1, floors: 3 }).dungeon!.heights).toBeNull();
+    tuning.dungeon.galleryHall = false;
+    for (const { seed } of found) expect(floorLevel(typed(seed)).dungeon!.heights).toBeNull();
+    tuning.dungeon.galleryHall = true;
+    tuning.dungeon.galleryShare = 0;
+    for (const { seed } of found) expect(floorLevel(typed(seed)).dungeon!.heights).toBeNull();
+  });
+
+  it('keeps spots, props and every doorway\'s way to the middle off its stair and the gallery\'s side', () => {
+    for (const { level, h, room } of halls(60)) {
+      for (const sp of room.spots) expect(nearHeights(h, sp.x, sp.z, 0.9)).toBe(false);
+      for (const p of level.dungeon!.props.filter((pp) => pp.piece === room.id)) {
+        expect(pitAt(h.pits, p.x, p.z)).toBeUndefined();
+        if (ledgeAt(h, p.x, p.z) >= 0) expect(p.y).toBe(h.ledges[0].y);
+      }
+      level.dungeon!.props.forEach((p, i) => expect(p.id).toBe(i));
+      const m = openMiddle(room);
+      expect(nearHeights(h, m.x, m.z, 2)).toBe(false);
+    }
+  });
+
+  it('is cleared by a bot party from either end of the room: a hero and three henchmen', () => {
+    tuning.debug.godMode = true;
+    const found = halls(60).slice(0, 4);
+    expect(found.length).toBe(4);
+    for (const { seed, level, room } of found) {
+      for (const end of [0, 1]) {
+        const world = buildWorld(level);
+        const host = new HostSession(world, () => {}, true, () => {});
+        host.onMessage('a', { k: 'hello', version: PROTOCOL_VERSION, loadout });
+        const me = host.sim.players[0];
+        for (const kit of ['sword', 'bow', 'staff'] as const) host.addHenchman(me, kit);
+        const at = end ? room.spots[room.spots.length - 1] : room.spots[0];
+        for (const p of host.sim.players) Object.assign(p, { x: at.x + (p === me ? 0 : 0.8), z: at.z, y: groundHeight(world, at.x, at.z) });
+        for (let i = 0; i < 60 * 240 && !host.sim.floor!.cleared.includes(room.id); i++) host.tick();
+        expect(host.sim.floor!.cleared, `seed ${seed}, spot ${end ? 'last' : 'first'}: room ${room.id}`).toContain(room.id);
+      }
+    }
   });
 });

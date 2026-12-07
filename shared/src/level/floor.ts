@@ -254,7 +254,7 @@ export function levelFromFloor(def: FloorDef): LevelDef {
       daises.some((d) => d.piece === p.id) || chasm?.piece === p.id || processional?.piece === p.id || emberLake?.piece === p.id,
     openMiddle,
   );
-  // Its spikes go: a test room is about height alone.
+  // Its spikes go: a room with height is about the height alone.
   if (heights) spikes = spikes.filter((t) => t.piece !== heights.piece);
   // Nobody wakes over a pit, on a stair or against a ledge's side; the gallery's top is ground to take.
   if (heights) pieces[heights.piece].spots = pieces[heights.piece].spots.filter((sp) => !nearHeights(heights, sp.x, sp.z, 1));

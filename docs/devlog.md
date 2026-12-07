@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 443, the gallery hall on Crypt floors (Dungeon scale 6, part)
+
+**What changed**
+
+- The room with height is no longer a jump's alone. On a typed floor (a portal's Crypt or Warrens) a share of seeds (`dungeon.galleryShare`, 0.5, on the panel; `dungeon.galleryHall` switches it off) turns the largest bare fight room no set piece took into the gallery hall: a 2.4 m gallery along a wall with no doorway and its stair (`wantsGallery`, `galleryRoomFor` in `level/heights.ts`). A pit goes in only where one fits, clear of every doorway's line to the middle; the jump's test room (`FloorSpec.heights`) still must have one. A typeless or hand-built floor builds what it always did.
+- How often: 24 of 200 Crypt floors at 24 pieces (12%); a three-floor run sees one a little under half the time. None in the Warrens: its rooms all have masonry or outcrops, and the gallery stands only in a bare room. Before, with the pit required, 11 of 60 floors had a room it fit; without it, 27.
+- Jump `gallery-hall`: Crypt seed 1014, floor 1, a 35 by 29 m hall with a gallery and a pit, the party (a level 6 Knight and three henchmen) outside its door.
+- Tests: `heights.test.ts`'s gallery hall: the share, never typeless or switched off; spots, props and the middle kept off it; a bot party (god mode, three henchmen) clears the first four halls from each end of the room. `jumps.test.ts`: `gallery-hall` builds its hall with no spec asking. The dungeon scale 5 test now switches the hall off to compare a plain floor.
+
+check green (837); test:net green.
+
+**Learned**
+
+- The 16 m minimum was never the limit: every bare fight room in the Crypt kit is 17 m or more across. What stopped the gallery was the pit's margins (3 m off walls, the gallery, the stair and the middle, and clear of the doorway lines), which a 17 m room almost never has room for.
+
+**Next**
+
+- The pillar lake, the chasm with a real drop, the split hall; a sim walk through every gallery floor on the base jump; then the double jump and the glide. jump: gallery-hall (does the gallery make the hall feel bigger, and do enemies come up the stair and along it?).
+
 ## 2026-12-07: Session 442, a bot party clears the gallery room (Dungeon scale 6, part)
 
 **What changed**

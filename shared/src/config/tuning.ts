@@ -2939,6 +2939,14 @@ export const tuning = {
     chasmHall: true,
     chasmShare: 0.7,
     /**
+     * The gallery hall (dungeon scale 6, rooms with height): on this share of typed floors (a portal's
+     * Crypt or Warrens) the largest bare fight room no set piece took gets a 2.4 m gallery along a wall
+     * with no doorway and its stair (`level/heights.ts`). Only where it fits: about half of Crypt floors
+     * have such a room. Built with the floor.
+     */
+    galleryHall: true,
+    galleryShare: 0.5,
+    /**
      * The ember lake (dungeon scale 4, the Forge-Depths'): on this share of Forge floors one fight room is
      * a lake of lava with a causeway from every doorway to its middle and islands a running hop off it
      * (`level/emberLake.ts`). Built with the floor.
@@ -4987,6 +4995,7 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'dungeonLook.dressingPerRoom': [0, 4, 1],
   'dungeonLook.processionalGlowOpacity': [0, 1, 0.05],
   'dungeon.chasmShare': [0, 1, 0.05],
+  'dungeon.galleryShare': [0, 1, 0.05],
   'dungeon.emberLakeShare': [0, 1, 0.05],
   'dungeonLook.hauntedCryptFogDensity': [0, 0.1, 0.001],
   'dungeonLook.goblinWarrensFogDensity': [0, 0.1, 0.001],

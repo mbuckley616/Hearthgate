@@ -1,3 +1,4 @@
+import { tuning } from '../config/tuning';
 import type { Surface } from './arena';
 import type { FloorDef } from './generate';
 import type { BoxCollider } from './geometry';
@@ -86,27 +87,37 @@ function segNearRect(r: Rect, a: { x: number; z: number }, b: { x: number; z: nu
 }
 
 /**
- * The test room with height (dungeon scale 5: rooms with height are item 6, so only a jump asks for
- * one, `FloorSpec.heights`): in the largest bare fight room, a gallery along a wall with no doorway, its
- * stair at one end, and a pit out in the floor clear of every doorway's line to the middle. Null when no
- * room takes them.
+ * Does this floor want the gallery hall (dungeon scale 6)? A typed floor's share of seeds, by the seed
+ * alone; a typeless or hand-built floor builds what it always did.
+ */
+export function wantsGallery(spec: FloorDef['spec']): boolean {
+  const t = tuning.dungeon;
+  return t.galleryHall && spec.type !== undefined && !spec.hand && heightHash(spec.seed, -7) < t.galleryShare;
+}
+
+/**
+ * The room with height: in the largest bare fight room, a gallery along a wall with no doorway, its
+ * stair at one end. A jump's test room (`FloorSpec.heights`, dungeon scale 5) must have a pit out in
+ * the floor too, clear of every doorway's line to the middle; the gallery hall of a typed floor
+ * (`wantsGallery`) takes one where it fits. Null when no room takes them.
  */
 export function galleryRoomFor(def: FloorDef, pieces: readonly PieceInfo[], avoid: (p: PieceInfo) => boolean, middle: (p: PieceInfo) => { x: number; z: number }): HeightRoom | null {
-  if (def.spec.heights !== 'gallery') return null;
+  const asked = def.spec.heights === 'gallery';
+  if (!asked && !wantsGallery(def.spec)) return null;
   const area = (p: PieceInfo) => (p.inner.maxX - p.inner.minX) * (p.inner.maxZ - p.inner.minZ);
   const rooms = pieces
     .filter((p) => p.fight && p.kind !== 'boss' && p.y === p.top && !p.blocks.length && !avoid(p))
     .filter((p) => Math.min(p.inner.maxX - p.inner.minX, p.inner.maxZ - p.inner.minZ) >= 16)
     .sort((a, b) => area(b) - area(a) || a.id - b.id);
   for (const room of rooms) {
-    const placed = placeGallery(room, middle(room), def.spec.seed);
+    const placed = placeGallery(room, middle(room), def.spec.seed, asked);
     if (placed) return placed;
   }
   return null;
 }
 
-/** A gallery, its stair and a pit in one room, or null. */
-export function placeGallery(room: PieceInfo, mid: { x: number; z: number }, seed: number): HeightRoom | null {
+/** A gallery, its stair and (with `needPit`, or where one fits) a pit in one room, or null. */
+export function placeGallery(room: PieceInfo, mid: { x: number; z: number }, seed: number, needPit = true): HeightRoom | null {
   const i = room.inner;
   const y = room.y;
   const top = y + STEP_H;
@@ -172,8 +183,8 @@ export function placeGallery(room: PieceInfo, mid: { x: number; z: number }, see
       if (rectDistance(i, foot.x, foot.z) > 0 || foot.x < i.minX + 0.6 || foot.x > i.maxX - 0.6 || foot.z < i.minZ + 0.6 || foot.z > i.maxZ - 0.6) continue;
       if (room.pillars.some((p) => Math.hypot(p.x - foot.x, p.z - foot.z) < p.radius + 1) || room.braziers.some((b) => Math.hypot(b.x - foot.x, b.z - foot.z) < 1.5)) continue;
       const pit = placePit(room, mid, footprint, seed);
-      if (!pit) continue;
-      return { piece: room.id, ledges: [ledge], stairs: [stair], pits: [{ ...pit, bottom: y - PIT_DEPTH }] };
+      if (!pit && needPit) continue;
+      return { piece: room.id, ledges: [ledge], stairs: [stair], pits: pit ? [{ ...pit, bottom: y - PIT_DEPTH }] : [] };
     }
   }
   return null;

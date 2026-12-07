@@ -164,6 +164,17 @@ describe('jump points', () => {
     }
   });
 
+  it('gallery-hall: a Crypt floor that takes the gallery hall by its seed, no spec asking, the party outside its door', () => {
+    const w = worldOf(floorRoom({ jump: 'gallery-hall' }).rules);
+    const layout = w.level.dungeon!;
+    expect(layout.def.spec.heights).toBeUndefined();
+    const h = layout.heights!;
+    expect(h.ledges.length).toBe(1);
+    const room = layout.pieces[h.piece];
+    const d = Math.min(...room.doors.filter((dr) => dr.open).map((dr) => Math.hypot(dr.x - w.level.spawn.x, dr.z - w.level.spawn.z)));
+    expect(d).toBeLessThan(3.5);
+  });
+
   it('a village jump: the table village, its hires back at their level, and a floor room ignores it', () => {
     const sent: ToPeer[] = [];
     const peers: string[] = [];

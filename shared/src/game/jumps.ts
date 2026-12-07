@@ -387,6 +387,18 @@ export const JUMPS: readonly JumpPoint[] = [
     henchmen: [{ style: 'bow', level: 5 }],
     demo: WALK_IN_AND_FIGHT,
   },
+  {
+    id: 'gallery-hall',
+    name: 'The gallery hall',
+    question: 'Does the gallery make the hall feel bigger, and do enemies come up the stair and along it to you?',
+    // Dungeon scale 6: a Crypt floor whose seed takes the gallery hall (`wantsGallery`), no spec asking for it.
+    run: { ...crypt(1014), level: 6 },
+    floor: 1,
+    start: 'heights',
+    hero: KNIGHT(6, 'iron'),
+    henchmen: PARTY(6),
+    demo: WALK_IN_AND_FIGHT,
+  },
 ];
 
 export function jumpById(id: unknown): JumpPoint | undefined {
