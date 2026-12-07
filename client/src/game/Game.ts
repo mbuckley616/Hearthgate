@@ -69,6 +69,7 @@ import { HENCH_KITS, kitOf, type HenchKit } from '@hearthgate/shared/sim/classes
 import { STORY, choiceLabel } from '@hearthgate/shared/game/portalChoice';
 import { BUILDING_NAMES, capital, roman } from '../ui/villageWords';
 import { bankHenchmen, tierGives, upgradeCost, upgradeProblem, type BuildingId } from '@hearthgate/shared/game/villageSave';
+import { amountsOf, type Amounts } from '../ui/costIcons';
 import { Settings } from '../ui/Settings';
 import { TitleScreen } from '../ui/TitleScreen';
 import { TalkUi } from '../ui/TalkUi';
@@ -781,7 +782,7 @@ export class Game {
             : { id: 'menu', icon: 'stash', label: 'Stash', ...(v.yours ? {} : { blocked: 'In your own village' }) };
     const leave: KeeperChoice = { id: 'leave', icon: 'leave', label: 'Leave' };
     const tier = v.view.tiers[building];
-    if (tier < 1) return [{ id: 'path', icon: 'build', label: 'Build', cost: { need: upgradeCost(1), have: this.villageHave() } }, leave];
+    if (tier < 1) return [{ id: 'path', icon: 'build', label: 'Build', cost: { need: amountsOf(upgradeCost(1)), have: this.villageHave() } }, leave];
     const top = tuning.village.maxTier;
     const build: KeeperChoice = { id: 'path', icon: 'build', label: 'Build', detail: tier >= top ? `Tier ${roman(tier)}, the top` : `Tier ${roman(tier)} of ${roman(top)}` };
     return [menu, build, leave];
@@ -793,7 +794,7 @@ export class Game {
     const tier = v.view.tiers[building];
     const back: KeeperChoice = { id: 'back', icon: 'back', label: 'Back' };
     if (tier >= tuning.village.maxTier) return [{ id: 'confirm', icon: 'build', label: `Tier ${roman(tier)}`, blocked: 'The top, for now' }, back];
-    const need = upgradeCost(tier + 1);
+    const need = amountsOf(upgradeCost(tier + 1));
     const have = this.villageHave();
     // Short of the price, the cost row's ember icons say so (menus 4): the choice is locked, with no sentence.
     const confirm: KeeperChoice = {
@@ -819,7 +820,7 @@ export class Game {
       steps.push({
         tier: roman(t),
         gives: capital(tierGives(building, t)),
-        ...(c && t > tier ? { cost: c } : {}),
+        ...(c && t > tier ? { cost: amountsOf(c) } : {}),
         state,
         ...(state === 'next' ? { have: this.villageHave() } : {}),
       });
@@ -828,9 +829,9 @@ export class Game {
   }
 
   /** What the village holds and its owner carries, as a building's price reads it. */
-  private villageHave(): { lumber: number; stone: number; coin: number } {
+  private villageHave(): Amounts {
     const v = this.session.village!;
-    return { lumber: v.view.lumber, stone: v.view.stone, coin: this.profile.data.coin };
+    return { lumber: v.view.lumber, stone: v.view.stone, coin: this.profile.data.coin, ...v.view.materials };
   }
 
   /** Turn the card to its tier path or back to the keeper's page. */
@@ -1483,6 +1484,7 @@ export class Game {
         if (own) {
           this.profile.village.lumber += ev.lumber;
           this.profile.village.stone += ev.stone;
+          if (ev.graveSilver > 0) this.profile.village.materials = { ...this.profile.village.materials, graveSilver: (this.profile.village.materials?.graveSilver ?? 0) + ev.graveSilver };
           // The village's room keeps the henchmen's XP too, but says so only to those in the village (P12).
           if (ev.hench) bankHenchmen(this.profile.village, ev.hench);
         }
@@ -1491,6 +1493,7 @@ export class Game {
           this.tally.coin += ev.coin;
           this.tally.lumber += ev.lumber;
           this.tally.stone += ev.stone;
+          this.tally.graveSilver += ev.graveSilver;
         }
         this.applyProfile(false);
         dirty = true;
@@ -1577,7 +1580,7 @@ export class Game {
     this.homeIsOurs = v.yours;
     if (!v.yours) return;
     // The room's count of lumber, stone and tiers; the stash is this browser's alone (P9).
-    this.profile.village = { ...this.profile.village, lumber: v.view.lumber, stone: v.view.stone, tiers: { ...v.view.tiers }, ...(v.view.hench ? { hench: { ...v.view.hench } } : {}), hired: [...(v.view.hired ?? [])] };
+    this.profile.village = { ...this.profile.village, lumber: v.view.lumber, stone: v.view.stone, tiers: { ...v.view.tiers }, ...(v.view.hench ? { hench: { ...v.view.hench } } : {}), hired: [...(v.view.hired ?? [])], materials: { ...v.view.materials } };
     this.profile.save();
     this.session.setVillageSave(this.profile.village);
   }

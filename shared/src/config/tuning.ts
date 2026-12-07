@@ -2686,6 +2686,14 @@ export const tuning = {
     upgradeStone: 30,
     upgradeCoin: 80,
     upgradeGrowth: 2.4,
+    /**
+     * Towns 2 (docs/towns.md, "What each town's upgrades need"): tier III also asks one other town's
+     * material, tier IV two others', this much of each. Off until Michael answers whether Hearthwick's
+     * tier III waits for Mossford (decisions.md, 7 Dec); off, tiers III and IV cost what they always did.
+     */
+    materialPrices: false,
+    materialTierIII: 12,
+    materialTierIV: 20,
     /** What a tier gives (P5, P9, P10 use these): the store's daily stock and the storehouse's stash. */
     stockBase: 4,
     stockPerTier: 2,
@@ -2733,6 +2741,13 @@ export const tuning = {
     bossCoin: 60,
     bossLumber: 12,
     bossStone: 12,
+    /**
+     * Grave silver (towns 2): town one's material, from every one of its dungeons (all of today's),
+     * scarcer than stone: this much a fight room cleared and more for the Warden's hall, at the same
+     * depth and difficulty bonus. Banked with the run and lost with a wipe, as lumber is.
+     */
+    graveSilverPerRoom: 1,
+    bossGraveSilver: 6,
     /**
      * Bank on reaching a rest room, as P1 did. Off since Michael's 31 Oct A: finds, coin, lumber,
      * stone and the henchmen's XP stay carried from floor to floor and bank only when the gold ring
@@ -2925,6 +2940,8 @@ export const tuning = {
      */
     galleryHall: true,
     galleryShare: 0.5,
+    /** The road's last fight (towns 3): the gatehouse's band is this many times a room's budget for its size, the tougher band `docs/towns.md` asks for. */
+    gatehouseBudget: 1.6,
     /**
      * The ember lake (dungeon scale 4, the Forge-Depths'): on this share of Forge floors one fight room is
      * a lake of lava with a causeway from every doorway to its middle and islands a running hop off it
@@ -3710,6 +3727,20 @@ export const tuning = {
     /** The processional nave's portcullis (dungeon scale 4): the violet light behind its bars, `03`'s glow. */
     processionalGlowColor: 0x9b5cff,
     processionalGlowOpacity: 0.6,
+    /**
+     * The road (towns 3): outdoors, lit by the village's sky and sun at the same time of day; only its
+     * ground, rock and fires are its own. No fog or fill of its own, so it is never a dungeon's look.
+     */
+    roadFloorColor: 0x7f8a52,
+    roadWallColor: 0x9a9484,
+    roadTorchColor: 0xffa860,
+    /** The dirt track worn along a road, over its grass (towns 3). */
+    roadTrackColor: 0x9a7f58,
+    /** The trees standing in an ambush's clearing (the pieces' pillars on a road): bark and leaves. */
+    roadBarkColor: 0x5a4030,
+    roadLeafColor: 0x4f7a3a,
+    /** The overturned cart that blocks some ambushes' shut ways in place of a fallen tree (towns 3). */
+    roadCartColor: 0x7a5636,
     /** A random Goblin Warrens: mud and smoke. */
     goblinWarrensFloorColor: 0xb09470,
     goblinWarrensWallColor: 0xa08460,
@@ -4782,6 +4813,10 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'loop.bossCoin': [0, 500, 5],
   'loop.bossLumber': [0, 100, 1],
   'loop.bossStone': [0, 100, 1],
+  'loop.graveSilverPerRoom': [0, 20, 1],
+  'village.materialTierIII': [0, 100, 1],
+  'village.materialTierIV': [0, 200, 1],
+  'loop.bossGraveSilver': [0, 60, 1],
   'loop.bossDropsMax': [1, 5, 1],
   'loop.bossDropMinTier': [1, 5, 1],
   'loop.homeRingDelayS': [0, 30, 1],
@@ -4960,6 +4995,7 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'dungeonLook.processionalGlowOpacity': [0, 1, 0.05],
   'dungeon.chasmShare': [0, 1, 0.05],
   'dungeon.galleryShare': [0, 1, 0.05],
+  'dungeon.gatehouseBudget': [1, 3, 0.1],
   'dungeon.emberLakeShare': [0, 1, 0.05],
   'dungeonLook.hauntedCryptFogDensity': [0, 0.1, 0.001],
   'dungeonLook.goblinWarrensFogDensity': [0, 0.1, 0.001],

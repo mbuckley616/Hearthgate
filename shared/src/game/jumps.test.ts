@@ -175,6 +175,30 @@ describe('jump points', () => {
     expect(d).toBeLessThan(3.5);
   });
 
+  it('road-stretch: the room builds the first stretch of road, the gate to the camp, the party at the gate', () => {
+    const w = worldOf(floorRoom({ jump: 'road-stretch' }).rules);
+    const layout = w.level.dungeon!;
+    expect(layout.def.spec.road).toBe(true);
+    expect(layout.pieces[layout.def.entrance].kind).toBe('roadGate');
+    expect(layout.pieces[layout.def.exit].kind).toBe('rest');
+    expect(layout.pieces.filter((p) => p.kind === 'clearing').length).toBeGreaterThanOrEqual(2);
+    const gate = layout.pieces[layout.def.entrance].bounds;
+    expect(w.level.spawn.x > gate.minX && w.level.spawn.x < gate.maxX && w.level.spawn.z > gate.minZ && w.level.spawn.z < gate.maxZ).toBe(true);
+  });
+
+  it('road-camp and road-gatehouse: the party starts by the first stretch\'s camp and the last stretch\'s gatehouse', () => {
+    for (const [id, kind] of [['road-camp', 'rest'], ['road-gatehouse', 'gatehouse']] as const) {
+      const w = worldOf(floorRoom({ jump: id }).rules);
+      const layout = w.level.dungeon!;
+      expect(layout.def.spec.road).toBe(true);
+      const end = layout.pieces[layout.def.exit];
+      expect(end.kind).toBe(kind);
+      const b = end.bounds;
+      const out = Math.max(b.minX - w.level.spawn.x, w.level.spawn.x - b.maxX, b.minZ - w.level.spawn.z, w.level.spawn.z - b.maxZ, 0);
+      expect(out).toBeLessThan(3.5);
+    }
+  });
+
   it('a village jump: the table village, its hires back at their level, and a floor room ignores it', () => {
     const sent: ToPeer[] = [];
     const peers: string[] = [];

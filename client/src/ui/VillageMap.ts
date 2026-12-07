@@ -1,4 +1,4 @@
-import { canPay, costRow, LOCK_ICON, RESOURCES, resourceIcon } from './costIcons';
+import { amountsOf, canPay, costRow, LOCK_ICON, RESOURCES, resourceIcon, type Amounts } from './costIcons';
 import { PromptStrip } from './prompts';
 import { tuning } from '@hearthgate/shared/config/tuning';
 import { BUILDINGS, tierGives, upgradeCost, type BuildingId, type VillageView } from '@hearthgate/shared/game/villageSave';
@@ -138,11 +138,12 @@ export class VillageMap {
     const tier = d.view.tiers[b];
     const keeper = d.def.villagers.find((v) => v.building === b)?.name ?? 'its keeper';
     const now = tier < 1 ? `<p>${capital(tierGives(b, tier))}.</p>` : `<p>Tier <b>${roman(tier)}</b>: ${tierGives(b, tier)}.</p>`;
-    const have = { lumber: d.view.lumber, stone: d.view.stone, coin: d.coin };
-    // What the village holds and you carry, as icons (menus 4).
-    const stock = `<p class="vm-stock">${RESOURCES.map((r) => `<span class="cost-part">${resourceIcon(r)}<b>${have[r]}</b></span>`).join('')}</p>`;
+    const have: Amounts = { lumber: d.view.lumber, stone: d.view.stone, coin: d.coin, ...d.view.materials };
+    // What the village holds and you carry, as icons (menus 4); a material only once there is some.
+    const shown = RESOURCES.filter((r) => r === 'lumber' || r === 'stone' || r === 'coin' || (have[r] ?? 0) > 0);
+    const stock = `<p class="vm-stock">${shown.map((r) => `<span class="cost-part">${resourceIcon(r)}<b>${have[r] ?? 0}</b></span>`).join('')}</p>`;
     if (tier >= tuning.village.maxTier) return `<h3>${BUILDING_NAMES[b]}</h3>${now}<p>As high as it goes for now.</p>${stock}`;
-    const c = upgradeCost(tier + 1);
+    const c = amountsOf(upgradeCost(tier + 1));
     const ready = canPay(c, have);
     const who = !d.yours ? `Only ${d.host || 'the host'} can build here.` : ready ? `Ready: see ${keeper} to build it.` : `Built at ${keeper}, once there is enough.`;
     return `<h3>${BUILDING_NAMES[b]}</h3>${now}

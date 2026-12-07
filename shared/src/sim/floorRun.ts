@@ -80,6 +80,8 @@ export interface Purse {
   coin: number;
   lumber: number;
   stone: number;
+  /** Grave silver (towns 2): absent in a purse from before it, read as none. */
+  graveSilver?: number;
 }
 
 /** One piece of a smashed prop's spray on the ground: lumber and stone a unit at a time, coin in piles. */
@@ -211,13 +213,15 @@ export function stepFloorRun(state: SimState, dt: number, world: World): void {
       f.room = -1;
       r.gateClosed = false;
       // The big rooms drop loot where the last enemy fell; the Warden's is rare.
-      if (room.kind === 'large' || room.kind === 'arena' || room.kind === 'greatHall' || room.kind === 'cavern' || room.kind === 'boss') {
+      // The Warden's hall ends a run; so does the gatehouse at a road's end (towns 3).
+      const end = room.kind === 'boss' || room.kind === 'gatehouse';
+      if (room.kind === 'large' || room.kind === 'arena' || room.kind === 'greatHall' || room.kind === 'cavern' || end) {
         if (room.kind === 'boss') bossDrops(state, world, r.dropX, r.dropZ);
         else spawnDrop(state, world, r.dropX, r.dropZ, false, depthMult(world));
         // Cursed (P8): double loot, for no revives.
         if (f.modifier === 'cursed') spawnDrop(state, world, r.dropX + 0.8, r.dropZ, room.kind === 'boss', depthMult(world));
       }
-      if (room.kind === 'boss') {
+      if (end) {
         r.phase = 'won';
         r.timer = 0;
         // The Warden's drops lie on the floor to be picked up (Michael, 31 Oct, A); the ring home,
@@ -301,7 +305,7 @@ export function depthMult(world: World): number {
 export function runPurse(state: SimState, world: World): Purse {
   const f = state.floor;
   const layout = world.level.dungeon;
-  if (!f || !layout) return { coin: 0, lumber: 0, stone: 0 };
+  if (!f || !layout) return { coin: 0, lumber: 0, stone: 0, graveSilver: 0 };
   const l = tuning.loop;
   const rooms = f.cleared.length;
   const boss = f.cleared.some((id) => layout.pieces[id]?.kind === 'boss') ? 1 : 0;
@@ -315,6 +319,7 @@ export function runPurse(state: SimState, world: World): Purse {
     coin: was.coin + pay(l.coinPerRoom, l.bossCoin) + Math.round(found.coin * mult),
     lumber: was.lumber + pay(l.lumberPerRoom, l.bossLumber) + Math.round(found.lumber * mult),
     stone: was.stone + pay(l.stonePerRoom, l.bossStone) + Math.round(found.stone * mult),
+    graveSilver: (was.graveSilver ?? 0) + pay(l.graveSilverPerRoom, l.bossGraveSilver),
   };
 }
 
@@ -344,7 +349,7 @@ export function leaveFloor(state: SimState, world: World, to: 'deeper' | 'villag
  * with them, with the run's coin (runPurse), and the village's lumber and stone.
  */
 function bank(state: SimState, world: World, f: FloorRunState): void {
-  const { coin, lumber, stone } = runPurse(state, world);
+  const { coin, lumber, stone, graveSilver = 0 } = runPurse(state, world);
   f.loot = [];
   f.purse = undefined;
   f.home = true;
@@ -357,7 +362,7 @@ function bank(state: SimState, world: World, f: FloorRunState): void {
     if (p.summon) continue;
     const kept = (f.carried[p.id] ?? []).length;
     const items = state.drops.filter((d) => d.owner === p.id && !d.dropped).map((d) => d.item);
-    state.events.push({ kind: 'banked', playerId: p.id, items, kept, coin, lumber, stone, floor, ...hench });
+    state.events.push({ kind: 'banked', playerId: p.id, items, kept, coin, lumber, stone, graveSilver, floor, ...hench });
   }
   f.carried = {};
   f.found = { lumber: 0, stone: 0, coin: 0 };
@@ -472,7 +477,8 @@ function spawnRoomGroup(state: SimState, world: World, room: PieceInfo, part: 'f
   const spec = world.level.dungeon!.def.spec;
   const share = part === 'first' ? tuning.dungeon.firstGroupShare : 1 - tuning.dungeon.firstGroupShare;
   // A harder portal (P7) fills every room more.
-  const budget = Math.max(1, Math.round(roomBudget(room, spec.floor, state.players.length) * share * difficultyMult(spec.difficulty)));
+  const tougher = room.kind === 'gatehouse' ? tuning.dungeon.gatehouseBudget : 1;
+  const budget = Math.max(1, Math.round(roomBudget(room, spec.floor, state.players.length) * share * difficultyMult(spec.difficulty) * tougher));
   const big = room.kind !== 'small' && room.kind !== 'guard';
   const avgX = state.players.reduce((s, p) => s + p.x, 0) / Math.max(1, state.players.length);
   const avgZ = state.players.reduce((s, p) => s + p.z, 0) / Math.max(1, state.players.length);

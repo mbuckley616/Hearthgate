@@ -8,8 +8,9 @@ import { chasmPits } from '@hearthgate/shared/level/chasm';
 import type { BoxCollider, Collider } from '@hearthgate/shared/level/geometry';
 import { DOOR_H, DOOR_W, SIDE_DIR, WALL_H as WALL_H_KIT, WALL_T as WALL_T_KIT, type Side } from '@hearthgate/shared/level/kit';
 import { DAIS_LEDGE, DAIS_STEP, SARC_HEIGHT, SARC_LONG, SARC_WIDE } from '@hearthgate/shared/level/setPieces';
-import { buildBrazier } from './decor';
+import { buildBrazier, buildCampfire } from './decor';
 import { buildDressing } from './dressing';
+import { blockadeFor, buildBlockade, buildTrack, buildTreeLine, roadTrack, treeLine } from './roadBlock';
 import { dungeonLookKey, dungeonValue, lavaColour } from './look';
 import { freezeStatic } from './freeze';
 import { labelTexture } from './PortalView';
@@ -35,10 +36,17 @@ interface Fire {
   scale: number;
 }
 
+/** How wide a road's worn track is: a cart's width and a little, narrower than the 3 m doorways. */
+const TRACK_WIDTH = 2.6;
+/** How high a road's walls are drawn: a bank about chest high, so the woods beyond show over it. */
+const ROAD_BANK_H = 1.6;
+
 interface Gate {
   group: THREE.Group;
   /** Raised (0) to down (1). */
   drop: number;
+  /** A road's blockade (towns 3): it lies on the ground, there while the way is shut, gone once clear. */
+  ground?: true;
 }
 
 /**
@@ -84,13 +92,21 @@ export class FloorView {
     const torchColor = dungeonValue(this.lookKey, 'torchColor', tuning.look.torchColor);
     const floorTex = floorTextures(FLOOR_TILE);
     const wallTex = wallTextures(WALL_TILE, WALL_TILE);
-    const floorMat = (tint: number) => new THREE.MeshStandardMaterial({ map: floorTex.map, bumpMap: floorTex.bump, bumpScale: 1.5, roughness: 0.92, metalness: 0, color: new THREE.Color(tint).multiply(stoneTint) });
-    const wallMat = () => new THREE.MeshStandardMaterial({ map: wallTex.map, bumpMap: wallTex.bump, bumpScale: 2, roughness: 0.95, color: wallTint });
+    // A road (towns 3): bare earth and rock under the sky, not dressed stone (their own textures are the look pass's).
+    const outside = !!layout.def.spec.road;
+    const floorMat = (tint: number) =>
+      new THREE.MeshStandardMaterial({ map: outside ? null : floorTex.map, bumpMap: outside ? null : floorTex.bump, bumpScale: 1.5, roughness: 0.92, metalness: 0, color: new THREE.Color(tint).multiply(stoneTint) });
+    const wallMat = () => new THREE.MeshStandardMaterial({ map: outside ? null : wallTex.map, bumpMap: outside ? null : wallTex.bump, bumpScale: 2, roughness: 0.95, color: wallTint });
     // The rest room reads warm and the Warden's hall dark red; everything else is the arena's stone.
     const floors = { stone: floorMat(0xffffff), rest: floorMat(0xffd9a8), boss: floorMat(0xc98a80) };
     const sideMat = wallMat();
 
     for (const p of layout.pieces) this.buildPieceFloor(p, p.kind === 'rest' ? floors.rest : p.kind === 'boss' ? floors.boss : floors.stone, sideMat, [...(layout.heights?.piece === p.id ? layout.heights.pits : []), ...(layout.chasm?.piece === p.id ? chasmPits(layout.chasm) : [])]);
+    // A road's dirt track over its grass (towns 3), worn door to door through every piece.
+    if (outside) {
+      const dirt = new THREE.MeshStandardMaterial({ color: dungeonValue(this.lookKey, 'trackColor', 0x9a7f58), roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      this.group.add(buildTrack(roadTrack(layout.pieces), TRACK_WIDTH, dirt));
+    }
     // A secret's cell and a treasure room (G5's C): their own floors; their walls come with the rest below.
     for (const sr of [...layout.secrets, ...layout.treasure]) {
       const c = sr.cell;
@@ -114,9 +130,13 @@ export class FloorView {
     // Walls and lintels: each a block with its own material, so it can fade on its own.
     for (const c of world.colliders) {
       if (c.kind !== 'box' || !/^(wall|lintel)-/.test(c.id)) continue;
+      // A road (towns 3) has no lintels over its ways, and its walls are drawn as a low bank of rock
+      // with the woods behind; the colliders stay full height, so nothing in the fight changes.
+      if (outside && c.id.startsWith('lintel-')) continue;
+      const top = outside ? Math.min(c.max.y, c.min.y + ROAD_BANK_H) : c.max.y;
       const mat = wallMat();
-      const mesh = new THREE.Mesh(boxGeometry(c.max.x - c.min.x, c.max.y - c.min.y, c.max.z - c.min.z, WALL_TILE), mat);
-      mesh.position.set((c.min.x + c.max.x) / 2, (c.min.y + c.max.y) / 2, (c.min.z + c.max.z) / 2);
+      const mesh = new THREE.Mesh(boxGeometry(c.max.x - c.min.x, top - c.min.y, c.max.z - c.min.z, WALL_TILE), mat);
+      mesh.position.set((c.min.x + c.max.x) / 2, (c.min.y + top) / 2, (c.min.z + c.max.z) / 2);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       this.group.add(mesh);
@@ -135,7 +155,19 @@ export class FloorView {
       this.faders.set(c.id, { materials, opacity: 1 });
     }
 
-    // Portcullises in the fight rooms' doorways.
+    // A road's (towns 3) bark and leaves, for its clearings' trees and the blockades across its shut ways.
+    const road = !!layout.def.spec.road;
+    const bark = road ? new THREE.MeshStandardMaterial({ color: dungeonValue(this.lookKey, 'barkColor', 0x5a4030), roughness: 0.95 }) : null;
+    const leaves = road ? new THREE.MeshStandardMaterial({ color: dungeonValue(this.lookKey, 'leafColor', 0x4f7a3a), roughness: 0.85, flatShading: true }) : null;
+    const cartWood = road ? new THREE.MeshStandardMaterial({ color: dungeonValue(this.lookKey, 'cartColor', 0x7a5636), roughness: 0.9 }) : null;
+
+    // A road runs through woods (towns 3): a tree line beyond its walls, two draws for the whole stretch.
+    if (bark && leaves) {
+      const walls = world.colliders.flatMap((c) => (c.kind === 'box' && c.id.startsWith('wall-') ? [c] : []));
+      this.group.add(buildTreeLine(treeLine(walls, layout.pieces), bark, leaves));
+    }
+
+    // Portcullises in the fight rooms' doorways; on a road, a fallen tree or an overturned cart.
     const iron = new THREE.MeshStandardMaterial({ color: 0x2c2a28, metalness: 0.7, roughness: 0.5 });
     // The Crypt's processional nave (dungeon scale 4): its far end's portcullis glows violet, `03`'s.
     const pro = layout.processional ?? null;
@@ -147,6 +179,7 @@ export class FloorView {
       this.gates.set(
         room,
         gates.map((g) => {
+          if (bark && leaves && cartWood) return this.buildBlockadeGate(g, layout.pieces[room].y, bark, leaves, cartWood);
           const far = !!pro && pro.open && room === pro.piece && g.id.startsWith(`gate-${pro.piece}-${pro.side}-`);
           const gate = this.buildGate(g, layout.pieces[room].y, far ? violetIron : iron);
           if (far) gate.group.add(processionalGlow(pro.side, glowColor, SIDE_DIR[pro.side], 0.15));
@@ -179,9 +212,17 @@ export class FloorView {
     // A treasure room's portcullis (G5's C), down until its key room is cleared.
     for (const t of layout.treasure) this.treasureGates.push({ key: t.key, gate: this.buildGate(t.gate, t.y, iron) });
 
-    // Pillars: shaft plus a plinth and capital, sharing one material so they fade together.
+    // Pillars: shaft plus a plinth and capital, sharing one material so they fade together. On a road
+    // (towns 3) they are the clearing's trees: a trunk the pillar's width, leaves above head height.
     for (const p of layout.pieces) {
       p.pillars.forEach((pl, i) => {
+        if (bark && leaves) {
+          const tree = buildTree(pl.radius, bark, leaves);
+          tree.position.set(pl.x, p.y, pl.z);
+          this.group.add(tree);
+          this.faders.set(`pillar-${p.id}-${i}`, { materials: [bark, leaves], opacity: 1 });
+          return;
+        }
         // In a room that rises, the pillars run up to its vault (dungeon scale 2).
         const h = Math.max(5.5, p.wallH);
         const pt = pillarTextures(2 * Math.PI * pl.radius, h);
@@ -203,11 +244,14 @@ export class FloorView {
         this.faders.set(`pillar-${p.id}-${i}`, { materials: [mat], opacity: 1 });
       });
       for (const b of p.braziers) {
-        const { group, flame } = buildBrazier(torchColor);
+        // A road's camp (the rest room on a road, towns 3) burns a fire on the ground, not an iron bowl.
+        const camp = bark && p.kind === 'rest';
+        const { group, flame } = camp ? buildCampfire(torchColor, bark) : buildBrazier(torchColor);
+        const lift = camp ? 0.6 : 1.6;
         group.position.set(b.x, p.y, b.z);
         this.group.add(group);
-        this.addFire(new THREE.Vector3(b.x, p.y + 1.6, b.z), flame, 0.8);
-        this.fireSources.push(new THREE.Vector3(b.x, p.y + 1.3, b.z));
+        this.addFire(new THREE.Vector3(b.x, p.y + lift, b.z), flame, camp ? 1.1 : 0.8);
+        this.fireSources.push(new THREE.Vector3(b.x, p.y + lift - 0.3, b.z));
       }
     }
 
@@ -215,7 +259,8 @@ export class FloorView {
     // length, lost in the dark above the torches. Drawn only, one merged mesh a room, and hidden while
     // the camera is above its springing (zoomed out), so it never hangs between the camera and the hero.
     const vaultMat = new THREE.MeshStandardMaterial({ map: wallTex.map, roughness: 0.95, color: new THREE.Color(wallTint).multiplyScalar(0.75) });
-    for (const p of layout.pieces) {
+    // Open sky over a road: no vault.
+    for (const p of outside ? [] : layout.pieces) {
       const vault = buildVault(p);
       if (!vault) continue;
       const mesh = new THREE.Mesh(vault.geometry, vaultMat);
@@ -425,6 +470,11 @@ export class FloorView {
       const down = room === this.shut || (room === this.exit && this.locked);
       for (const g of gates) {
         g.drop += ((down ? 1 : 0) - g.drop) * (1 - Math.exp(-(down ? 9 : 1.5) * dt));
+        if (g.ground) {
+          // A blockade does not drop from the lintel: it is across the way while the fight is on.
+          g.group.visible = g.drop > 0.5;
+          continue;
+        }
         g.group.visible = g.drop > 0.02;
         g.group.position.y = (1 - g.drop) * DOOR_H;
       }
@@ -622,6 +672,18 @@ export class FloorView {
     }
   }
 
+  /** A road's blockade (towns 3) across a gate collider's doorway, there only while its clearing is shut. */
+  private buildBlockadeGate(c: Collider, floorY: number, bark: THREE.Material, leaves: THREE.Material, wood: THREE.Material): Gate {
+    if (c.kind !== 'box') return { group: new THREE.Group(), drop: 0, ground: true };
+    const alongX = c.max.x - c.min.x > c.max.z - c.min.z;
+    const len = alongX ? c.max.x - c.min.x : c.max.z - c.min.z;
+    const group = buildBlockade(blockadeFor(c.id), len, alongX, bark, leaves, wood);
+    group.position.set((c.min.x + c.max.x) / 2, floorY, (c.min.z + c.max.z) / 2);
+    group.visible = false;
+    this.group.add(group);
+    return { group, drop: 0, ground: true };
+  }
+
   /** A portcullis filling a gate collider, raised until its room is shut. */
   private buildGate(c: Collider, floorY: number, iron: THREE.MeshStandardMaterial): Gate {
     const group = new THREE.Group();
@@ -651,6 +713,29 @@ export class FloorView {
     this.group.add(holder);
     return { group, drop: 0 };
   }
+}
+
+/** A road's tree (towns 3) where a clearing's pillar stands: a trunk of its radius and three tiers of leaves, built once. */
+export function buildTree(radius: number, bark: THREE.Material, leaves: THREE.Material): THREE.Group {
+  const tree = new THREE.Group();
+  const trunkH = 3.2;
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.7, radius, trunkH, 8), bark);
+  trunk.position.y = trunkH / 2;
+  tree.add(trunk);
+  // Tiers narrowing upward, the lowest clear of a hero's head (about 1.8 m) so the trunk is what blocks.
+  [
+    [2.6, 2.4, 2.6],
+    [2.0, 2.2, 4.1],
+    [1.3, 2.0, 5.5],
+  ].forEach(([r, h, y]) => {
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 9), leaves);
+    cone.position.y = y;
+    tree.add(cone);
+  });
+  tree.traverse((o) => {
+    if (o instanceof THREE.Mesh) o.castShadow = o.receiveShadow = true;
+  });
+  return tree;
 }
 
 /**

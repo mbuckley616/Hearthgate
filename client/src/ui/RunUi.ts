@@ -217,7 +217,7 @@ export class RunUi {
       this.bossName.textContent = boss.named ?? (boss.kind === 'king' ? 'The Hollow King' : boss.kind === 'gravehand' ? 'The Gravehand' : boss.kind === 'grubnose' ? 'Chief Grubnose and his Pig' : boss.kind === 'mason' ? (boundWords ? 'The Ossuary Mason — Bound: break the Wardstones' : 'The Ossuary Mason') : boss.phase >= 2 ? 'The Warden — enraged' : 'The Warden');
       this.drawBossMarks(sim, boss);
     }
-    const where = `floor ${spec.floor} of ${spec.floors}${spec.modifier ? `  ·  ${MODIFIERS[spec.modifier].name}` : ''}`;
+    const where = `${legOf(spec)}${spec.modifier ? `  ·  ${MODIFIERS[spec.modifier].name}` : ''}`;
     this.timer.style.display = 'block';
     // What a wipe would cost (P1): finds carried since the run left the village (Michael, 31 Oct),
     // and the party's picked-up lumber, stone and coin with the floors before's, lost the same way.
@@ -234,14 +234,15 @@ export class RunUi {
     // Standing on lumber or stone a full bag cannot take (Michael's A on materials in the bag).
     if (bagFull) this.prompt.textContent = `Your bag is full: the ${bagFull} stays on the floor  ·  I to drop a stack or a find`;
     else if (waiting) this.prompt.textContent = `Waiting for the party  ·  the doors close in ${Math.max(0, Math.ceil(tuning.run.gateWaitMs / 1000 - r.gateWait))}`;
-    else if (arriving) this.prompt.textContent = `${DUNGEON_TYPES[dungeonTypeOf(spec)].name}, ${where}  ·  ${spec.floor >= spec.floors ? `${bossName(spec)} waits at the far end` : 'a place to rest at the far end'}  ·  M for the map`;
+    else if (arriving) this.prompt.textContent = arrivalLine(spec, where);
     // A win is a line in the corner, not a card over the hall (Michael, 31 Oct): the drops are there
     // to pick up, the gold ring opens after a count, and the run's summary waits for the village.
     const won = r.phase === 'won';
     const ringIn = won ? Math.max(0, tuning.loop.homeRingDelayS - r.timer) : 0;
     const showCleared = won && (ringIn > 0 || r.timer - tuning.loop.homeRingDelayS < CLEARED_AFTER_S);
     this.cleared.style.display = showCleared ? 'block' : 'none';
-    if (showCleared) this.cleared.textContent = ringIn > 0 ? `Dungeon cleared  ·  ${formatTime(r.elapsed)}  ·  the way home opens in ${Math.ceil(ringIn)}` : `Dungeon cleared  ·  the gold ring home is open`;
+    const clearedWord = spec.road ? 'Road cleared' : 'Dungeon cleared';
+    if (showCleared) this.cleared.textContent = ringIn > 0 ? `${clearedWord}  ·  ${formatTime(r.elapsed)}  ·  the way home opens in ${Math.ceil(ringIn)}` : `${clearedWord}  ·  the gold ring home is open`;
     const over = r.phase === 'lost';
     this.end.style.display = over ? 'flex' : 'none';
     this.home.style.display = over ? '' : 'none';
@@ -250,7 +251,7 @@ export class RunUi {
       const solo = sim.players.length <= 1;
       this.endTitle.textContent = r.phase === 'won' ? 'Victory' : solo ? 'You died' : 'Your party was defeated';
       this.endTitle.className = `run-end-title ${r.phase}`;
-      this.endBody.textContent = r.phase === 'won' ? `The Warden falls. Run time ${formatTime(r.elapsed)}.` : `Fell on ${where} after ${formatTime(r.elapsed)}.`;
+      this.endBody.textContent = r.phase === 'won' ? `${spec.road ? 'The gatehouse is taken' : 'The Warden falls'}. Run time ${formatTime(r.elapsed)}.` : `Fell on ${where} after ${formatTime(r.elapsed)}.`;
       this.again.textContent = r.phase === 'won' ? 'Step into the gold ring to go home together, or' : '';
       // Its glyph is the prompt strip's (menus 1): F on keys, A or ✕ on a pad, whichever was pressed last.
       const home = `Return to the village <kbd>${promptGlyph('interact', promptDevice())}</kbd>`;
@@ -274,7 +275,9 @@ export function floorBanners(events: readonly SimEvent[], spec: FloorSpec): [str
   const out: [string, string][] = [];
   for (const ev of events) {
     // The boss piece's own title is the Warden's whoever waits there, so the hall names the floor's boss.
-    if (ev.kind === 'waveStart') out.push([ev.boss ? 'The last hall' : tuning.dungeon.shutDoors ? `Room ${ev.wave}  ·  the doors are shut` : `Room ${ev.wave}`, ev.boss ? bossTitle(spec) : ev.title]);
+    // On a road (towns 3) a fight is an ambush and the last is the gatehouse's band, not a boss.
+    if (ev.kind === 'waveStart' && spec.road) out.push(ev.boss ? ['The gatehouse', 'Its guards bar the road'] : [`Ambush ${ev.wave}  ·  the road is blocked`, ev.title]);
+    else if (ev.kind === 'waveStart') out.push([ev.boss ? 'The last hall' : tuning.dungeon.shutDoors ? `Room ${ev.wave}  ·  the doors are shut` : `Room ${ev.wave}`, ev.boss ? bossTitle(spec) : ev.title]);
     else if (ev.kind === 'waveCleared') {
       // No heal after a room since D7, so the banner names none unless the panel turns it back on.
       const heal = Math.round(tuning.dungeon.healOnClear * 100);
@@ -309,6 +312,26 @@ function roarBanner(phase: number | undefined, king?: true, hand?: true, mason?:
   if (phase === 2) return ['The Warden calls the dead', 'They rise from the edges of the hall'];
   if (phase === 3) return ['The Warden rages', 'Faster sweeps, and slams that roll toward you'];
   return ['The Warden roars', 'It calls for help'];
+}
+
+/**
+ * The name a road's banner gives it (towns 3): the first road, Hearthwick's to Mossford, is the only one
+ * until towns 4 says which road a run is on; a dungeon's is its type's ("Haunted Crypt").
+ */
+export function runTitle(spec: FloorSpec): string {
+  return spec.road ? 'The road to Mossford' : DUNGEON_TYPES[dungeonTypeOf(spec)].name;
+}
+
+/** Where in the run a floor is: a dungeon's floors, a road's stretches. */
+export function legOf(spec: FloorSpec): string {
+  return `${spec.road ? 'stretch' : 'floor'} ${spec.floor} of ${spec.floors}`;
+}
+
+/** The line on arriving: the run's name, where in it, and what waits at the far end (a camp or the gatehouse on a road). */
+export function arrivalLine(spec: FloorSpec, where = legOf(spec)): string {
+  const last = spec.floor >= spec.floors;
+  const end = spec.road ? (last ? 'the gatehouse at the far end' : 'a camp at the far end') : last ? `${bossName(spec)} waits at the far end` : 'a place to rest at the far end';
+  return `${runTitle(spec)}, ${where}  ·  ${end}  ·  M for the map`;
 }
 
 /** Who waits in a floor's boss hall, by its story and type (a Warrens run's is Chief Grubnose, not the Warden). */

@@ -21,7 +21,9 @@ export class VillagePanel {
     }
     const v = village.view;
     const whose = village.yours ? 'Your village' : `${escape(village.host) || 'The host'}’s village`;
-    this.el.innerHTML = `<b>${whose}</b><span>${v.lumber} lumber  ·  ${v.stone} stone</span><kbd>M</kbd>`;
+    // Grave silver (towns 2) once there is some: a new village's corner stays the two it always had.
+    const silver = v.materials?.graveSilver ? `  ·  ${v.materials.graveSilver} grave silver` : '';
+    this.el.innerHTML = `<b>${whose}</b><span>${v.lumber} lumber  ·  ${v.stone} stone${silver}</span><kbd>M</kbd>`;
     this.el.style.display = 'flex';
   }
 

@@ -147,3 +147,48 @@ export function buildSkull(): THREE.Group {
   });
   return g;
 }
+
+/**
+ * A roadside camp's fire (towns 3): a ring of stones, crossed logs and a flame on the ground, with two
+ * logs to sit on; returns the flame so the room can flicker it, as a brazier's.
+ */
+export function buildCampfire(fireColor: number, bark: THREE.Material): { group: THREE.Group; flame: THREE.Mesh } {
+  const g = new THREE.Group();
+  const stone = new THREE.MeshStandardMaterial({ color: 0x6d6a64, roughness: 0.95, flatShading: true });
+  const rock = new THREE.DodecahedronGeometry(0.16, 0);
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2;
+    const s = new THREE.Mesh(rock, stone);
+    s.position.set(Math.cos(a) * 0.62, 0.15, Math.sin(a) * 0.62);
+    s.rotation.set(i, i * 2, 0);
+    g.add(s);
+  }
+  for (let i = 0; i < 3; i++) {
+    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.95, 6), bark);
+    log.rotation.set(Math.PI / 2 - 0.35, (i / 3) * Math.PI * 2, 0, 'YXZ');
+    log.position.y = 0.26;
+    g.add(log);
+  }
+  const coals = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.42, 0.45, 0.06, 12),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff5a1a).multiplyScalar(2.2), toneMapped: false }),
+  );
+  coals.position.y = 0.04;
+  const flame = new THREE.Mesh(
+    new THREE.ConeGeometry(0.34, 0.9, 10),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(fireColor).multiplyScalar(4), toneMapped: false, transparent: true, opacity: 0.9 }),
+  );
+  flame.position.y = 0.5;
+  g.add(coals, flame);
+  // Two seats, a fallen log each side, far enough out to leave the fire's ring clear.
+  for (const [x, z, yaw] of [[-1.7, 0.4, 0.3], [1.5, -0.9, -0.5]]) {
+    const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 1.6, 8), bark);
+    seat.rotation.set(0, yaw, Math.PI / 2, 'YXZ');
+    seat.position.set(x, 0.25, z);
+    g.add(seat);
+  }
+  g.traverse((o) => {
+    if (o instanceof THREE.Mesh && o !== flame && o !== coals) o.castShadow = o.receiveShadow = true;
+  });
+  return { group: g, flame };
+}
