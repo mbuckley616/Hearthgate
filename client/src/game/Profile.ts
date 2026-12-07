@@ -29,8 +29,8 @@ import { elementProblem, specInfo, specProblem, treeProblem, type Element, type 
 import { TALENT_IDS, emptyTalents, maxRanks, pointsEarned, pointsSpent, talentLevel, type TalentId, type TalentRanks } from '@hearthgate/shared/sim/talents';
 import type { PlayerState } from '@hearthgate/shared/sim/types';
 import { jumpClass, jumpVillage, jumpWorn, jumpXp, type JumpPoint } from '@hearthgate/shared/game/jumps';
-import { emptyVillage, pocketSpaces, readVillageSave, stashSpaces, type VillageSave } from '@hearthgate/shared/game/villageSave';
-import { readHenchGear } from '@hearthgate/shared/net/validate';
+import { emptyVillage, pocketSpaces, stashSpaces, type VillageSave } from '@hearthgate/shared/game/villageSave';
+import { emptyWorld, migrateVillage, readWorldSave, villageOf, withVillage, type WorldSave } from '@hearthgate/shared/game/worldSave';
 import {
   CHAMPION_IDS,
   SLOTTED_IDS,
@@ -50,8 +50,13 @@ const STORAGE_KEY = 'hearthgate.profile.v2';
 const SLICE_KEY = 'combat-slice.profile.v1';
 /** Champion points are the player's, not the hero's (shared across characters, decisions.md 27 Oct), so they keep a key of their own. */
 const CHAMPION_KEY = 'hearthgate.champion.v1';
-/** The village this browser opens (P1): its lumber and stone until P2 makes it a village save of its own. */
+/**
+ * The village save before the world (P1 to towns 1). Read once, when no world is saved yet, and never
+ * written or removed, so a browser that goes back to an older build still finds its village.
+ */
 const VILLAGE_KEY = 'hearthgate.village.v1';
+/** The world save (towns 1): the towns, the purse, the roads and seals, the companions and the stash. */
+const WORLD_KEY = 'hearthgate.world.v1';
 
 
 /**
@@ -228,8 +233,16 @@ export class Profile {
   /** This browser's own village (P2): sent in the hello when joining one, and what its room sends back. */
   village: OwnVillage;
 
+  /**
+   * The world save (towns 1) the village is town one of. `village` is the working copy of the town
+   * being played, which the rooms and screens read and change as they always have; `save` folds it
+   * back into the world before writing, so the rest of the world (other towns, materials, roads,
+   * seals) is kept as it was.
+   */
+  private world: WorldSave;
+
   /** Where it saves: the player's own keys, or a jump's throwaway ones (docs/jump-ins.md rule 2). */
-  private readonly keys = { data: STORAGE_KEY, champion: CHAMPION_KEY, village: VILLAGE_KEY };
+  private readonly keys = { data: STORAGE_KEY, champion: CHAMPION_KEY, world: WORLD_KEY };
 
   /**
    * A jump (docs/jump-ins.md) plays on a throwaway hero and village built from its table, saved under
@@ -239,40 +252,37 @@ export class Profile {
     if (!jump) {
       this.data = Profile.load();
       this.champion = Profile.loadChampion();
-      this.village = Profile.loadVillage();
+      this.world = Profile.loadWorld();
+      this.village = Profile.townOf(this.world);
       return;
     }
-    this.keys = { data: `hearthgate.jump.profile`, champion: `hearthgate.jump.champion`, village: `hearthgate.jump.village` };
+    this.keys = { data: `hearthgate.jump.profile`, champion: `hearthgate.jump.champion`, world: `hearthgate.jump.world` };
     this.data = { ...fresh(), name: Profile.load().name, xp: oneHeroXp(jumpXp(jump)), worn: jumpWorn(jump), bag: emptyBag(), potions: jump.hero.potions, heroClass: jumpClass(jump) };
     this.champion = emptyChampion();
     this.village = jumpVillage(jump) ?? emptyVillage(`jump-${jump.id}`);
+    this.world = withVillage(emptyWorld(this.village.id), this.village);
   }
 
-  private static loadVillage(): OwnVillage {
+  /** The town being played (Hearthwick until towns 4), with Marta's stash, as the page works on it. */
+  private static townOf(world: WorldSave): OwnVillage {
+    const v: OwnVillage = villageOf(world);
+    if (world.stash) v.stash = world.stash;
+    return v;
+  }
+
+  /**
+   * The world save, or the old village save migrated into one as Hearthwick (towns 1), or a new world:
+   * Wren's portal and empty plots (Michael, 31 Oct, A).
+   */
+  private static loadWorld(): WorldSave {
     try {
-      const raw = localStorage.getItem(VILLAGE_KEY);
-      // A browser with no village yet starts one: Wren's portal and empty plots (Michael, 31 Oct, A).
-      if (raw === null) return emptyVillage(newVillageId());
-      const v = JSON.parse(raw) as Partial<OwnVillage>;
-      const n = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? Math.max(0, Math.round(x)) : 0);
-      // P1's save had only lumber and stone; it gains an id and the starting tiers.
-      const save = { ...emptyVillage(typeof v.id === 'string' ? v.id : newVillageId()), tiers: { shrine: 1, store: 1, storehouse: 1, tavern: 1 }, lumber: n(v.lumber), stone: n(v.stone) };
-      // The henchmen's banked XP (P12) and who is hired are checked with the rest; if they are bad, the village keeps all but them.
-      const tiers = { ...save.tiers, ...v.tiers };
-      const hired = v.hired ? { hired: v.hired } : {};
-      const read: OwnVillage =
-        (v.hench ? readVillageSave({ ...save, tiers, hench: v.hench, ...hired }) : null) ??
-        (v.hench ? readVillageSave({ ...save, tiers, hench: v.hench }) : null) ??
-        readVillageSave({ ...save, tiers, ...hired }) ??
-        readVillageSave({ ...save, tiers }) ??
-        save;
-      if (Array.isArray(v.stash)) read.stash = v.stash.map((i) => (i && CATALOGUE.has(i.id) ? i : null));
-      // What the henchmen wear (Michael, 4 Dec), checked as the server checks it: a kit whose gear fails keeps none.
-      const gear = readHenchGear(v.gear);
-      if (gear) read.gear = gear;
-      return read;
+      const raw = localStorage.getItem(WORLD_KEY);
+      const world = raw === null ? null : readWorldSave(JSON.parse(raw));
+      if (world) return world;
+      const old = localStorage.getItem(VILLAGE_KEY);
+      return old === null ? emptyWorld(newVillageId()) : migrateVillage(JSON.parse(old), newVillageId());
     } catch {
-      return emptyVillage(newVillageId());
+      return emptyWorld(newVillageId());
     }
   }
 
@@ -345,7 +355,9 @@ export class Profile {
     try {
       localStorage.setItem(this.keys.data, JSON.stringify(this.data));
       localStorage.setItem(this.keys.champion, JSON.stringify(this.champion));
-      localStorage.setItem(this.keys.village, JSON.stringify(this.village));
+      const { stash, ...town } = this.village;
+      this.world = { ...withVillage(this.world, town), ...(stash ? { stash } : {}) };
+      localStorage.setItem(this.keys.world, JSON.stringify(this.world));
     } catch {
       // Storage can be unavailable (private windows); progress just won't persist.
     }
@@ -354,7 +366,8 @@ export class Profile {
   reset(): void {
     this.data = fresh();
     this.champion = emptyChampion();
-    this.village = emptyVillage(newVillageId());
+    this.world = emptyWorld(newVillageId());
+    this.village = Profile.townOf(this.world);
     this.save();
   }
 
