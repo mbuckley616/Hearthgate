@@ -2,6 +2,262 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 401, merge: Towns 1 takes main (the class work and the cards, Builder 398–413) (deep-work session, towns-1-main)
+
+**What changed.** `origin/main` merged into `auto/fable-towns-1` after Michael's approval at c73cd47, which main had since overtaken with one hero level, the classes and the class screen, Solo first 3 and the first cards (Builder 398–413). Three files conflicted. `client/src/game/Profile.ts`: main's jump profile (one hero level from the jump's XP, the jump's class) kept with Towns 1's jump key for the world save (`hearthgate.jump.world`); the imports are the union, less `readVillageSave` and `readHenchGear`, which only the old village loader used and the world save's migration now calls in `shared/`. The class screen's `chooseClass` settles what a class may not wear into Marta's stash through `stash()`, which is `this.village.stash`, and `save()` writes that stash into the world save, so the class work needed no change to fit. `package.json`: main's check list (with `class-save.ts`, `class-crest.ts`) and test:net (with `invite.ts`), plus Towns 1's `world-save.ts`. This devlog: every entry kept, Session 401 back in its place between 402 and 400. No new session number: the builder has claimed up to 424 on `auto/build`, and this is Session 401's merge, not new work.
+
+**Learned.** The class fields live on the hero's save (`ProfileData`), the world save holds the towns; the two never touch the same key, which is why the conflict was textual only.
+
+**Next.** Michael's approval again on PR #287 at this merge; then Towns 2 per `docs/towns.md`.
+
+## 2026-12-07: Session 413, the card screen (the cards item, part)
+
+**What changed**
+
+- `nextChoice(class, level, learned)` in `shared/src/sim/cards.ts`: the first choice a hero has not made (each card learned is one choice made), offered as at its own level, so an old save at 20 with no cards walks its choices from 2 one at a time; none when nothing is left to offer.
+- The card screen (`client/src/ui/CardScreen.ts`): "Level N: learn one" over two or three cards side by side, each the kind's mark as its picture and on its corner, a name and one line; left and right (A and D, the arrows, the stick or d-pad) choose, F or A takes, a click or a tap takes at once, Esc or B is Later. Cards are 300 px tall on a desktop, stacked rows at least 76 px on a phone; the first card is chosen on open.
+- `Game.offerCards`: it opens when no fight is on (`fightOn`), never over another screen, the pause card, the run's card or a downed hero; Later waits for the next fight to end. A pick goes on the save (`Profile.learnCard`), plays the fanfare and sends the loadout, which the room checks (`cardsProblem`). A pick with another choice waiting keeps the pointer free, and a pointer lock that lands while the screen is up is let go, so a mouse can take the second card.
+- Jumps are set moments, so only a jump marked `cardChoice` opens it: the new `card-choice` jump stands a level-4 Knight in a fresh village with two choices waiting.
+- Cards still do nothing in the fight, and there is no Abilities tab yet.
+- Tests: `cards.test.ts` (none at 1, one at 2 and none once made, every class's missed choices walked one at a time from 20); `tests/card-screen.e2e.ts` (at 1920x1080 and 390x844: keys take the level-2 choice, a click the level-4 one, both saved, then nothing waiting; Later learns nothing; another jump never opens it).
+
+check green (958); test:net green; card-screen, jumps, class-screen, smoke and menus-focus e2e green.
+
+**Learned**
+
+- A pointer lock asked for on a pick is granted after the next frame opened the next choice, so the mouse was captured on the second screen; the lock is now let go whenever it lands with the screen up.
+
+**Next**
+
+- The Abilities tab on the hero screen: the learned list, slots 1 and 2 where `slotsOpen` allows, the Sorceress's attunement; then each card's effect, moved from its specialization; cards with pictures of their own.
+- jump: card-choice
+
+## 2026-12-07: Session 412, the cards learned on the save and the loadout (the cards item, part)
+
+**What changed**
+
+- `Loadout.cards` (ids, oldest first) and `readLoadout`'s check: only with a class, and refused when `cardsProblem` finds one that is another class's, past the hero's level, learned twice, an upgrade without its need, Glide, or more cards than choices so far, as the talent board is checked against its XP.
+- The browser's save: `ProfileData.cards`, `Profile.learnCard` (false for what this hero could not have now), the loadout carrying them, a reload keeping them; taking another class keeps only the shared list's cards (`keepableCards`), and an edited save drops what it could not have on load, so the server never refuses it.
+- Nothing a player sees yet: no screen offers a card, and no card does anything in the fight.
+- Tests: `cards.test.ts` (the loadout's check, each refusal, what a save keeps, an upgrade read before its need); `tests/class-save.ts` (a Knight learns two and is refused a Rogue card and a level-50 one, the server takes the loadout, a reload keeps them, a new class keeps the shared card, an edited save drops the rest).
+
+check green (956 and the checks); test:net green.
+
+**Learned**
+
+- An upgrade saved before its need reads as unmet in one pass; `keepableCards` takes a second pass so its order in an edited save does not cost it.
+
+**Next**
+
+- The card screen when a fight ends at a choice level (`cardsOffered`), then the Abilities tab with its slots and the Sorceress's attunement, then each card's effect.
+- jump: none (nothing to see yet).
+
+## 2026-12-07: Session 411, the cards' table and what a choice offers (the cards item, part)
+
+**What changed**
+
+- `shared/src/sim/cards.ts`: the note's 86 cards as data (twenty a class, six shared), each with its level, name, kind (ability, upgrade, passive, move, attunement), its one line, and for an upgrade what it waits on: another card (Wide Rush on Shield Rush) or an ability the class has without one (Long Shadow on Shadowstep, Shield Slam on the shield's Bash, Triple Shot on the hand crossbow's Quick Shot). Glide is marked for later, until floors have height.
+- `choiceLevels` (2, 4, 6, 8, 10, then every 5: 13 to 50) and `cardsOffered(class, level, learned)`: the class's and the shared list's, none learned, none waiting on what the hero does not know, the cards new since the last choice first, then the oldest left over, three at most. Pure, so the host and the browser will offer alike.
+- Nothing a player sees yet: no screen, no save key, no effects.
+- `cards.test.ts`: the counts and unique ids; the 13 levels; every upgrade's need reachable in its class at or before its level; level 2 offers two or three; across every class and three picking habits no upgrade is offered before what it needs; an unpicked card comes back; new cards first; never another class's, a learned one or Glide.
+
+check green (953).
+
+**Learned**
+
+- A Knight's first choice is Full Chain against Shield Rush; at 4 the two new cards fill two of the three places and the third is the oldest left over.
+
+**Next**
+
+- The rest of the cards item: the learned cards on the save and the loadout (checked against the level, as the talent board is), the card screen when a fight ends at a choice level, the Abilities tab and slotting where `slotsOpen` allows, the Sorceress's attunement; then each card's effect, moved from its specialization.
+- jump: none (nothing to see yet).
+
+## 2026-12-07: Session 410, class abilities (the Rogue's Shadowstep and Fan of Knives as abilities of their own)
+
+**What changed**
+
+- Slots 1 and 2 are the class's, not the style's (`CLASS_ABILITIES`, `heroAbilities` in `shared/src/sim/classes.ts`): `abilityReady`, `startAbility`, `abilityRank`, the action bar and its names and icons all ask it. Knight, Sorceress and Ranger keep their style's pair, so nothing changes for them; a hero with no class (a henchman, a hero before the class screen) keeps the style's.
+- The Rogue's two are new `AbilityKind`s, `shadowstep` and `fanOfKnives`, the same with daggers (the sword underneath) and knives (the bow underneath). Shadowstep: a target within `abilities.shadowstepReachM` (8 m) is stepped behind and struck from there (`shadowstepDamage` 1.4, a stagger, invulnerable through the step as Charge's dash is); with none in reach it is a dash of `shadowstepDistance` (5 m). Fan of Knives: `fanOfKnivesKnives` (10) knives thrown evenly round the Rogue, `fanOfKnivesDamage` (0.6) each, no spin. Costs `magicka.shadowstepCost` 25 and `fanOfKnivesCost` 35; cooldowns 3.5 s and 4 s. All on the panel.
+- The views: a pose for each (`HeroView`), a 16 x 16 icon for each (`pixelArt.ts`), Shadowstep's swoosh and Fan of Knives' higher one (`Sfx`), the fan's ring decal (`FxView`). The smoke of a step behind is the old `shadowstep` event's, unchanged.
+- A Rogue specialization's Charge and Whirlwind still turn into the old versions for a hero of another class; that leaves with the specializations (the removal item).
+- `shared/src/sim/classAbilities.test.ts`: each class's two fire with each of its weapons (four Knight weapons, three Sorceress, three Ranger, daggers and knives); Shadowstep steps behind and strikes, or dashes with nothing in reach; the fan throws its ten with either weapon; a Rogue switching daggers for knives between floors fires both on each and hashes the same twice and when taken up halfway from a JSON copy.
+
+check green (946); test:net green.
+
+**Learned**
+
+- Only the Rogue's pair differed from its style's; the other three classes are one style each, so "abilities belong to the class" changed nothing for them.
+- Cooldowns are still kept by style, so a Rogue's knives start a floor with their own cooldowns after the daggers'. Weapons change only out of a fight (`combo.swapInFight` off), so it cannot be used to skip one.
+
+**Next**
+
+- Cards and the ability list (the next item), where the Rogue's upgrades (Long Shadow, Knife Storm, Honed Knives) become cards on these two.
+- jump: none fits a Rogue in a fight yet beyond party-four (the hero is a Rogue: 1 is Shadowstep, 2 Fan of Knives).
+
+## 2026-12-06: Session 409, Invite moves the game to the server (Solo first 3)
+
+**What changed**
+
+- Invite in a solo game no longer reloads the page onto the server. It wakes the server (`wakeServer`, a call to `/health`, the player playing on in the worker meanwhile; "Waking the server…" where the link goes), then:
+  - in the village, at once: `ClientSession.moveTo` leaves the worker's room as a hand-off leaves one and makes a server village from the hello's save, the hires with it at their banked XP; the code comes up as before.
+  - during a run, at the next ring ("Your next ring opens to friends"): the worker's lobby goes `away`, and the deeper ring makes the next floor on the server with the run's purse, the hero's health and focus and the henchmen; the ring home, or the end card's, makes the village there.
+- Between two hosts a hand-off cannot reserve a seat, so `RoomRules.handOff` and `handOne` send an **away seat** (`shared/src/game/room/carry.ts`): the room to make on the other host and its create options, the run plan without its `home`, the henchmen, and a `carry` (purse, health, focus, the henchmen's leader) that the first hello there takes. The page follows it once the old room's events are saved (`takeAway`, `followAway`), adding its village save, from which a carried floor makes the run a home village on its new host: the banks go there and the ring home leads there, so a friend who came along lands in the inviter's village.
+- Back to solo: once a friend has been and gone, the page tells each server room `solo` (a new message, `{ k: 'solo', on }`), and a room whose only player said so sends them away to their own worker at the next ring. A reload starts in the worker as before. A server that goes away lands a game that began solo in a worker village at once, with no retrying (`homeLink`); a move the server refuses falls back to the worker, the run's floor made there.
+- A village made with a carried save welcomes its owner's hires on their first hello (it used to be only when the hello brought the save), and closes after the 30 s a run's village waits if nobody comes.
+- CLAUDE.md's "Two hosts" paragraph rewritten for the new Invite.
+- Tests: `rooms.test.ts` (an invited worker's ring sends the run away carrying plan, purse, health and henchmen and makes nothing; a carried floor is whole on the other host, its home made from the save and paid by its bank; a carried village nobody reached closes; the server sends away only a lone player who said `solo`; the end card away; a carry read for shape alone), `validate.test.ts` (`solo`), and `tests/invite.ts` in test:net: solo in a worker host, a bow hired; Invite moves the village to the server with the bow and the lumber; a friend joins by the code and leaves; the village's ring then makes the run in the browser with the bow; floor 1 walked and the gold ring home banks 8 lumber into the save and the worker's village; a second run, Invite during it, and the deeper ring makes floor 2 on the server with the bow; the server killed, and the party is in the browser's village at once, the bank and the bow still there.
+
+check green (948); test:net green, `tests/invite.ts` three runs of three. The lag lab's path (`?play&dungeon` on the server, no browser host of its own) never sends `solo` or moves, so its numbers are untouched; the hosted run is left for after the merge.
+
+**Learned**
+
+- A page's frame is where the old room's events reach the save (`takeDeparted`): a test that waits on `playing` alone can miss the bank when the hand-off and the welcome land inside one sleep. Game always runs its frames; the test now runs a few after each ring.
+- The one trust change: a carry's purse and health come from the browser in create options, where 31 Oct kept the purse in the lobby so no browser could send one. A solo game's host already is the browser, so the purse it hands the server is its own word either way; it is read for shape and bounds (`readCarry`), the risk solo-first.md's "What a party trusts" accepts.
+- Owners are known by the save's id in the hello, so a home village made from a carried save needs nothing new to know its owner when they walk in.
+
+**Next**
+
+- The lag lab against the hosted build once this merges (the gate's numbers: 33/46/37 corrections a minute at 0/50/150 ms); nothing in the fight or the netcode's shape changed, so it should sit within noise.
+- Solo first 4 and 5 (builder): every player, not only the inviter, lands in a browser village when a party's server goes away; saves with export and import.
+- jump: none fits and none is needed: Play on the hosted build opens the solo village, and Esc, Invite friends is the moment; the gate's (Michael) playtest is a friend, or the lab's bot, joining by the code.
+
+## 2026-12-06: Session 408, the figure follows the class (the classes item, its builder part done)
+
+**What changed**
+
+- A hero with a class is drawn as that class's figure (look 3's four), not by the weapon in hand: a Rogue bare-handed or with only a ring is still the crimson-hooded rogue, a Sorceress fighting bare-handed is the sorceress rather than the knight, a Ranger the ranger. Armour is drawn over the class's figure slot by slot as before (`look.armourOverClass`). Changing class repicks the figure (`HeroView`, `CLASS_FIGURE`, from `PlayerState.heroClass`, Session 407).
+- A henchman, or a hero before the class screen, keeps the old rule: the weapon picks the figure, daggers or knives the rogue.
+- `tests/hero-draws.ts`: the bare Rogue, the bare Sorceress, a Ranger with no look, armour over the Rogue, a class change, and the classless daggers.
+
+check green (940).
+
+**Learned**
+
+- With strict classes the weapon in hand almost always named the class already; the cases that differed were a bare hand and a ring-only Rogue, which drew the knight.
+
+**Next**
+
+- The classes item is the design doc's Loadout paragraph only, a **(local)** session's. Next builder item: class abilities.
+- jump: party-four (the hero is now a Rogue by class, drawn as the rogue).
+
+## 2026-12-06: Session 407, the class crests on the portraits (the HUD item, done)
+
+**What changed**
+
+- Each party frame's head and the hero's own portrait carry a small uncrossed crest in the class's cover colour (Knight blue, Sorceress gold, Ranger green, Rogue crimson), bottom left, clear of the level badge (`classBadgeHtml`, `frameClass` in `client/src/ui/classCrest.ts`). A henchman shows its kit's class (Garrick Knight, Bryn Ranger, Tamsin Sorceress) until the henchmen-as-classes item; a hero with no class yet shows none.
+- `PlayerState.heroClass` (optional, so the wire's rows need nothing): set from the loadout in `applyLoadout`, kept through a restart, so every player's frame can show the others' class.
+- Every jump's hero has a class, picked as an old save's is (`jumpClass`: party-four's hero is the Rogue), on the room's loadout and the page's throwaway profile, so a jump never opens the class screen and its crest shows.
+- Shots: `docs/screenshots/hud/02-crests-*` at 1920 x 1080, 844 x 390 and 390 x 844 on `crypt-crowd`. That finishes the HUD item; the look beside `03` is Michael's.
+- Tests: `heroClassState.test.ts` (the class from the loadout, gone with a loadout without one, through a restart and a packed snapshot), `jumps.test.ts` (each jump's class may wear what it is dressed in), `tests/party-bars.ts` (each frame's crest).
+
+check green (940); test:net green; `menus-phone.e2e` and `class-screen.e2e` 8 of 8.
+
+**Learned**
+
+- The class never reached the sim before: only `readLoadout`'s wear rule read it. Anything the views draw by class (the crests now, the class's look next) needs it on `PlayerState`.
+
+**Next**
+
+- The class's look (each class's default figure and colours from the cover), the classes item's last part bar the design doc's Loadout paragraph.
+- jump: crypt-crowd (the hero's crest and the three henchmen's on the frames).
+
+## 2026-12-06: Session 406, a joiner picks a class too (the classes item, part)
+
+**What changed**
+
+- A join link skips the title, so a hero with no class used to join classless. Now the title comes up on the class screen first (`Game`, beside the title's skip); the party's room is joined meanwhile and the pick reaches it with the loadout that follows (`loadout`, which the host takes anywhere). A hero with a class still joins straight in; `?play` and a jump are untouched, so the bots, the lab and the tests play as before.
+- `tests/class-screen.e2e.ts`: a join with no class shows the screen, a tap on the Rogue saves her and goes in, and the next join goes straight in.
+
+check green; the class screen's e2e green; the smoke e2e 12 of 12 (its offline walk to the ring home failed once in three, on the walk, and passed on rerun).
+
+**Learned**
+
+- The smoke test's join page joins classless and passes: the screen only covers the page, the room plays on behind it.
+
+**Next**
+
+- The class's look (each class's default figure and colours from the cover); then the classes item is done but for the design doc's Loadout paragraph, a **(local)** session's.
+- jump: none fits (a join link on a fresh browser shows it).
+
+## 2026-12-06: Session 405, the mismatch rule gone (the classes item, part)
+
+**What changed**
+
+- Armour of another kind than the weapon in hand no longer costs damage: the loop in `wornMods`, `tuning.gear.mismatchDamagePerPiece` and its panel slider, `Profile.mismatched` and the hero screen's "N worn pieces not melee: -X% damage" warning are gone (the progression note: with armour limited by class there is nothing left to mismatch). A Rogue in hide with daggers, which the old rule would have cut by 5% a piece, now hits at full.
+- `catalogue.test.ts`: plate with a sword costs the bow and staff nothing.
+
+check green (937); test:net green.
+
+**Learned**
+
+- The rule bit every hero, classed or not; it goes for all at once, as the note says, rather than waiting for every save to have a class.
+
+**Next**
+
+- The class's look and a joiner with no class; the design doc's Loadout paragraph stays a **(local)** session's.
+- jump: none (a damage number lost; nothing new to see).
+
+## 2026-12-06: Session 404, the crossed crest in the bag (the classes item, part)
+
+**What changed**
+
+- Another class's piece in your own bag carries a small crest of a class that may wear it, crossed, top right (under a rare's gem), in that class's cover colour (Knight blue, Sorceress gold, Ranger green, Rogue crimson), its picture dimmed (`client/src/ui/classCrest.ts`). Nothing is marked before a class is picked, and nothing a class may wear (capes, amulets and rings are anyone's).
+- The hero screen's detail for such a piece, and the note when you try to put it on, say whose it is: "A Ranger's: a Knight cannot wear it. Sell it, keep it in Marta's stash, or give it to a henchman who can." Moving or wearing it is refused by `Profile.mayWear` (Session 402).
+- `tests/class-crest.ts` (in check): a bow the Ranger's to a Knight, daggers the Rogue's, plate the Knight's to a Sorceress, a sword unmarked for a Knight, nothing before a class, and the line.
+
+check green.
+
+**Learned**
+
+- Bottom left put the crest over the piece's name; the top right is free except for a rare's gem, which it now sits under.
+
+**Next**
+
+- The class's look, the mismatch rule gone, a joiner with no class; then the store's crest with the store item.
+- jump: none fits yet (a class is picked on the real title); a jump with a classed hero and another class's pieces in the bag would show it, added with the class's look.
+
+## 2026-12-06: Session 403, the class screen (the classes item, part)
+
+**What changed**
+
+- Play and Host on the title open the class screen while the hero has no class (`Game.withClass`): the four two by two in the menu's place (Knight, Sorceress, Ranger, Rogue), each a card in its cover colour with one line of what it wields and wears, and Back. It opens on `suggestedClass()`: the Knight for a new hero, an old save's pick from its highest weapon (the Sorceress for a staff). S and W (or the stick) step, F, Enter, a click or a tap picks (rule 4); every card is at least 48 px (112) and nothing scrolls sideways at 390 px.
+- A pick saves the class through `chooseClass` (Session 402), sends the new loadout and goes on to play or host; the screen never opens again for that save. A join link, `?play` and a jump skip the title and so the screen, playing classless as before.
+- `tests/class-screen.e2e.ts`: a new hero at 1920x1080 and 390x844 (four cards, the Knight focused, 48 px, no sideways scroll, S then F takes the Sorceress), and an old save opening on the Sorceress with its staff put in hand, its staff XP kept, and Play going straight in after a reload. The title's other e2e tests still pass.
+
+check green; the e2e tests green.
+
+**Learned**
+
+- Four across did not fit the menu's column beside the cover at 1920 (Sorceress ran into Ranger's card); two by two fits both the desktop's column and a phone.
+
+**Next**
+
+- The crossed crest on what the class cannot wear in the bag, the class's look, the mismatch rule gone; a joiner with no class (a join link skips the title) is still classless.
+- jump: none fits (the screen opens on a real save's first Play); the hosted title at https://hearthgate-client.onrender.com/ in a private window shows it.
+
+## 2026-12-06: Session 402, the class on the browser's save (the classes item, part)
+
+**What changed**
+
+- `ProfileData.heroClass` (optional): absent until the class screen picks one. `Profile.needsClass()` says the screen still has to open; `suggestedClass()` is the hero's own class or an old save's pick from its kept weapon XP (`classFromSave`).
+- `Profile.chooseClass(cls)`: what the class may not wear comes off into the bag, then Marta's stash, past its end if both are full, so nothing is lost; a hand left empty takes the class's best weapon from the bag, or its plain one (bronze sword, ash staff, ash shortbow, bronze daggers). The level is unchanged.
+- With a class, the bag will not put on another class's piece (`mayWear`), and 1, 2, 3 and X pass its weapons by. The loadout carries `heroClass`, which the server's wear rule (Session 400) then binds.
+- A save loads its class only if it names one of the four; one wearing what its class may not is put right on load, and one with no room to do so loses the class so the screen opens and settles it with the stash.
+- `tests/class-save.ts` (in check): the old save's suggestion, the Sorceress taking her staff, the loadout read back by `readLoadout`, the sword refused, a reload, a Rogue with a full bag, an edited Knight with a bow, an unknown class.
+
+check green; test:net green.
+
+(Session 401 is the deep-work lane's Towns 1 on its own branch, so this entry skips it.)
+
+**Learned**
+
+- Nothing calls `chooseClass` yet, so no player's loadout changes until the class screen ships: the rule and its save land first, safely dark.
+
+**Next**
+
+- The class screen (a new hero, and once for an old save opening on `suggestedClass()`), the crossed crest in the bag, the class's look, the mismatch rule gone.
+- jump: none (nothing a player sees yet).
+
 ## 2026-12-06: Session 401, the world save (deep-work session, towns-1)
 
 **What changed**
@@ -25,6 +281,65 @@ check green (925 plus the checks, `world-save` among them), test:net green; e2e:
 
 - Towns 2 (grave silver drops and banks; tier III and IV prices name a material): the purse's `graveSilver` is where it lands, and the `banked` event and the village message gain it.
 - jump: none. Nothing here changes what a player sees; an old save loading is proven by `tests/world-save.ts`. To see it by hand in a dev build: with a village saved, remove `hearthgate.world.v1` in the browser's storage and reload; the village comes back as it was.
+
+## 2026-12-06: Session 400, the class on the loadout and the server's wear rule (the classes item, part)
+
+**What changed**
+
+- `Loadout.heroClass` (optional): `readLoadout` takes one of the four classes and refuses a loadout whose worn look holds anything the class cannot wear (`canWear`), so a Knight wearing a bow is refused by the server, not only greyed by the page. A loadout with no class (every save until the class screen ships) is read as before.
+- `validate.test.ts`: a Knight's sword, plate and cape pass; a Knight's bow, a Sorceress's platebody and an unknown class are refused; no class, no rule.
+
+check green (937); test:net green.
+
+**Learned**
+
+- The wear rule reads the loadout's `look`, the worn catalogue ids; the mods come from the browser as they always have (its numbers are the player's own until a ledger), so the rule binds what is worn, which is what the class is about.
+
+**Next**
+
+- The classes item's rest: the class on the browser's save and sent with the loadout, the class screen (a new hero, and once for an old save from `classFromSave`), the crossed crest in the bag and refusing to wear on the hero screen, the class's look, the mismatch rule gone.
+- jump: none (nothing a player sees yet).
+
+## 2026-12-06: Session 399, the classes' table and an old save's pick (the classes item, part)
+
+**What changed**
+
+- `shared/src/sim/classes.ts`: the four classes (Knight, Sorceress, Ranger, Rogue) and the progression note's Classes table as one rule, `classesFor(id)` and `canWear(cls, id)`: each class's weapons and off-hands by catalogue shape (arrows the Ranger's), armour by material (metal the Knight's, cloth the Sorceress's, hide the Ranger's and the Rogue's, boots included), a cape, amulet and ring anyone's. `classFromSave(weaponXp, worn)` is the old save's pick: the Rogue with daggers or knives worn, else the highest weapon's class, a tie to the worn weapon.
+- The browser's save keeps the three weapons' XP as they were before Session 398 (`ProfileData.weaponXp`, written once on the first load that finds them unequal, and by the slice-save migration), so the class screen can still pick from the highest weapon after one hero level has evened them out.
+- `classes.test.ts`: the table per class, the any-class slots, the pick rule.
+
+check green (939).
+
+**Learned**
+
+- Session 398 alone would have thrown the old save's highest weapon away on its first load (the three written back equal); keeping `weaponXp` before the classes item ships was the one thing that could not wait.
+- The classes item asks for the design doc's Loadout paragraph rewritten; the builder never edits the design doc, so that part is left for a local session (backlog).
+
+**Next**
+
+- The classes item's rest: `HeroClass` on the save and the loadout, `readLoadout` refusing what the class cannot wear, the class screen (new hero, and once for an old save from `classFromSave`), the crossed crest in the bag, the class's look, the mismatch rule gone.
+- jump: none (nothing a player sees yet).
+
+## 2026-12-06: Session 398, one hero level (the progression cut's item)
+
+**What changed**
+
+- The hero has one level. `heroXp` is the highest of the three weapons' XP, and every fight's XP goes to it whatever is in hand: `grantXp` adds to the hero's XP and holds all three weapons at it (`oneHeroXp`), so every `levelFor(p.xp[style])` already in the sim, the HUD and the talent and spec checks reads the hero's level. The save and the wire keep the three-weapon shape until the classes item.
+- An old save keeps its highest weapon level: `Profile.load` (and the slice-save migration and a jump's hero) sets all three to the highest, and the server does the same to every player's hello and loadout (`HostSession`), so a save that skips the page's step still plays at its highest. Henchmen (and summons) still earn to their kit alone, capped by the Tavern.
+- Every level grows the three bars: health +10 (`progression.healthPerLevel`, now from the hero's level, not the weapon in hand), Magicka +5 and stamina +2 (`progression.magickaPerLevel`, `staminaPerLevel`, with panel ranges) through `magickaMax` and `staminaMax`, which the host, prediction and the HUD all ask. A join or a refill between runs fills all three to the new lengths. The level-up toast lists all three gains over the existing chime.
+- `shared/src/sim/heroLevel.test.ts`: an old save at its highest, XP from any weapon to the one level with one `levelUp` a level, the three bars grown by 10, 5 and 2 a level, a henchman's kit XP alone. `levelHealth.test.ts` and `champion.test.ts` now pin the hero's level instead of the weapon's.
+
+check green (936); test:net green.
+
+**Learned**
+
+- Holding the three weapons equal instead of adding a fourth field keeps the save, the loadout, the wire and readLoadout unchanged; the cost is that each weapon's talent board now has the hero's points (three boards' worth), which ends with the Removal item.
+- A level now never changes with a weapon swap, so the old rule that a swap keeps health's share of the bar is moot for players (it still holds for any loadout change).
+
+**Next**
+
+- Classes (the progression cut's next item).
+- jump: crypt-first-room (kill until a level-up: does the toast read +10 health, +5 Magicka, +2 stamina, and do the blue and green bars visibly lengthen?).
 
 ## 2026-12-06: Session 397, the round map top right (the progression cut's HUD item, part)
 

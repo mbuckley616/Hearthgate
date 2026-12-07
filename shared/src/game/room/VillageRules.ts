@@ -31,6 +31,8 @@ export class VillageRules<Seat = unknown> extends RoomRules<Seat> {
   private readonly unbankedHench: HenchmanCard[] = [];
   /** The owner's name as their hello last gave it. */
   private ownerName = '';
+  /** The owner's hires have been welcomed back in this room (once, on their first hello). */
+  private hiresWelcomed = false;
   /** Who here is the village's owner, by session. */
   private readonly owners = new Set<string>();
   /** The General Store's shelves (P5): the day they were rolled for, at which tier, and what is left. */
@@ -46,6 +48,23 @@ export class VillageRules<Seat = unknown> extends RoomRules<Seat> {
 
   constructor(link: RoomLink<Seat>) {
     super(link, village);
+  }
+
+  /**
+   * A village made as the home of a run carried from the other host (Solo first 3) is made from its
+   * owner's save, so the party's banks have somewhere to go before the owner walks in. If nobody comes
+   * (the run closed first), it closes after the wait a run's village gives its party.
+   */
+  open(options: Record<string, unknown>): void {
+    super.open(options);
+    if (!this.save && this.carry.village) {
+      this.save = this.carry.village;
+      this.settlePlots();
+      this.link.log(`the village carried with a run: ${this.save.lumber} lumber, ${this.save.stone} stone`);
+      this.link.after(RETURN_WAIT_MS, () => {
+        if (this.away === 0 && this.link.peers().length === 0) this.link.close();
+      });
+    }
   }
 
   /** The village's save as it stands (null until a hello brought one): for tests and the worker's saving. */
@@ -178,10 +197,8 @@ export class VillageRules<Seat = unknown> extends RoomRules<Seat> {
 
   private onHello(peer: string, msg: Extract<ToHost, { k: 'hello' }>) {
     if (msg.version !== PROTOCOL_VERSION) return;
-    let fresh = false;
     if (!this.save && msg.village) {
       this.save = msg.village;
-      fresh = true;
       bankHenchmen(this.save, this.unbankedHench.splice(0));
       this.settlePlots();
       this.link.log(`the village of ${msg.loadout.name || 'a player'}: ${this.save.lumber} lumber, ${this.save.stone} stone`);
@@ -189,7 +206,11 @@ export class VillageRules<Seat = unknown> extends RoomRules<Seat> {
     if (this.save && msg.village?.id === this.save.id) {
       this.owners.add(peer);
       this.ownerName = msg.loadout.name;
-      if (fresh) this.welcomeHires(peer);
+      // The owner's first hello in this room brings their hires back (a carried village's too).
+      if (!this.hiresWelcomed) {
+        this.hiresWelcomed = true;
+        this.welcomeHires(peer);
+      }
     }
     this.sendVillage(peer);
   }

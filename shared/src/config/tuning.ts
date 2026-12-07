@@ -151,6 +151,8 @@ export const tuning = {
     deflectCost: 10,
     riposteCost: 10,
     focusCost: 30,
+    shadowstepCost: 25,
+    fanOfKnivesCost: 35,
     quickShotCost: 10,
   },
 
@@ -2431,6 +2433,10 @@ export const tuning = {
      * gained nothing.
      */
     healthPerLevel: 10,
+    /** The blue bar's growth each hero level (`docs/progression.md`, "The three bars"): 345 at 50. */
+    magickaPerLevel: 5,
+    /** The green bar's growth each hero level: 198 at 50. */
+    staminaPerLevel: 2,
   },
 
   /**
@@ -2547,8 +2553,6 @@ export const tuning = {
     clothArmourFactor: 0.5,
     /** No amount of armour takes off more than this. */
     armourCap: 0.6,
-    /** Each worn armour piece of another kind than the weapon in hand costs this much damage (Michael: per piece). */
-    mismatchDamagePerPiece: 0.05,
     /** A weapon adds this much damage per tier above the first. */
     weaponDamagePerTier: 0.05,
     amuletHpPerTier: 5,
@@ -3414,6 +3418,24 @@ export const tuning = {
     blinkDistance: 7,
     blinkCritMultiplier: 2,
     blinkCooldownMs: 3000,
+    /**
+     * The Rogue's two (class abilities, `docs/progression.md` 7): the class's own, with daggers and
+     * knives alike. Shadowstep steps behind a target within shadowstepReachM and strikes it from
+     * there; with none in reach it is a dash of shadowstepDistance. Fan of Knives throws
+     * fanOfKnivesKnives knives evenly round the Rogue, each fanOfKnivesDamage.
+     */
+    shadowstepWindupMs: 100,
+    shadowstepDurationMs: 250,
+    shadowstepRecoveryMs: 260,
+    shadowstepReachM: 8,
+    shadowstepDistance: 5,
+    shadowstepDamage: 1.4,
+    shadowstepCooldownMs: 3500,
+    fanOfKnivesWindupMs: 150,
+    fanOfKnivesRecoveryMs: 300,
+    fanOfKnivesKnives: 10,
+    fanOfKnivesDamage: 0.6,
+    fanOfKnivesCooldownMs: 4000,
     // Off-hand (C4): the shield's bash on 3, knocking the nearest enemy in front off its feet.
     bashWindupMs: 100,
     bashDurationMs: 120,
@@ -4049,6 +4071,8 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'magicka.max': [20, 300, 1],
   'magicka.regenPerS': [0, 50, 0.5],
   'magicka.chargeCost': [0, 100, 1],
+  'magicka.shadowstepCost': [0, 100, 1],
+  'magicka.fanOfKnivesCost': [0, 100, 1],
   'magicka.whirlwindCost': [0, 100, 1],
   'magicka.volleyCost': [0, 100, 1],
   'magicka.disengageCost': [0, 100, 1],
@@ -4403,6 +4427,18 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'grunt.respawnDelayMs': [0, 10000, 250],
 
   'abilities.chargeWindupMs': [0, 4000, 10],
+  'abilities.shadowstepWindupMs': [0, 4000, 10],
+  'abilities.shadowstepDurationMs': [0, 4000, 10],
+  'abilities.shadowstepRecoveryMs': [0, 4000, 10],
+  'abilities.shadowstepReachM': [0, 18, 0.1],
+  'abilities.shadowstepDistance': [0, 18, 0.1],
+  'abilities.shadowstepDamage': [0, 5, 0.05],
+  'abilities.shadowstepCooldownMs': [0, 24000, 10],
+  'abilities.fanOfKnivesWindupMs': [0, 4000, 10],
+  'abilities.fanOfKnivesRecoveryMs': [0, 4000, 10],
+  'abilities.fanOfKnivesKnives': [0, 24, 1],
+  'abilities.fanOfKnivesDamage': [0, 5, 0.05],
+  'abilities.fanOfKnivesCooldownMs': [0, 24000, 10],
   'abilities.chargeDashMs': [0, 4000, 10],
   'abilities.chargeRecoveryMs': [0, 4000, 10],
   'specs.level': [1, 50, 1],
@@ -5060,6 +5096,8 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'gear.enemyDropChanceElite': [0, 1, 0.01],
   'gear.propDropChance': [0, 1, 0.01],
   'progression.healthPerLevel': [0, 50, 1],
+  'progression.magickaPerLevel': [0, 20, 1],
+  'progression.staminaPerLevel': [0, 10, 0.5],
   'progression.level2Xp': [10, 20000, 10],
   'progression.level3Xp': [10, 20000, 10],
   'progression.level4Xp': [10, 30000, 10],
@@ -5100,7 +5138,6 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'gear.hideArmourFactor': [0, 1, 0.05],
   'gear.clothArmourFactor': [0, 1, 0.05],
   'gear.armourCap': [0, 0.9, 0.05],
-  'gear.mismatchDamagePerPiece': [0, 0.2, 0.01],
   'gear.weaponDamagePerTier': [0, 0.2, 0.01],
   'gear.amuletHpPerTier': [0, 30, 1],
   'gear.ringCooldownPerTier': [0, 0.1, 0.01],
@@ -5418,7 +5455,7 @@ export function comboHit(style: Style, i: number, speed = 1): ComboHit {
   };
 }
 
-export type AbilityKind = 'charge' | 'whirlwind' | 'volley' | 'disengage' | 'frostRing' | 'blink' | 'bash' | 'ward' | 'deflect' | 'quickShot' | 'riposte' | 'focus';
+export type AbilityKind = 'charge' | 'whirlwind' | 'volley' | 'disengage' | 'frostRing' | 'blink' | 'shadowstep' | 'fanOfKnives' | 'bash' | 'ward' | 'deflect' | 'quickShot' | 'riposte' | 'focus';
 
 /** What an off-hand is (C4, C5): its ability is the third, on 3. */
 export type OffhandKind = 'shield' | 'tome' | 'buckler' | 'handCrossbow' | 'parryingDagger' | 'focusOrb';
@@ -5435,7 +5472,7 @@ export const FAMILY_ANIM: Record<WeaponFamily, readonly number[]> = { warhammer:
 /** Arrows in the ammo slot (C4): frost slows, barbed charged shots bleed. */
 export type AmmoKind = 'frost' | 'barbed';
 
-/** Q and E for each hero (brief: "Abilities"). */
+/** Q and E for each style (brief: "Abilities"); a hero with a class takes its class's (`heroAbilities`). */
 export const ABILITIES: Record<Style, [AbilityKind, AbilityKind]> = {
   sword: ['charge', 'whirlwind'],
   bow: ['volley', 'disengage'],
@@ -5449,6 +5486,8 @@ export const ABILITY_NAMES: Record<AbilityKind, string> = {
   disengage: 'Disengage',
   frostRing: 'Frost ring',
   blink: 'Blink',
+  shadowstep: 'Shadowstep',
+  fanOfKnives: 'Fan of Knives',
   bash: 'Shield bash',
   ward: 'Ward',
   deflect: 'Deflect',

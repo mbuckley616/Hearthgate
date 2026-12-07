@@ -44,13 +44,13 @@ describe('the item catalogue (T5b)', () => {
     expect(a('studded-jerkin')).toBeGreaterThan(a('silk-robeTop'));
   });
 
-  it('costs 5% damage a piece of armour of another kind than the weapon, and none for a match', () => {
+  it('costs nothing for armour of another kind than the weapon (the mismatch rule is gone)', () => {
     const melee: Worn = { weapon: item('iron-sword'), head: item('iron-fullHelm'), body: item('iron-platebody'), legs: item('iron-platelegs') };
     const m = wornMods(melee);
     expect(wornStyle(melee)).toBe('sword');
     expect(m.damage.sword).toBeCloseTo(tuning.gear.weaponDamagePerTier, 6);
-    expect(m.damage.bow).toBeCloseTo(-3 * tuning.gear.mismatchDamagePerPiece, 6);
-    expect(m.damage.staff).toBeCloseTo(-3 * tuning.gear.mismatchDamagePerPiece, 6);
+    expect(m.damage.bow).toBe(0);
+    expect(m.damage.staff).toBe(0);
     // Kindless pieces (a cape, an amulet, a ring) never count against you.
     const trinkets = wornMods({ ...melee, cape: item('red-cape'), neck: item('gold-amulet'), ring: item('silver-ring') });
     expect(trinkets.damage.bow).toBeCloseTo(m.damage.bow, 6);

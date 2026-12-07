@@ -1,5 +1,6 @@
-import { ABILITIES, OFFHAND_ABILITY, abilityTiming, enemyStats, tuning, type AbilityKind } from '../config/tuning';
+import { OFFHAND_ABILITY, abilityTiming, enemyStats, tuning, type AbilityKind } from '../config/tuning';
 import { canPayMagicka, spendMagicka } from './magicka';
+import { heroAbilities } from './classes';
 import type { PropInfo } from '../level/floor';
 import { sphereCast, type Collider } from '../level/geometry';
 import { damageEnemy, hitstopFor, isTargetable, type HitSpec } from './combat';
@@ -12,18 +13,18 @@ import type { EnemyState, PlayerCommand, PlayerState, SimState } from './types';
 
 const DEG = Math.PI / 180;
 
-/** Ability ready to use for this slot of the current style? */
+/** Ability ready to use for this slot (the class's, or with no class the style's)? */
 export function abilityReady(p: PlayerState, slot: 0 | 1 | 2): boolean {
   // The third is the off-hand's (C4), with its own cooldown.
   if (slot === 2) return !!p.mods.offhand && (p.offhandCooldown ?? 0) <= 0 && canPayMagicka(p, OFFHAND_ABILITY[p.mods.offhand]);
   // The second ability unlocks at style level 2 (brief).
   if (slot === 1 && levelFor(p.xp[p.style]) < 2) return false;
   // Magicka (the progression cut): an ability the bar cannot pay is refused, here and in prediction alike.
-  return p.cooldowns[p.style][slot] <= 0 && canPayMagicka(p, ABILITIES[p.style][slot]);
+  return p.cooldowns[p.style][slot] <= 0 && canPayMagicka(p, heroAbilities(p)[slot]);
 }
 
 export function startAbility(state: SimState, p: PlayerState, slot: 0 | 1 | 2, cmd: PlayerCommand, colliders: readonly Collider[] = []): void {
-  const kind = slot === 2 ? OFFHAND_ABILITY[p.mods.offhand!] : ABILITIES[p.style][slot];
+  const kind = slot === 2 ? OFFHAND_ABILITY[p.mods.offhand!] : heroAbilities(p)[slot];
   const timing = abilityTiming(kind);
   p.mode = 'ability';
   p.ability = kind;
@@ -86,16 +87,19 @@ export function stepAbility(
 
   const inActive = t >= timing.windup && t < timing.windup + timing.active;
   switch (kind) {
-    case 'charge': {
+    case 'charge':
+    case 'shadowstep': {
       if (!inActive || p.abilityHitIds.length > 0) break;
-      // A Rogue's first tick of the dash is a step behind its target instead (Shadowstep).
-      const stepped = t0 < timing.windup ? shadowstep(state, p, colliders) : null;
+      // A Rogue's first tick of the dash is a step behind its target instead: the class's own
+      // Shadowstep, or a Rogue specialization's Charge until the specializations go.
+      const own = kind === 'shadowstep';
+      const stepped = t0 < timing.windup ? shadowstep(state, p, colliders, own) : null;
       const sx = stepped ? Math.sin(p.yaw) : fx;
       const sz = stepped ? Math.cos(p.yaw) : fz;
-      const chargeDamage = a.chargeDamage * (1 + rank * tl.chargeDamagePerRank) * tuning.combat.baseDamage;
+      const chargeDamage = (own ? a.shadowstepDamage : a.chargeDamage) * (1 + rank * tl.chargeDamagePerRank) * tuning.combat.baseDamage;
       if (!stepped) {
         // Dash, stopping at the first enemy it meets, which staggers.
-        const distance = a.chargeDistance + rank * tl.chargeDistancePerRank;
+        const distance = (own ? a.shadowstepDistance : a.chargeDistance) + rank * tl.chargeDistancePerRank;
         const step = (distance / Math.max(1e-3, timing.active)) * Math.min(dt, t - Math.max(t0, timing.windup));
         const fromX = p.x;
         const fromZ = p.z;
@@ -191,8 +195,8 @@ export function stepAbility(
   if (kind === 'disengage' && !inActive) p.invulnerable = false;
   // The Paladin's spin leaves its ring where it ends (Consecrate).
   if (kind === 'whirlwind' && t0 < timing.windup + timing.active && t >= timing.windup + timing.active) consecrate(state, p);
-  // Charge's dash slips hits as a roll does (C6), until it lands on someone or runs its length.
-  if (kind === 'charge') p.invulnerable = p.abilityTime >= timing.windup && p.abilityTime < timing.windup + timing.active;
+  // Charge's dash slips hits as a roll does (C6), until it lands on someone or runs its length; Shadowstep's too.
+  if (kind === 'charge' || kind === 'shadowstep') p.invulnerable = p.abilityTime >= timing.windup && p.abilityTime < timing.windup + timing.active;
 
   return t >= timing.windup + timing.active + timing.recovery;
 }
@@ -205,6 +209,9 @@ function fire(state: SimState, p: PlayerState, kind: AbilityKind, cmd: PlayerCom
   switch (kind) {
     case 'whirlwind':
       fanOfKnives(state, p);
+      break;
+    case 'fanOfKnives':
+      fanOfKnives(state, p, true);
       break;
     case 'ward': {
       // The tome's ward (C5): the next hit on this hero and every ally near is absorbed, for a while.

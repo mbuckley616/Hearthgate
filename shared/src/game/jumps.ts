@@ -3,6 +3,7 @@ import type { FloorSpec } from '../level/generate';
 import type { Loadout } from '../sim/coop';
 import { CATALOGUE, lookOf, wornMods, type BodySlot, type GearItem, type Worn } from '../sim/catalogue';
 import { xpForLevel } from '../sim/gear';
+import { classFromSave, type HeroClass } from '../sim/classes';
 import type { HenchmanCard } from '../sim/henchman';
 import { emptyTalents } from '../sim/talents';
 import type { RunPlan } from './runPlan';
@@ -39,6 +40,8 @@ export interface JumpPoint {
   /** A room with height on that floor (`FloorSpec.heights`, dungeon scale 5): only a jump makes one until rooms with height ship. */
   heights?: FloorSpec['heights'];
   hero: JumpHero;
+  /** The card screen opens on this jump (the cards item); every other jump is a set moment it would cover. */
+  cardChoice?: boolean;
   /** The company: henchmen by kit and level, at the hero's side from the start. */
   henchmen: { style: Style; level: number }[];
   /**
@@ -161,6 +164,18 @@ export const JUMPS: readonly JumpPoint[] = [
     floor: 0,
     village: { tiers: { shrine: 1, store: 0, storehouse: 0, tavern: 0 }, lumber: 0, stone: 0, hired: [], henchLevel: 1 },
     hero: { style: 'sword', level: 1, worn: { weapon: 'bronze-sword' }, potions: 0 },
+    henchmen: [],
+    demo: WALK_IN_AND_LOOK,
+  },
+  {
+    id: 'card-choice',
+    name: 'Learning a card',
+    question: 'At level 4 with two choices waiting, is it plain what each card does and how to take one?',
+    run: {},
+    floor: 0,
+    village: { tiers: { shrine: 1, store: 0, storehouse: 0, tavern: 0 }, lumber: 0, stone: 0, hired: [], henchLevel: 1 },
+    hero: { style: 'sword', level: 4, worn: { weapon: 'bronze-sword' }, potions: 0 },
+    cardChoice: true,
     henchmen: [],
     demo: WALK_IN_AND_LOOK,
   },
@@ -312,6 +327,11 @@ export function jumpXp(j: JumpPoint): Record<Style, number> {
   return { sword: 0, bow: 0, staff: 0, [j.hero.style]: xpForLevel(j.hero.level) };
 }
 
+/** The jump hero's class, as an old save's is picked: from what it wears and its weapon's level. */
+export function jumpClass(j: JumpPoint): HeroClass {
+  return classFromSave(jumpXp(j), jumpWorn(j));
+}
+
 /** The loadout the room gives the jump's hero, whatever the browser's hello carried (rule 1). */
 export function jumpLoadout(j: JumpPoint, name: string): Loadout {
   const worn = jumpWorn(j);
@@ -323,6 +343,7 @@ export function jumpLoadout(j: JumpPoint, name: string): Loadout {
     mods,
     maxHp: tuning.combat.heroMaxHp + mods.maxHp,
     look: lookOf(worn),
+    heroClass: jumpClass(j),
     potions: Math.min(tuning.loop.potionMax, j.hero.potions),
   };
 }

@@ -1,0 +1,73 @@
+import { ABILITIES, STYLES, type AbilityKind, type Style } from '../config/tuning';
+import { CATALOGUE, type Worn } from './catalogue';
+
+/**
+ * The four classes (`docs/progression.md`, "Classes"): a class is the set of weapons, off-hands and
+ * armour a hero may wear. Underneath, the sim's three styles stay as they are. This is the classes
+ * item's first part: the table and the rules a save, the server and the hero screen will share; the
+ * class on the loadout, `readLoadout`'s wear rule and the class screen come next.
+ */
+export type HeroClass = 'knight' | 'sorceress' | 'ranger' | 'rogue';
+export const HERO_CLASSES: readonly HeroClass[] = ['knight', 'sorceress', 'ranger', 'rogue'];
+export const CLASS_NAMES: Record<HeroClass, string> = { knight: 'Knight', sorceress: 'Sorceress', ranger: 'Ranger', rogue: 'Rogue' };
+
+/** Each class's weapons and off-hands, by catalogue shape (the Classes table). Arrows are the Ranger's ammo. */
+const HELD: Record<HeroClass, readonly string[]> = {
+  knight: ['sword', 'mace', 'axe', 'warhammer', 'squareShield', 'kiteshield'],
+  sorceress: ['staff', 'wand', 'sceptre', 'tome', 'focusOrb'],
+  ranger: ['shortbow', 'longbow', 'crossbow', 'buckler', 'arrows'],
+  rogue: ['daggers', 'knives', 'parryingDagger', 'handCrossbow'],
+};
+
+/** Armour by its material's family: metal the Knight's, cloth the Sorceress's, hide the Ranger's and the Rogue's. */
+const ARMOUR: Record<string, readonly HeroClass[]> = { metal: ['knight'], cloth: ['sorceress'], hide: ['ranger', 'rogue'] };
+
+/** Worn by any class: a cape, an amulet, a ring. */
+const ANY_SLOT = new Set(['cape', 'neck', 'ring']);
+
+/** The classes that may wear a catalogue id; every class for an id the catalogue does not know (nothing to refuse it by). */
+export function classesFor(id: string): readonly HeroClass[] {
+  const e = CATALOGUE.get(id);
+  if (!e || ANY_SLOT.has(e.slot)) return HERO_CLASSES;
+  if (e.slot === 'weapon' || e.slot === 'shield' || e.slot === 'ammo') return HERO_CLASSES.filter((c) => HELD[c].includes(e.shape.id));
+  return ARMOUR[e.material.family] ?? HERO_CLASSES;
+}
+
+export function canWear(cls: HeroClass, id: string): boolean {
+  return classesFor(id).includes(cls);
+}
+
+/** The style a class fights in underneath, by the weapon in hand (the Rogue's daggers the sword's, knives the bow's). */
+export const CLASS_STYLE: Record<Exclude<HeroClass, 'rogue'>, Style> = { knight: 'sword', ranger: 'bow', sorceress: 'staff' };
+
+/**
+ * The class an old save's screen opens on (the progression note, "An old save"): the Rogue when its
+ * worn weapon is daggers or throwing knives, otherwise its highest weapon level's (sword to Knight, bow
+ * to Ranger, staff to Sorceress); a tie goes to the worn weapon's style, then the table's order.
+ */
+export function classFromSave(weaponXp: Record<Style, number>, worn: Worn): HeroClass {
+  const weapon = worn.weapon ? CATALOGUE.get(worn.weapon.id) : undefined;
+  if (weapon && (weapon.shape.id === 'daggers' || weapon.shape.id === 'knives')) return 'rogue';
+  const held = weapon?.shape.style;
+  const best = Math.max(...STYLES.map((s) => weaponXp[s] ?? 0));
+  const style = held && (weaponXp[held] ?? 0) >= best ? held : STYLES.find((s) => (weaponXp[s] ?? 0) >= best)!;
+  return style === 'sword' ? 'knight' : style === 'bow' ? 'ranger' : 'sorceress';
+}
+
+/**
+ * Class abilities (`docs/progression.md` 7): abilities belong to the class, not the style, so every
+ * weapon a class may hold keeps its two. For the Knight, the Sorceress and the Ranger that is their
+ * style's pair already; the Rogue's Shadowstep and Fan of Knives are its own, with daggers (the
+ * sword's style) and knives (the bow's) alike.
+ */
+export const CLASS_ABILITIES: Record<HeroClass, readonly [AbilityKind, AbilityKind]> = {
+  knight: ABILITIES.sword,
+  sorceress: ABILITIES.staff,
+  ranger: ABILITIES.bow,
+  rogue: ['shadowstep', 'fanOfKnives'],
+};
+
+/** A hero's slots 1 and 2: their class's, or with no class (a henchman, a hero before the class screen) their style's. */
+export function heroAbilities(p: { heroClass?: HeroClass; style: Style }): readonly [AbilityKind, AbilityKind] {
+  return p.heroClass ? CLASS_ABILITIES[p.heroClass] : ABILITIES[p.style];
+}

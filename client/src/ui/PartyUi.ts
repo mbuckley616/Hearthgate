@@ -8,6 +8,7 @@ import { magickaMax } from '@hearthgate/shared/sim/magicka';
 import { staminaMax } from '@hearthgate/shared/sim/stamina';
 import type { PlayerState, SimState } from '@hearthgate/shared/sim/types';
 import { ICONS, iconUrl } from './pixelArt';
+import { classBadgeHtml, frameClass } from './classCrest';
 
 const KIT_WEAPON: Record<Style, string> = { sword: 'Sword', bow: 'Bow', staff: 'Staff' };
 
@@ -125,6 +126,18 @@ export class PartyUi {
     document.body.append(this.prompt, this.endedBanner);
   }
 
+  /** A line where the invite link goes, while the invite waits (Solo first 3: waking the server, the next ring). */
+  notice(text: string): void {
+    this.link.innerHTML = text ? `<div class="party-note">${esc(text)}</div>` : '';
+  }
+
+  /** Back to a game of one's own (Solo first 3): the old link is gone, and Invite can be pressed again. */
+  reset(): void {
+    this.link.innerHTML = '';
+    this.inviteBtn.disabled = false;
+    this.inviteBtn.style.display = '';
+  }
+
   /** Start hosting now (the title screen's "Host a party"). */
   inviteNow(): void {
     void this.invite();
@@ -176,7 +189,7 @@ export class PartyUi {
         const state = downWords(p, inRun);
         const level = levelFor(p.xp[p.style]);
         return `<div class="party-frame ${down ? 'down' : ''}">
-            <img class="party-frame-head pixel-art" src="${headFor(p)}" alt="">
+            <div class="party-frame-face"><img class="party-frame-head pixel-art" src="${headFor(p)}" alt="">${classBadgeHtml(frameClass(p))}</div>
             <div class="party-frame-body">
               <div class="party-frame-name">${esc(p.name || 'Player')} <b>Lv ${level}</b>${state}</div>
               <div class="party-frame-line">${esc(frameLine(p))}</div>

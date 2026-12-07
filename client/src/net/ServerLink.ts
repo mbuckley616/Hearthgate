@@ -53,6 +53,26 @@ export function serverUrl(): string {
   return baked || `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.hostname}:2567`;
 }
 
+/**
+ * Wake the server (Solo first 3): Render's free plan sleeps after 15 idle minutes and wakes in about a
+ * minute on any request, so Invite asks for /health while the player plays on in the worker, and
+ * moves the game only once it answers. Resolves true when it answers, false when it never does.
+ */
+export async function wakeServer(url: string = serverUrl(), giveUpMs = 120_000): Promise<boolean> {
+  const health = `${url.replace(/^ws/, 'http').replace(/\/+$/, '')}/health`;
+  const start = Date.now();
+  while (Date.now() - start < giveUpMs) {
+    try {
+      const res = await fetch(health, { cache: 'no-store' });
+      if (res.ok) return true;
+    } catch {
+      // Asleep, or the network is out: ask again.
+    }
+    await new Promise((r) => setTimeout(r, HOME_RETRY_MS));
+  }
+  return false;
+}
+
 /** What a room runs, from the name the server registered it under. */
 function kindOf(room: Room): LevelKind {
   return room.name === 'dungeon' ? 'arena' : room.name === 'floor' ? 'floor' : 'village';

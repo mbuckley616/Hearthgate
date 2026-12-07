@@ -129,8 +129,10 @@ export class Sfx {
           if (ev.ability === 'charge') {
             this.swoosh(0.35, 500, 0.6);
             this.rumble(0.35);
-          } else if (ev.ability === 'disengage') {
+          } else if (ev.ability === 'disengage' || ev.ability === 'shadowstep') {
             this.swoosh(0.3, 900, 0.45);
+          } else if (ev.ability === 'fanOfKnives') {
+            this.swoosh(0.22, 1400, 0.4);
           } else if (ev.ability === 'blink') {
             this.tone('sine', 400, 1800, 0.22, 0.25);
             this.noiseBurst('highpass', 3000, 7000, 0.7, 0.18, 0.15);

@@ -1,5 +1,6 @@
 import { focusShown, reachable } from './menuFocus';
 import { pixelTitle } from './pixelArt';
+import { CLASS_NAMES, HERO_CLASSES, type HeroClass } from '@hearthgate/shared/sim/classes';
 
 /** In `client/public/`, a copy of `docs/art/look/00-cover.webp`. */
 export const COVER_URL = `${import.meta.env.BASE_URL}cover.webp`;
@@ -9,6 +10,14 @@ export interface TitleActions {
   host: () => void;
   join: (code: string) => void;
 }
+
+/** One line a class (the progression note, "Choosing"): what it fights with and wears, as it is today. */
+export const CLASS_LINES: Record<HeroClass, string> = {
+  knight: 'Sword, mace or axe, a shield, and plate.',
+  sorceress: 'Staff, wand or sceptre, a tome, and robes.',
+  ranger: 'Shortbow, longbow or crossbow, a buckler, and hide.',
+  rogue: 'Daggers or throwing knives, and dark leather.',
+};
 
 /** A cog: Settings (menus 9). */
 const COG_SVG =
@@ -27,6 +36,9 @@ export class TitleScreen {
   private side = document.createElement('div');
   /** The main action (menus 2): focused whenever the title opens. */
   private play: HTMLButtonElement | null = null;
+  private menu!: HTMLElement;
+  /** The class screen (the classes item): over the menu's place, until a class is picked. */
+  private readonly classes = document.createElement('div');
   visible = true;
 
   constructor(
@@ -54,6 +66,7 @@ export class TitleScreen {
 
     const menu = document.createElement('div');
     menu.className = 'title-menu';
+    this.menu = menu;
     const button = (label: string, fn: () => void, into: HTMLElement = menu, cls = '') => {
       const b = document.createElement('button');
       b.className = `menu-btn${cls ? ` ${cls}` : ''}`;
@@ -125,11 +138,62 @@ export class TitleScreen {
     foot.textContent = 'Solo, or with up to three friends';
     const left = document.createElement('div');
     left.className = 'title-left';
-    left.append(logo, tag, menu, foot);
+    this.classes.className = 'class-pick';
+    this.classes.style.display = 'none';
+    left.append(logo, tag, menu, this.classes, foot);
     this.root.append(left, this.side, corner);
     document.body.appendChild(this.root);
     document.body.classList.add('on-title');
     focusShown(this.play ?? undefined);
+  }
+
+  /**
+   * The class screen (the classes item): the four two by two, each a name, its line and a 48 px
+   * button; keys, a pad, a click or a tap picks (rule 4). Opens with the suggested class focused, for
+   * a new hero the Knight, for an old save its pick from its highest weapon. Back returns to the menu.
+   */
+  showClasses(suggested: HeroClass, pick: (cls: HeroClass) => void): void {
+    this.classes.innerHTML = '';
+    const head = document.createElement('div');
+    head.className = 'class-pick-head';
+    head.textContent = 'Choose your class';
+    const row = document.createElement('div');
+    row.className = 'class-pick-row';
+    let focus: HTMLButtonElement | null = null;
+    for (const cls of HERO_CLASSES) {
+      const b = document.createElement('button');
+      b.className = `menu-btn class-card class-${cls}`;
+      b.dataset.cls = cls;
+      b.innerHTML = `<span class="class-card-name">${CLASS_NAMES[cls]}</span><span class="class-card-line">${CLASS_LINES[cls]}</span>`;
+      b.addEventListener('click', () => {
+        this.hideClasses();
+        pick(cls);
+      });
+      row.appendChild(b);
+      if (cls === suggested) focus = b;
+    }
+    const back = document.createElement('button');
+    back.className = 'menu-btn small class-pick-back';
+    back.textContent = 'Back';
+    back.addEventListener('click', () => {
+      this.hideClasses();
+      focusShown(this.play ?? undefined);
+    });
+    this.classes.append(head, row, back);
+    this.menu.style.display = 'none';
+    this.side.style.display = 'none';
+    this.classes.style.display = 'flex';
+    focusShown(focus ?? undefined);
+  }
+
+  private hideClasses(): void {
+    this.classes.style.display = 'none';
+    this.menu.style.display = '';
+  }
+
+  /** Whether the class screen is up. */
+  get pickingClass(): boolean {
+    return this.classes.style.display !== 'none';
   }
 
   private showSide(panel: HTMLElement): void {
@@ -148,7 +212,9 @@ export class TitleScreen {
     this.root.style.display = v ? 'flex' : 'none';
     // The game's HUD stays hidden behind the title.
     document.body.classList.toggle('on-title', v);
-    if (!v) this.side.style.display = 'none';
-    else focusShown(this.play ?? undefined);
+    if (!v) {
+      this.side.style.display = 'none';
+      this.hideClasses();
+    } else focusShown(this.play ?? undefined);
   }
 }

@@ -1,8 +1,9 @@
 import { FAMILY_STYLE, OFFHAND_ABILITY, STYLES, tuning, type EnemyKind, type OffhandKind, type Style, type WeaponFamily } from '../config/tuning';
 import type { Loadout } from '../sim/coop';
-import { emptyMods, type Perk, type StatKind } from '../sim/gear';
+import { emptyMods, heroLevel, type Perk, type StatKind } from '../sim/gear';
 import { BAG_SIZE, BODY_SLOTS, CATALOGUE, entryOf, socketsOf, wearableBy, type BodySlot, type GearItem, type Worn } from '../sim/catalogue';
 import { TALENT_IDS, boardProblem, type TalentRanks } from '../sim/talents';
+import { cardsProblem } from '../sim/cards';
 import { readMastery } from '../sim/mastery';
 import { CHAMPION_IDS, SLOTTED_IDS, championProblem, type ChampionRanks, type ChampionState, type SlottedId } from '../sim/champion';
 import { DAMAGE_TYPES, type DamageType, type PlayerCommand } from '../sim/types';
@@ -13,6 +14,7 @@ import { BUILDINGS, readVillageSave, type BuildingId } from '../game/villageSave
 import { readPortalChoice } from '../game/portalChoice';
 import { CHEATS, type Cheat, type SeqCommand, type ToHost } from './protocol';
 import { MAX_SOCKETS, RUNES, isRuneKind } from '../sim/runes';
+import { HERO_CLASSES, canWear, type HeroClass } from '../sim/classes';
 
 /**
  * The server's checks on what a player sends. In the slice the host trusted its friends' browsers;
@@ -212,6 +214,20 @@ export function readLoadout(v: unknown): Loadout | null {
     }
     loadout.look = [...(v.look as string[])];
   }
+  // The class (the classes item): one of the four, and nothing worn that it cannot wear, so the rule
+  // is the server's and never the browser's alone. A loadout with no class is a save from before it.
+  if (v.heroClass !== undefined) {
+    if (!HERO_CLASSES.includes(v.heroClass as HeroClass)) return null;
+    const cls = v.heroClass as HeroClass;
+    if (loadout.look && !loadout.look.every((id) => canWear(cls, id))) return null;
+    loadout.heroClass = cls;
+  }
+  // The cards learned (the cards item): only with a class, each one it could have learned by its level.
+  if (v.cards !== undefined) {
+    if (!loadout.heroClass || !Array.isArray(v.cards) || !v.cards.every((id) => typeof id === 'string')) return null;
+    if (cardsProblem(loadout.heroClass, heroLevel(loadout), v.cards as string[])) return null;
+    if (v.cards.length > 0) loadout.cards = [...(v.cards as string[])];
+  }
   // The potion belt (D4): a count, never past what a belt holds.
   if (v.potions !== undefined) {
     if (!isNum(v.potions) || v.potions < 0) return null;
@@ -381,6 +397,8 @@ export function readToHost(v: unknown): ToHost | null {
       return { k: 'restart' };
     case 'home':
       return { k: 'home' };
+    case 'solo':
+      return typeof v.on === 'boolean' ? { k: 'solo', on: v.on } : null;
     case 'drop': {
       const item = readGearItem(v.item);
       return item ? { k: 'drop', item } : null;

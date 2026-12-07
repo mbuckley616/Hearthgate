@@ -77,11 +77,16 @@ import { isServerTuning } from '@hearthgate/shared/config/edits';
 import type { Cheat } from '@hearthgate/shared/net/protocol';
 import { ClientSession } from './ClientSession';
 import { WorkerLink } from '../net/WorkerLink';
+import { ServerLink, wakeServer } from '../net/ServerLink';
 import { stepFrameClock } from './frameClock';
 import { findDungeon, playableDungeons } from '../editor/store';
 import { LockOn } from './LockOn';
 import { JumpDemo } from './jumpDemo';
 import { Profile } from './Profile';
+import { CardScreen } from '../ui/CardScreen';
+import { nextChoice } from '@hearthgate/shared/sim/cards';
+import { heroLevel } from '@hearthgate/shared/sim/gear';
+import { fightOn } from '@hearthgate/shared/sim/player';
 import { jumpById } from '@hearthgate/shared/game/jumps';
 import { restartJump, showJumpBanner } from '../ui/jumps';
 
@@ -108,8 +113,9 @@ export class Game {
   /** First, so saved settings are in tuning before anything reads it. */
   private readonly settings = new Settings();
   private readonly session: ClientSession;
-  /** The game's host is this browser's worker (Solo first 2). */
-  private readonly solo: boolean;
+  /** This browser's own host (Solo first 2), when the game began solo: Invite moves the game off it and back (Solo first 3). */
+  private readonly worker: WorkerLink | null;
+
   private readonly music = new Music();
   private readonly title: TitleScreen;
   /** The controls list, shown from the title screen or the pause menu. */
@@ -165,6 +171,16 @@ export class Game {
   private rite: BuildingId | null = null;
   /** The village from above (P14, M or Start in the village). */
   private readonly villageMap = new VillageMap(() => this.closeVillageMap());
+  /** The card screen (the cards item): a choice waiting opens it once no fight is on. */
+  private readonly cardScreen = new CardScreen(
+    (id) => this.learnCard(id),
+    () => {
+      this.cardsLater = true;
+      this.kbm.requestPointerLock();
+    },
+  );
+  /** Later on the card screen: it waits for the next fight to end. */
+  private cardsLater = false;
   /** The shot behind Old Fenn's hiring board: the three for hire, in a row before his bar. */
   private hireShot(): { from: THREE.Vector3; at: THREE.Vector3 } | null {
     const tavern = this.world.level.village?.interiors.find((r) => r.building === 'tavern');
@@ -264,9 +280,11 @@ export class Game {
     // a join, Host and Invite, and the tests' ?dungeon and ?floor, play on the server.
     // ?host=worker puts the tests' floors and arena in the worker too (the frame-cost comparison).
     const host = params.get('host');
-    this.solo = !join && typeof Worker !== 'undefined' && (host === 'worker' || (create === 'village' && !this.jump && host !== 'server' && !params.has('server')));
+    const solo = !join && typeof Worker !== 'undefined' && (host === 'worker' || (create === 'village' && !this.jump && host !== 'server' && !params.has('server')));
     const createOptions = this.jump ? { jump: this.jump.id } : create === 'floor' ? floorOptions : {};
-    this.session = new ClientSession(join ? join.toUpperCase() : null, this.profile.loadout(), this.solo ? new WorkerLink() : undefined, create, createOptions);
+    this.worker = solo ? new WorkerLink() : null;
+    this.session = new ClientSession(join ? join.toUpperCase() : null, this.profile.loadout(), this.worker ?? undefined, create, createOptions);
+    this.session.homeLink = this.worker;
     this.session.setVillageSave(this.profile.village);
     this.builtWorld = this.world;
     setLookMood(this.session.kind, this.world.level.dungeon?.def.spec);
@@ -409,9 +427,8 @@ export class Game {
     };
     // Every player may invite: the room is the server's, not one player's.
     this.party = new PartyUi(this.profile.data.name, {
-      // A solo game's worker has no door for friends yet: Invite takes the village to the server (card 3 moves it in place).
-      // Mid-run the reload would cost the run, so it waits for the village (card 3 opens the next ring instead).
-      invite: () => (!this.solo ? this.whenCode() : this.session.kind === 'village' ? Game.toServer() : Promise.reject(new Error('invite from the village'))),
+      // A solo game's worker has no door for friends: Invite moves the game to the server (Solo first 3).
+      invite: () => (this.session.local ? this.inviteFromSolo() : this.whenCode()),
       rename: (name) => {
         this.profile.data.name = name;
         this.profile.save();
@@ -426,15 +443,12 @@ export class Game {
     this.sfx.onUnlock = (ctx, noise) => this.music.attach(ctx, noise);
     this.title = new TitleScreen(
       {
-        play: () => this.leaveTitle(),
-        host: () => {
-          if (this.solo) {
-            void Game.toServer();
-            return;
-          }
-          this.leaveTitle(false);
-          this.party.inviteNow();
-        },
+        play: () => this.withClass(() => this.leaveTitle()),
+        host: () =>
+          this.withClass(() => {
+            this.leaveTitle(false);
+            this.party.inviteNow();
+          }),
         join: (code) => {
           location.href = `${location.origin}${location.pathname}?join=${code}`;
         },
@@ -444,9 +458,15 @@ export class Game {
     );
     // Following a join link skips the title; so does ?play (the tests and the lag lab).
     if (join || params.has('play') || this.jump) this.title.setVisible(false);
+    // A join link skips the title, but a hero with no class still picks one first (the classes item);
+    // the party's room is joined meanwhile and takes the class with the loadout that follows.
+    if (join && !this.jump && this.profile.needsClass()) {
+      this.title.setVisible(true);
+      this.withClass(() => this.leaveTitle());
+    }
     if (this.jump) showJumpBanner(this.jump, () => this.session.playing);
     // Host, or Invite from a solo game, lands here on the server with the invite open.
-    if (params.has('invite') && !this.solo) this.party.inviteNow();
+    if (params.has('invite') && !this.session.local) this.party.inviteNow();
     // Ctrl dodges, and a windowed page can never block Ctrl+W: ask before leaving mid-play. In full
     // screen the keys are locked (`GAME_KEYS`) and Ctrl+W is the game's.
     document.addEventListener('fullscreenchange', () => {
@@ -463,6 +483,11 @@ export class Game {
     canvas.addEventListener('click', () => this.kbm.requestPointerLock());
     this.runUi.onHome = () => this.session.request({ k: 'home' });
     document.addEventListener('pointerlockchange', () => {
+      // A lock asked for as one card was taken can land after the next choice opened: the pointer is the screen's.
+      if (this.kbm.pointerLocked && this.cardScreen?.visible) {
+        this.kbm.exitPointerLock();
+        return;
+      }
       if (this.kbm.pointerLocked) this.paused = false;
       else if (!this.panelOpen()) {
         this.paused = true;
@@ -489,10 +514,47 @@ export class Game {
     return this.session.code;
   }
 
-  /** Start again as a party's game on the server, the invite open; the save carries the hero, the village and the hires. */
-  private static toServer(): Promise<string> {
-    location.href = `${location.origin}${location.pathname}?host=server&play&invite`;
-    return new Promise(() => {});
+  /**
+   * Invite from a solo game (Solo first 3, docs/solo-first.md "How a solo game becomes a party"): wake
+   * the server while the player plays on in the worker; once it answers, a village moves there at once
+   * (a server village made from the save, the hires with it, the way a portal hands on), and a run's
+   * next ring opens there instead. Resolves to the code once the game is on the server.
+   */
+  private async inviteFromSolo(): Promise<string> {
+    this.party.notice('Waking the server…');
+    if (!(await wakeServer())) {
+      this.party.notice('');
+      this.hud.toast('<b>The server did not answer</b><span>You play on in your own game; try Invite again in a minute</span>', 'common');
+      throw new Error('the server is asleep');
+    }
+    if (this.session.local && this.session.kind === 'village') {
+      this.session.moveTo(new ServerLink(), 'village');
+    } else if (this.session.local && this.worker) {
+      this.worker.awayNext(true);
+      this.party.notice('Your next ring opens to friends');
+      this.hud.toast('<b>Your next ring opens to friends</b><span>Take a ring and the code comes up here</span>', 'common');
+    }
+    // The code is the server room's: wait until the game has moved there (during a run, the next ring).
+    while (this.session.local || !this.session.code || !this.session.playing) {
+      if (this.session.ended) throw new Error('not connected');
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    return this.session.code;
+  }
+
+  /**
+   * Follow a hand-off to the other host (Solo first 3), after the old room's events are saved: from the
+   * worker to the server once the player has invited, or from the server home to the worker when they are
+   * alone again after a party.
+   */
+  private followAway(): void {
+    const away = this.session.takeAway();
+    if (!away) return;
+    const toServer = this.session.local || !this.worker;
+    this.session.followAway(away, toServer ? new ServerLink() : this.worker!);
+    if (toServer) return;
+    this.hud.toast('<b>The party is over</b><span>You play on in your own game; Invite opens it to friends again</span>', 'common');
+    this.party.reset();
   }
 
   start(): void {
@@ -982,6 +1044,7 @@ export class Game {
     // Before the next room's level: arriving in a village forgets carried finds the old room never banked.
     const departed = this.session.takeDeparted();
     if (departed) this.progress(departed.events, 0, departed.id);
+    this.followAway();
     if (this.session.levelVersion !== this.shownLevel) this.enterLevel();
     if (this.session.playing) this.playedOnce = true;
     this.loading.update(!this.title.visible && !this.session.playing && !this.session.ended, !this.playedOnce, this.session.status());
@@ -1040,6 +1103,9 @@ export class Game {
       actions = emptyFrame();
     } else if (this.villageMap.visible) {
       this.villageMap.handle(actions, realDt);
+      actions = emptyFrame();
+    } else if (this.cardScreen.visible) {
+      this.cardScreen.handle(actions, realDt);
       actions = emptyFrame();
     }
 
@@ -1148,6 +1214,7 @@ export class Game {
     if (closeSummary) this.summary.hide();
     this.talkTo(this.villagerInReach(this.me()), actions.pressed.has('interact') && !closeSummary, realDt);
     if ((this.lastPhase === 'won' || this.lastPhase === 'lost') && world.run.phase === 'ante') this.restarted();
+    this.offerCards(world);
     this.lastPhase = world.run.phase;
 
     // Present.
@@ -1215,7 +1282,7 @@ export class Game {
     this.cam.setShoulder(free);
     this.aim = free && curr ? freeAimFrom(this.cam.camera, curr, world, worldNow(this.world, world).colliders) : null;
     const aim = this.cam.basis();
-    this.reticle.update(this.cam.camera, world, curr, this.hero.root.position, { x: aim.fx, z: aim.fz }, this.lockOn.targetId, !this.equip.visible && !this.store.visible && !this.bank.visible && !this.portalMenu.visible && !this.hire.visible && !this.keeperCard.visible && !this.villageMap.visible && !ended && this.overlay.style.display === 'none', realDt, this.aim);
+    this.reticle.update(this.cam.camera, world, curr, this.hero.root.position, { x: aim.fx, z: aim.fz }, this.lockOn.targetId, !this.equip.visible && !this.store.visible && !this.bank.visible && !this.portalMenu.visible && !this.hire.visible && !this.keeperCard.visible && !this.villageMap.visible && !this.cardScreen.visible && !ended && this.overlay.style.display === 'none', realDt, this.aim);
     if (this.room instanceof FloorView) {
       this.room.sync(world.floor && world.run.gateClosed ? world.floor.room : -1, this.hero.root.position, clearsLeft(this.world, world), world.floor?.cleared);
       this.gfx.followShadow(this.hero.root.position.x, this.hero.root.position.z);
@@ -1290,6 +1357,19 @@ export class Game {
   }
 
   /** Off the title screen into the level; lock the mouse unless a menu should stay up. */
+  /**
+   * Play and Host from the title go through the class screen first while the hero has no class (a new
+   * hero, and once for an old save, opening on its pick); the class is saved and sent before going on.
+   */
+  private withClass(then: () => void): void {
+    if (!this.profile.needsClass()) return then();
+    this.title.showClasses(this.profile.suggestedClass(), (cls) => {
+      this.profile.chooseClass(cls);
+      this.applyProfile(false);
+      then();
+    });
+  }
+
   private leaveTitle(lock = true): void {
     this.title.setVisible(false);
     const me = this.me();
@@ -1576,7 +1656,43 @@ export class Game {
 
   /** Whether a screen that takes the keys is up. */
   private menuUp(): boolean {
-    return this.equip.visible || this.store.visible || this.bank.visible || this.portalMenu.visible || this.hire.visible || this.keeperCard.visible || this.villageMap.visible;
+    return this.equip.visible || this.store.visible || this.bank.visible || this.portalMenu.visible || this.hire.visible || this.keeperCard.visible || this.villageMap.visible || this.cardScreen.visible;
+  }
+
+  /**
+   * The card screen opens on a choice waiting (`nextChoice`) when no fight is on, never mid-fight
+   * (the progression note's screens), and not over another screen, the pause card, the run's card or a
+   * downed hero. A jump is a set moment, so only a jump made for it opens the screen.
+   */
+  private offerCards(world: SimState): void {
+    if (fightOn(world)) {
+      this.cardsLater = false;
+      return;
+    }
+    if (this.cardScreen.visible || this.cardsLater || this.paused || this.menuUp() || this.summary.visible || this.rite || this.title.visible || this.wiped) return;
+    if (!this.session.playing || (this.jump && !this.jump.cardChoice)) return;
+    const me = this.me();
+    const cls = this.profile.data.heroClass;
+    if (!me || me.mode === 'down' || !cls) return;
+    const choice = nextChoice(cls, heroLevel(this.profile.data), this.profile.cards);
+    if (!choice) return;
+    this.cardScreen.open(choice.level, choice.cards);
+    this.kbm.exitPointerLock();
+    this.updateOverlay();
+  }
+
+  /** A card taken: on the save, then the loadout to the room, which checks it (`cardsProblem`). */
+  private learnCard(id: string): void {
+    const p = this.me();
+    if (p) this.profile.syncFrom(p);
+    if (this.profile.learnCard(id)) {
+      this.profile.save();
+      this.sfx.fanfare();
+      this.applyProfile(false);
+    } else this.sfx.refuse();
+    // Another choice waiting opens next frame; the pointer stays free for it.
+    const cls = this.profile.data.heroClass;
+    if (!cls || !nextChoice(cls, heroLevel(this.profile.data), this.profile.cards)) this.kbm.requestPointerLock();
   }
 
   private handleMetaActions(actions: ActionFrame): void {
@@ -1618,6 +1734,10 @@ export class Game {
       return;
     }
     // M, Start and B the map takes itself (VillageMap.handle), so the press that closes it never reopens it.
+    if (this.cardScreen.visible && actions.pressed.has('menuBack')) {
+      this.cardScreen.later();
+      return;
+    }
     if (this.villageMap.visible && (actions.pressed.has('inventory') || actions.pressed.has('menuBack'))) {
       this.closeVillageMap();
       return;
@@ -1747,7 +1867,7 @@ export class Game {
 
   /** A screen of its own is up: the hero screen, a keeper's menu, the title or the end card. */
   private panelOpen(): boolean {
-    return this.debug.visible || this.equip.visible || !!this.store?.visible || !!this.bank?.visible || !!this.portalMenu?.visible || !!this.hire?.visible || !!this.keeperCard?.visible || !!this.villageMap?.visible || !!this.title?.visible || this.wiped;
+    return this.debug.visible || this.equip.visible || !!this.store?.visible || !!this.bank?.visible || !!this.portalMenu?.visible || !!this.hire?.visible || !!this.keeperCard?.visible || !!this.villageMap?.visible || !!this.cardScreen?.visible || !!this.title?.visible || this.wiped;
   }
 
   private openVillageMap(): void {

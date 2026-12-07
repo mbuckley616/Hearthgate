@@ -6,6 +6,7 @@ import type { Item, Mods, Perk } from './gear';
 import type { GearItem } from './catalogue';
 import type { FloorRunState } from './floorRun';
 import type { FlowState } from './flow';
+import type { HeroClass } from './classes';
 import type { HenchmanBrain } from './henchman';
 import type { PropKind } from '../level/floor';
 import type { TalentRanks } from './talents';
@@ -191,6 +192,11 @@ export interface PlayerState {
    * absent in the slice, so its state never carries it.
    */
   look?: string[];
+  /**
+   * The hero's class (the classes item), from the loadout, so the party's frames can show each other's
+   * crest; absent on a hero with no class yet, and on a henchman (its kit is its class).
+   */
+  heroClass?: HeroClass;
   /** The player's champion points (T6b), shared by their characters; absent in the slice. */
   champion?: ChampionState;
   /** Their specializations (the builds pass), one a style from level 10; absent in the slice and below it. */

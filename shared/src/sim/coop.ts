@@ -1,3 +1,5 @@
+import { magickaMax } from './magicka';
+import { staminaMax } from './stamina';
 import { tuning, type Style } from '../config/tuning';
 import { groundHeight, type World } from '../level/arena';
 import { hurtHero } from './combat';
@@ -8,6 +10,7 @@ import { reflectFromHero } from './projectiles';
 import type { TalentRanks } from './talents';
 import type { SpecElements, Specs, SpecTree } from './specs';
 import type { ComboMastery } from './mastery';
+import type { HeroClass } from './classes';
 import { championHealth, championRevive, slotted, type ChampionState } from './champion';
 import type { PlayerCommand, PlayerState, SimState } from './types';
 
@@ -42,6 +45,10 @@ export interface Loadout {
   tree?: SpecTree;
   /** Payoffs landed per combo (combo mastery), counted on from here by the server. */
   mastery?: ComboMastery;
+  /** The hero's class (the progression cut's classes item); absent on a save from before the class screen. */
+  heroClass?: HeroClass;
+  /** The cards learned (the cards item), by id; checked against the class and the level in `readLoadout`. */
+  cards?: string[];
 }
 
 /** Put a loadout on a hero; refill = full health (between runs). */
@@ -62,6 +69,8 @@ export function applyLoadout(p: PlayerState, l: Loadout, refill: boolean): void 
   }
   if (l.look) p.look = [...l.look];
   else delete p.look;
+  if (l.heroClass) p.heroClass = l.heroClass;
+  else delete p.heroClass;
   if (l.champion) p.champion = structuredClone(l.champion);
   else delete p.champion;
   if (l.bagRoom) p.bagRoom = { ...l.bagRoom };
@@ -75,6 +84,11 @@ export function applyLoadout(p: PlayerState, l: Loadout, refill: boolean): void 
   if (l.mastery && Object.keys(l.mastery).length > 0) p.mastery = { ...l.mastery };
   else delete p.mastery;
   p.hp = refill ? p.maxHp : Math.min(p.hp, p.maxHp);
+  // The blue and green bars grow with the hero's level; a refill (a join, between runs) fills them to it.
+  if (refill) {
+    p.magicka = magickaMax(p);
+    p.stamina = staminaMax(p);
+  }
 }
 
 /**

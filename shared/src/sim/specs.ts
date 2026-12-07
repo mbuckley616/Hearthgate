@@ -1,3 +1,4 @@
+import { heroAbilities } from './classes';
 import { ABILITIES, ABILITY_NAMES, enemyStats, tuning, type Style } from '../config/tuning';
 import { sphereCast, type Collider } from '../level/geometry';
 import { damageEnemy, isTargetable, type HitSpec } from './combat';
@@ -337,7 +338,10 @@ export function heroTitle(p: Pick<PlayerState, 'spec'>, style: Style): string {
 }
 
 /** The name of a style's ability on slot 1 or 2, as its specialization turns it ("Thorn Ring" for a Druid's Frost ring). */
-export function abilityTitle(p: Pick<PlayerState, 'spec'>, style: Style, slot: 0 | 1): string {
+export function abilityTitle(p: Pick<PlayerState, 'spec' | 'heroClass'>, style: Style, slot: 0 | 1): string {
+  // A class's own ability (the Rogue's two) is named for itself, whatever the specialization.
+  const own = heroAbilities({ heroClass: p.heroClass, style })[slot];
+  if (own !== ABILITIES[style][slot]) return ABILITY_NAMES[own];
   const id = p.spec?.[style];
   if (id) return specInfo(id)[slot === 0 ? 'q' : 'e'][0];
   return ABILITY_NAMES[ABILITIES[style][slot]];
@@ -1328,12 +1332,14 @@ export function stepTrails(state: SimState): void {
  * target in reach, and it is the plain dash. Returns the enemy stepped behind. Stepped in stepAbility,
  * so prediction steps it at once against the last snapshot's enemies; the server's place corrects it.
  */
-export function shadowstep(state: SimState, p: PlayerState, colliders: readonly Collider[]): EnemyState | null {
-  if (specOf(p) !== 'rogue' || p.attackTarget < 0) return null;
+export function shadowstep(state: SimState, p: PlayerState, colliders: readonly Collider[], own = false): EnemyState | null {
+  // `own`: the Rogue class's Shadowstep (class abilities), whatever the specialization, with its own reach.
+  if ((!own && specOf(p) !== 'rogue') || p.attackTarget < 0) return null;
   const e = state.enemies.find((o) => o.id === p.attackTarget);
   if (!e || !isTargetable(e) || Math.abs(e.y - p.y) > 1.2) return null;
   const er = enemyStats(e.kind).radius;
-  const reach = tuning.abilities.chargeDistance + (hasNode(p, 'long-shadow') ? tuning.specs.treeShadowstepReach : tuning.specs.shadowstepReach) + er;
+  const longer = hasNode(p, 'long-shadow') ? tuning.specs.treeShadowstepReach - tuning.specs.shadowstepReach : 0;
+  const reach = (own ? tuning.abilities.shadowstepReachM : tuning.abilities.chargeDistance + tuning.specs.shadowstepReach) + longer + er;
   if (Math.hypot(e.x - p.x, e.z - p.z) > reach) return null;
   // Behind it is opposite its facing; a wall there leaves the Rogue as far round as it allows.
   const dir = { x: -Math.sin(e.yaw), y: 0, z: -Math.cos(e.yaw) };
@@ -1355,12 +1361,16 @@ export function shadowstep(state: SimState, p: PlayerState, colliders: readonly 
  * nothing; the spin itself is unchanged. Fired with the ability, so prediction throws its own at once,
  * as a Volley's arrows are.
  */
-export function fanOfKnives(state: SimState, p: PlayerState): void {
+export function fanOfKnives(state: SimState, p: PlayerState, own = false): void {
+  // `own`: the Rogue class's Fan of Knives (class abilities), a throw of its own with no spin.
   const s = tuning.specs;
-  const n = Math.round(hasNode(p, 'knife-storm') ? s.treeFanKnives : s.fanKnives);
-  if (specOf(p) !== 'rogue' || n <= 0) return;
+  const a = tuning.abilities;
+  const storm = hasNode(p, 'knife-storm') ? s.treeFanKnives / Math.max(1, s.fanKnives) : 1;
+  const n = Math.round((own ? a.fanOfKnivesKnives : s.fanKnives) * storm);
+  if ((!own && specOf(p) !== 'rogue') || n <= 0) return;
   const honed = hasNode(p, 'honed-knives') ? s.treeKnifeMult : 1;
-  const payload = { damage: tuning.abilities.whirlwindDamage * s.fanKnifeDamage * honed * tuning.combat.baseDamage, poise: 0.5, knockback: 0, heavy: false };
+  const each = own ? a.fanOfKnivesDamage : a.whirlwindDamage * s.fanKnifeDamage;
+  const payload = { damage: each * honed * tuning.combat.baseDamage, poise: 0.5, knockback: 0, heavy: false };
   state.events.push({ kind: 'fire', playerId: p.id, projectile: 'arrow', heavy: true });
   for (let i = 0; i < n; i++) spawnArrow(state, p, payload, (i / n) * Math.PI * 2, tuning.rangedCombo.arrowSpeed, false);
 }

@@ -1,7 +1,7 @@
 import { COMBO_NAMES as COMBO_WORDS, MASTERY_PAYOFF_RANKS, MASTERY_ROMAN as ROMAN, masteryThresholds } from '@hearthgate/shared/sim/mastery';
 import { focusBonus } from '@hearthgate/shared/sim/focus';
 import { heldLine } from '@hearthgate/shared/sim/gravehand';
-import { ABILITIES, ABILITY_NAMES, OFFHAND_ABILITY, STRING_MOVES, abilityTiming, tuning, type Style } from '@hearthgate/shared/config/tuning';
+import { ABILITY_NAMES, OFFHAND_ABILITY, STRING_MOVES, abilityTiming, tuning, type Style } from '@hearthgate/shared/config/tuning';
 import { levelUnlock, levelFor, levelProgress } from '@hearthgate/shared/sim/gear';
 import { gearLine, nameOf as itemNameOf } from './gearText';
 import { cooldownMult, pointsEarned, pointsSpent } from '@hearthgate/shared/sim/talents';
@@ -10,6 +10,8 @@ import { staminaMax } from '@hearthgate/shared/sim/stamina';
 import { canPayMagicka, magickaMax } from '@hearthgate/shared/sim/magicka';
 import { topLeftColumn } from './corner';
 import { ICONS, iconUrl } from './pixelArt';
+import { frameClass } from './classCrest';
+import { CLASS_NAMES, heroAbilities } from '@hearthgate/shared/sim/classes';
 import { abilityTitle, heroTitle } from '@hearthgate/shared/sim/specs';
 import type { Combo, PlayerState, SimEvent, SimState } from '@hearthgate/shared/sim/types';
 
@@ -37,7 +39,7 @@ function potionSlot(slot: { root: HTMLDivElement; count: HTMLDivElement }, n: nu
  * for now, as '0' and '1' a slot: the blue pip's rule, a string so the HUD touches the page only on a change.
  */
 export function abilityShort(p: PlayerState): string {
-  const kinds = [...ABILITIES[p.style], p.mods.offhand ? OFFHAND_ABILITY[p.mods.offhand] : null];
+  const kinds = [...heroAbilities(p), p.mods.offhand ? OFFHAND_ABILITY[p.mods.offhand] : null];
   return kinds.map((k) => (k && !canPayMagicka(p, k) ? '1' : '0')).join('');
 }
 
@@ -58,6 +60,9 @@ export class Hud {
   private hpFill = document.createElement('div');
   /** The active hero's pixel portrait beside the health bar. */
   private portrait = document.createElement('img');
+  /** The class crest on the portrait's corner, as each party frame has (the classes item). */
+  private crest = document.createElement('span');
+  private shownClass = '';
   private shownStyle: Style | null = null;
   private hpText = document.createElement('div');
   private pips = document.createElement('div');
@@ -137,7 +142,7 @@ export class Hud {
     this.levelBadge.className = 'hud-portrait-level';
     const face = document.createElement('div');
     face.className = 'hud-portrait-wrap';
-    face.append(this.portrait, this.levelBadge, xpTrack);
+    face.append(this.portrait, this.crest, this.levelBadge, xpTrack);
     bars.append(this.level, hp, this.flow, this.magicka, this.pips, this.draught, this.focus, this.chill, this.held);
     this.root.append(face, bars);
     // Top left, first in the corner's column: the party's frames go under it (`corner.ts`).
@@ -244,7 +249,8 @@ export class Hud {
       if (ev.kind === 'block' && ev.playerId === localId && ev.broke) this.guardPop('Guard broken', 'broke');
       if (ev.kind === 'levelUp' && ev.playerId === localId) {
         const unlock = levelUnlock(ev.level) ? `${levelUnlock(ev.level)} unlocked · ` : '';
-        const hp = tuning.progression.healthPerLevel > 0 ? `  ·  +${Math.round(tuning.progression.healthPerLevel)} health` : '';
+        const g = tuning.progression;
+        const hp = [g.healthPerLevel > 0 && `+${Math.round(g.healthPerLevel)} health`, g.magickaPerLevel > 0 && `+${g.magickaPerLevel} Magicka`, g.staminaPerLevel > 0 && `+${g.staminaPerLevel} stamina`].filter(Boolean).map((t) => `  ·  ${t}`).join('');
         const me = sim.players.find((pl) => pl.id === localId);
         this.toast(`<b>${me ? heroTitle(me, ev.style) : heroTitle({}, ev.style)} reached level ${ev.level}</b><span>${unlock}+1 talent point${hp}</span>`, 'level');
       }
@@ -277,6 +283,14 @@ export class Hud {
     if (p.style !== this.shownStyle) {
       this.shownStyle = p.style;
       this.portrait.src = iconUrl(ICONS[p.style]);
+    }
+    const cls = frameClass(p) ?? '';
+    if (cls !== this.shownClass) {
+      this.shownClass = cls;
+      this.crest.className = cls ? `class-badge class-${cls}` : '';
+      this.crest.setAttribute('role', 'img');
+      this.crest.setAttribute('aria-label', cls ? CLASS_NAMES[cls] : '');
+      this.crest.style.display = cls ? '' : 'none';
     }
     // The hero's name follows the style, or its specialization once one is chosen (the builds pass).
     const xp = p.xp[p.style];
@@ -328,7 +342,7 @@ export class Hud {
     this.vignette.style.opacity = String(this.hurtFlash * 0.8);
 
     // Ability cooldowns for the active hero: a dark sweep that empties as it recharges.
-    ABILITIES[p.style].forEach((kind, i) => {
+    heroAbilities(p).forEach((kind, i) => {
       const slot = this.slots[i];
       const left = p.cooldowns[p.style][i];
       const total = abilityTiming(kind).cooldown * cooldownMult(p);
