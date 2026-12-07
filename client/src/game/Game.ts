@@ -1,4 +1,3 @@
-import { championPointsSpent } from '@hearthgate/shared/sim/champion';
 import * as THREE from 'three';
 import { Music, type Mood } from '../audio/Music';
 import { Sfx } from '../audio/Sfx';
@@ -90,9 +89,6 @@ import { heroLevel } from '@hearthgate/shared/sim/gear';
 import { fightOn } from '@hearthgate/shared/sim/player';
 import { jumpById } from '@hearthgate/shared/game/jumps';
 import { restartJump, showJumpBanner } from '../ui/jumps';
-
-/** How near Keeper Wren a hero stands to be at the shrine (m): the square in front of it. */
-const SHRINE_REACH = 6;
 
 /** Another player's hero on screen. */
 interface RemoteHero {
@@ -370,7 +366,6 @@ export class Game {
         this.session.request({ k: 'drop', item });
         this.sfx.item(item, true);
       },
-      () => this.atShrine(),
       (kind, n) => {
         this.session.request({ k: 'dropMats', kind, n });
         // The bag has room again: the server learns it with the loadout.
@@ -764,7 +759,6 @@ export class Game {
     if (this.keeperNote) return this.keeperNote;
     const building = near.building!;
     if (this.session.village!.view.tiers[building] < 1) return `The ${BUILDING_NAMES[building]} will stand here.`;
-    if (building === 'shrine' && championPointsSpent(this.profile.champion.ranks) > 0) return `${near.line} Champion points back: ${tuning.village.respecCoinPerPoint} coin each.`;
     return near.line;
   }
 
@@ -914,13 +908,6 @@ export class Game {
   private keeperShot(building: BuildingId): { from: THREE.Vector3; at: THREE.Vector3 } | null {
     const keeper = this.world.level.village?.villagers.find((n) => n.building === building);
     return keeper ? { from: new THREE.Vector3(keeper.x + 1.2, 2.1, keeper.z + 4.6), at: new THREE.Vector3(keeper.x + 2.6, 1.25, keeper.z) } : null;
-  }
-
-  /** Near Keeper Wren in the village: where champion points are taken back (P5; Michael, 28 Oct). */
-  private atShrine(): boolean {
-    const me = this.me();
-    const wren = this.world.level.village?.villagers.find((n) => n.building === 'shrine');
-    return !!me && !!wren && Math.hypot(me.x - wren.x, me.z - wren.z) < SHRINE_REACH;
   }
 
   /** Close Keeper Wren's menu and take the hero back. */

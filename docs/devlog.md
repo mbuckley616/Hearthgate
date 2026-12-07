@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 446, champion points out, refunded as coin (the removal item, part)
+
+**What changed**
+
+- `client/src/game/Profile.ts`: the champion board is gone from the browser. An old `hearthgate.champion.v1` is read once as the save loads: every point its XP earned, spent or not, comes back as `village.championRefundCoinPerPoint` coin (15, the price a point was taken back for while they lasted; it replaces `respecCoinPerPoint` on the panel), the hero is written, then the key removed, so a page closed between the two pays at most once. A damaged key pays nothing and goes. The loadout no longer carries `champion`; `changeChampion`, `resetChampion`, `toggleSlot`, `championLeft` and the jump's champion key went with it.
+- `client/src/ui/EquipScreen.ts`: the hero screen is Bag and body and Abilities; the Champion tab, its board, its slot bar, the reset-twice arming and the shrine rule are out. The hero's and the henchmen's levels, which only the Champion tab showed, now head the Abilities tab. 1 and 2, LB and RB still change tab.
+- `Game.ts`: Keeper Wren's "Champion points back" line and the shrine reach are gone. `Hud.ts`: the champion point toast.
+- Tests: `tests/removal-save.ts` gains the refund (four points earned pay 60 coin, the key goes, a reload pays nothing more, a damaged key pays nothing); `padmenus.e2e.ts` drops the champion board's reset and walks the two tabs (3/3); `menus-shots.ts` shoots the two tabs. The merge of main (Towns 1) into `auto/build` was the producer's (a334066); this session adds only the save-file e2e's world key.
+
+**Learned**
+
+- With no page sending points, the sim's champion code is inert but still compiled in: `PlayerState.champion` is absent for everyone, so every champion gain reads zero. Taking it out is a separate, mechanical part; it changes nothing a player sees.
+
+**Next**
+
+- The removal's last part: `champion.ts` and its hooks in `combat.ts`, `talents.ts`, `drops.ts`, `projectiles.ts`, `run.ts`; `Loadout.champion` and `readLoadout`'s check (passing an old page's points by, as runes and the board were); the `championPoint` event; the `tab3` action. Then the item's gate is met.
+- jump: rogue-cards (Tab: two tabs, the levels at the top of Abilities).
+
 ## 2026-12-07: Session 445, the chasm with a real drop (Dungeon scale 6, part)
 
 **What changed**

@@ -35,7 +35,7 @@ export function abilityShort(p: PlayerState): string {
 /**
  * Combat HUD from the brief: the weapon in hand’s level over health, stamina and a combo
  * counter, the ability cooldowns under them, a red edge flash when hurt and a "down" notice. The
- * other weapons' levels are on the hero screen's Champion tab (Michael, 28 Oct).
+ * levels are on the hero screen's Abilities tab.
  */
 export class Hud {
   private root = document.createElement('div');
@@ -226,9 +226,6 @@ export class Hud {
         const gains = [unlock && `${unlock} unlocked`, g.healthPerLevel > 0 && `+${Math.round(g.healthPerLevel)} health`, g.magickaPerLevel > 0 && `+${g.magickaPerLevel} Magicka`, g.staminaPerLevel > 0 && `+${g.staminaPerLevel} stamina`].filter(Boolean).join('  ·  ');
         const cls = sim.players.find((pl) => pl.id === localId)?.heroClass;
         this.toast(`<b>${heroTitle(ev.style, cls)} reached level ${ev.level}</b><span>${gains}</span>`, 'level');
-      }
-      if (ev.kind === 'championPoint' && ev.playerId === localId) {
-        this.toast(`<b>Champion point ${ev.points}</b><span>Spend it under Tab · 3 Champion</span>`, 'level');
       }
       if (ev.kind === 'pickup' && ev.playerId === localId) {
         const i = ev.item;

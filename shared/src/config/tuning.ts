@@ -2734,8 +2734,11 @@ export const tuning = {
     priceTierGrowth: 1.8,
     rarePriceMult: 3,
     sellShare: 0.3,
-    /** A champion point taken back costs this much coin (P5; decisions.md 27 Oct: free until coin came). */
-    respecCoinPerPoint: 15,
+    /**
+     * Champion points are gone (the removal item); an old save's earned points come back as this much
+     * coin each, once, as it loads: the price a point was taken back for while they lasted (P5).
+     */
+    championRefundCoinPerPoint: 15,
     /** Hiring a henchman at the Tavern (P10), paid once; they stay with the party until dismissed. 150 since G2 (Michael, 2 Nov: harder to get). */
     hireCoin: 150,
     /**
@@ -4801,7 +4804,7 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'village.priceTierGrowth': [1, 4, 0.1],
   'village.rarePriceMult': [1, 10, 0.5],
   'village.sellShare': [0, 1, 0.05],
-  'village.respecCoinPerPoint': [0, 200, 1],
+  'village.championRefundCoinPerPoint': [0, 200, 1],
   'loop.depthBonus': [0, 1, 0.05],
   'loop.coinPerRoom': [0, 100, 1],
   'loop.lumberPerRoom': [0, 40, 1],

@@ -25,7 +25,7 @@ test("export, clear, import: the same hero, bag and village", async ({ page }) =
     localStorage.setItem("hearthgate.profile.v2", JSON.stringify(h));
   }, hero);
   await page.reload();
-  const before = await page.evaluate(() => ({ hero: localStorage.getItem("hearthgate.profile.v2"), village: localStorage.getItem("hearthgate.village.v1") }));
+  const before = await page.evaluate(() => ({ hero: localStorage.getItem("hearthgate.profile.v2"), village: localStorage.getItem("hearthgate.world.v1") }));
   expect(JSON.parse(before.hero!).name).toBe("Fenwick");
 
   await page.getByRole("button", { name: "Settings" }).first().click();
@@ -57,6 +57,6 @@ test("export, clear, import: the same hero, bag and village", async ({ page }) =
   await expect(page.getByRole("button", { name: "Replace my save" })).toBeFocused();
   await page.screenshot({ path: "test-results/save-file-confirm.png" });
   await Promise.all([page.waitForEvent("load"), page.keyboard.press("Enter")]);
-  const after = await page.evaluate(() => ({ hero: localStorage.getItem("hearthgate.profile.v2"), village: localStorage.getItem("hearthgate.village.v1") }));
+  const after = await page.evaluate(() => ({ hero: localStorage.getItem("hearthgate.profile.v2"), village: localStorage.getItem("hearthgate.world.v1") }));
   expect(after).toEqual(before);
 });

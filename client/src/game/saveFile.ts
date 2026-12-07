@@ -1,7 +1,7 @@
 /**
  * The save as one file (Solo first 5): with the host in the browser, the browser's storage is the whole game,
  * so a player can take it out as a `.json` (a backup, or another machine) and put one back. The file holds
- * every key this browser keeps under `hearthgate.` (the hero, the champion points, the village and its stash,
+ * every key this browser keeps under `hearthgate.` (the hero, the village and its stash,
  * and whatever later saves add, the world save among them) apart from a jump's throwaway keys, each as the
  * text it was stored as, so nothing here needs to know a save's shape: the Profile reads them back on the
  * next load and checks them as it checks any stored save.

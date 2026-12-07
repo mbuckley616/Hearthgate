@@ -5,22 +5,6 @@ import { ICONS, iconUrl } from './pixelArt';
 import { KIND_MARK, KIND_WORD } from './CardScreen';
 import { BODY_SLOTS, BODY_SLOT_NAMES, entryOf, type BodySlot, type GearItem } from '@hearthgate/shared/sim/catalogue';
 import { levelUnlock, levelFor, levelProgress, maxLevel } from '@hearthgate/shared/sim/gear';
-import {
-  CONSTELLATIONS,
-  championMaxRanks,
-  championName,
-  championOpen,
-  championPointsEarned,
-  championText,
-  championXpFor,
-  slotCount,
-  slottedName,
-  slottedText,
-  slottedUnlockAt,
-  slottedUnlocked,
-  type ChampionId,
-  type SlottedId,
-} from '@hearthgate/shared/sim/champion';
 import type { ActionFrame } from '../input/actions';
 import type { Profile, Wearer } from '../game/Profile';
 import { KIT_STYLE, type HenchKit } from '@hearthgate/shared/sim/classes';
@@ -38,8 +22,8 @@ import { henchmanCap } from '@hearthgate/shared/game/villageSave';
 const STYLE_NAMES: Record<Style, string> = { sword: 'Sword', bow: 'Bow', staff: 'Staff' };
 /** A henchman's weapon kind by kit (henchmen as classes): the Rogue's are daggers or knives. */
 const KIT_WEAPON: Record<HenchKit, string> = { ...STYLE_NAMES, rogue: 'Daggers' };
-type Tab = 'gear' | 'abilities' | 'champion';
-const TABS: readonly Tab[] = ['gear', 'abilities', 'champion'];
+type Tab = 'gear' | 'abilities';
+const TABS: readonly Tab[] = ['gear', 'abilities'];
 /** A row of the Abilities tab: an ability the hero knows (for slot 1 or 2), or an attunement to wear (none is plain bolts). */
 type AbilityRow = { kind: 'slot'; id: string } | { kind: 'attune'; id: string | undefined };
 /** Where each worn slot sits on the silhouette (column, row), as RuneScape lays out its body. */
@@ -88,19 +72,15 @@ const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
 
 /**
  * The bag and the body (T5b; decisions.md 27 Oct): what the hero wears on RuneScape's ten slots, the
- * 28-space bag, and what the chosen item does; the levels each weapon kind has earned; the talent
- * boards. Keyboard and pad first (rule 4): move (WASD, the arrows or the stick) to choose, F or A to
- * pick up and put down, J or RT to wear or take off, Q or X to drop, 1 to 3 (or LB and RB) for the tabs; the d-pad moves like the stick. Clicking works too. Open
- * between fights (Tab, or View on a pad), on a floor between rooms as well. Each weapon kind's level
- * shows on the Champion tab, and the bag and body tab shows the hero as dressed (Michael, 28 Oct).
+ * 28-space bag, and what the chosen item does; the hero's and the henchmen's levels. Keyboard and pad first (rule 4): move (WASD, the arrows or the stick) to choose, F or A to
+ * pick up and put down, J or RT to wear or take off, Q or X to drop, 1 and 2 (or LB and RB) for the tabs; the d-pad moves like the stick. Clicking works too. Open
+ * between fights (Tab, or View on a pad), on a floor between rooms as well. The levels
+ * show on the Abilities tab, and the bag and body tab shows the hero as dressed (Michael, 28 Oct).
  */
 export class EquipScreen {
   private root = document.createElement('div');
   private body = document.createElement('div');
   private tab: Tab = 'gear';
-  /** The champion board's cursor: a constellation and a perk in it. */
-  private cCol = 0;
-  private cRow = 0;
   /** The Abilities tab's cursor: a row of `abilityRows`. */
   private aRow = 0;
   private grid = cells(0);
@@ -108,8 +88,6 @@ export class EquipScreen {
   /** Seconds until a held direction moves the cursor again. */
   private repeat = 0;
   private lastDir = '';
-  /** Seconds left in which a second E or Y resets the board; moving or changing tab disarms it (Michael, 30 Oct). */
-  private resetArmed = 0;
   /** The grid cell whose item is picked up (F or A) to be put down elsewhere (Michael, 30 Oct). */
   private holding: number | null = null;
   /**
@@ -132,8 +110,6 @@ export class EquipScreen {
     private canReslot: () => boolean = () => true,
     /** An item put down from the bag (D13): Game asks the server to lay it at the hero's feet. */
     private onDrop: (item: GearItem) => void = () => {},
-    /** Whether champion points can be taken back here: at Keeper Wren's shrine (P5; Michael, 28 Oct). */
-    private atShrine: () => boolean = () => true,
     /** A stack of lumber or stone put down from the bag: Game asks the server to lay it at the hero's feet. */
     private onDropMats: (kind: 'lumber' | 'stone', n: number) => void = () => {},
     /** The kits of the henchmen whose gear the player manages: those they lead here, and any the save dresses. */
@@ -228,17 +204,14 @@ export class EquipScreen {
     // 1, 2 and 3 are also the abilities (C3): on this screen they only change tab.
     // On a pad LB and RB step through the tabs (Michael, 2 Nov); they are also ability 1 and 2, so they are read first.
     const stepTab = actions.pressed.has('tabPrev') ? -1 : actions.pressed.has('tabNext') ? 1 : 0;
-    // The Abilities tab is 2 (the progression note: the hero screen is Gear and Abilities); the champion
-    // board is 3 (and [ and ], LB and RB) until the removal item takes it too.
+    // The hero screen is Gear and Abilities (the progression note); the champion board went with the removal item.
     const tab: Tab | null = actions.pressed.has('tab1')
       ? 'gear'
       : actions.pressed.has('tab2')
         ? 'abilities'
-        : actions.pressed.has('tab3')
-          ? 'champion'
-          : stepTab
-            ? TABS[(TABS.indexOf(this.tab) + stepTab + TABS.length) % TABS.length]
-            : null;
+        : stepTab
+          ? TABS[(TABS.indexOf(this.tab) + stepTab + TABS.length) % TABS.length]
+          : null;
     if (tab) {
       this.setTab(tab);
       return;
@@ -253,21 +226,12 @@ export class EquipScreen {
     const padY = (held.has('menuUp') ? 1 : 0) - (held.has('menuDown') ? 1 : 0);
     const x = actions.move.x + padX + (Math.abs(actions.look.x) > 0.001 ? Math.sign(actions.look.x) : 0);
     const y = actions.move.y + padY + (Math.abs(actions.look.y) > 0.001 ? Math.sign(actions.look.y) : 0);
-    // Q (or X on a pad) drops or takes off; E (or Y) resets. LB and RB changed tab above.
+    // Q (or X on a pad) drops or takes off. LB and RB changed tab above.
     const take = actions.pressed.has('ability1') || actions.pressed.has('menuTake');
-    const reset = actions.pressed.has('ability2') || actions.pressed.has('menuReset');
     const dir = Math.abs(x) > 0.5 ? (x > 0 ? 'right' : 'left') : Math.abs(y) > 0.5 ? (y > 0 ? 'up' : 'down') : '';
-    if (this.resetArmed > 0) {
-      this.resetArmed -= dt;
-      if (dir || this.resetArmed <= 0) {
-        this.resetArmed = 0;
-        this.render();
-      }
-    }
     if (dir && (dir !== this.lastDir || this.repeat <= 0)) {
       if (this.tab === 'gear') this.step(dir);
-      else if (this.tab === 'abilities') this.stepAbility(dir);
-      else this.stepChampion(dir);
+      else this.stepAbility(dir);
       this.repeat = dir === this.lastDir ? 0.12 : 0.35;
     }
     this.repeat -= dt;
@@ -278,28 +242,6 @@ export class EquipScreen {
       if (!row) return;
       if (actions.pressed.has('interact')) this.useAbilityRow(row, 0);
       else if (actions.pressed.has('attack') && row.kind === 'slot') this.useAbilityRow(row, 1);
-      return;
-    }
-    if (this.tab === 'champion') {
-      const con = CONSTELLATIONS[this.cCol];
-      // Below the ranked perks, the constellation's slotted ones: F or A slots or unslots, Q or X unslots.
-      if (this.cRow >= con.perks.length) {
-        const sid = con.slotted[this.cRow - con.perks.length];
-        const isIn = this.profile.champion.slots?.includes(sid) ?? false;
-        if (actions.pressed.has('interact') || (take && isIn)) this.slot(sid);
-        else return;
-        this.render();
-        return;
-      }
-      const id = con.perks[this.cRow];
-      if (actions.pressed.has('interact')) this.profile.changeChampion(id, 1);
-      else if (take) this.takeBack(() => this.profile.changeChampion(id, -1));
-      else if (reset) {
-        if (!this.armReset()) return;
-        this.takeBack(() => this.profile.resetChampion());
-      } else return;
-      this.onChange();
-      this.render();
       return;
     }
     if (actions.pressed.has('interact')) this.pickOrPut();
@@ -314,41 +256,8 @@ export class EquipScreen {
     }
   }
 
-  /** The first E or Y on a board arms the reset and says so; true when this press is the second, inside the window. */
-  private armReset(): boolean {
-    if (this.resetArmed > 0) {
-      this.resetArmed = 0;
-      return true;
-    }
-    this.resetArmed = tuning.input.resetConfirmSec;
-    this.render();
-    return false;
-  }
-
-  /** Champion points come back only at the shrine, for coin; elsewhere the board says where. */
-  private takeBack(fn: () => boolean): void {
-    if (this.atShrine()) fn();
-  }
-
-  private stepChampion(dir: string): void {
-    const n = CONSTELLATIONS.length;
-    if (dir === 'left' || dir === 'right') this.cCol = (this.cCol + (dir === 'right' ? 1 : n - 1)) % n;
-    else this.cRow += dir === 'down' ? 1 : -1;
-    const con = CONSTELLATIONS[this.cCol];
-    this.cRow = Math.max(0, Math.min(con.perks.length + con.slotted.length - 1, this.cRow));
-    this.render();
-    this.body.querySelector('.talent.chosen')?.scrollIntoView({ block: 'nearest' });
-  }
-
-  private slot(id: SlottedId): void {
-    if (!this.canReslot()) return;
-    this.profile.toggleSlot(id);
-    this.onChange();
-  }
-
   private setTab(tab: Tab): void {
     this.tab = tab;
-    this.resetArmed = 0;
     this.holding = null;
     this.note = '';
     this.render();
@@ -477,7 +386,7 @@ export class EquipScreen {
   private onClick(e: MouseEvent): void {
     const el = (e.target as HTMLElement).closest('[data-action]') as HTMLElement | null;
     if (!el) return;
-    const { action, cell, talent } = el.dataset;
+    const { action, cell } = el.dataset;
     // A click lifts what is in a space and a click on another puts it down, swapping, as F or A do
     // (Michael, 3 Dec); a second click on the same space within a double click's time wears it or
     // takes it off. Timed here: every click redraws the grid, so the browser's own dblclick goes to a
@@ -502,10 +411,6 @@ export class EquipScreen {
       return;
     }
     if (action === 'wearer') return this.setWearer((el.dataset.who ?? 'me') as Wearer);
-    if (action === 'cpUp' && talent) this.profile.changeChampion(talent as ChampionId, 1);
-    if (action === 'cpDown' && talent) this.takeBack(() => this.profile.changeChampion(talent as ChampionId, -1));
-    if (action === 'cpReset') this.takeBack(() => this.profile.resetChampion());
-    if (action === 'cpSlot' && talent) this.slot(talent as SlottedId);
     this.onChange();
     this.render();
   }
@@ -549,12 +454,11 @@ export class EquipScreen {
     const tabs = `<div class="equip-tabs">
         <button data-action="tab" data-tab="gear" class="${this.tab === 'gear' ? 'on' : ''}">1 · Bag and body</button>
         <button data-action="tab" data-tab="abilities" class="${this.tab === 'abilities' ? 'on' : ''}">2 · Abilities</button>
-        <button data-action="tab" data-tab="champion" class="${this.tab === 'champion' ? 'on' : ''}">3 · Champion${this.profile.championLeft() > 0 ? ` <b>${this.profile.championLeft()}</b>` : ''}</button>
       </div>`;
     this.body.innerHTML = `
       ${tabs}
-      ${this.tab === 'champion' ? `<div class="equip-heroes">${levels}</div>${hench ? `<div class="equip-heroes">${hench}</div>` : ''}` : ''}
-      ${this.tab === 'gear' ? this.gearHtml() : this.tab === 'abilities' ? this.abilitiesHtml() : this.championHtml()}
+      ${this.tab === 'abilities' ? `<div class="equip-heroes">${levels}</div>${hench ? `<div class="equip-heroes">${hench}</div>` : ''}` : ''}
+      ${this.tab === 'gear' ? this.gearHtml() : this.abilitiesHtml()}
       <div class="equip-foot">${STYLE_NAMES[this.profile.style]} Lv ${levelFor(d.xp[this.profile.style])} · ${xpToNext(d.xp[this.profile.style])} · ${d.coin.toLocaleString()} coin · Runs ${d.runs} · Wins ${d.wins}</div>`;
     // The figure's canvas outlives each redraw: put it back in its place and dress it again.
     const slot = this.body.querySelector('.hero-preview-slot');
@@ -729,70 +633,5 @@ export class EquipScreen {
     return `<div class="abilities">${top}${where}${this.note ? `<div class="abilities-note">${this.note}</div>` : ''}
       <div class="talent-sub">Abilities you know</div>${rows}
       ${always ? `<div class="talent-sub">Always on</div>${always}` : ''}</div>`;
-  }
-
-  private championHtml(): string {
-    const c = this.profile.champion;
-    const earned = championPointsEarned(c.xp);
-    const left = this.profile.championLeft();
-    const open = championOpen(this.profile.data.xp);
-    const toNext = Math.max(0, Math.ceil(championXpFor(earned + 1) - c.xp));
-    const status = open
-      ? `${left} of ${earned} point${earned === 1 ? '' : 's'} to spend · next in ${toNext.toLocaleString()} XP`
-      : `Champion points begin when a weapon reaches level ${maxLevel()}${earned > 0 ? ` · ${left} of ${earned} to spend` : ''}`;
-    const reslot = this.canReslot();
-    const full = c.slots?.length ?? 0;
-    const cols = CONSTELLATIONS.map((con, col) => {
-      const rows = con.perks
-        .map((id, row) => {
-          const rank = c.ranks[id] ?? 0;
-          const max = championMaxRanks(id);
-          const pips = Array.from({ length: max }, (_, i) => `<i class="${i < rank ? 'on' : ''}"></i>`).join('');
-          const chosen = this.tab === 'champion' && col === this.cCol && row === this.cRow ? ' chosen' : '';
-          return `<div class="talent champion${chosen}">
-          <div class="talent-name">${championName(id)}</div>
-          <div class="talent-text">${championText(id)} per rank</div>
-          <div class="talent-pips">${pips}</div>
-          <div class="talent-btns">
-            <button data-action="cpDown" data-talent="${id}" ${rank <= 0 ? 'disabled' : ''}>−</button>
-            <button data-action="cpUp" data-talent="${id}" ${rank >= max || left <= 0 ? 'disabled' : ''}>+</button>
-          </div>
-        </div>`;
-        })
-        .join('');
-      const slottable = con.slotted
-        .map((id, i) => {
-          const row = con.perks.length + i;
-          const isIn = c.slots?.includes(id) ?? false;
-          const open = slottedUnlocked(c.ranks, id);
-          const chosen = this.tab === 'champion' && col === this.cCol && row === this.cRow ? ' chosen' : '';
-          const state = !open ? `opens at ${slottedUnlockAt(id)} in ${con.name}` : isIn ? 'slotted' : '';
-          const can = reslot && (isIn || (open && full < slotCount()));
-          return `<div class="talent slottable${isIn ? ' in' : ''}${open ? '' : ' locked'}${chosen}">
-          <div class="talent-name">${slottedName(id)} <span class="talent-level">${state}</span></div>
-          <div class="talent-text">${slottedText(id)}</div>
-          <div class="talent-btns">
-            <button data-action="cpSlot" data-talent="${id}" ${can ? '' : 'disabled'}>${isIn ? '−' : '+'}</button>
-          </div>
-        </div>`;
-        })
-        .join('');
-      return `<div class="talent-col"><div class="talent-head">${con.name}</div>${rows}<div class="talent-sub">Slotted</div>${slottable}</div>`;
-    }).join('');
-    const names = Array.from({ length: slotCount() }, (_, i) => {
-      const id = c.slots?.[i];
-      if (!id) return '<span class="slot empty">empty</span>';
-      return `<span class="slot${slottedUnlocked(c.ranks, id) ? '' : ' off'}">${slottedName(id)}</span>`;
-    }).join('');
-    const slotBar = `<div class="slot-bar"><b>Slots</b>${names}<em>${reslot ? 'Change them here' : 'Change them in the village or a rest room'}</em></div>`;
-    return `<div class="champion-status ${left > 0 ? 'has' : ''}">${status}</div>
-      ${slotBar}
-      <div class="talent-cols">${cols}</div>
-      <button class="talent-respec" data-action="cpReset">Reset all</button>
-      <div class="muted talent-note">Every weapon's XP past level ${maxLevel()} earns champion points, shared by all your characters. Together they add at most +${Math.round(tuning.champion.ceilingDamage * 100)}% damage and +${Math.round(tuning.champion.ceilingHealth * 100)}% health. ${this.atShrine() ? `Here at the shrine, taking a point back costs ${tuning.village.respecCoinPerPoint} coin (you have ${this.profile.data.coin}).` : `Points are taken back at Keeper Wren's shrine in the village, for ${tuning.village.respecCoinPerPoint} coin each.`} Points spent in a constellation open its slotted perks; four can be slotted at once. Move to choose · F or A: add or slot · Q or X: take off · E or Y twice: reset</div>${this.armedNote()}`;
-  }
-
-  private armedNote(): string {
-    return this.resetArmed > 0 ? '<div class="talent-armed">Press E or Y again to reset the whole board</div>' : '';
   }
 }

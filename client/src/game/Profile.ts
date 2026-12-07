@@ -24,24 +24,15 @@ import type { PlayerState } from '@hearthgate/shared/sim/types';
 import { jumpClass, jumpVillage, jumpWorn, jumpXp, type JumpPoint } from '@hearthgate/shared/game/jumps';
 import { emptyVillage, pocketSpaces, stashSpaces, type VillageSave } from '@hearthgate/shared/game/villageSave';
 import { emptyWorld, migrateVillage, readWorldSave, villageOf, withVillage, type WorldSave } from '@hearthgate/shared/game/worldSave';
-import {
-  CHAMPION_IDS,
-  SLOTTED_IDS,
-  championMaxRanks,
-  championPointsEarned,
-  championPointsSpent,
-  emptyChampion,
-  slotCount,
-  slottedUnlocked,
-  type ChampionId,
-  type ChampionState,
-  type SlottedId,
-} from '@hearthgate/shared/sim/champion';
+import { championPointsEarned } from '@hearthgate/shared/sim/champion';
 
 const STORAGE_KEY = 'hearthgate.profile.v2';
 /** The slice's save, read once and carried into the bag and body (T5b). */
 const SLICE_KEY = 'combat-slice.profile.v1';
-/** Champion points are the player's, not the hero's (shared across characters, decisions.md 27 Oct), so they keep a key of their own. */
+/**
+ * Champion points' own key while they lasted (T6b). Gone with the removal item: an old one is read once,
+ * its earned points paid back as coin to the hero, and removed, so the refund is paid only once.
+ */
 const CHAMPION_KEY = 'hearthgate.champion.v1';
 /**
  * The village save before the world (P1 to towns 1). Read once, when no world is saved yet, and never
@@ -221,7 +212,6 @@ export type OwnVillage = VillageSave & { stash?: (GearItem | null)[] };
  */
 export class Profile {
   data: ProfileData;
-  champion: ChampionState;
   /** This browser's own village (P2): sent in the hello when joining one, and what its room sends back. */
   village: OwnVillage;
 
@@ -240,7 +230,7 @@ export class Profile {
   private world: WorldSave;
 
   /** Where it saves: the player's own keys, or a jump's throwaway ones (docs/jump-ins.md rule 2). */
-  private readonly keys = { data: STORAGE_KEY, champion: CHAMPION_KEY, world: WORLD_KEY };
+  private readonly keys = { data: STORAGE_KEY, world: WORLD_KEY };
 
   /**
    * A jump (docs/jump-ins.md) plays on a throwaway hero and village built from its table, saved under
@@ -249,14 +239,13 @@ export class Profile {
   constructor(jump?: JumpPoint) {
     if (!jump) {
       this.data = Profile.load();
-      this.champion = Profile.loadChampion();
+      Profile.refundChampion(this.data);
       this.world = Profile.loadWorld();
       this.village = Profile.townOf(this.world);
       return;
     }
-    this.keys = { data: `hearthgate.jump.profile`, champion: `hearthgate.jump.champion`, world: `hearthgate.jump.world` };
+    this.keys = { data: `hearthgate.jump.profile`, world: `hearthgate.jump.world` };
     this.data = { ...fresh(), name: Profile.load().name, xp: oneHeroXp(jumpXp(jump)), worn: jumpWorn(jump), bag: emptyBag(), potions: jump.hero.potions, heroClass: jumpClass(jump), ...(jump.hero.cards ? { cards: [...jump.hero.cards] } : {}), ...(jump.hero.slotted ? { slotted: [...jump.hero.slotted] as [string, string] } : {}) };
-    this.champion = emptyChampion();
     this.village = jumpVillage(jump) ?? emptyVillage(`jump-${jump.id}`);
     this.world = withVillage(emptyWorld(this.village.id), this.village);
   }
@@ -285,19 +274,30 @@ export class Profile {
     }
   }
 
-  private static loadChampion(): ChampionState {
+  /**
+   * Champion points are gone (the removal item; the progression note: "points already earned are refunded
+   * as coin"). An old save's points, spent or not, are paid as coin onto the hero once, and the key goes.
+   * The hero is written first, so a page closed in between pays at most once and never loses the coin.
+   */
+  private static refundChampion(data: ProfileData): void {
     try {
       const raw = localStorage.getItem(CHAMPION_KEY);
-      if (!raw) return emptyChampion();
-      const parsed = JSON.parse(raw) as ChampionState;
-      const ranks: ChampionState['ranks'] = {};
-      for (const id of CHAMPION_IDS) if (Number.isFinite(parsed.ranks?.[id])) ranks[id] = parsed.ranks[id];
-      const slots = Array.isArray(parsed.slots) ? [...new Set(parsed.slots.filter((id) => SLOTTED_IDS.includes(id)))].slice(0, slotCount()) : [];
-      return { xp: Number.isFinite(parsed.xp) ? Math.max(0, parsed.xp) : 0, ranks, slots };
+      if (raw === null) return;
+      let xp = 0;
+      try {
+        const parsed = JSON.parse(raw) as { xp?: unknown } | null;
+        if (parsed && typeof parsed.xp === 'number' && Number.isFinite(parsed.xp)) xp = Math.max(0, parsed.xp);
+      } catch {
+        // A damaged key pays nothing and still goes.
+      }
+      data.coin += championPointsEarned(xp) * tuning.village.championRefundCoinPerPoint;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      localStorage.removeItem(CHAMPION_KEY);
     } catch {
-      return emptyChampion();
+      // Storage can be unavailable (private windows): nothing to refund from.
     }
   }
+
 
   private static load(): ProfileData {
     try {
@@ -351,7 +351,6 @@ export class Profile {
     if (this.readOnly) return;
     try {
       localStorage.setItem(this.keys.data, JSON.stringify(this.data));
-      localStorage.setItem(this.keys.champion, JSON.stringify(this.champion));
       const { stash, ...town } = this.village;
       this.world = { ...withVillage(this.world, town), ...(stash ? { stash } : {}) };
       localStorage.setItem(this.keys.world, JSON.stringify(this.world));
@@ -362,7 +361,6 @@ export class Profile {
 
   reset(): void {
     this.data = fresh();
-    this.champion = emptyChampion();
     this.world = emptyWorld(newVillageId());
     this.village = Profile.townOf(this.world);
     this.save();
@@ -802,58 +800,9 @@ export class Profile {
     return (['sword', 'bow', 'staff'] as Style[]).filter((s) => styles.has(s));
   }
 
-  /** Unspent champion points. */
-  championLeft(): number {
-    return championPointsEarned(this.champion.xp) - championPointsSpent(this.champion.ranks);
-  }
-
-  /**
-   * Spend (+1) or take back (-1) a champion point. Taking one back costs village.respecCoinPerPoint
-   * coin (P5; decisions.md 27 Oct: free until coin came); false if there is not the coin.
-   */
-  changeChampion(id: ChampionId, delta: 1 | -1): boolean {
-    const rank = this.champion.ranks[id] ?? 0;
-    if (delta > 0 && (rank >= championMaxRanks(id) || this.championLeft() <= 0)) return false;
-    if (delta < 0 && rank <= 0) return false;
-    if (delta < 0 && !this.pay(tuning.village.respecCoinPerPoint)) return false;
-    this.champion.ranks[id] = rank + delta;
-    this.save();
-    return true;
-  }
-
-  /** Take back every champion point, at the same price a point. False if there is not the coin. */
-  resetChampion(): boolean {
-    if (!this.pay(championPointsSpent(this.champion.ranks) * tuning.village.respecCoinPerPoint)) return false;
-    this.champion.ranks = {};
-    this.save();
-    return true;
-  }
-
-  /** Pay coin from the save, if there is enough. */
-  private pay(coin: number): boolean {
-    if (this.data.coin < coin) return false;
-    this.data.coin -= coin;
-    return true;
-  }
-
-  /**
-   * Slot an open perk into a free slot, or take it out (T6c). A slotted perk whose constellation later
-   * loses the points stays slotted and does nothing until they are back, as on the server.
-   */
-  toggleSlot(id: SlottedId): void {
-    const slots = (this.champion.slots ??= []);
-    const at = slots.indexOf(id);
-    if (at >= 0) slots.splice(at, 1);
-    else if (slots.length < slotCount() && slottedUnlocked(this.champion.ranks, id)) slots.push(id);
-    else return;
-    this.save();
-  }
-
   /** What this player brings into a fight (their own, also in co-op): levels, worn gear and name. */
   loadout(): Loadout {
     const mods = wornMods(this.data.worn);
-    const ranks = { ...this.champion.ranks };
-    for (const id of CHAMPION_IDS) if ((ranks[id] ?? 0) > championMaxRanks(id)) ranks[id] = championMaxRanks(id);
     return {
       name: this.data.name || 'Player',
       xp: { ...this.data.xp },
@@ -864,7 +813,6 @@ export class Profile {
       mods,
       maxHp: tuning.combat.heroMaxHp + mods.maxHp,
       look: lookOf(this.data.worn),
-      champion: { xp: this.champion.xp, ranks, slots: (this.champion.slots ?? []).slice(0, slotCount()) },
       ...(this.data.potions ? { potions: this.data.potions } : {}),
       ...(this.data.bluePotions ? { bluePotions: this.data.bluePotions } : {}),
       bagRoom: bagRoomOf(this.emptyPastPocket(), this.materials()),
@@ -874,7 +822,6 @@ export class Profile {
   /** Pull XP earned in the sim back into the profile. */
   syncFrom(p: PlayerState): void {
     this.data.xp = { ...p.xp };
-    if (p.champion) this.champion.xp = p.champion.xp;
     this.data.potions = p.potions ?? 0;
     this.data.bluePotions = p.bluePotions ?? 0;
   }
