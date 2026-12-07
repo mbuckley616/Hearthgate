@@ -43,7 +43,7 @@ export interface DungeonLook {
 const FIELDS = ['floorColor', 'wallColor', 'fogColor', 'fogDensity', 'hemiSkyColor', 'hemiGroundColor', 'moonColor', 'torchColor', 'backgroundColor'] as const;
 
 /** One of a dungeon's look values without building the whole look (for a view's per-frame update). */
-export function dungeonValue(key: string | null, field: keyof DungeonLook | 'barkColor' | 'leafColor', fallback: number): number {
+export function dungeonValue(key: string | null, field: keyof DungeonLook | 'barkColor' | 'leafColor' | 'cartColor', fallback: number): number {
   if (!key || !tuning.dungeonLook.enabled) return fallback;
   const v = (tuning.dungeonLook as unknown as Record<string, number>)[key + field[0].toUpperCase() + field.slice(1)];
   return typeof v === 'number' ? v : fallback;

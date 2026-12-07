@@ -3737,6 +3737,8 @@ export const tuning = {
     /** The trees standing in an ambush's clearing (the pieces' pillars on a road): bark and leaves. */
     roadBarkColor: 0x5a4030,
     roadLeafColor: 0x4f7a3a,
+    /** The overturned cart that blocks some ambushes' shut ways in place of a fallen tree (towns 3). */
+    roadCartColor: 0x7a5636,
     /** A random Goblin Warrens: mud and smoke. */
     goblinWarrensFloorColor: 0xb09470,
     goblinWarrensWallColor: 0xa08460,

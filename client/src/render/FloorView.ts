@@ -10,6 +10,7 @@ import { DOOR_H, DOOR_W, SIDE_DIR, WALL_H as WALL_H_KIT, WALL_T as WALL_T_KIT, t
 import { DAIS_LEDGE, DAIS_STEP, SARC_HEIGHT, SARC_LONG, SARC_WIDE } from '@hearthgate/shared/level/setPieces';
 import { buildBrazier } from './decor';
 import { buildDressing } from './dressing';
+import { blockadeFor, buildBlockade } from './roadBlock';
 import { dungeonLookKey, dungeonValue, lavaColour } from './look';
 import { freezeStatic } from './freeze';
 import { labelTexture } from './PortalView';
@@ -39,6 +40,8 @@ interface Gate {
   group: THREE.Group;
   /** Raised (0) to down (1). */
   drop: number;
+  /** A road's blockade (towns 3): it lies on the ground, there while the way is shut, gone once clear. */
+  ground?: true;
 }
 
 /**
@@ -138,7 +141,13 @@ export class FloorView {
       this.faders.set(c.id, { materials, opacity: 1 });
     }
 
-    // Portcullises in the fight rooms' doorways.
+    // A road's (towns 3) bark and leaves, for its clearings' trees and the blockades across its shut ways.
+    const road = !!layout.def.spec.road;
+    const bark = road ? new THREE.MeshStandardMaterial({ color: dungeonValue(this.lookKey, 'barkColor', 0x5a4030), roughness: 0.95 }) : null;
+    const leaves = road ? new THREE.MeshStandardMaterial({ color: dungeonValue(this.lookKey, 'leafColor', 0x4f7a3a), roughness: 0.85, flatShading: true }) : null;
+    const cartWood = road ? new THREE.MeshStandardMaterial({ color: dungeonValue(this.lookKey, 'cartColor', 0x7a5636), roughness: 0.9 }) : null;
+
+    // Portcullises in the fight rooms' doorways; on a road, a fallen tree or an overturned cart.
     const iron = new THREE.MeshStandardMaterial({ color: 0x2c2a28, metalness: 0.7, roughness: 0.5 });
     // The Crypt's processional nave (dungeon scale 4): its far end's portcullis glows violet, `03`'s.
     const pro = layout.processional ?? null;
@@ -150,6 +159,7 @@ export class FloorView {
       this.gates.set(
         room,
         gates.map((g) => {
+          if (bark && leaves && cartWood) return this.buildBlockadeGate(g, layout.pieces[room].y, bark, leaves, cartWood);
           const far = !!pro && pro.open && room === pro.piece && g.id.startsWith(`gate-${pro.piece}-${pro.side}-`);
           const gate = this.buildGate(g, layout.pieces[room].y, far ? violetIron : iron);
           if (far) gate.group.add(processionalGlow(pro.side, glowColor, SIDE_DIR[pro.side], 0.15));
@@ -184,9 +194,6 @@ export class FloorView {
 
     // Pillars: shaft plus a plinth and capital, sharing one material so they fade together. On a road
     // (towns 3) they are the clearing's trees: a trunk the pillar's width, leaves above head height.
-    const road = !!layout.def.spec.road;
-    const bark = road ? new THREE.MeshStandardMaterial({ color: dungeonValue(this.lookKey, 'barkColor', 0x5a4030), roughness: 0.95 }) : null;
-    const leaves = road ? new THREE.MeshStandardMaterial({ color: dungeonValue(this.lookKey, 'leafColor', 0x4f7a3a), roughness: 0.85, flatShading: true }) : null;
     for (const p of layout.pieces) {
       p.pillars.forEach((pl, i) => {
         if (bark && leaves) {
@@ -440,6 +447,11 @@ export class FloorView {
       const down = room === this.shut || (room === this.exit && this.locked);
       for (const g of gates) {
         g.drop += ((down ? 1 : 0) - g.drop) * (1 - Math.exp(-(down ? 9 : 1.5) * dt));
+        if (g.ground) {
+          // A blockade does not drop from the lintel: it is across the way while the fight is on.
+          g.group.visible = g.drop > 0.5;
+          continue;
+        }
         g.group.visible = g.drop > 0.02;
         g.group.position.y = (1 - g.drop) * DOOR_H;
       }
@@ -635,6 +647,18 @@ export class FloorView {
       if (ns) block(r.minX, r.maxX, lo, lo + tread, y);
       else block(lo, lo + tread, r.minZ, r.maxZ, y);
     }
+  }
+
+  /** A road's blockade (towns 3) across a gate collider's doorway, there only while its clearing is shut. */
+  private buildBlockadeGate(c: Collider, floorY: number, bark: THREE.Material, leaves: THREE.Material, wood: THREE.Material): Gate {
+    if (c.kind !== 'box') return { group: new THREE.Group(), drop: 0, ground: true };
+    const alongX = c.max.x - c.min.x > c.max.z - c.min.z;
+    const len = alongX ? c.max.x - c.min.x : c.max.z - c.min.z;
+    const group = buildBlockade(blockadeFor(c.id), len, alongX, bark, leaves, wood);
+    group.position.set((c.min.x + c.max.x) / 2, floorY, (c.min.z + c.max.z) / 2);
+    group.visible = false;
+    this.group.add(group);
+    return { group, drop: 0, ground: true };
   }
 
   /** A portcullis filling a gate collider, raised until its room is shut. */

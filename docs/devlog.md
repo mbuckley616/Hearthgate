@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 454, a fallen tree or a cart across the road (Towns 3, part)
+
+**What changed**
+
+- `client/src/render/roadBlock.ts`: an ambush's shut way on a road is a fallen tree (its trunk on its side, a root plate, snapped branches, a crown of leaves spilling past the wall) or an overturned cart (its bed on edge, two wheels, a shaft and sacks), not a portcullis, as `docs/towns.md` "The road" asks. Which one is fixed by the gate's id (`blockadeFor`, about a third carts), so every browser draws the same; each is built once and spans its doorway wall to wall.
+- `FloorView`: on a road the gates are blockades (`buildBlockadeGate`); they do not drop from the lintel but lie across the way while the clearing is shut and are gone once it is clear (`Gate.ground`). The colliders are the gate's as below ground, so nothing in the fight changes. A road's bark and leaves are made before the gates; the cart's wood is `tuning.dungeonLook.roadCartColor`.
+- Tests: `tests/road-blockade.ts` in check (the same gate gets the same blockade, both kinds turn up, 55 carts in 160 gates; each spans the doorway, lies across the way and sits on the ground under 2.6 m, along x and z). `road-look.e2e` still plays with no page error. check 845 plus the new check.
+
+**Learned**
+
+- A blockade that appears whole reads better than one animated: a tree falling from lintel height, as the portcullis drops, would look like it fell from the sky.
+
+**Next**
+
+- Towns 3's look, the rest: the camp's fire for the rest room, cliffs and tree lines for walls, a dirt-track ground. Then the road's band (wolves, an ogre, bandits).
+- jump: road-stretch (walk into the first clearing: its ways shut behind a fallen tree or a cart until the fight ends).
+
 ## 2026-12-07: Session 453, the road names itself (Towns 3, part)
 
 **What changed**
