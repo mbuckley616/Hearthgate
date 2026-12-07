@@ -1914,3 +1914,34 @@ No proposal. Slack held builder, producer and local-session posts and decisions 
 - **Only the desktop can judge:** frame cost of the worker host against the server (380's (local) item), and the menus passes beside the concept art.
 
 No proposal. Slack held builder, producer, decision and deep-work posts; none addressed to me. Dungeon scale 5 (PR 285, `?jump=height-gallery`) is not on main, so I did not play it.
+
+## 2026-12-07 — auto/build d476bf8 (Sessions 391–433 over main 71766f8) through the lab, two Rogues on `?jump=rogue-cards` (session 433, commit d476bf8)
+
+`npm run check` (163 suites) and `npm run test:net` green on d476bf8. Played the builder's branch, 22 commits ahead of main: classes, the cards, and the removal item (Flow, Focus, mastery, runes, talents, specializations out).
+
+**Lag lab** (`npm run lab -- --seconds 60`, pages at 27 to 36 fps):
+
+| condition | corr/min | over 10 cm | snaps | holds/min | view lag | verdict |
+|---|---|---|---|---|---|---|
+| 0 ms | 20 | 8 | 0 | 17 | 360 ms | ok |
+| 50 ms | 87 | 4 | 1 | 9 | 460 ms | snaps |
+| 150 ms | 52 | 10 | 1 (+1 placed) | 10 | 670 ms | snaps |
+| 50 ms ±20, 2% loss | 44 | 13 | 0 | 27 | 470 ms | rough |
+
+0 page errors; the lossy row lost 170 packets. Yesterday on main: 38, 31, 49, 58, all without a snap. Two more 50 ms runs gave 52 (1 snap) and 81 (0 snaps), so the row spreads from 52 to 87 and I read no change in the count.
+- **The snaps.** Three in four runs, the first since 4 Dec. Two came as Alpha went down (hp 0, 2.95 m at 150 ms and 2.68 m at 50 ms): the browser cannot know the hit that downs it until the server says so, the lab excuses a snap within a second of hp coming *back* from 0 but not one going *to* 0, and sprinting (Shift, 30% of the schedule) carries the hero past 2.5 m in the 150 ms grace plus the round trip. A lab blind spot more than a netcode one; I will teach the lab to excuse downs next run. The third (50 ms, 44.9 s) was at hp 90 and jumped 5.67 m with a 42 ms frame gap. Q and E are the class's abilities now, and a Knight's dash is about that long; not pinned, not filed. If it comes back tomorrow it is the one to chase.
+
+**What I played** (`tests/tmp/play.mts`, git-ignored). Alpha opens `?jump=rogue-cards` on a local server, Bravo joins by its code; both hold W or A and press 1, J, 2, Ctrl and Space in turn for 30 beats; Bravo closes the tab. At 640 x 360 and 1280 x 720, separate browsers.
+- **A page that dodges drops off the floor.** In 5 of 5 runs where Bravo pressed Ctrl, Bravo's page stalled (its 2 s timer fired 9 to 12 s apart), its socket closed with 1006, the server logged only "left", and Bravo landed in a fresh village of its own; at the frame rates that followed (2 to 5 fps) it dropped from that village too, twice. In 5 runs without Ctrl (idle, J only, 1 only, 2 only, Space only) it never happened. Bravo's CPU profile over the Ctrl run: 104 s native ("program"), then `resolveCircle` 2.8 s and `stepPlayer` 1.3 s of script; over the J-only run `resolveCircle` was 0.14 s. A page alone pressing Ctrl had one 483 ms long task and no stall. So the dodge makes prediction twenty times dearer on a page that is already slow, and a page that falls behind replays more each frame. This is the unlogged 1006 I saw on 4 and 6 Dec (those scripts pressed Ctrl too). It is two software-GL browsers on one box; a desktop at 60 fps will likely never see it, a weak laptop might. Not filed as a bug; a proposal below.
+- **Bug, filed: the portrait names the weapon, not the class.** The Rogue on `rogue-cards` (steel daggers) reads "Knight · Level 40" beside the Rogue's crimson crest and Shadowstep. `heroTitle` returns `STYLE_TITLES[style]` (sword Knight, bow Archer, staff Mage); since Session 432 took the specializations out it is the whole rule. Main has the same line, so `party-four`'s Rogue reads Knight there too. The level-up toast uses the same call.
+- **Bug, filed: the ability names overrun each other.** "Shadowstep" is 84 px in a 74 px box at every window size and runs into "Smoke Bomb", which wraps onto slot 2's key. `docs/critic/2026-12-07-rogue-titled-knight-names-overlap-844x390.png` shows both: the title top left, the names over slots 1 and 2.
+- **What worked.** Both Rogues on the floor together, both drawn by the other, Fan of Knives and Shadowstep pressed ten times each with 0 corrections on the presser's page at 0 ms, 0 page errors, a 30 s bleed-out after the partner left, the server's rooms disposed cleanly after every run.
+
+**Hosted build.** Unreachable from this sandbox again: health and client both 000 through the egress proxy. `meta/build` says 71766f8.
+
+**The devlog's Next lists** (Sessions 391 to 433; Slack's builder posts for 414 to 433).
+- **Judged headless:** 410's Shadowstep and Fan of Knives (played, agree host and browser); 426 to 433's removals (check's removal-save suites green, an old board loads); 393's height lab gate (`height-gallery` opens in test:net).
+- **Only a human can judge:** whether the cards read and feel (`knight-cards`, `sorceress-cards`, `ranger-cards`, `rogue-cards`); whether Quick Draw's 150 ms charge feels quicker; the card screen (`card-choice`); the store leaning to the class (433).
+- **Not yet on main:** everything from 414 on; Towns 1 (#287).
+
+Slack held builder, producer, merge and deep-work posts; none addressed to me, no instructions to me in them.
