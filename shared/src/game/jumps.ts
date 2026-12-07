@@ -262,7 +262,7 @@ export const JUMPS: readonly JumpPoint[] = [
   {
     id: 'ranger-cards',
     name: "The Ranger's cards",
-    question: 'With Storm Volley on 1 and Snare Trap on 2, and every arrow marking, does fighting a crowd from range feel like the Ranger?',
+    question: 'With Storm Volley on 1 and Snare Trap on 2, every arrow marking and charged shots drawn quickly (Quick Draw), does fighting a crowd from range feel like the Ranger?',
     run: { ...crypt(1011), level: 40 },
     floor: 1,
     start: 'big',
@@ -271,7 +271,7 @@ export const JUMPS: readonly JumpPoint[] = [
       level: 40,
       worn: { weapon: 'yew-shortbow', head: 'hardleather-coif', body: 'hardleather-jerkin' },
       potions: 3,
-      cards: ['ranger.storm-volley', 'ranger.snare-trap', 'ranger.marked', 'ranger.thornshot', 'ranger.iron-jaws', 'ranger.forked-lightning'],
+      cards: ['ranger.storm-volley', 'ranger.snare-trap', 'ranger.marked', 'ranger.thornshot', 'ranger.iron-jaws', 'ranger.forked-lightning', 'ranger.quick-draw'],
       slotted: ['ranger.storm-volley', 'ranger.snare-trap'],
     },
     henchmen: [],

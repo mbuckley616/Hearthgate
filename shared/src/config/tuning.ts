@@ -3471,6 +3471,8 @@ export const tuning = {
     riposteCritMult: 1.5,
     /** Quick Riposte (the Rogue's card): the riposte's cooldown is this share of its own. */
     quickRiposteCooldownMult: 0.6,
+    /** Quick Draw (the Ranger's card): a bow's heavy and its second charge need this share of the hold. */
+    quickDrawMult: 0.6,
     // The focus orb's Focus (the builds pass, Michael's A, 9 Nov): for a while every cast comes
     // faster and hits harder.
     focusWindupMs: 150,
@@ -4590,6 +4592,7 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'abilities.riposteCritMult': [1, 3, 0.05],
   'abilities.quickRiposteCooldownMult': [0.1, 1, 0.05],
   'abilities.steadyGuardMs': [0, 600, 10],
+  'abilities.quickDrawMult': [0.2, 1, 0.05],
   'abilities.tripleShotSpread': [0, 0.5, 0.01],
   'abilities.focusCooldownMs': [0, 40000, 500],
   'abilities.focusSeconds': [0, 20, 0.5],

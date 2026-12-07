@@ -1,7 +1,7 @@
 import { FAMILY_ANIM, abilityTiming, enemyStats, stringAnim, stringMoveFor, tuning } from '../config/tuning';
 import { stepHeld } from './gravehand';
 import { loseFocusOnSwap } from './focus';
-import { galeReady, inStance, shadowPass, specCrescendo, vanishOnDodge } from './specs';
+import { galeReady, hasCard, inStance, shadowPass, specCrescendo, vanishOnDodge } from './specs';
 import { groundHeight, type World } from '../level/arena';
 import { resolveCircle, sweptDistance, type Collider } from '../level/geometry';
 import { abilityReady, freeAim, pickSoftTarget, startAbility, stepAbility, targetingRange } from './abilities';
@@ -357,7 +357,7 @@ function swordHits(p: PlayerState, state: SimState, props?: readonly PropInfo[])
  */
 function holdForHeavy(state: SimState, p: PlayerState, cmd: PlayerCommand): void {
   if (!cmd.attackHeld || p.attackHoldNext) return;
-  const c = tuning.combo;
+  const c = heavyLine(p);
   const hold = (p.attackHold ?? 0) * 1000;
   if (p.attackCharge === undefined && hold >= c.heavyHoldMs) {
     // Run out of stamina, the hold stays a light: it fires as the tap would have.
@@ -372,10 +372,22 @@ function holdForHeavy(state: SimState, p: PlayerState, cmd: PlayerCommand): void
   }
 }
 
+/**
+ * The holds that turn a step heavy and reach charge level 2. Quick Draw (the Ranger's card) draws a
+ * bow's charged shots sooner. It reads only the hero's own cards and style, so the browser's
+ * prediction crosses the same line on the same tick as the host (the slots' holdTicks count ticks;
+ * the line is decided here).
+ */
+export function heavyLine(p: Pick<PlayerState, 'style' | 'heroClass' | 'cards'>): { heavyHoldMs: number; chargeMs: number } {
+  const c = tuning.combo;
+  const quick = p.style === 'bow' && hasCard(p, 'ranger.quick-draw') ? tuning.abilities.quickDrawMult : 1;
+  return { heavyHoldMs: c.heavyHoldMs * quick, chargeMs: c.chargeMs * quick };
+}
+
 /** Whether a held attack should wait at the end of its windup rather than fire. */
 function waitingOnHold(p: PlayerState, cmd: PlayerCommand): boolean {
   if (!cmd.attackHeld || p.attackHoldNext) return false;
-  const c = tuning.combo;
+  const c = heavyLine(p);
   const hold = (p.attackHold ?? 0) * 1000;
   if (p.attackCharge === undefined) return hold < c.heavyHoldMs;
   return p.attackCharge === 1 && hold < c.heavyHoldMs + c.chargeMs;

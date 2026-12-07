@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 426, Quick Draw (the cards item closes)
+
+**What changed**
+
+- Quick Draw (the Ranger's level-40 passive) acts: with a bow in hand, the hold that turns a step heavy and the hold to its second charge are `abilities.quickDrawMult` (0.6, a panel slider 0.2 to 1) of the usual, so a charged shot comes at 150 ms instead of 250 and its second charge 270 ms later instead of 450. `heavyLine(p)` in `sim/player.ts` gives both lines; `holdForHeavy` and `waitingOnHold` read it.
+- `?jump=ranger-cards`'s hero learns Quick Draw too, and its question names it.
+- `quickDraw.test.ts`: a held bow turns heavy and reaches charge 2 sooner with the card, by the panel's share to within a tick; a sword or a Ranger without the card keeps the plain line.
+- The cards item is checked: every card the note lists acts (Glide waits for floors with height, as the item says), and its gate was proved by Sessions 411 to 415's tests.
+
+check green (1022).
+
+**Learned**
+
+- The backlog worried that Quick Draw would move a heavy line the browser's HUD reads. Nothing in `client/` reads `combo.heavyHoldMs`: the line is crossed in `stepPlayer` on the hero's own cards and style, so prediction and host agree to the tick, and the input slots only count ticks held (`holdTicks`).
+
+**Next**
+
+- The removal item: the talent board, specializations and their trees, champion points (refunded as coin), Flow, Focus, combo mastery and runes out, with their screens and save keys.
+- jump: ranger-cards (its hero now carries Quick Draw: hold attack on the bow and the charged shot comes sooner).
+
 ## 2026-12-07: Session 425, a jump for each class's cards
 
 **What changed**
