@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 444, the way through a gallery hall on the base move (Dungeon scale 6, part)
+
+**What changed**
+
+- The build cut's gate for rooms with height asks for a test that every floor's way through is walkable on the base jump. `heights.test.ts` ("lets a hero walk from every doorway to every other on the base move alone"): every gallery hall among Crypt seeds 1 to 200 at 24 pieces, and the jump's four test rooms, 28 rooms in all; a hero walks from 1.5 m inside each open doorway to the room's open middle and on to each other doorway, 102 walks, stepped through `stepSim` with no jump pressed. Each must arrive within 20 s, never fall, never stand on the gallery or its stair (its height stays the room's floor) and never stand over a pit. All 102 pass; no level change was needed.
+- Height lives only in the room with height (every other room is the flat kit as before), so walking that room's doorways to each other through its middle is the floor's way through.
+
+check green (838); test:net not needed (a shared test only).
+
+**Learned**
+
+- The walk is not vacuous: routed over the gallery's middle instead, the first hall's hero is stopped at the ledge's side and the test fails. What keeps the doorways' lines clear is `placeGallery`'s 1.2 m margin and the pit's doorway-line rule, which this now pins.
+
+**Next**
+
+- The pillar lake, the chasm with a real drop, the split hall; then the double jump and the glide. Nothing new to look at in play (a test only).
+
 ## 2026-12-07: Session 443, the gallery hall on Crypt floors (Dungeon scale 6, part)
 
 **What changed**

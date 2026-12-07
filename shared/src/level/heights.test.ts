@@ -487,6 +487,45 @@ describe('the gallery hall (dungeon scale 6)', () => {
     }
   });
 
+  it('lets a hero walk from every doorway to every other on the base move alone, never falling, climbing or jumping', () => {
+    // The build cut's gate for rooms with height: the way through never needs a jump. Height lives only in
+    // the room with height, so walking each of its doorways to each other by its middle walks the floor's way.
+    tuning.debug.godMode = true;
+    tuning.debug.passiveEnemies = true;
+    const inward = { n: { x: 0, z: 1 }, s: { x: 0, z: -1 }, e: { x: -1, z: 0 }, w: { x: 1, z: 0 } };
+    const rooms = [...halls(200), ...SEEDS.map((seed) => ({ seed, ...roomOf(seed) }))];
+    expect(rooms.length).toBeGreaterThanOrEqual(20);
+    let walks = 0;
+    for (const { seed, level, room, h } of rooms) {
+      const doors = room.doors.filter((d) => d.open).map((d) => ({ x: d.x + inward[d.side].x * 1.5, z: d.z + inward[d.side].z * 1.5 }));
+      expect(doors.length, `seed ${seed}`).toBeGreaterThanOrEqual(1);
+      const m = openMiddle(room);
+      for (const from of doors) {
+        for (const to of doors.length > 1 ? doors.filter((d) => d !== from) : [from]) {
+          const world = buildWorld(level);
+          const s = createSimState(level, [], world);
+          const hero = heroAt(s, world, from.x, from.z);
+          const path = [m, to];
+          for (let t = 0; t < 60 * 20 && path.length; t++) {
+            if (Math.hypot(path[0].x - hero.x, path[0].z - hero.z) < 0.5) {
+              path.shift();
+              continue;
+            }
+            stepSim(s, { p1: toward(hero, path[0]) }, DT, world);
+            const at = `seed ${seed}, room ${room.id}, (${hero.x.toFixed(1)}, ${hero.z.toFixed(1)})`;
+            expect(s.events.some((e) => e.kind === 'fell'), at).toBe(false);
+            expect(hero.y, at).toBe(room.y);
+            expect(ledgeAt(h, hero.x, hero.z), at).toBe(-1);
+            expect(pitAt(h.pits, hero.x, hero.z), at).toBeUndefined();
+          }
+          expect(path.length, `seed ${seed}, room ${room.id}: stuck at (${hero.x.toFixed(1)}, ${hero.z.toFixed(1)})`).toBe(0);
+          walks++;
+        }
+      }
+    }
+    expect(walks).toBeGreaterThanOrEqual(rooms.length);
+  });
+
   it('is cleared by a bot party from either end of the room: a hero and three henchmen', () => {
     tuning.debug.godMode = true;
     const found = halls(60).slice(0, 4);
