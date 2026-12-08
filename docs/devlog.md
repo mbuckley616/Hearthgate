@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-08: Session 466, the road's bandit captain (Towns 3, part)
+
+**What changed**
+
+- Michael's B on the road's Priests, Wraiths and Knights (7 Dec): the first of the three, the Bandit Captain, a new kind `banditCaptain` on the elite role and the Barrow Knight's brain (a rush from 4 to 10 m behind its shield, guard and bash close in) with numbers of its own in `tuning.banditCaptain` (140 health to 160, an 820 ms rush wind-up to 900 for 17 to 20, a 680 ms bash wind-up for 14 to 16, turning at 150°/s to 130, a 120° guard; panel ranges on health, both wind-ups, both damages and the guard). `eliteNumbers` (roles.ts) is the one place the Knight's brain, its rush (`rushOf`), its shield (`shieldNumbers`, `shieldTakes`) and its cooldown read them. Its bash is blunt; no Bone Priest raises it.
+- `ROAD_KINDS` adds `knight: 'banditCaptain'`, so a road's big rooms, the gatehouse's band and a road's mini-boss stand captains where the Crypt stands Knights. A captain mini-boss takes a road name (`ROAD_MINIBOSS_NAMES`, Red Corwin, Captain Vesk and four more, as many as the Crypt's list so a seed draws the same place); a road's Cave Ogre mini-boss below the Knight's tier keeps the list it had.
+- Its look: the bandit's dress with the round plank shield, a wide black hat with a red plume, a red sash and scarf and a long coat's skirts, 1.12 the rig; the portrait in black and red.
+- Gate: `roadBand.test.ts` adds its role, type, name, numbers (lighter and quicker than the Knight), that no Priest raises it, the road's Knights and the mini-boss names, five seeds' gatehouse bands with no Knight, and a fight: from 7 m it winds up its rush on its own shorter wind-up and lands no more than its own rush or bash. `enemy-draws` and `enemy-portraits` take the kind.
+
+check green (866).
+
+**Learned**
+
+- The Knight's numbers were read in five places by kind (`eliteBrain`, `rushOf`, `shieldNumbers`, `shieldTakes`, the cooldown); `eliteNumbers` in roles.ts serves both enemies.ts and combat.ts, which does not import enemies.ts.
+
+**Next**
+
+- The road's caster: a hedge witch on the Wraith's brain. Then the horn-blower who rallies (a new leader brain).
+- jump: road-gatehouse (a captain stands in a big band's elite on a deep enough stretch).
+
 ## 2026-12-07: Session 465, the Glide (dungeon scale 8)
 
 **What changed**

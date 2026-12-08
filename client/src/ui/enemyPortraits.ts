@@ -41,6 +41,7 @@ const KIND_FLESH: Partial<Record<EnemyKind, Flesh>> = {
   bandit: { A: '#c9a07e', B: '#5a3e28', C: '#2a1a14', D: '#3e5a32' },
   banditArcher: { A: '#c9a07e', B: '#5a3e28', C: '#2a1a14', D: '#3e5a32' },
   banditGuard: { A: '#c9a07e', B: '#5a3e28', C: '#2a1a14', D: '#3e5a32' },
+  banditCaptain: { A: '#c9a07e', B: '#1e1a18', C: '#2a1a14', D: '#9a2a22' },
 };
 
 /** One head a role (the role's brain is what the player learns to read; the dressing changes the flesh). */

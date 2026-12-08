@@ -7,7 +7,7 @@ import { generateFloor, type FloorSpec } from '../level/generate';
 import { PROTOCOL_VERSION } from '../net/protocol';
 import { emptyMods } from './gear';
 import { createEnemy, raisable, shieldNumbers } from './enemies';
-import { NOT_BONES, attackType, dressing, roleOf, roomKindAt, roomKindIn } from './roles';
+import { NOT_BONES, ROAD_MINIBOSS_NAMES, attackType, dressing, eliteNumbers, minibossNames, roleOf, roomKindAt, roomKindIn } from './roles';
 
 // Towns 3, the road's band ("Wolves, an ogre, bandits", docs/towns.md): the first of it. A grey wolf
 // is a charger on the Crypt Hound's brain with its own numbers, and on a road an ambush's Hounds are
@@ -87,6 +87,7 @@ describe("the road's wolves", () => {
     expect(seen.has('archer')).toBe(false);
     expect(seen.has('cultist')).toBe(false);
     expect(seen.has('shieldbearer')).toBe(false);
+    expect(seen.has('knight')).toBe(false);
   });
 
   it('rushes for its own wind-up and bites for its own damage', () => {
@@ -201,5 +202,55 @@ describe("the road's bandits", () => {
     }
     expect(hp0 - p.hp).toBeGreaterThan(0);
     expect(hp0 - p.hp).toBeLessThanOrEqual(tuning.banditGuard.bashDamage * (guard.hitMult ?? 1) * 1.5 + 1e-9);
+  });
+});
+
+describe("the road's captain (Michael's B, 7 Dec)", () => {
+  it("is the road's elite on the Knight's brain, its own numbers, and no Bone Priest raises it", () => {
+    expect(roleOf('banditCaptain')).toBe('elite');
+    expect(attackType({ kind: 'banditCaptain', attack: '' })).toBe('blunt');
+    expect(dressing('banditCaptain').name).toBe('Bandit Captain');
+    expect(NOT_BONES.has('banditCaptain')).toBe(true);
+    expect(eliteNumbers({ kind: 'banditCaptain' })).toBe(tuning.banditCaptain);
+    expect(eliteNumbers({ kind: 'knight' })).toBe(tuning.knight);
+    expect(shieldNumbers({ kind: 'banditCaptain' })).toBe(tuning.banditCaptain);
+    // Lighter than the barrow plate: quicker to start a rush and to turn, less health.
+    expect(tuning.banditCaptain.maxHp).toBeLessThan(tuning.knight.maxHp);
+    expect(tuning.banditCaptain.chargeTelegraphMs).toBeLessThan(tuning.knight.chargeTelegraphMs);
+    expect(tuning.banditCaptain.turnRateDeg).toBeGreaterThan(tuning.knight.turnRateDeg);
+    const state = { enemies: [{ kind: 'priest', ai: 'chase' }], floor: null } as never;
+    expect(raisable(state, { kind: 'banditCaptain', ai: 'dead' } as never)).toBe(false);
+  });
+
+  it("stands in a road's Knights, the mini-boss's included, under a road name; off the road the Knight stays", () => {
+    expect(roomKindIn('knight', 'hauntedCrypt', true)).toBe('banditCaptain');
+    expect(roomKindIn('knight', 'hauntedCrypt')).toBe('knight');
+    expect(roomKindIn('knight', 'goblinWarrens')).toBe('chieftain');
+    expect(minibossNames('hauntedCrypt', true)).toBe(ROAD_MINIBOSS_NAMES);
+    // As many names as the Crypt's, so a seed draws the same place in the list.
+    expect(ROAD_MINIBOSS_NAMES.length).toBe(minibossNames('hauntedCrypt').length);
+  });
+
+  it('rushes from afar on its own wind-up and lands no more than its own rush or bash', () => {
+    const { host, world } = gatehouse(road(1077));
+    const p = host.sim.players[0];
+    tuning.debug.godMode = false;
+    const cap = createEnemy(host.sim, world, 'banditCaptain', p.x + 7, p.z, -Math.PI / 2);
+    expect(cap.maxHp).toBeGreaterThan(0);
+    const hp0 = p.hp;
+    let rushed = false;
+    let windupTicks = 0;
+    for (let i = 0; i < 60 * 15 && p.hp === hp0; i++) {
+      for (const e of host.sim.enemies) if (e.id !== cap.id) Object.assign(e, { x: p.x + 60, z: p.z + 60, cooldown: 999, hasToken: false });
+      host.tick();
+      if (cap.ai === 'chargeWindup') windupTicks++;
+      if (cap.ai === 'charge') rushed = true;
+    }
+    expect(rushed).toBe(true);
+    // Its wind-up runs on its own numbers, not the Knight's longer one.
+    expect(windupTicks / 60).toBeLessThan(tuning.knight.chargeTelegraphMs / 1000);
+    expect(hp0 - p.hp).toBeGreaterThan(0);
+    const most = Math.max(tuning.banditCaptain.chargeDamage, tuning.banditCaptain.bashDamage);
+    expect(hp0 - p.hp).toBeLessThanOrEqual(most * (cap.hitMult ?? 1) * 1.5 + 1e-9);
   });
 });

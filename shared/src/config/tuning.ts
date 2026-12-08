@@ -1588,6 +1588,47 @@ export const tuning = {
   },
 
   /**
+   * A bandit captain (towns 3, the road's elite; Michael's B, 7 Dec): a dressing of the elite role on
+   * the Barrow Knight's brain, for the road. From afar it rushes behind its shield and close in it
+   * guards and bashes, as the Knight does, on lighter numbers: a man in a leather coat is quicker to
+   * start and to turn than a knight in barrow plate, and takes a blow less well. On a road a room's
+   * Knights, the gatehouse's included, are bandit captains (`ROAD_KINDS`), and a road's mini-boss is
+   * a named one.
+   */
+  banditCaptain: {
+    maxHp: 140,
+    maxPoise: 15,
+    radius: 0.48,
+    height: 1.75,
+    moveSpeed: 3.0,
+    turnRateDeg: 150,
+    windupTurnRateDeg: 55,
+    attackRange: 2.0,
+    telegraphMs: 680,
+    bashReach: 2.7,
+    bashArcDeg: 45,
+    bashDamage: 14,
+    bashPush: 2.2,
+    bashActiveMs: 170,
+    recoveryMs: 850,
+    attackCooldownMs: 1600,
+    guardArcDeg: 120,
+    guardBreakMs: 2200,
+    chargeRange: 10,
+    chargeMinRange: 4,
+    chargeTelegraphMs: 820,
+    trackFrac: 0.6,
+    chargeSpeed: 11.5,
+    chargeLength: 12,
+    chargeDamage: 17,
+    chargePush: 3.4,
+    wallStunMs: 2400,
+    spawnMs: 750,
+    deathMs: 1700,
+    knockbackTaken: 0.55,
+  },
+
+  /**
    * A grey wolf (towns 3, the road's band: "Wolves, an ogre, bandits", `docs/towns.md`): a dressing of
    * the charger role on the Crypt Hound's brain, for the road. Quicker on its feet and to turn than a
    * hound, a shorter, lower lunge that bites rather than bowls a hero over, and it comes again sooner:
@@ -4843,6 +4884,12 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'banditGuard.bashDamage': [0, 60, 1],
   'banditGuard.guardArcDeg': [30, 220, 5],
   'banditGuard.attackCooldownMs': [200, 8000, 50],
+  'banditCaptain.maxHp': [20, 1000, 5],
+  'banditCaptain.telegraphMs': [100, 2000, 10],
+  'banditCaptain.bashDamage': [0, 60, 1],
+  'banditCaptain.chargeTelegraphMs': [100, 2500, 10],
+  'banditCaptain.chargeDamage': [0, 80, 1],
+  'banditCaptain.guardArcDeg': [30, 220, 5],
   'cantor.chantMs': [500, 10000, 100],
   'cantor.raiseEveryMs': [500, 15000, 100],
   'warden.adds': [0, 3, 1],
@@ -5419,7 +5466,7 @@ export function abilityTiming(kind: AbilityKind): { windup: number; active: numb
   return { windup: ms('WindupMs'), active, recovery: ms('RecoveryMs'), cooldown: ms('CooldownMs') };
 }
 
-export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher' | 'banditGuard';
+export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher' | 'banditGuard' | 'banditCaptain';
 
 /** Stats every enemy kind has, read from its tuning section. */
 export interface EnemyStats {

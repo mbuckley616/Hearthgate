@@ -577,7 +577,8 @@ function spawnMiniboss(state: SimState, world: World, room: PieceInfo): EnemySta
   const avgX = state.players.reduce((s, p) => s + p.x, 0) / Math.max(1, state.players.length);
   const avgZ = state.players.reduce((s, p) => s + p.z, 0) / Math.max(1, state.players.length);
   const e = createEnemy(state, world, kind, spot.x, spot.z, Math.atan2(avgX - spot.x, avgZ - spot.z));
-  const names = minibossNames(dungeonTypeOf(spec));
+  // A road's captain goes by a road name; a road's Cave Ogre (below the Knight's tier) keeps the list it had.
+  const names = minibossNames(dungeonTypeOf(spec), kind === 'banditCaptain');
   e.named = names[Math.floor(nextRandom(state) * names.length) % names.length];
   e.maxHp *= tuning.miniboss.healthMult;
   e.hp = e.maxHp;

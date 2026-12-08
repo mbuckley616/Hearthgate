@@ -12,7 +12,7 @@ import { chillHero } from './chill';
 import { masonBinds, raiseRidge } from './mason';
 import { gravehandLift, handAloft, letGo, releaseGrip, restSeconds } from './gravehand';
 import type { DamageType, EnemyAi, EnemyState, PlayerState, SimState } from './types';
-import { GOBLINS, NOT_BONES, roleOf, type EnemyRole } from './roles';
+import { GOBLINS, NOT_BONES, eliteNumbers, roleOf, type EnemyRole } from './roles';
 import { isHidden, isRooted, stepVenom, tauntedBy } from './specs';
 import { bossAttackDone, bossTarget } from './attention';
 import { difficultyMult } from '../game/portalChoice';
@@ -704,7 +704,7 @@ function bruteBrain(state: SimState, world: World, e: EnemyState, target: Player
  */
 /** A shield's numbers: the Knight's, a Pot-lid Goblin's (E1i), or the Shieldbearer's. */
 export function shieldNumbers(e: { kind: EnemyKind }): typeof tuning.shieldbearer {
-  return e.kind === 'knight' ? tuning.knight : e.kind === 'chieftain' ? tuning.chieftain : e.kind === 'potlid' ? tuning.potlid : e.kind === 'potlidCrew' ? tuning.potlidCrew : e.kind === 'banditGuard' ? tuning.banditGuard : tuning.shieldbearer;
+  return e.kind === 'knight' || e.kind === 'banditCaptain' ? eliteNumbers(e) : e.kind === 'chieftain' ? tuning.chieftain : e.kind === 'potlid' ? tuning.potlid : e.kind === 'potlidCrew' ? tuning.potlidCrew : e.kind === 'banditGuard' ? tuning.banditGuard : tuning.shieldbearer;
 }
 
 function shieldBrain(state: SimState, world: World, e: EnemyState, target: PlayerState | null, edt: number): Intent {
@@ -767,13 +767,13 @@ function shieldBrain(state: SimState, world: World, e: EnemyState, target: Playe
 /** The Hound's line: from it, along where it faces, as far as the rush will run. */
 /** A rush's numbers: the Hound's, the War Pig's (E1i), or the Barrow Knight's (E1f). */
 function rushOf(e: EnemyState) {
-  const k = tuning.knight;
+  const k = eliteNumbers(e);
   if (e.kind === 'warPig') return tuning.warPig;
   if (e.kind === 'rats') return tuning.rats;
   if (e.kind === 'wolf') return tuning.wolf;
   if (e.kind === 'grubnose') return tuning.grubnose;
   if (e.kind === 'ironRing') return { ...tuning.hound, ...tuning.ironRing };
-  return e.kind === 'knight' ? { ...k, telegraphMs: k.chargeTelegraphMs } : tuning.hound;
+  return e.kind === 'knight' || e.kind === 'banditCaptain' ? { ...k, telegraphMs: k.chargeTelegraphMs } : tuning.hound;
 }
 
 /** A rush's wind-up: the turn between Grubnose's remounted charges (G3b) is shorter than the first. */
@@ -1088,7 +1088,7 @@ function eliteBrain(state: SimState, world: World, e: EnemyState, target: Player
   if (e.kind === 'chieftain') return chieftainBrain(state, world, e, target, edt);
   if (e.ai === 'chargeWindup' || e.ai === 'charge') return chargerBrain(state, world, e, target, edt);
   if (e.ai === 'chase' && target) {
-    const k = tuning.knight;
+    const k = eliteNumbers(e);
     const dist = Math.hypot(target.x - e.x, target.z - e.z);
     if (dist >= k.chargeMinRange && dist <= k.chargeRange) {
       // Ask the rush first; if it does not start, the shield's step stands and its turn alone counts.
@@ -2498,6 +2498,8 @@ function attackCooldown(e: EnemyState): number {
       return tuning.cantor.raiseEveryMs / 1000;
     case 'knight':
       return tuning.knight.attackCooldownMs / 1000;
+    case 'banditCaptain':
+      return tuning.banditCaptain.attackCooldownMs / 1000;
     case 'wraith':
       return tuning.wraith.cooldownMs / 1000;
     case 'shaman':
