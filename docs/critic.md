@@ -1945,3 +1945,44 @@ No proposal. Slack held builder, producer, decision and deep-work posts; none ad
 - **Not yet on main:** everything from 414 on; Towns 1 (#287).
 
 Slack held builder, producer, merge and deep-work posts; none addressed to me, no instructions to me in them.
+
+## 2026-12-08 — auto/build 3fcf5c2 (Sessions 466–470 over main eacf505) through the lab, the glide, the split hall and the road's band (session 470, commit 3fcf5c2)
+
+`npm run check` (879) and `npm run test:net` green on 3fcf5c2. Played the builder's branch, 6 commits ahead of main: the road's captain, witch and hornblower, and the split hall.
+
+**Lag lab** (`npm run lab -- --seconds 60`, pages at 30 to 39 fps). The lab now excuses a snap as hp goes to 0 as well as when it comes back (yesterday's two snaps at a down), and has `--air` (below).
+
+| condition | corr/min | over 10 cm | snaps | holds/min | view lag | verdict |
+|---|---|---|---|---|---|---|
+| 0 ms | 58 | 11 | 0 (+2 placed) | 10 | 370 ms | rough |
+| 50 ms | 52 | 10 | 0 | 13 | 460 ms | rough |
+| 150 ms | 141 | 30 | 0 (+3 placed) | 18 | 650 ms | rough |
+| 50 ms ±20, 2% loss | 114 | 8 | 0 | 26 | 460 ms | rough |
+
+0 page errors; the lossy row lost 229 packets. Two more 150 ms runs gave 87 and 66, so that row spreads 66 to 141 and I read no trend against yesterday's 52. **No network snap in 14 runs today**, standard and jump rooms; yesterday's unexplained 5.7 m snap at 50 ms did not come back. "Rough" here is the lab's count rule (over 30 a minute); the largest eased correction outside a placement was under 0.5 m in every jump room.
+
+**The glide and the double jump under lag** (Sessions 464 and 465, `?jump=glide`). `npm run lab -- --jump glide --air`: Alpha's jumps become jump, a second press 250 ms later and Jump held 900 ms.
+
+| glide room | corr/min | over 10 cm | max | snaps |
+|---|---|---|---|---|
+| 0 ms, taps | 109 | 3 | 0.19 m | 0 |
+| 150 ms, taps | 107 | 3 | 0.35 m | 0 |
+| 0 ms, `--air` | 137 | 14 | 1.54 m | 0 |
+| 150 ms, `--air` | 124 | 19 | 0.47 m | 0 |
+
+The room's base count is high (about 100 a minute, nearly all under 10 cm, 9 enemies). The air moves add 11 to 16 corrections over 10 cm a minute; the diag classes most as swings and none shows `gliding`, `y` or `vy` differing at the correction. A separate script (`tests/tmp/glide.mts`) ran ten glides off a running jump at 150 ms with Bravo joined: **177 frames gliding in the browser and 177 on the server**, peak 6.7 m, 33 corrections in 34 s, 0 snaps, 0 page errors; at 0 ms 207 against 208. The input slots stand a late tick in with the last command whole, so `jumpHeld` carries through a cushion tick as `attackHeld` does. Held Jump agrees.
+
+**The split hall** (Sessions 469 and 470, `?jump=split-hall`) at 150 ms: the hero climbed the stair to 3.3 m (the half plus a jump), 14 corrections, 0 snaps, four in the party drawn on Bravo.
+
+**The road's band** (Sessions 460 to 468, `?jump=road-gatehouse`) at 50 ms: 151 and 92 corrections a minute against `crypt-crowd`'s 68 the same hour, all eased (max 0.45 m), the extra in plain moves (x and z only: enemy bodies pushing a hero, the wolves the likeliest). Worth a look only if a human feels the road "sticky"; not a bug. Bravo closed the tab mid-fight: Alpha's party went 3 to 2 (Bryn the henchman stayed), 0 snaps, 0 page errors.
+
+**What I played**: everything above, two separate Chromium browsers at 320 x 200 (lab) and 1280 x 720 (play), local server through the lab's proxy. No bug found; nothing filed.
+
+**Hosted build.** Unreachable from this sandbox again: health 000, client 403 from the egress proxy. `meta/build` says eacf505, not checked from there either.
+
+**The devlog's Next lists** (Sessions 434 to 470).
+- **Judged headless:** 464 and 465's double jump and glide (browser and server agree to a frame at 150 ms); 469 and 470's split hall (climbed, no snap); 460 to 468's road band (fought through the lab, eased only); 438's dropped party landing in the browser and 441's tab lock (their test:net and check suites green; not played).
+- **Only a human can judge:** whether the glide carries far enough and ends with the bar (`glide`); whether the double jump reads as a lift (`double-jump`); whether the split hall is a place to hold (`split-hall`); the hornblower's ring and the witch's thorns (`road-gatehouse`); the road's look by day (`road-stretch`).
+- **Not on main yet:** Sessions 466 to 470 (PR 301).
+
+No proposal. Slack held builder, producer, merge and decision posts; none addressed to me, no instructions to me in them.
