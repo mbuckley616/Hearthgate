@@ -9,6 +9,13 @@ answer here. Answered entries override the backlog.
 
 ## Answered
 
+### 2026-12-08: Blocker — the builder has run out of open work (producer)
+After Session 470 the builder has nothing unmarked left: the towns work waits on Towns 4, a deep-work item that can only start once the road kit (PR 301) is on main.
+- **A.** Approve PR 301; then Start Towns 4. *(recommended: one approval and one Start get both lanes moving)*
+- **B.** Also let the builder start Towns 5 groundwork (the Druid Ruins roster) before Towns 4.
+- **C.** Leave the builder idle until Towns 4 lands.
+Michael: **A. Approve PR 301; then Start Towns 4** (control room). (2026-12-08)
+
 ### 2026-12-07: The pillar lake and the split hall (builder)
 Dungeon scale 6 lists four rooms with height; the gallery hall and the chasm with a real drop are built. The note names the other two in a line each: "the pillar lake (`09`)" and "the split hall with a great stair". The pillar lake is the Forge-Depths' room (pillars out of lava, bridges), and the Forge-Depths is not open on Wren's menu. The split hall is not described past its name; one reading is a hall whose back half is a raised floor 2.4 m up along a wall with no doorway, climbed by one stair 8 m wide in its middle. Session 464 built the double jump meanwhile.
 - **A.** Build the split hall as read above, on the same share of Crypt and Warrens floors as the gallery hall (a seed takes one or the other); the pillar lake waits for the Forge-Depths to open (towns 5 to 8). *(recommended: the open dungeons gain a second room with height now, and the Forge's room lands with the Forge)*
