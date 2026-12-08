@@ -402,6 +402,30 @@ export const JUMPS: readonly JumpPoint[] = [
     demo: WALK_IN_AND_FIGHT,
   },
   {
+    id: 'double-jump',
+    name: 'The Double Jump',
+    question: 'Press Jump again in the air: does the second jump feel like a lift, about twice the height, with a puff of dust under it?',
+    // Dungeon scale 7: a level-6 Knight who learned the Double Jump card, in the gallery hall to hop about its stair.
+    run: { ...crypt(1014), level: 6 },
+    floor: 1,
+    start: 'heights',
+    hero: { ...KNIGHT(6, 'iron'), cards: ['shared.double-jump'] },
+    henchmen: [],
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
+    id: 'glide',
+    name: 'The Glide',
+    question: 'Run off the gallery holding Jump: does the glide carry you across the hall, and does it end when the stamina bar does?',
+    // Dungeon scale 8: a level-15 Knight with the Double Jump and Glide cards in the gallery hall, to glide off its top.
+    run: { ...crypt(1014), level: 15 },
+    floor: 1,
+    start: 'heights',
+    hero: { ...KNIGHT(15, 'steel'), cards: ['shared.double-jump', 'shared.glide'] },
+    henchmen: [],
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
     id: 'road-stretch',
     name: 'A stretch of road',
     question: 'Does the road read as one way on, and does each ambush close it until the fight ends?',

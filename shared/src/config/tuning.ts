@@ -170,6 +170,23 @@ export const tuning = {
      * above 0.5 m for about 0.4 s of its 0.58 s in the air.
      */
     clearHeight: 0.5,
+    /**
+     * Dungeon scale 7, the Double Jump card (level 6): Jump pressed in the air jumps again, once a
+     * time off the ground, rising this far from where it is pressed (about 2 m over the floor at the
+     * first jump's apex, 6 m across at a run). Only a hero who learned the card; the way through a
+     * floor never needs it (`docs/dungeon-scale.md`, "The level rule").
+     */
+    airJumpHeight: 1.0,
+    /** How many jumps in the air a Double Jump allows before landing. */
+    airJumps: 1,
+    /**
+     * Dungeon scale 8, the Glide card (level 15): Jump held while falling slows the fall to this
+     * (m/s), steered with `glideControl` of the ground's grip, about 7 m across from a 2.4 m gallery
+     * at a run. It costs `glideStaminaPerS` as sprinting does, so it ends; no attacks while gliding.
+     */
+    glideFallSpeed: 2,
+    glideControl: 0.8,
+    glideStaminaPerS: 12,
   },
 
   /**
@@ -1480,6 +1497,124 @@ export const tuning = {
     spawnMs: 600,
     deathMs: 1200,
     knockbackTaken: 1.2,
+  },
+
+  /**
+   * A road bandit (towns 3, the road's band: "Wolves, an ogre, bandits", `docs/towns.md`): a dressing
+   * of the fodder role on the Skeleton Warrior's brain, for the road. A living cutthroat with a short
+   * sword: a little quicker on its feet and to the blow than a skeleton, a little more to put down.
+   * On a road a room's Skeleton Warriors are bandits (`ROAD_KINDS`).
+   */
+  bandit: {
+    maxHp: 66,
+    maxPoise: 6,
+    radius: 0.42,
+    height: 1.6,
+    moveSpeed: 3.7,
+    turnRateDeg: 440,
+    windupTurnRateDeg: 115,
+    holdDistance: 4.2,
+    attackRange: 1.7,
+    maxAttackers: 2,
+    telegraphMs: 560,
+    slashActiveMs: 140,
+    betweenSlashesMs: 300,
+    recoveryMs: 720,
+    attackCooldownMs: 880,
+    damage: 10,
+    reach: 2.0,
+    arcDeg: 110,
+    spawnMs: 700,
+    deathMs: 1600,
+    groupMin: 3,
+    groupMax: 5,
+    respawnDelayMs: 2500,
+    knockbackTaken: 1,
+  },
+
+  /**
+   * A bandit archer (towns 3, the road's band): a dressing of the archer role on the Skeleton Archer's
+   * brain, for the road. A living bowman draws a little quicker than bones and keeps a little farther
+   * off, for a touch more. On a road a room's Skeleton Archers are bandit archers (`ROAD_KINDS`).
+   */
+  banditArcher: {
+    maxHp: 50,
+    maxPoise: 4,
+    radius: 0.4,
+    height: 1.6,
+    moveSpeed: 2.7,
+    turnRateDeg: 380,
+    aimMs: 740,
+    aimTrackFrac: 0.7,
+    shootRecoverMs: 450,
+    cooldownMs: 2500,
+    arrowSpeed: 25,
+    damage: 9,
+    fleeDistance: 5,
+    floorRange: 14,
+    spawnMs: 700,
+    deathMs: 1600,
+    knockbackTaken: 1,
+  },
+
+  /**
+   * A bandit shieldman (towns 3, the road's band): a dressing of the shield role on the Shieldbearer's
+   * brain, for the road. A round wooden shield, narrower than the Crypt's tall one, so it turns a
+   * little quicker and its guard covers a little less; it shoves a hero rather than bowls them over.
+   * On a road a room's Shieldbearers are bandit shieldmen (`ROAD_KINDS`).
+   */
+  banditGuard: {
+    maxHp: 80,
+    maxPoise: 9,
+    radius: 0.46,
+    height: 1.6,
+    moveSpeed: 2.9,
+    turnRateDeg: 170,
+    windupTurnRateDeg: 60,
+    attackRange: 1.9,
+    telegraphMs: 660,
+    bashReach: 2.5,
+    bashArcDeg: 40,
+    bashDamage: 11,
+    bashPush: 1.8,
+    bashActiveMs: 160,
+    recoveryMs: 850,
+    attackCooldownMs: 1400,
+    guardArcDeg: 115,
+    guardBreakMs: 2500,
+    spawnMs: 700,
+    deathMs: 1600,
+    knockbackTaken: 0.7,
+  },
+
+  /**
+   * A grey wolf (towns 3, the road's band: "Wolves, an ogre, bandits", `docs/towns.md`): a dressing of
+   * the charger role on the Crypt Hound's brain, for the road. Quicker on its feet and to turn than a
+   * hound, a shorter, lower lunge that bites rather than bowls a hero over, and it comes again sooner:
+   * where a hound is one rush to side-step, a pair of wolves keeps a hero moving. On a road a room's
+   * Hounds are wolves (`ROAD_KINDS`).
+   */
+  wolf: {
+    maxHp: 50,
+    maxPoise: 4,
+    radius: 0.45,
+    height: 0.9,
+    moveSpeed: 5.2,
+    turnRateDeg: 380,
+    chargeRange: 8,
+    chargeMinRange: 2,
+    telegraphMs: 700,
+    trackFrac: 0.65,
+    chargeSpeed: 13,
+    chargeLength: 8,
+    chargeDamage: 12,
+    chargePush: 2,
+    wallStunMs: 1800,
+    recoveryMs: 600,
+    cooldownMs: 1800,
+    spawnMs: 600,
+    deathMs: 1400,
+    knockbackTaken: 1.1,
   },
 
   /**
@@ -3988,6 +4123,11 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'jump.gravity': [5, 60, 0.5],
   'jump.airControl': [0, 1, 0.05],
   'jump.clearHeight': [0, 1.5, 0.05],
+  'jump.airJumpHeight': [0.2, 3, 0.05],
+  'jump.airJumps': [0, 3, 1],
+  'jump.glideFallSpeed': [0.5, 6, 0.1],
+  'jump.glideControl': [0, 1, 0.05],
+  'jump.glideStaminaPerS': [0, 40, 1],
   'height.fallDepth': [2.5, 10, 0.1],
   'height.fallHeroFrac': [0, 1, 0.05],
   'height.fallInvulnMs': [0, 3000, 50],
@@ -4683,6 +4823,26 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'rats.telegraphMs': [100, 2000, 10],
   'rats.chargeDamage': [0, 60, 1],
   'rats.cooldownMs': [200, 8000, 100],
+  'wolf.maxHp': [10, 500, 2],
+  'wolf.moveSpeed': [1, 10, 0.1],
+  'wolf.telegraphMs': [100, 2000, 10],
+  'wolf.chargeDamage': [0, 60, 1],
+  'wolf.cooldownMs': [200, 8000, 100],
+  'bandit.maxHp': [10, 500, 2],
+  'bandit.moveSpeed': [1, 10, 0.1],
+  'bandit.telegraphMs': [100, 2000, 10],
+  'bandit.damage': [0, 60, 1],
+  'bandit.attackCooldownMs': [200, 8000, 50],
+  'banditArcher.maxHp': [10, 500, 2],
+  'banditArcher.aimMs': [100, 3000, 10],
+  'banditArcher.arrowSpeed': [4, 40, 0.5],
+  'banditArcher.damage': [0, 60, 1],
+  'banditArcher.cooldownMs': [200, 8000, 100],
+  'banditGuard.maxHp': [10, 500, 2],
+  'banditGuard.telegraphMs': [100, 2000, 10],
+  'banditGuard.bashDamage': [0, 60, 1],
+  'banditGuard.guardArcDeg': [30, 220, 5],
+  'banditGuard.attackCooldownMs': [200, 8000, 50],
   'cantor.chantMs': [500, 10000, 100],
   'cantor.raiseEveryMs': [500, 15000, 100],
   'warden.adds': [0, 3, 1],
@@ -5259,7 +5419,7 @@ export function abilityTiming(kind: AbilityKind): { windup: number; active: numb
   return { windup: ms('WindupMs'), active, recovery: ms('RecoveryMs'), cooldown: ms('CooldownMs') };
 }
 
-export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats';
+export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher' | 'banditGuard';
 
 /** Stats every enemy kind has, read from its tuning section. */
 export interface EnemyStats {

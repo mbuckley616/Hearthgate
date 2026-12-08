@@ -2,6 +2,129 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-07: Session 465, the Glide (dungeon scale 8)
+
+**What changed**
+
+- The Glide card (level 15, `shared.glide`) acts and is offered: it was held back (`later`) until floors had height, and the gallery and chasm halls are on main. Jump held while falling (`PlayerCommand.jumpHeld`, optional, a hold like `attackHeld`; `readCommand` takes it, the slots carry it as a held button and let it go with the rest) slows the fall to `jump.glideFallSpeed` (2 m/s), steered with `jump.glideControl` (0.8) of the ground's grip, and costs `jump.glideStaminaPerS` (12) as a sprint does; out of stamina it ends. Only a hero moving freely (`canGlide`: the card, falling, mode `move`, never a henchman); attacks already wait for the ground. In `stepPlayer`, so prediction steps it exactly; `PlayerState.gliding` is optional and absent when not, cleared on landing, a fall's put-back, a door and any mode but `move`.
+- The look: a gliding hero's cape spreads half again as wide and streams back, fluttering (`HeroView.glideWeight`).
+- Jump `glide`: a level-15 Knight with both Move cards in the gallery hall.
+- Gate (`doubleJump.test.ts`): off the arena's 1.8 m ledge at a run, holding Jump stays in the air more than twice as long and lands over 2 m further out; stamina drains and an empty bar glides not at all; nothing without the card, for a henchman or while rising; the same steps from a JSON copy taken mid-glide. `cards.test.ts` now expects Glide offered and taken at 15.
+
+check green (863), test:net green.
+
+**Learned**
+
+- The client already kept Jump's hold (Space's `jumpOrUse` adds `jump` to the held set), so the browser side was one line.
+
+**Next**
+
+- Dungeon scale 6's split hall and pillar lake, once Michael answers (`decisions.md`, 7 Dec); then item 9, the playtest **(Michael)**. Towns 3's road band waits on its answer too.
+- jump: glide (run off the gallery holding Jump); double-jump.
+
+## 2026-12-07: Session 464, the Double Jump (dungeon scale 7)
+
+**What changed**
+
+- The Double Jump card (level 6, `shared.double-jump`) acts: Jump pressed in the air jumps again, once until the feet touch ground, rising `jump.airJumpHeight` (1 m) from wherever it is pressed, so about 2 m over the floor from the first jump's apex. `jump.airJumps` (1) is how many; both on the panel. A hero's alone (`canAirJump`: a class, the card, never a henchman). In `stepPlayer`, so prediction steps it exactly; the count rides as the optional `PlayerState.airJumps` (absent on the ground, so nothing new on the wire at rest), cleared on landing, on a fall's put-back and at a door. `fallFrom` stays where the hero left the ground, so a fall is still measured from there.
+- An `airJump` event, played from the prediction for the player's own hero (`PREDICTED_KINDS`): a puff of dust and a few motes kicked down under the feet (`FxView`).
+- Jump `double-jump`: a level-6 Knight with the card in the gallery hall.
+- Asked in `decisions.md` Pending: the pillar lake and the split hall, the two rooms with height the note names only in a line (A recommended: the split hall now as a raised back half with an 8 m stair; the pillar lake with the Forge).
+- Gate (`shared/src/sim/doubleJump.test.ts`): the arena's 1.8 m ledge reached from the floor with the card and not without; one jump in the air until landing; never a henchman's; the same steps from a JSON copy taken mid-air.
+
+check green (859), test:net green.
+
+**Learned**
+
+- `PlayerCommand.jump` is already a press, not a hold, so the second jump needed no new field on the command; the note's `jumpHeld` is the glide's.
+
+**Next**
+
+- Dungeon scale 8, the glide (Jump held while falling, `jumpHeld` on the command, stamina as sprinting), unless Michael's answer on the split hall comes first. Towns 3's road band waits on its answer too.
+- jump: double-jump (press Jump at the top of a jump).
+
+## 2026-12-07: Session 463, the road's bandit shieldmen (Towns 3, part)
+
+**What changed**
+
+- The Bandit Shieldman, a new kind `banditGuard` on the shield role and the Shieldbearer's brain with numbers of its own in `tuning.banditGuard` (80 health, a 115° guard to the Crypt shield's 130, turning at 170°/s to 140, a 660 ms bash wind-up to 700 for 11 to 12 and a 1.8 m shove to 2.2; panel ranges on health, wind-up, bash damage, guard arc and cooldown). `shieldNumbers` and `shieldTakes` read its numbers; its bash is blunt; no Bone Priest raises it.
+- `ROAD_KINDS` adds `shieldbearer: 'banditGuard'`.
+- Its look: the bandit's dress (`dressBandit` with its shield kept) and a round shield of planks, wider than the warrior's buckler.
+- Asked in `decisions.md` Pending: what of the composer's Priests, Wraiths and Knights on a road (A, none on a road and a Bandit Captain at the gatehouse, recommended).
+- Gate: `roadBand.test.ts` adds its role, type, name, numbers, guard and bash, a road's shields all shieldmen and five seeds' gatehouse bands with no Shieldbearer. `road.test.ts`'s bot clear holds.
+
+check green (854).
+
+**Learned**
+
+- `combat.ts`'s `shieldTakes` keeps its own copy of `shieldNumbers`' chain; a new shield kind goes in both.
+
+**Next**
+
+- Towns 3: the road's Priests, Wraiths and Knights once Michael answers. Then Towns 4 **(Fable)**.
+- jump: road-gatehouse (bandits, shieldmen, archers, wolves and an ogre at the gate).
+
+## 2026-12-07: Session 462, the road's bandit archers (Towns 3, part)
+
+**What changed**
+
+- The Bandit Archer, a new kind `banditArcher` on the archer role and the Skeleton Archer's brain with numbers of its own in `tuning.banditArcher` (50 health to 45, a 740 ms draw to 800, 9 damage to 8, an arrow at 25 m/s, backing off at 5 m; panel ranges on health, draw, arrow speed, damage and cooldown). Its arrow pierces; it flinches as light enemies do; no Bone Priest raises it.
+- `ROAD_KINDS` adds `archer: 'banditArcher'`: a road's bows are all bandit archers (no Cultist's share on a road).
+- Its look: the Skeleton Archer's frame with its bow, dressed as the bandit is (`dressBandit`: skin, leather, a green hood and scarf).
+- Gate: `roadBand.test.ts` adds its role, type, name and draw, a road's bows all bandit archers, five seeds' gatehouse bands with no Skeleton Archer or Cultist, and an arrow loosed after its own draw. `road.test.ts`'s bot clear holds.
+
+check green (853).
+
+**Learned**
+
+- What is left of the Crypt on a road is its Shieldbearers, Priests, Wraiths and Knights, the roles a bandit needs a call on (who raises the dead on a road?).
+
+**Next**
+
+- Towns 3: the road's other roles, raised in `decisions.md` (a bandit with a shield, and what stands for the Priest, the Wraith and the Knight on a road). Then Towns 4 **(Fable)**.
+- jump: road-gatehouse.
+
+## 2026-12-07: Session 461, the road's bandits (Towns 3, part)
+
+**What changed**
+
+- The Road Bandit, a new kind `bandit` on the fodder role and the Skeleton Warrior's brain with numbers of its own in `tuning.bandit` (66 health to the skeleton's 60, 3.7 m/s to 3.4, a 560 ms wind-up to 600, 10 damage; panel ranges on health, speed, wind-up, damage and cooldown). It cuts (edge), flinches as light enemies do, and no Bone Priest raises it.
+- `ROAD_KINDS` adds `grunt: 'bandit'`: a road's Skeleton Warriors are all bandits (no Crypt Ghoul's share on a road).
+- Its look (`EnemyView.dressBandit`): the warrior's frame in skin for bone, a brown leather jerkin and belt, a green hood and a scarf over the mouth, the warrior's sword kept and the shield gone; on the colourful list, its own portrait flesh.
+- Gate: `roadWolf.test.ts` became `shared/src/sim/roadBand.test.ts`: the bandit's role, type, name, no raise and numbers; a road's warriors all bandits and the Warrens' still cutters; five seeds' gatehouse bands hold bandits, wolves and ogres and no Skeleton Warrior, Ghoul, Hound or Brute; its wind-up and its cut. `road.test.ts`'s bot party clears both stretches of three seeds. `tests/enemy-draws.ts` and `tests/enemy-portraits.ts` take it.
+
+check green (852).
+
+**Learned**
+
+- The road's band is now beasts, bandits and an ogre, with the Crypt's archers, shields, priests, wraiths and knights still standing in among them.
+
+**Next**
+
+- Towns 3: a bandit archer in place of the road's Skeleton Archers, then a shield, and the leader, caster and elite roles (a design call if a bandit has no plain dressing for a Priest's raise). Then Towns 4 **(Fable)**.
+- jump: road-gatehouse (bandits, wolves and an ogre at the gate).
+
+## 2026-12-07: Session 460, the road's wolves (Towns 3, part)
+
+**What changed**
+
+- The first of the road's band ("Wolves, an ogre, bandits", `docs/towns.md` 3): the Grey Wolf, a new kind `wolf` on the charger role and the Crypt Hound's brain with numbers of its own in `tuning.wolf` (50 health to the hound's 45, 5.2 m/s to 4.4, a 700 ms wind-up to 800, an 8 m lunge to 11 for 12 damage to 14 and a 2 m shove to 3.5, back in 1.8 s to 2.2; panel ranges on health, speed, wind-up, damage and cooldown). It bites (edge) and no Bone Priest raises it.
+- `ROAD_KINDS` in `roles.ts`: on a road (`FloorSpec.road`) an ambush's composer Hounds spawn as wolves and its Brutes as the Warrens' Cave Ogre, from the same draws, so a seed's clearing keeps its shape; the mini-boss's Brute too. The rest of a road's band is still the Crypt's until the bandits come.
+- Its look (`EnemyView.buildWolf`): grey fur over the Hound's stance, a pale ruff and muzzle, ears up, a low bushy tail, yellow eyes; on the colourful list, its own portrait flesh.
+- Gate: `shared/src/sim/roadWolf.test.ts` (role, type, name, no raise, its numbers against the hound's; the road's dressing and none off it; five seeds' gatehouse bands hold wolves and ogres and never a Hound or a Brute; its wind-up and its bite); `tests/enemy-draws.ts` builds it, `tests/enemy-portraits.ts` tells it from bone; `road.test.ts`'s bot party clears both stretches of three seeds, its hero now walking toward the fight.
+
+check green (850).
+
+**Learned**
+
+- The Warrens' room swap was the right seam: a road needs no composer of its own, only its dressing of each role.
+- The road's bot clear stalled once on seed 11's second stretch: not the wolves (that ambush had none) but the run's draws shifting, so a Priest and a Shieldbearer stood 17 m from the idle bot hero, past the bow's and staff's reach from their leader's side, and the sword alone could not outpace the raises. The test's hero now walks toward the nearest enemy every 3 s, as a player does; all six stretches clear in 23 to 59 s.
+
+**Next**
+
+- Towns 3: the bandits (fodder and archer, then a shield), in place of the road's skeletons. Then Towns 4 **(Fable)**.
+- jump: road-gatehouse (the gatehouse band: wolves and an ogre among it).
+
 ## 2026-12-07: Session 459, a low bank for the road's walls (Towns 3, part)
 
 **What changed**

@@ -79,6 +79,14 @@ export const KIND_ROLE: Record<EnemyKind, EnemyRole> = {
   cultist: 'archer',
   // And its third: the Crypt Hound's brain, a swarm of rats for a dog.
   rats: 'charger',
+  // The road's (towns 3): a wolf on the Crypt Hound's brain.
+  wolf: 'charger',
+  // And a bandit on the Skeleton Warrior's.
+  bandit: 'fodder',
+  // And a bandit archer on the Skeleton Archer's.
+  banditArcher: 'archer',
+  // And a bandit shieldman on the Shieldbearer's.
+  banditGuard: 'shield',
 };
 
 export const roleOf = (kind: EnemyKind): EnemyRole => KIND_ROLE[kind];
@@ -129,11 +137,14 @@ export function attackType(e: { kind: EnemyKind; attack: string }): DamageType {
     case 'grunt':
     case 'hound':
     case 'rats':
+    case 'wolf':
+    case 'bandit':
     case 'cutter':
     case 'ghoul':
       return 'edge';
     case 'archer':
     case 'skirmisher':
+    case 'banditArcher':
       return 'pierce';
     case 'brute':
     case 'ogre':
@@ -164,6 +175,7 @@ export function attackType(e: { kind: EnemyKind; attack: string }): DamageType {
     case 'nestSlinger':
     case 'potlid':
     case 'potlidCrew':
+    case 'banditGuard':
     case 'warPig':
       return 'blunt';
     case 'chanter':
@@ -261,6 +273,10 @@ const CRYPT_NAMES: Record<EnemyKind, Dressing> = {
   ghoul: { name: 'Crypt Ghoul', plural: 'Crypt Ghouls' },
   cultist: { name: 'Crypt Cultist', plural: 'Crypt Cultists' },
   rats: { name: 'Grave-rat Swarm', plural: 'Grave-rat Swarms' },
+  wolf: { name: 'Grey Wolf', plural: 'Grey Wolves' },
+  bandit: { name: 'Road Bandit', plural: 'Road Bandits' },
+  banditArcher: { name: 'Bandit Archer', plural: 'Bandit Archers' },
+  banditGuard: { name: 'Bandit Shieldman', plural: 'Bandit Shieldmen' },
 };
 
 /**
@@ -285,8 +301,16 @@ export const ROOM_KINDS: Partial<Record<DungeonType, Partial<Record<EnemyKind, E
 /** The Warrens' goblins and their pig (E1i): not bones, so no Bone Priest raises one. */
 export const GOBLINS: ReadonlySet<EnemyKind> = new Set<EnemyKind>(['cutter', 'slinger', 'potlid', 'warPig', 'shaman', 'ogre', 'packLeader', 'chieftain', 'nestSlinger', 'potlidCrew']);
 
-/** What a room of `type` spawns for the composer's `kind`. */
-export function roomKindIn(kind: EnemyKind, type: DungeonType = DEFAULT_DUNGEON_TYPE): EnemyKind {
+/**
+ * The road's band (towns 3: "Wolves, an ogre, bandits"): an ambush clearing's composer kinds swapped
+ * for the road's as a Warrens room swaps in goblins, from the same draws, so a seed's clearing keeps
+ * its shape. A kind with no road dressing yet stays the composer's (the bandits come next).
+ */
+export const ROAD_KINDS: Partial<Record<EnemyKind, EnemyKind>> = { grunt: 'bandit', archer: 'banditArcher', shieldbearer: 'banditGuard', hound: 'wolf', brute: 'ogre' };
+
+/** What a room of `type` spawns for the composer's `kind` (on a road, the road's dressing first). */
+export function roomKindIn(kind: EnemyKind, type: DungeonType = DEFAULT_DUNGEON_TYPE, road = false): EnemyKind {
+  if (road) return ROAD_KINDS[kind] ?? kind;
   return ROOM_KINDS[type]?.[kind] ?? kind;
 }
 
@@ -302,11 +326,12 @@ export const CRYPT_RESIDENTS: Partial<Record<EnemyKind, { kind: EnemyKind; share
   hound: { kind: 'rats', share: () => tuning.rats.share },
 };
 
-/** The Crypt's residents that are not bones: no Bone Priest raises one. */
-export const NOT_BONES: ReadonlySet<EnemyKind> = new Set<EnemyKind>(['ghoul', 'cultist', 'rats']);
+/** The Crypt's residents that are not bones, and the road's beasts: no Bone Priest raises one. */
+export const NOT_BONES: ReadonlySet<EnemyKind> = new Set<EnemyKind>(['ghoul', 'cultist', 'rats', 'wolf', 'bandit', 'banditArcher', 'banditGuard']);
 
 /** The kind the `nth` (from 0) of a room's `kind` spawns as in a `type` room, residents counted in. */
-export function roomKindAt(kind: EnemyKind, nth: number, type: DungeonType = DEFAULT_DUNGEON_TYPE): EnemyKind {
+export function roomKindAt(kind: EnemyKind, nth: number, type: DungeonType = DEFAULT_DUNGEON_TYPE, road = false): EnemyKind {
+  if (road) return roomKindIn(kind, type, true);
   if (type === 'hauntedCrypt') {
     const r = CRYPT_RESIDENTS[kind];
     if (r) {

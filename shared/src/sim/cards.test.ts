@@ -76,11 +76,11 @@ describe('the cards (the progression note, "The cards")', () => {
     expect(['shared.full-chain', 'knight.shield-rush']).toContain(offer[2]);
   });
 
-  it('never offers a card learned, another class\'s, or one left for later (Glide)', () => {
+  it('never offers a card learned or another class\'s, and offers Glide now floors have height', () => {
     for (const cls of HERO_CLASSES) {
       const { offers, learned } = climb(cls);
       const all = offers.flat();
-      expect(all.some((id) => id === 'shared.glide')).toBe(false);
+      expect(all.some((id) => id === 'shared.glide')).toBe(true);
       for (const id of all) expect(['shared', cls]).toContain(cardById(id)!.owner);
       expect(new Set(learned).size).toBe(learned.length);
       expect(learned).toHaveLength(13);
@@ -109,7 +109,9 @@ describe('the cards on a loadout (the cards item: the save and the server)', () 
     expect(cardsProblem('knight', 20, ['knight.shield-rush', 'knight.wide-rush'])).toBeNull();
     // A need the class has without a card: the Rogue's Shadowstep.
     expect(cardsProblem('rogue', 8, ['rogue.long-shadow'])).toBeNull();
-    expect(cardsProblem('knight', 50, ['shared.glide'])).toMatch(/no card/);
+    expect(cardsProblem('knight', 50, ['shared.glide'])).toBeNull();
+    expect(cardsProblem('knight', 14, ['shared.glide'])).toMatch(/opens at level 15/);
+    expect(cardsProblem('knight', 50, ['shared.soar'])).toMatch(/no card/);
     expect(readLoadout({ ...at(2), heroClass: 'knight', cards: ['knight.consecrate'] })).toBeNull();
     expect(readLoadout({ ...at(10), cards: ['shared.full-chain'] })).toBeNull();
     expect(readLoadout({ ...at(10), heroClass: 'knight', cards: [7] })).toBeNull();

@@ -25,7 +25,7 @@ export interface Card {
    * without a card (its two, or an off-hand's it may wear).
    */
   needs?: string;
-  /** Left out until its world exists (Glide waits for floors with height). */
+  /** Left out until its world exists (Glide waited for floors with height until Session 465). */
   later?: boolean;
 }
 
@@ -34,7 +34,7 @@ export const CARDS: readonly Card[] = [
   { id: 'shared.full-chain', owner: 'shared', level: 2, name: 'Full Chain', kind: 'passive', text: 'Your weapon\'s chain of attacks gains its last, strongest step.' },
   { id: 'shared.double-jump', owner: 'shared', level: 6, name: 'Double Jump', kind: 'move', text: 'Jump again in the air.' },
   { id: 'shared.fleet', owner: 'shared', level: 10, name: 'Fleet', kind: 'passive', text: 'You run faster.' },
-  { id: 'shared.glide', owner: 'shared', level: 15, name: 'Glide', kind: 'move', text: 'Hold Jump in the air to glide.', later: true },
+  { id: 'shared.glide', owner: 'shared', level: 15, name: 'Glide', kind: 'move', text: 'Hold Jump in the air to glide.' },
   { id: 'shared.second-wind', owner: 'shared', level: 20, name: 'Second Wind', kind: 'passive', text: 'Once a fight, dodge even with no stamina left.' },
   { id: 'shared.deep-belt', owner: 'shared', level: 30, name: 'Deep Belt', kind: 'passive', text: 'Carry one more red and one more blue potion.' },
   // Knight

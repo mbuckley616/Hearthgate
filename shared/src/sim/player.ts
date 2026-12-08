@@ -374,7 +374,7 @@ function steer(p: PlayerState, cmd: PlayerCommand, moveMag: number, maxSpeed: nu
   const dvz = tz - p.vz;
   const dvLen = Math.hypot(dvx, dvz);
   const speeding = Math.hypot(tx, tz) >= Math.hypot(p.vx, p.vz);
-  const control = p.grounded ? 1 : tuning.jump.airControl;
+  const control = airGrip(p);
   const maxDv = (speeding ? mv.acceleration : mv.deceleration) * control * dt;
   if (dvLen <= maxDv) {
     p.vx = tx;
@@ -613,6 +613,12 @@ export function stepPlayer(
       p.vy = Math.sqrt(2 * j.gravity * j.height);
       p.grounded = false;
       p.fallFrom = { x: p.x, y: p.y, z: p.z };
+    } else if (cmd.jump && canAirJump(p)) {
+      // The Double Jump card: a fresh rise from wherever it is pressed, rising or falling. `fallFrom`
+      // stays where they left the ground, so a fall is still measured from there.
+      p.vy = Math.sqrt(2 * tuning.jump.gravity * tuning.jump.airJumpHeight);
+      p.airJumps = (p.airJumps ?? 0) + 1;
+      state.events.push({ kind: 'airJump', playerId: p.id, x: p.x, y: p.y, z: p.z });
     }
   } else if (p.mode === 'guard') {
     // Guard: hold to keep it up. Anything else lowers it and goes straight into that action.
@@ -625,6 +631,12 @@ export function stepPlayer(
     else if (cmd.attack) startAttack(state, p, 0, cmd, moveMag, colliders);
     else if (!cmd.block) p.mode = 'move';
   }
+
+  // The Glide card (dungeon scale 8): Jump held while falling, on stamina as a sprint is.
+  if (canGlide(p, cmd)) {
+    p.gliding = true;
+    spendStamina(p, tuning.jump.glideStaminaPerS * dt);
+  } else delete p.gliding;
 
   // --- Horizontal motion ---
   const startX = p.x;
@@ -735,7 +747,7 @@ export function stepPlayer(
     const speed = (run ? runSpeed : mv.walkSpeed * Math.min(1, moveMag / mv.runThreshold)) * dirScale * moveSpeedMult(p);
     steer(p, cmd, moveMag, speed, dt, !mv.faceCamera);
     if (mv.faceCamera && Math.hypot(cmd.aimX, cmd.aimZ) > 0.01) {
-      const control = p.grounded ? 1 : tuning.jump.airControl;
+      const control = airGrip(p);
       p.yaw = turnToward(p.yaw, Math.atan2(cmd.aimX, cmd.aimZ), mv.faceTurnRateDeg * DEG * dt * Math.max(control, 0.6));
     }
   }
@@ -878,6 +890,21 @@ export function overEdge(world: World, p: Pick<PlayerState, 'y'>, x: number, z: 
   return groundHeight(world, x, z) < p.y - tuning.combat.stepHeight;
 }
 
+/** In the air with a jump in the air left: a hero (never a henchman) who learned the Double Jump card. */
+export function canAirJump(p: PlayerState): boolean {
+  return !p.grounded && !p.henchman && hasCard(p, 'shared.double-jump') && (p.airJumps ?? 0) < tuning.jump.airJumps;
+}
+
+/** Falling with Jump held, moving freely: a hero (never a henchman) who learned the Glide card and has stamina. */
+export function canGlide(p: PlayerState, cmd: PlayerCommand): boolean {
+  return !!cmd.jumpHeld && p.mode === 'move' && !p.grounded && p.vy <= 0 && !p.henchman && hasCard(p, 'shared.glide') && staminaReady(p);
+}
+
+/** How much of the ground's grip a hero has: all of it on the ground, the glide's or the jump's in the air. */
+function airGrip(p: PlayerState): number {
+  return p.grounded ? 1 : p.gliding ? tuning.jump.glideControl : tuning.jump.airControl;
+}
+
 /**
  * Ground is the floor, the ledge top or a ramp: follow it, fall off edges, land on whatever is below.
  * Leaving the ground remembers where (`fallFrom`, the spot this tick's move began from); a drop deeper
@@ -898,12 +925,17 @@ function settleVertical(p: PlayerState, world: World, dt: number, fromX: number,
   }
   if (!p.grounded) {
     p.vy -= tuning.jump.gravity * dt;
+    // A hit, a down or a door ends a glide; only a hero moving freely keeps one.
+    if (p.gliding && p.mode !== 'move') delete p.gliding;
+    if (p.gliding) p.vy = Math.max(p.vy, -tuning.jump.glideFallSpeed);
     p.y += p.vy * dt;
     if (p.y <= ground) {
       p.y = ground;
       p.vy = 0;
       p.grounded = true;
       delete p.fallFrom;
+      delete p.airJumps;
+      delete p.gliding;
     } else if (p.fallFrom && p.y < p.fallFrom.y - tuning.height.fallDepth) {
       const back = p.fallFrom;
       p.x = back.x;
@@ -914,6 +946,8 @@ function settleVertical(p: PlayerState, world: World, dt: number, fromX: number,
       p.vz = 0;
       p.grounded = true;
       delete p.fallFrom;
+      delete p.airJumps;
+      delete p.gliding;
       p.invulnTime = Math.max(p.invulnTime, tuning.height.fallInvulnMs / 1000);
       state.events.push({ kind: 'fell', playerId: p.id, x: p.x, z: p.z });
     }

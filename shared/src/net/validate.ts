@@ -34,6 +34,7 @@ export function readCommand(v: unknown): PlayerCommand | null {
   for (const k of ['sprint', 'dodge', 'attack', 'ability1', 'ability2', 'jump', 'block', 'interact'] as const) if (!isBool(v[k])) return null;
   if (swapTo !== null && !STYLES.includes(swapTo as Style)) return null;
   if (v.attackHeld !== undefined && !isBool(v.attackHeld)) return null;
+  if (v.jumpHeld !== undefined && !isBool(v.jumpHeld)) return null;
   if (v.ability3 !== undefined && !isBool(v.ability3)) return null;
   if (v.drink !== undefined && !isBool(v.drink)) return null;
   if (v.drinkBlue !== undefined && !isBool(v.drinkBlue)) return null;
@@ -56,6 +57,7 @@ export function readCommand(v: unknown): PlayerCommand | null {
     block: v.block as boolean,
     interact: v.interact as boolean,
     ...(v.attackHeld === true ? { attackHeld: true } : {}),
+    ...(v.jumpHeld === true ? { jumpHeld: true } : {}),
     ...(v.ability3 === true ? { ability3: true } : {}),
     ...(v.drink === true ? { drink: true } : {}),
     ...(v.drinkBlue === true ? { drinkBlue: true } : {}),

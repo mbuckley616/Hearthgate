@@ -368,7 +368,7 @@ export function gruntNumbers(e: EnemyState): typeof tuning.grunt {
       attackRange: g.stringRange,
     };
   }
-  return e.kind === 'cutter' ? tuning.cutter : e.kind === 'ghoul' ? tuning.ghoul : tuning.grunt;
+  return e.kind === 'cutter' ? tuning.cutter : e.kind === 'ghoul' ? tuning.ghoul : e.kind === 'bandit' ? tuning.bandit : tuning.grunt;
 }
 
 /** Grunt slash: light, in front. */
@@ -488,6 +488,7 @@ function archerNumbers(e: EnemyState): typeof tuning.archer {
     return { ...tuning.archer, turnRateDeg: g.turnRateDeg, aimMs: g.aimMs, aimTrackFrac: g.aimTrackFrac, shootRecoverMs: g.shootRecoverMs, arrowSpeed: g.arrowSpeed, damage: g.damage };
   }
   if (e.kind === 'cultist') return tuning.cultist;
+  if (e.kind === 'banditArcher') return tuning.banditArcher;
   return e.kind === 'skirmisher' ? tuning.skirmisher : e.kind === 'slinger' ? tuning.slinger : e.kind === 'nestSlinger' ? tuning.nestSlinger : tuning.archer;
 }
 
@@ -703,7 +704,7 @@ function bruteBrain(state: SimState, world: World, e: EnemyState, target: Player
  */
 /** A shield's numbers: the Knight's, a Pot-lid Goblin's (E1i), or the Shieldbearer's. */
 export function shieldNumbers(e: { kind: EnemyKind }): typeof tuning.shieldbearer {
-  return e.kind === 'knight' ? tuning.knight : e.kind === 'chieftain' ? tuning.chieftain : e.kind === 'potlid' ? tuning.potlid : e.kind === 'potlidCrew' ? tuning.potlidCrew : tuning.shieldbearer;
+  return e.kind === 'knight' ? tuning.knight : e.kind === 'chieftain' ? tuning.chieftain : e.kind === 'potlid' ? tuning.potlid : e.kind === 'potlidCrew' ? tuning.potlidCrew : e.kind === 'banditGuard' ? tuning.banditGuard : tuning.shieldbearer;
 }
 
 function shieldBrain(state: SimState, world: World, e: EnemyState, target: PlayerState | null, edt: number): Intent {
@@ -769,6 +770,7 @@ function rushOf(e: EnemyState) {
   const k = tuning.knight;
   if (e.kind === 'warPig') return tuning.warPig;
   if (e.kind === 'rats') return tuning.rats;
+  if (e.kind === 'wolf') return tuning.wolf;
   if (e.kind === 'grubnose') return tuning.grubnose;
   if (e.kind === 'ironRing') return { ...tuning.hound, ...tuning.ironRing };
   return e.kind === 'knight' ? { ...k, telegraphMs: k.chargeTelegraphMs } : tuning.hound;
@@ -876,7 +878,7 @@ function chargerBrain(state: SimState, world: World, e: EnemyState, target: Play
         ? undefined
         : state.players.find((p) => Math.hypot(p.x - e.x, p.z - e.z) <= h.radius + tuning.movement.radius + 0.15 && Math.abs(p.y - e.y) < REACH_HEIGHT && !heroInvulnerable(p));
       if (hit) {
-        hurtHero(state, hit, { damage: hitDamage(e, h.chargeDamage), heavy: true, push: h.chargePush, fromX: e.x - ux, fromZ: e.z - uz, enemyId: e.id, ...typed(e.kind === 'hound' || e.kind === 'rats' ? 'edge' : 'blunt'), ...(e.kind === 'grubnose' && e.attack !== 'rush3' ? { stopsOnGuard: true } : {}), charge: true });
+        hurtHero(state, hit, { damage: hitDamage(e, h.chargeDamage), heavy: true, push: h.chargePush, fromX: e.x - ux, fromZ: e.z - uz, enemyId: e.id, ...typed(e.kind === 'hound' || e.kind === 'rats' || e.kind === 'wolf' ? 'edge' : 'blunt'), ...(e.kind === 'grubnose' && e.attack !== 'rush3' ? { stopsOnGuard: true } : {}), charge: true });
         // Stopped dead on a guard (G1b), it stands staggered; otherwise it shakes off the blow.
         if ((e.ai as EnemyState['ai']) !== 'stagger' && !nextRush(state, e, target)) {
           e.tele.shape = 'none';
@@ -2454,8 +2456,12 @@ function attackCooldown(e: EnemyState): number {
       return tuning.cutter.attackCooldownMs / 1000;
     case 'ghoul':
       return tuning.ghoul.attackCooldownMs / 1000;
+    case 'bandit':
+      return tuning.bandit.attackCooldownMs / 1000;
     case 'cultist':
       return tuning.cultist.cooldownMs / 1000;
+    case 'banditArcher':
+      return tuning.banditArcher.cooldownMs / 1000;
     case 'slinger':
       return tuning.slinger.cooldownMs / 1000;
     case 'potlid':
@@ -2472,10 +2478,14 @@ function attackCooldown(e: EnemyState): number {
       return tuning.ogre.cooldownMs / 1000;
     case 'shieldbearer':
       return tuning.shieldbearer.attackCooldownMs / 1000;
+    case 'banditGuard':
+      return tuning.banditGuard.attackCooldownMs / 1000;
     case 'hound':
       return tuning.hound.cooldownMs / 1000;
     case 'rats':
       return tuning.rats.cooldownMs / 1000;
+    case 'wolf':
+      return tuning.wolf.cooldownMs / 1000;
     case 'warPig':
       return tuning.warPig.cooldownMs / 1000;
     case 'priest':
