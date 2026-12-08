@@ -7,19 +7,21 @@ answer here. Answered entries override the backlog.
 
 ## Pending
 
+## Answered
+
 ### 2026-12-07: The pillar lake and the split hall (builder)
 Dungeon scale 6 lists four rooms with height; the gallery hall and the chasm with a real drop are built. The note names the other two in a line each: "the pillar lake (`09`)" and "the split hall with a great stair". The pillar lake is the Forge-Depths' room (pillars out of lava, bridges), and the Forge-Depths is not open on Wren's menu. The split hall is not described past its name; one reading is a hall whose back half is a raised floor 2.4 m up along a wall with no doorway, climbed by one stair 8 m wide in its middle. Session 464 built the double jump meanwhile.
 - **A.** Build the split hall as read above, on the same share of Crypt and Warrens floors as the gallery hall (a seed takes one or the other); the pillar lake waits for the Forge-Depths to open (towns 5 to 8). *(recommended: the open dungeons gain a second room with height now, and the Forge's room lands with the Forge)*
 - **B.** Build both now: the pillar lake on Forge floors, seen only through a jump until the Forge opens.
 - **C.** Drop both from item 6; go on to the glide.
+Michael: **A. Split hall now; pillar lake waits for the Forge** (2026-12-07)
 
 ### 2026-12-07: The road's Priests, Wraiths and Knights (builder)
 The towns note gives the road "wolves, an ogre, bandits". Sessions 460 to 463 dress a road ambush's Skeleton Warriors, Archers, Shieldbearers, Hounds and Brutes as bandits, bandit archers, bandit shieldmen, wolves and the Cave Ogre, from the same draws. The room composer also buys Bone Priests (who raise fallen skeletons), Wraiths (casters) and Barrow Knights (the elite), and those still stand on a road as the Crypt's. Nothing on a road is bones for a Priest to raise.
 - **A.** On a road the composer buys none of the three; their share of the budget goes on bandits, archers, shieldmen and wolves, and the gatehouse's elite is a Bandit Captain (the Knight's brain, a bandit's dress). *(recommended: the road stays the note's band, one new figure)*
 - **B.** Each gets a road dressing: a horn-blower who rallies (a new leader brain, not a raise), a hedge witch on the Wraith's brain, a Bandit Captain. More variety, about three sessions more.
 - **C.** Leave the Crypt's three on the road.
-
-## Answered
+Michael: **B. A road version of each (about three sessions more)** (2026-12-07)
 
 ### 2026-12-07: Hearthwick's tier III before Mossford exists (builder)
 The towns note (approved as written, 4 Dec) prices Hearthwick's tier III in heartwood and tier IV in heartwood and rime crystal, which only Mossford's and Rimeholm's dungeons drop. Mossford is towns 5, several steps away, so switched on today no building in Hearthwick goes past tier II, the Random tab (shrine III) included, until it ships; tiers already built stay. Session 449 builds the prices behind `village.materialPrices` on the panel, off until you answer.
