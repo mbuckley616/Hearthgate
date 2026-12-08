@@ -40,7 +40,7 @@ const DIMS: Dims = {
 };
 
 /** Model scale per kind: the rig is goblin-sized, so heights match the sim's body heights. */
-const SCALE: Record<EnemyKind, number> = { grunt: 1, archer: 1, brute: 1.45, warden: 1.95, shieldbearer: 1.05, hound: 1, priest: 1.05, knight: 1.2, wraith: 1.05, king: 1.6, gravehand: 1.5, ironRing: 1, silverRing: 1, boneRing: 1, mason: 2.15, wardstone: 1, mortarGuard: 1.15, chanter: 1.05, crownbearer: 1.05, cantor: 1.1, skirmisher: 0.95, cutter: 0.78, slinger: 0.78, potlid: 0.82, warPig: 1.15, shaman: 0.8, ogre: 1.6, packLeader: 0.86, chieftain: 1, grubnose: 1.7, nestSlinger: 0.78, potlidCrew: 0.82, lootPile: 1, ghoul: 0.98, cultist: 1, rats: 1, wolf: 1, bandit: 1.02, banditArcher: 1.02, banditGuard: 1.08 };
+const SCALE: Record<EnemyKind, number> = { grunt: 1, archer: 1, brute: 1.45, warden: 1.95, shieldbearer: 1.05, hound: 1, priest: 1.05, knight: 1.2, wraith: 1.05, king: 1.6, gravehand: 1.5, ironRing: 1, silverRing: 1, boneRing: 1, mason: 2.15, wardstone: 1, mortarGuard: 1.15, chanter: 1.05, crownbearer: 1.05, cantor: 1.1, skirmisher: 0.95, cutter: 0.78, slinger: 0.78, potlid: 0.82, warPig: 1.15, shaman: 0.8, ogre: 1.6, packLeader: 0.86, chieftain: 1, grubnose: 1.7, nestSlinger: 0.78, potlidCrew: 0.82, lootPile: 1, ghoul: 0.98, cultist: 1, rats: 1, wolf: 1, bandit: 1.02, banditArcher: 1.02, banditGuard: 1.08, banditCaptain: 1.12, hedgeWitch: 1, hornblower: 1.02 };
 
 const BASE: UpperPose = {
   handYaw: -35,
@@ -196,6 +196,12 @@ const POSES: Record<EnemyKind, Record<string, UpperPose>> = {
   banditArcher: {},
   // And a bandit shieldman bashes as a Shieldbearer does.
   banditGuard: {},
+  // And a bandit captain rushes and bashes as a Barrow Knight does.
+  banditCaptain: {},
+  // And a hedge witch channels as a Wraith does.
+  hedgeWitch: {},
+  // And a hornblower lifts its horn as a Bone Priest lifts its staff.
+  hornblower: {},
   // A Crypt Cultist aims and hurls as a Skeleton Archer looses; filled in below.
   cultist: {},
 };
@@ -204,6 +210,9 @@ POSES.ghoul = POSES.grunt;
 POSES.bandit = POSES.grunt;
 POSES.banditArcher = POSES.archer;
 POSES.banditGuard = POSES.shieldbearer;
+POSES.banditCaptain = POSES.knight;
+POSES.hedgeWitch = POSES.wraith;
+POSES.hornblower = POSES.priest;
 POSES.cultist = POSES.archer;
 POSES.slinger = POSES.archer;
 POSES.potlid = POSES.shieldbearer;
@@ -318,11 +327,16 @@ export class EnemyView {
     if (kind === 'wardstone') this.buildWardstone(mat, mesh);
     if (kind === 'lootPile') this.buildLootPile(mat, mesh);
     if (kind === 'ironRing' || kind === 'silverRing' || kind === 'boneRing') this.buildRing(kind, mat, mesh);
-    if (kind === 'priest' || kind === 'wraith' || kind === 'chanter' || kind === 'crownbearer' || kind === 'cantor') this.dressPriest(mat, mesh);
+    if (kind === 'priest' || kind === 'wraith' || kind === 'chanter' || kind === 'crownbearer' || kind === 'cantor' || kind === 'hedgeWitch') this.dressPriest(mat, mesh);
+    if (kind === 'hedgeWitch') this.dressWitch(mat, mesh);
+    if (kind === 'hornblower') {
+      this.dressBandit(mat, mesh);
+      this.dressHorn(mat, mesh);
+    }
     if (kind === 'cutter' || kind === 'slinger' || kind === 'nestSlinger' || kind === 'potlid' || kind === 'potlidCrew' || kind === 'shaman' || kind === 'packLeader' || kind === 'chieftain') this.dressGoblin(mat, mesh, kind === 'slinger' || kind === 'nestSlinger', kind === 'shaman');
     if (kind === 'ghoul') this.dressGhoul(mat, mesh);
     if (kind === 'cultist') this.dressCultist(mat, mesh);
-    if (kind === 'bandit' || kind === 'banditArcher' || kind === 'banditGuard') this.dressBandit(mat, mesh, kind === 'banditGuard');
+    if (kind === 'bandit' || kind === 'banditArcher' || kind === 'banditGuard' || kind === 'banditCaptain') this.dressBandit(mat, mesh, kind === 'banditGuard' || kind === 'banditCaptain', kind === 'banditCaptain');
     if (kind === 'packLeader') {
       // The Pack Leader: a cap with two curling horns and a red war-paint band, so it is the one to find in a pack.
       const horn = mat(0xd8ccb0, { roughness: 0.7 });
@@ -751,7 +765,7 @@ export class EnemyView {
    * archer is the Skeleton Archer's frame dressed the same, its bow kept, and a shieldman keeps the
    * shield as a round one of planks.
    */
-  private dressBandit(mat: (c: number, p?: THREE.MeshStandardMaterialParameters) => THREE.MeshStandardMaterial, mesh: Mesh, shield = false): void {
+  private dressBandit(mat: (c: number, p?: THREE.MeshStandardMaterialParameters) => THREE.MeshStandardMaterial, mesh: Mesh, shield = false, captain = false): void {
     const skin: Record<number, number> = { 0xd6c9a8: 0xc9a07e, 0x8f8266: 0x6a4e3a, 0x5a2620: 0x2a1a14 };
     for (const m of this.materials) {
       const to = skin[m.color.getHex()];
@@ -771,12 +785,74 @@ export class EnemyView {
     this.chest.add(mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.46, 10, 1, true), leather, 0, 0.16, 0));
     this.pelvis.add(mesh(new THREE.CylinderGeometry(0.17, 0.21, 0.26, 10, 1, true), leather, 0, -0.08, 0));
     this.pelvis.add(mesh(new THREE.TorusGeometry(0.175, 0.022, 6, 16).rotateX(Math.PI / 2), mat(0x1e1610, { roughness: 1 }), 0, 0.03, 0));
+    if (captain) {
+      // A bandit captain's (the road's elite): no hood but a wide black hat with a red plume, a red
+      // sash over the jerkin and a long coat's skirts, so the one giving orders is found in the band.
+      const black = mat(0x1e1a18, { roughness: 0.9, side: THREE.DoubleSide });
+      const red = mat(0x9a2a22, { roughness: 0.9, side: THREE.DoubleSide });
+      this.head.add(mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.02, 18), black, 0, 0.1, 0));
+      this.head.add(mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.13, 14), black, 0, 0.17, 0));
+      const plume = mesh(new THREE.ConeGeometry(0.035, 0.26, 6), red, 0.1, 0.24, -0.08);
+      plume.rotation.set(-0.7, 0, -0.4);
+      this.head.add(plume);
+      const sash = mesh(new THREE.TorusGeometry(0.17, 0.025, 6, 16), red, 0, 0.16, 0);
+      sash.rotation.set(Math.PI / 2, 0.6, 0);
+      this.chest.add(sash);
+      this.pelvis.add(mesh(new THREE.CylinderGeometry(0.21, 0.27, 0.5, 10, 1, true), black, 0, -0.3, 0));
+      const scarf = mesh(new THREE.CylinderGeometry(0.115, 0.12, 0.08, 10, 1, true), red, 0, -0.06, 0.01);
+      this.head.add(scarf);
+      return;
+    }
     const hood = mesh(new THREE.SphereGeometry(0.165, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.6), cloth, 0, 0.03, -0.03);
     hood.scale.set(1, 1.1, 1.15);
     this.head.add(hood);
     // The scarf over the mouth, under the eyes.
     const scarf = mesh(new THREE.CylinderGeometry(0.115, 0.12, 0.08, 10, 1, true), cloth, 0, -0.06, 0.01);
     this.head.add(scarf);
+  }
+
+  /**
+   * A hedge witch (towns 3, the road's caster): the Priest's robe and staff on a living woman, skin for
+   * bone, the robe a mossy green and brown, a tall crooked hat and a sprig of thorn on the staff, the
+   * violet light kept since her tell is violet. She walks, so her legs show under the hem.
+   */
+  private dressWitch(mat: (c: number, p?: THREE.MeshStandardMaterialParameters) => THREE.MeshStandardMaterial, mesh: Mesh): void {
+    const to: Record<number, number> = { 0xd6c9a8: 0xc9a07e, 0x8f8266: 0x6a4e3a, 0x5a2620: 0x2a1a14, 0x2a1e30: 0x3e4a2a, 0x3a2a1e: 0x4a3622 };
+    for (const m of this.materials) {
+      const c = to[m.color.getHex()];
+      if (c !== undefined) m.color.setHex(c);
+    }
+    const felt = mat(0x2e2a22, { roughness: 1, side: THREE.DoubleSide });
+    this.head.add(mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.02, 16), felt, 0, 0.09, 0));
+    const crown = mesh(new THREE.ConeGeometry(0.13, 0.36, 10), felt, 0, 0.27, -0.02);
+    crown.rotation.x = -0.25;
+    this.head.add(crown);
+    const thorn = mat(0x2f4a1e, { roughness: 1 });
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2;
+      const sprig = mesh(new THREE.ConeGeometry(0.012, 0.1, 4), thorn, Math.cos(a) * 0.05, 1.12, Math.sin(a) * 0.05);
+      sprig.rotation.set(Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6);
+      this.weapon.add(sprig);
+    }
+  }
+
+  /**
+   * A bandit hornblower (towns 3, the road's leader): the bandit's dress, its sword taken for a great
+   * curled ox horn bound in brass, and a brass-buckled baldric, so the one to stop is found by the
+   * horn before it is blown.
+   */
+  private dressHorn(mat: (c: number, p?: THREE.MeshStandardMaterialParameters) => THREE.MeshStandardMaterial, mesh: Mesh): void {
+    for (const c of [...this.weapon.children]) if (c !== this.glint) this.weapon.remove(c);
+    const horn = mat(0xd8c49a, { roughness: 0.6 });
+    const brass = mat(0xc89a3a, { metalness: 0.8, roughness: 0.35 });
+    const curl = mesh(new THREE.TorusGeometry(0.16, 0.035, 8, 16, Math.PI * 1.1), horn, 0, 0.3, 0);
+    curl.rotation.y = Math.PI / 2;
+    this.weapon.add(curl);
+    this.weapon.add(mesh(new THREE.ConeGeometry(0.07, 0.14, 12, 1, true), horn, 0, 0.47, 0.06));
+    this.weapon.add(mesh(new THREE.TorusGeometry(0.07, 0.012, 6, 14).rotateX(Math.PI / 2), brass, 0, 0.42, 0.04));
+    const strap = mesh(new THREE.TorusGeometry(0.17, 0.018, 6, 16), mat(0x3a2a1e, { roughness: 1 }), 0, 0.16, 0);
+    strap.rotation.set(Math.PI / 2, -0.6, 0);
+    this.chest.add(strap);
   }
 
   /** The Bone Priest (E1e): a Skeleton Warrior's bones in a long robe and hood, a staff topped with a skull for its sword and shield. */
@@ -1506,10 +1582,12 @@ export class EnemyView {
         }
         break;
       case 'priest':
+      case 'hornblower':
       case 'packLeader':
       case 'cantor':
       case 'wraith':
       case 'shaman':
+      case 'hedgeWitch':
       case 'chanter':
       case 'crownbearer':
         if (e.ai === 'chant') return into(this.from, P.chant, t / 0.4);
@@ -1543,6 +1621,7 @@ export class EnemyView {
       case 'potlid':
       case 'potlidCrew':
       case 'banditGuard':
+      case 'banditCaptain':
       case 'chieftain':
       case 'knight': {
         const sb = shieldNumbers(e);
@@ -1701,21 +1780,23 @@ export function windupProgress(e: EnemyState): number {
   switch (e.ai) {
     case 'windup':
       if (e.kind === 'king') return clamp01(t / (((e.chain ? tuning.king.stringNextMs : tuning.king.stringTelegraphMs) * kingPace(e).teleScale) / 1000));
-      return clamp01(t / ((e.kind === 'shieldbearer' || e.kind === 'mortarGuard' || e.kind === 'potlid' || e.kind === 'potlidCrew' || e.kind === 'banditGuard' || e.kind === 'chieftain' ? shieldNumbers(e).telegraphMs : e.kind === 'knight' ? tuning.knight.telegraphMs : e.kind === 'cutter' ? tuning.cutter.telegraphMs : e.kind === 'ghoul' ? tuning.ghoul.telegraphMs : e.kind === 'bandit' ? tuning.bandit.telegraphMs : tuning.grunt.telegraphMs) / 1000));
+      return clamp01(t / ((e.kind === 'shieldbearer' || e.kind === 'mortarGuard' || e.kind === 'potlid' || e.kind === 'potlidCrew' || e.kind === 'banditGuard' || e.kind === 'chieftain' || e.kind === 'banditCaptain' ? shieldNumbers(e).telegraphMs : e.kind === 'knight' ? tuning.knight.telegraphMs : e.kind === 'cutter' ? tuning.cutter.telegraphMs : e.kind === 'ghoul' ? tuning.ghoul.telegraphMs : e.kind === 'bandit' ? tuning.bandit.telegraphMs : tuning.grunt.telegraphMs) / 1000));
     case 'aim':
       return clamp01(t / ((e.kind === 'skirmisher' ? tuning.skirmisher.aimMs : e.kind === 'slinger' ? tuning.slinger.aimMs : e.kind === 'nestSlinger' ? tuning.nestSlinger.aimMs : e.kind === 'cultist' ? tuning.cultist.aimMs : e.kind === 'banditArcher' ? tuning.banditArcher.aimMs : e.kind === 'grubnose' ? tuning.grubnose.aimMs : tuning.archer.aimMs) / 1000));
     case 'slamWindup':
       return e.kind === 'brute' || e.kind === 'ogre' ? clamp01(t / (heavyNumbers(e).telegraphMs / 1000)) : clamp01(t / ((tuning.warden.slamTelegraphMs / 1000) * wardenScale(e)));
     case 'chargeWindup':
       if (e.kind === 'king') return clamp01(t / ((tuning.king.crownTelegraphMs * kingPace(e).teleScale) / 1000));
-      return clamp01(t / ((e.kind === 'knight' ? tuning.knight.chargeTelegraphMs : e.kind === 'warPig' ? tuning.warPig.telegraphMs : e.kind === 'rats' ? tuning.rats.telegraphMs : e.kind === 'wolf' ? tuning.wolf.telegraphMs : e.kind === 'grubnose' ? chargeWindupMs(e) : tuning.hound.telegraphMs) / 1000));
+      return clamp01(t / ((e.kind === 'knight' ? tuning.knight.chargeTelegraphMs : e.kind === 'banditCaptain' ? tuning.banditCaptain.chargeTelegraphMs : e.kind === 'warPig' ? tuning.warPig.telegraphMs : e.kind === 'rats' ? tuning.rats.telegraphMs : e.kind === 'wolf' ? tuning.wolf.telegraphMs : e.kind === 'grubnose' ? chargeWindupMs(e) : tuning.hound.telegraphMs) / 1000));
     case 'chant':
       if (e.kind === 'king') return clamp01(t / (tuning.king.circlesChannelMs / 1000));
       if (e.kind === 'chanter') return clamp01(t / (tuning.chanter.rebuildMs / 1000));
       if (e.kind === 'crownbearer') return clamp01(t / (tuning.crownbearer.channelMs / 1000));
       if (e.kind === 'cantor') return clamp01(t / (tuning.cantor.chantMs / 1000));
       if (e.kind === 'shaman') return clamp01(t / (tuning.shaman.channelMs / 1000));
+      if (e.kind === 'hedgeWitch') return clamp01(t / (tuning.hedgeWitch.channelMs / 1000));
       if (e.kind === 'packLeader') return clamp01(t / (tuning.packLeader.cryMs / 1000));
+      if (e.kind === 'hornblower') return clamp01(t / (tuning.hornblower.hornMs / 1000));
       if (e.kind === 'chieftain') return clamp01(t / (tuning.chieftain.cryMs / 1000));
       return clamp01(t / (tuning.priest.chantMs / 1000));
     case 'charge':

@@ -1588,6 +1588,105 @@ export const tuning = {
   },
 
   /**
+   * A bandit captain (towns 3, the road's elite; Michael's B, 7 Dec): a dressing of the elite role on
+   * the Barrow Knight's brain, for the road. From afar it rushes behind its shield and close in it
+   * guards and bashes, as the Knight does, on lighter numbers: a man in a leather coat is quicker to
+   * start and to turn than a knight in barrow plate, and takes a blow less well. On a road a room's
+   * Knights, the gatehouse's included, are bandit captains (`ROAD_KINDS`), and a road's mini-boss is
+   * a named one.
+   */
+  banditCaptain: {
+    maxHp: 140,
+    maxPoise: 15,
+    radius: 0.48,
+    height: 1.75,
+    moveSpeed: 3.0,
+    turnRateDeg: 150,
+    windupTurnRateDeg: 55,
+    attackRange: 2.0,
+    telegraphMs: 680,
+    bashReach: 2.7,
+    bashArcDeg: 45,
+    bashDamage: 14,
+    bashPush: 2.2,
+    bashActiveMs: 170,
+    recoveryMs: 850,
+    attackCooldownMs: 1600,
+    guardArcDeg: 120,
+    guardBreakMs: 2200,
+    chargeRange: 10,
+    chargeMinRange: 4,
+    chargeTelegraphMs: 820,
+    trackFrac: 0.6,
+    chargeSpeed: 11.5,
+    chargeLength: 12,
+    chargeDamage: 17,
+    chargePush: 3.4,
+    wallStunMs: 2400,
+    spawnMs: 750,
+    deathMs: 1700,
+    knockbackTaken: 0.55,
+  },
+
+  /**
+   * A hedge witch (towns 3, the road's caster; Michael's B, 7 Dec): a dressing of the caster role on
+   * the Wraith's brain, for the road. She keeps her distance and channels a circle at a hero's feet as
+   * the Wraith does, but a living woman's curse is no grave-cold: as it lands it bursts in thorns for
+   * damage, as the Goblin Shaman's hex does, on a channel between the two. She walks; she does not
+   * float. On a road a room's Wraiths are hedge witches (`ROAD_KINDS`).
+   */
+  hedgeWitch: {
+    maxHp: 42,
+    maxPoise: 3,
+    radius: 0.4,
+    height: 1.65,
+    moveSpeed: 2.7,
+    turnRateDeg: 300,
+    keepDistance: 9,
+    castRange: 14,
+    circleRadius: 1.9,
+    /** The channel, from the circle appearing to its landing (the lag grace is added on top). */
+    channelMs: 1400,
+    /** What the circle's thorns deal to each hero in it, as it lands. */
+    circleDamage: 11,
+    cooldownMs: 3700,
+    recoveryMs: 650,
+    spawnMs: 700,
+    deathMs: 1400,
+    knockbackTaken: 1.2,
+  },
+
+  /**
+   * A bandit hornblower (towns 3, the road's leader; Michael's B, 7 Dec): a leader of its own, not a
+   * raise, since nothing on a road is bones. It keeps behind its band as the Priest does, and with one
+   * of them in reach draws breath (a ring at its feet, `rallyRange` wide) and blows: every bandit,
+   * wolf and ogre in the ring is rallied for `rallyMs`, steadied at once (its poise full again) and
+   * hitting `rallyDamageMult` as hard. Any hit breaks the blast, as a channel. On a road a room's Bone
+   * Priests are hornblowers (`ROAD_KINDS`).
+   */
+  hornblower: {
+    maxHp: 55,
+    maxPoise: 5,
+    radius: 0.4,
+    height: 1.7,
+    moveSpeed: 2.8,
+    turnRateDeg: 280,
+    keepDistance: 8,
+    rallyRange: 11,
+    /** From drawing breath (the ring at its feet) to the blast. */
+    hornMs: 1000,
+    rallyMs: 6000,
+    rallyDamageMult: 1.25,
+    /** Between one blast and the next (its cooldown). */
+    rallyEveryMs: 10000,
+    recoveryMs: 700,
+    brokenMs: 1000,
+    spawnMs: 700,
+    deathMs: 1500,
+    knockbackTaken: 1.1,
+  },
+
+  /**
    * A grey wolf (towns 3, the road's band: "Wolves, an ogre, bandits", `docs/towns.md`): a dressing of
    * the charger role on the Crypt Hound's brain, for the road. Quicker on its feet and to turn than a
    * hound, a shorter, lower lunge that bites rather than bowls a hero over, and it comes again sooner:
@@ -3075,6 +3174,12 @@ export const tuning = {
      */
     galleryHall: true,
     galleryShare: 0.5,
+    /**
+     * The split hall (dungeon scale 6; Michael, 7 Dec, A): of the floors the gallery hall's share picks,
+     * this share of seeds raises the back half of a great hall (about 22 m and more) by one great stair
+     * instead (`placeSplit`), and takes the gallery where no hall that size is free. Built with the floor.
+     */
+    splitShare: 0.5,
     /** The road's last fight (towns 3): the gatehouse's band is this many times a room's budget for its size, the tougher band `docs/towns.md` asks for. */
     gatehouseBudget: 1.6,
     /**
@@ -4843,6 +4948,23 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'banditGuard.bashDamage': [0, 60, 1],
   'banditGuard.guardArcDeg': [30, 220, 5],
   'banditGuard.attackCooldownMs': [200, 8000, 50],
+  'banditCaptain.maxHp': [20, 1000, 5],
+  'banditCaptain.telegraphMs': [100, 2000, 10],
+  'banditCaptain.bashDamage': [0, 60, 1],
+  'banditCaptain.chargeTelegraphMs': [100, 2500, 10],
+  'banditCaptain.chargeDamage': [0, 80, 1],
+  'banditCaptain.guardArcDeg': [30, 220, 5],
+  'hedgeWitch.maxHp': [10, 500, 2],
+  'hedgeWitch.channelMs': [200, 5000, 50],
+  'hedgeWitch.circleDamage': [0, 60, 1],
+  'hedgeWitch.circleRadius': [0.5, 5, 0.1],
+  'hedgeWitch.cooldownMs': [500, 15000, 100],
+  'hornblower.maxHp': [10, 500, 2],
+  'hornblower.rallyRange': [2, 30, 0.5],
+  'hornblower.hornMs': [100, 4000, 50],
+  'hornblower.rallyMs': [500, 20000, 250],
+  'hornblower.rallyDamageMult': [1, 3, 0.05],
+  'hornblower.rallyEveryMs': [1000, 30000, 250],
   'cantor.chantMs': [500, 10000, 100],
   'cantor.raiseEveryMs': [500, 15000, 100],
   'warden.adds': [0, 3, 1],
@@ -5155,6 +5277,7 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'dungeonLook.processionalGlowOpacity': [0, 1, 0.05],
   'dungeon.chasmShare': [0, 1, 0.05],
   'dungeon.galleryShare': [0, 1, 0.05],
+  'dungeon.splitShare': [0, 1, 0.05],
   'dungeon.gatehouseBudget': [1, 3, 0.1],
   'dungeon.emberLakeShare': [0, 1, 0.05],
   'dungeonLook.hauntedCryptFogDensity': [0, 0.1, 0.001],
@@ -5419,7 +5542,7 @@ export function abilityTiming(kind: AbilityKind): { windup: number; active: numb
   return { windup: ms('WindupMs'), active, recovery: ms('RecoveryMs'), cooldown: ms('CooldownMs') };
 }
 
-export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher' | 'banditGuard';
+export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher' | 'banditGuard' | 'banditCaptain' | 'hedgeWitch' | 'hornblower';
 
 /** Stats every enemy kind has, read from its tuning section. */
 export interface EnemyStats {

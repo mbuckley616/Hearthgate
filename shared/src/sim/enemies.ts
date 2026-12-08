@@ -12,7 +12,7 @@ import { chillHero } from './chill';
 import { masonBinds, raiseRidge } from './mason';
 import { gravehandLift, handAloft, letGo, releaseGrip, restSeconds } from './gravehand';
 import type { DamageType, EnemyAi, EnemyState, PlayerState, SimState } from './types';
-import { GOBLINS, NOT_BONES, roleOf, type EnemyRole } from './roles';
+import { GOBLINS, NOT_BONES, ROAD_BAND, eliteNumbers, roleOf, type EnemyRole } from './roles';
 import { isHidden, isRooted, stepVenom, tauntedBy } from './specs';
 import { bossAttackDone, bossTarget } from './attention';
 import { difficultyMult } from '../game/portalChoice';
@@ -75,7 +75,8 @@ function difficultyScale(world: World): number {
 }
 
 /** What an enemy's hit deals: its attack's number, times a harder portal's (G3). */
-const hitDamage = (e: EnemyState, damage: number) => damage * (e.hitMult ?? 1);
+// A rallied bandit (towns 3) hits harder while its rally lasts; the step clears it as it runs out.
+const hitDamage = (e: EnemyState, damage: number) => damage * (e.hitMult ?? 1) * (e.rallyUntil !== undefined ? tuning.hornblower.rallyDamageMult : 1);
 
 /**
  * Is (x, z) open ground for a body of this radius: inside the arena, on the
@@ -704,7 +705,7 @@ function bruteBrain(state: SimState, world: World, e: EnemyState, target: Player
  */
 /** A shield's numbers: the Knight's, a Pot-lid Goblin's (E1i), or the Shieldbearer's. */
 export function shieldNumbers(e: { kind: EnemyKind }): typeof tuning.shieldbearer {
-  return e.kind === 'knight' ? tuning.knight : e.kind === 'chieftain' ? tuning.chieftain : e.kind === 'potlid' ? tuning.potlid : e.kind === 'potlidCrew' ? tuning.potlidCrew : e.kind === 'banditGuard' ? tuning.banditGuard : tuning.shieldbearer;
+  return e.kind === 'knight' || e.kind === 'banditCaptain' ? eliteNumbers(e) : e.kind === 'chieftain' ? tuning.chieftain : e.kind === 'potlid' ? tuning.potlid : e.kind === 'potlidCrew' ? tuning.potlidCrew : e.kind === 'banditGuard' ? tuning.banditGuard : tuning.shieldbearer;
 }
 
 function shieldBrain(state: SimState, world: World, e: EnemyState, target: PlayerState | null, edt: number): Intent {
@@ -767,13 +768,13 @@ function shieldBrain(state: SimState, world: World, e: EnemyState, target: Playe
 /** The Hound's line: from it, along where it faces, as far as the rush will run. */
 /** A rush's numbers: the Hound's, the War Pig's (E1i), or the Barrow Knight's (E1f). */
 function rushOf(e: EnemyState) {
-  const k = tuning.knight;
+  const k = eliteNumbers(e);
   if (e.kind === 'warPig') return tuning.warPig;
   if (e.kind === 'rats') return tuning.rats;
   if (e.kind === 'wolf') return tuning.wolf;
   if (e.kind === 'grubnose') return tuning.grubnose;
   if (e.kind === 'ironRing') return { ...tuning.hound, ...tuning.ironRing };
-  return e.kind === 'knight' ? { ...k, telegraphMs: k.chargeTelegraphMs } : tuning.hound;
+  return e.kind === 'knight' || e.kind === 'banditCaptain' ? { ...k, telegraphMs: k.chargeTelegraphMs } : tuning.hound;
 }
 
 /** A rush's wind-up: the turn between Grubnose's remounted charges (G3b) is shorter than the first. */
@@ -1010,8 +1011,76 @@ function packLeaderBrain(state: SimState, world: World, e: EnemyState, target: P
   return want;
 }
 
+/** One of the road's band in a hornblower's ring (towns 3): standing, of the band, within `range` of it. */
+function inRallyRing(e: EnemyState, o: EnemyState, range: number): boolean {
+  return o !== e && o.ai !== 'dead' && ROAD_BAND.has(o.kind) && Math.hypot(o.x - e.x, o.z - e.z) <= range;
+}
+
+/** The blast: every one of the band in the ring rallied for `hornblower.rallyMs` and steadied. */
+function blowRally(state: SimState, e: EnemyState): void {
+  const h = tuning.hornblower;
+  let rallied = 0;
+  for (const o of state.enemies) {
+    if (!inRallyRing(e, o, h.rallyRange)) continue;
+    o.rallyUntil = state.time + h.rallyMs / 1000;
+    o.poise = enemyStats(o.kind).maxPoise;
+    rallied++;
+  }
+  state.events.push({ kind: 'rally', enemyId: e.id, x: e.x, z: e.z, radius: h.rallyRange, rallied });
+  e.tele.shape = 'none';
+}
+
+/**
+ * A bandit hornblower (towns 3, the road's leader): keeps behind its band as the Priest does, and with
+ * one of them in reach draws breath (a ring at its feet) and blows, rallying the band in the ring. It
+ * raises nothing and strikes nothing; a hit breaks the blast (`breakChannel`).
+ */
+function hornBrain(state: SimState, world: World, e: EnemyState, target: PlayerState | null, edt: number): Intent {
+  const h = tuning.hornblower;
+  const want: Intent = { x: 0, z: 0 };
+  if (!target) return want;
+  const dx = target.x - e.x;
+  const dz = target.z - e.z;
+  const dist = Math.hypot(dx, dz);
+  switch (e.ai) {
+    case 'chase': {
+      const goal = navGoal(world, e, target);
+      const gx = goal.x - e.x;
+      const gz = goal.z - e.z;
+      const gd = Math.max(Math.hypot(gx, gz), 1e-3);
+      const routed = goal.x !== target.x || goal.z !== target.z;
+      if (routed || dist > h.keepDistance + 2) {
+        want.x = gx / gd;
+        want.z = gz / gd;
+      } else if (dist < h.keepDistance) {
+        want.x = -dx / Math.max(dist, 1e-3);
+        want.z = -dz / Math.max(dist, 1e-3);
+      }
+      e.yaw = turnToward(e.yaw, Math.atan2(dx, dz), h.turnRateDeg * DEG * edt);
+      if (e.cooldown > 0 || !state.enemies.some((o) => inRallyRing(e, o, h.rallyRange))) break;
+      setAi(e, 'chant');
+      e.tele = { shape: 'circle', x: e.x, z: e.z, radius: h.rallyRange, yaw: 0, arcDeg: 360 };
+      state.events.push({ kind: 'enemyTelegraph', enemyId: e.id });
+      break;
+    }
+    case 'chant': {
+      e.tele.x = e.x;
+      e.tele.z = e.z;
+      e.yaw = turnToward(e.yaw, Math.atan2(dx, dz), h.turnRateDeg * DEG * edt);
+      if (e.aiTime >= h.hornMs / 1000) {
+        blowRally(state, e);
+        setAi(e, 'recover');
+        e.recoverTime = h.recoveryMs / 1000;
+      }
+      break;
+    }
+  }
+  return want;
+}
+
 function leaderBrain(state: SimState, world: World, e: EnemyState, target: PlayerState | null, edt: number): Intent {
   if (e.kind === 'packLeader') return packLeaderBrain(state, world, e, target, edt);
+  if (e.kind === 'hornblower') return hornBrain(state, world, e, target, edt);
   // A Grave Cantor (W1) is a Priest with its own numbers.
   const pr = e.kind === 'cantor' ? tuning.cantor : tuning.priest;
   const want: Intent = { x: 0, z: 0 };
@@ -1088,7 +1157,7 @@ function eliteBrain(state: SimState, world: World, e: EnemyState, target: Player
   if (e.kind === 'chieftain') return chieftainBrain(state, world, e, target, edt);
   if (e.ai === 'chargeWindup' || e.ai === 'charge') return chargerBrain(state, world, e, target, edt);
   if (e.ai === 'chase' && target) {
-    const k = tuning.knight;
+    const k = eliteNumbers(e);
     const dist = Math.hypot(target.x - e.x, target.z - e.z);
     if (dist >= k.chargeMinRange && dist <= k.chargeRange) {
       // Ask the rush first; if it does not start, the shield's step stands and its turn alone counts.
@@ -2359,8 +2428,9 @@ function casterBrain(state: SimState, world: World, e: EnemyState, target: Playe
   if (e.kind === 'chanter') return chanterBrain(state, world, e, target, edt);
   if (e.kind === 'crownbearer') return crownbearerBrain(state, e, target, edt);
   // The Goblin Shaman (E1i) is a Wraith in its numbers, its circle a hex that bursts instead of Chilling.
-  const shaman = e.kind === 'shaman';
-  const w = shaman ? tuning.shaman : tuning.wraith;
+  // A road's Hedge Witch (towns 3) is one too, her own numbers, her circle a burst of thorns.
+  const burst = e.kind === 'shaman' ? tuning.shaman : e.kind === 'hedgeWitch' ? tuning.hedgeWitch : null;
+  const w = burst ?? tuning.wraith;
   const want: Intent = { x: 0, z: 0 };
   if (!target) return want;
   const dx = target.x - e.x;
@@ -2399,7 +2469,7 @@ function casterBrain(state: SimState, world: World, e: EnemyState, target: Playe
           // It lands on the floor: a hero high enough in the air is over it, by the jump's rule.
           if (clearsLow(p, e.y)) continue;
           // The lag grace is already waited out above, so the burst lands now.
-          if (shaman) hurtHero(state, p, { damage: hitDamage(e, tuning.shaman.circleDamage), fromX: e.tele.x, fromZ: e.tele.z, enemyId: e.id, late: true, ...typed('magic') });
+          if (burst) hurtHero(state, p, { damage: hitDamage(e, burst.circleDamage), fromX: e.tele.x, fromZ: e.tele.z, enemyId: e.id, late: true, ...typed('magic') });
           else chillHero(state, p);
           caught++;
         }
@@ -2492,16 +2562,22 @@ function attackCooldown(e: EnemyState): number {
       return tuning.priest.raiseEveryMs / 1000;
     case 'packLeader':
       return tuning.packLeader.cryEveryMs / 1000;
+    case 'hornblower':
+      return tuning.hornblower.rallyEveryMs / 1000;
     case 'chieftain':
       return tuning.chieftain.attackCooldownMs / 1000;
     case 'cantor':
       return tuning.cantor.raiseEveryMs / 1000;
     case 'knight':
       return tuning.knight.attackCooldownMs / 1000;
+    case 'banditCaptain':
+      return tuning.banditCaptain.attackCooldownMs / 1000;
     case 'wraith':
       return tuning.wraith.cooldownMs / 1000;
     case 'shaman':
       return tuning.shaman.cooldownMs / 1000;
+    case 'hedgeWitch':
+      return tuning.hedgeWitch.cooldownMs / 1000;
     case 'warden':
       return wardenPace(e).cooldownMs / 1000;
     case 'king':
@@ -2614,6 +2690,7 @@ export function stepEnemies(state: SimState, dt: number, world: World): void {
       if (e.quickUntil > state.time) slow *= tuning.packLeader.quickMult;
       else delete e.quickUntil;
     }
+    if (e.rallyUntil !== undefined && e.rallyUntil <= state.time) delete e.rallyUntil;
     e.slowTime = Math.max(0, e.slowTime - dt);
     const edt = dt * slow;
     e.cooldown = Math.max(0, e.cooldown - edt);

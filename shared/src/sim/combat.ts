@@ -5,7 +5,7 @@ import { abilityTiming, enemyStats, STYLES, tuning, type Style, type WeaponFamil
 import { heroLevel, heroXp, levelFor, xpForLevel } from './gear';
 import { damageTakenMult, familyOf, focused } from './talents';
 import type { Combo, DamageType, EnemyState, HeroHit, PlayerState, SimState } from './types';
-import { ADD_WEAKNESS, GOBLINS, roleOf } from './roles';
+import { ADD_WEAKNESS, GOBLINS, eliteNumbers, roleOf } from './roles';
 import { jobFor, noteJob } from './signatures';
 import { pilferOn, spillSack } from './pilfer';
 import { spendStamina } from './stamina';
@@ -106,7 +106,7 @@ function shieldTakes(state: SimState, e: EnemyState, hit: HitSpec, hero: PlayerS
   const rushing = role === 'elite' && (e.ai === 'charge' || e.ai === 'chargeWindup');
   if (hit.style === 'staff' && !rushing) return false;
   if (e.ai === 'stagger' || e.ai === 'spawn' || e.frozen > 0 || (!rushing && (e.guardDownUntil ?? -1) > state.time)) return false;
-  const sb = e.kind === 'chieftain' ? tuning.chieftain : role === 'elite' ? tuning.knight : e.kind === 'potlid' ? tuning.potlid : e.kind === 'potlidCrew' ? tuning.potlidCrew : e.kind === 'banditGuard' ? tuning.banditGuard : tuning.shieldbearer;
+  const sb = e.kind === 'chieftain' ? tuning.chieftain : role === 'elite' ? eliteNumbers(e) : e.kind === 'potlid' ? tuning.potlid : e.kind === 'potlidCrew' ? tuning.potlidCrew : e.kind === 'banditGuard' ? tuning.banditGuard : tuning.shieldbearer;
   // The hit's push points from the attacker through the enemy: against its facing means from the front.
   const len = Math.hypot(hit.dirX, hit.dirZ);
   if (len < 1e-6) return false;
@@ -193,7 +193,7 @@ export function breakChannel(e: EnemyState, hit?: HitSpec, hero?: PlayerState): 
     return;
   }
   // A Pack Leader's war cry (E1i) is broken by any hit, as a caster's channel is.
-  if ((e.kind === 'packLeader' || e.kind === 'chieftain') && e.ai === 'chant') {
+  if ((e.kind === 'packLeader' || e.kind === 'chieftain' || e.kind === 'hornblower') && e.ai === 'chant') {
     e.tele.shape = 'none';
     e.ai = 'recover';
     e.aiTime = 0;

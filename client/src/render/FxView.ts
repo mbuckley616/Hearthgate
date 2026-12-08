@@ -178,6 +178,15 @@ export class FxView {
           }
           break;
         }
+        case 'rally': {
+          // A hornblower's rally (towns 3): a brass ring out to its reach, and a gold spark over each one it rallied.
+          const y = sim.enemies.find((e) => e.id === ev.enemyId)?.y ?? 0;
+          this.ring(ev.x, ev.z, ev.radius, 0xe0b040, 0.8, 0.6, y);
+          for (const e of sim.enemies) {
+            if (e.rallyUntil !== undefined && e.ai !== 'dead') this.spawnSparks(new THREE.Vector3(e.x, e.y + 1.4, e.z), new THREE.Vector3(0, 1.4, 0), 8, new THREE.Color(0xffd060));
+          }
+          break;
+        }
         case 'enemyRose': {
           // Haunted (P8): a fallen enemy gets up in a cold green breath.
           const y = sim.enemies.find((e) => e.id === ev.enemyId)?.y ?? 0;

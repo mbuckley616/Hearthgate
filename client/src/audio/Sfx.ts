@@ -290,6 +290,10 @@ export class Sfx {
         case 'waveStart':
           this.horn(ev.boss);
           break;
+        case 'rally':
+          // A hornblower's blast (towns 3): the horn alone, long and low, no shout.
+          this.horn(false);
+          break;
         case 'warCry':
           // A Pack Leader's war cry (E1i): a short horn and a rough shout under it.
           this.horn(false);

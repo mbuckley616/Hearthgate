@@ -2,6 +2,106 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-08: Session 470, the split hall on typed floors (Dungeon scale 6)
+
+**What changed**
+
+- Michael's A (7 Dec), its second half: the split hall on the gallery hall's share. Of the typed floors `wantsGallery` picks, a share of seeds (`takesSplit`, `dungeon.splitShare` 0.5 on the panel, a hash of its own) tries the split hall first in the largest free bare fight room that takes it, and builds the gallery where no great hall is free; the rest build the gallery as before. A seed takes one or the other, never both. Across 200 Crypt floors at 24 pieces: 19 split halls and 12 galleries (24 galleries before: the split hall also fits halls whose pillars kept the gallery out, so a few more floors have a room with height). None in the Warrens, which has no bare room.
+- The jumps `gallery-hall`, `double-jump` and `glide` move from seed 1014 to 1035, whose first floor keeps a gallery with its pit (1014 now takes the split hall); `split-hall` stays on 1001.
+- Gate: `splitHall.test.ts` adds the share (at least 8 of each in 200 seeds, every one of them a gallery or nothing with the share at 0) and a bot party clearing the first four typed split halls. `heights.test.ts`'s base-move sweep (every doorway to every other by the middle, never falling or climbing) now walks the split halls among its 200 seeds too, and its share test takes either room. The processional nave's "moves nothing else" test builds both floors with rooms with height off, since a nave's hall without the nave is now free for the split hall.
+
+check green (879), test:net green.
+
+**Learned**
+
+- Turning a set piece off frees its room for the next one in line; a test comparing a floor with and without a set piece has to hold the later ones still.
+
+**Next**
+
+- Dungeon scale 6 to 8's builder part is done but for the pillar lake, which waits for the Forge-Depths (Michael's A). Nothing else unmarked is left in the current phase for the builder.
+- jump: split-hall (climb the great stair and hold a wing; walk wing to wing behind the stair's head).
+
+## 2026-12-08: Session 469, the split hall (Dungeon scale 6, part)
+
+**What changed**
+
+- Michael's A (7 Dec): the split hall, behind `FloorSpec.heights: 'split'` and the jump `split-hall` until it takes a share of floors. `placeSplit` (heights.ts) raises the back half of a bare fight room along a wall with no doorway a storey (2.4 m), climbed by one great stair 8 m wide (`GREAT_STAIR_W`) in the wall's middle. The stair stands 2 m out past the half's front (`GREAT_STAIR_OUT`) and is cut into the half for the rest of its 6 m, so the half is three ledges at one height: a wing each side of the stair and a strip behind its head (at least 2 m) that joins them. The half is as deep as the room's middle allows with the stair's foot 3 m short of it, up to 9 m (`SPLIT_MAX_D`), so only halls of about 22 m and more take it (23 by 23, 29 by 35, 35 by 29, 41 by 17 lengthwise, 41 by 41): 24 of 80 Crypt floors at the medium size have one. The seed picks which free wall is raised first.
+- `clearUnder` (floor.ts calls it for any room with height): the pillars and braziers the half and its stair stand over go, as its spikes do; a 23 m hall keeps the two pillars on the floor side. A gallery never stands over one, so its rooms are unchanged.
+- `ledgeAreas`: ledges at one height that share a side are one area, and `heightWaypoint` compares areas, so an enemy or henchman walks wing to wing over the top and comes and goes by the stair. A gallery's single ledge is its own area, as before.
+- Gate: `splitHall.test.ts` on six seeds, the raised side on all four walls between them: the shape (three ledges at the stair's top, one area, the stair 8 m wide, the middle 3 m clear, no pillar under the half, spots off it, the same spec building the same hall); the routing; a hero walking up the stair and wing to wing along the top with no fall; a grunt climbing to a hero at each wing's far corner and coming down to one below; and a hero with three henchmen clearing the hall from either end, 12 of 12.
+
+check green (878), test:net green.
+
+**Learned**
+
+- A 17 m room cannot take the split hall at all: a 6 m stair whose foot keeps 3 m off the middle has its head behind the wall. The hall belongs to the great halls, which in the Crypt always have pillars where the half goes, so the half has to clear them rather than be refused by them.
+
+**Next**
+
+- The split hall on a typed floor's share: a seed takes the gallery hall or the split hall (Michael's A), then a sweep of every split hall on the base move and a bot clear across seeds, as the gallery went.
+- jump: split-hall (climb the great stair and hold a wing; walk wing to wing behind the stair's head).
+
+## 2026-12-08: Session 468, the road's hornblower (Towns 3 done)
+
+**What changed**
+
+- The last of Michael's B (7 Dec): the Bandit Hornblower, a new kind `hornblower` on the leader role with a brain of its own (`hornBrain`; "a rally, not a raise"). It keeps 8 m behind its band as the Priest does, and with one of the band in reach draws breath (a ring at its feet, `rallyRange` 11 m) for `hornMs` (1000) and blows: every bandit, shieldman, archer, captain, witch, wolf and ogre in the ring (`ROAD_BAND`, the road's kinds) is rallied for `rallyMs` (6 s), its poise full again at once and its hits `rallyDamageMult` (1.25) as hard (`hitDamage` reads the optional `EnemyState.rallyUntil`, which the enemy step clears as it runs out). Every 10 s at most; any hit while it draws breath breaks the blast (`breakChannel`, beside the Pack Leader's cry). It strikes nothing itself. Panel ranges on health, reach, breath, rally length, the multiplier and the cooldown.
+- A `rally` event: a brass ring out to its reach and a gold spark over each one rallied (`FxView`), and the horn alone, no shout (`Sfx`).
+- `ROAD_KINDS` adds `priest: 'hornblower'`, so a road fields none of the Crypt's three: no Priest, Wraith or Knight stands on a road.
+- Its look: the bandit's dress, its sword taken for a curled ox horn bound in brass and a baldric; the portrait in brass.
+- Gate: `roadBand.test.ts` adds its role, name and band, that a fallen bandit stays down beside it, five seeds' gatehouse bands with no Priest, the blast after its full breath rallying a bandit in reach (steadied) and not a Skeleton Warrior beside it nor itself, the rally running out, a hit breaking the breath, and a rallied bandit's same swing landing exactly 1.25 times as hard. `enemy-draws` and `enemy-portraits` take the kind.
+
+check green (872).
+
+**Learned**
+
+- Clearing an expiring buff in the enemy step (as `quickUntil` is) lets `hitDamage` stay a function of the enemy alone, with no clock passed to its dozen callers.
+
+**Next**
+
+- Towns 2 and 3 are done. The split hall (Dungeon scale 6, Michael's A, 7 Dec) is next for the builder; Towns 4 is **(Fable)**.
+- jump: road-gatehouse (a hornblower behind the band: hit it while the ring is up, or watch the band come on harder).
+
+## 2026-12-08: Session 467, the road's hedge witch (Towns 3, part)
+
+**What changed**
+
+- The second of Michael's B (7 Dec): the Hedge Witch, a new kind `hedgeWitch` on the caster role and the Wraith's brain with numbers of its own in `tuning.hedgeWitch` (42 health, keeps 9 m off, casts to 14 m, a 1.9 m circle on a 1400 ms channel, between the Shaman's 1250 and the Wraith's 1600). Her circle is no grave-cold: as it lands it bursts in thorns for `circleDamage` (11) to each hero in it, the Shaman's branch of `casterBrain` (now `burst`, either's numbers), and never Chills. Any hit breaks the channel, as every caster's. Magic; no Bone Priest raises her; she walks rather than floats. Panel ranges on health, channel, damage, radius and cooldown.
+- `ROAD_KINDS` adds `wraith: 'hedgeWitch'`.
+- Her look: the Priest's robe and staff on a living woman, skin for bone, the robe mossy green, a tall crooked felt hat, thorn sprigs on the staff, the violet light kept as her tell is violet; the portrait in green and felt.
+- Gate: `roadBand.test.ts` adds her role, type, name, the road's Wraiths (the Crypt's and the Warrens' kept), five seeds' gatehouse bands with no Wraith, and a fight: from 8 m she channels on her own length, the circle lands, the hero is not Chilled and loses no more than her damage. `enemy-draws` and `enemy-portraits` take the kind.
+
+check green (868).
+
+**Learned**
+
+- The caster brain already had a burst branch for the Shaman; the witch needed only its numbers chosen by kind.
+
+**Next**
+
+- The horn-blower who rallies: a new leader brain (Michael: "not a raise"), the last of the three.
+- jump: road-gatehouse (a witch's thorn circle among the band on a deep enough stretch).
+
+## 2026-12-08: Session 466, the road's bandit captain (Towns 3, part)
+
+**What changed**
+
+- Michael's B on the road's Priests, Wraiths and Knights (7 Dec): the first of the three, the Bandit Captain, a new kind `banditCaptain` on the elite role and the Barrow Knight's brain (a rush from 4 to 10 m behind its shield, guard and bash close in) with numbers of its own in `tuning.banditCaptain` (140 health to 160, an 820 ms rush wind-up to 900 for 17 to 20, a 680 ms bash wind-up for 14 to 16, turning at 150°/s to 130, a 120° guard; panel ranges on health, both wind-ups, both damages and the guard). `eliteNumbers` (roles.ts) is the one place the Knight's brain, its rush (`rushOf`), its shield (`shieldNumbers`, `shieldTakes`) and its cooldown read them. Its bash is blunt; no Bone Priest raises it.
+- `ROAD_KINDS` adds `knight: 'banditCaptain'`, so a road's big rooms, the gatehouse's band and a road's mini-boss stand captains where the Crypt stands Knights. A captain mini-boss takes a road name (`ROAD_MINIBOSS_NAMES`, Red Corwin, Captain Vesk and four more, as many as the Crypt's list so a seed draws the same place); a road's Cave Ogre mini-boss below the Knight's tier keeps the list it had.
+- Its look: the bandit's dress with the round plank shield, a wide black hat with a red plume, a red sash and scarf and a long coat's skirts, 1.12 the rig; the portrait in black and red.
+- Gate: `roadBand.test.ts` adds its role, type, name, numbers (lighter and quicker than the Knight), that no Priest raises it, the road's Knights and the mini-boss names, five seeds' gatehouse bands with no Knight, and a fight: from 7 m it winds up its rush on its own shorter wind-up and lands no more than its own rush or bash. `enemy-draws` and `enemy-portraits` take the kind.
+
+check green (866).
+
+**Learned**
+
+- The Knight's numbers were read in five places by kind (`eliteBrain`, `rushOf`, `shieldNumbers`, `shieldTakes`, the cooldown); `eliteNumbers` in roles.ts serves both enemies.ts and combat.ts, which does not import enemies.ts.
+
+**Next**
+
+- The road's caster: a hedge witch on the Wraith's brain. Then the horn-blower who rallies (a new leader brain).
+- jump: road-gatehouse (a captain stands in a big band's elite on a deep enough stretch).
+
 ## 2026-12-07: Session 465, the Glide (dungeon scale 8)
 
 **What changed**

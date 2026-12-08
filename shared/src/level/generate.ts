@@ -41,9 +41,10 @@ export interface FloorSpec {
   /**
    * A room with height (dungeon scale 5, `level/heights.ts`): 'gallery' puts a gallery with its stair
    * and a pit in the floor's largest bare fight room. Only a jump sets it until rooms with height ship
-   * (the build cut's item 6); the floor is otherwise the seed's.
+   * (the build cut's item 6); the floor is otherwise the seed's. 'split' raises the back half of a deep
+   * enough fight room by one great stair instead (the split hall, `placeSplit`), only a jump's yet.
    */
-  heights?: 'gallery';
+  heights?: 'gallery' | 'split';
   /**
    * A stretch of road (towns 3, `docs/towns.md` "The road"): built from the road kit instead of the
    * dungeon's, a winding chain from the town gate past its ambushes to a camp (the rest room), or to the

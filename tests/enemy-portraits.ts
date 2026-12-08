@@ -20,5 +20,8 @@ assert.notEqual(enemyPortrait('wolf'), enemyPortrait('hound'), 'a wolf is not bo
 assert.notEqual(enemyPortrait('bandit'), enemyPortrait('grunt'), 'a bandit is not bone');
 assert.notEqual(enemyPortrait('banditArcher'), enemyPortrait('archer'), 'a bandit archer is not bone');
 assert.notEqual(enemyPortrait('banditGuard'), enemyPortrait('shieldbearer'), 'a bandit shieldman is not bone');
+assert.notEqual(enemyPortrait('banditCaptain'), enemyPortrait('knight'), 'a bandit captain is not bone');
+assert.notEqual(enemyPortrait('hedgeWitch'), enemyPortrait('wraith'), 'a hedge witch is not a wraith');
+assert.notEqual(enemyPortrait('hornblower'), enemyPortrait('priest'), 'a hornblower is not a priest');
 assert.equal(enemyPortrait('grunt'), enemyPortrait('grunt', 'hauntedCrypt'), 'no type is the Crypt');
 console.log('ok    key enemies as portraits: a head a role, in its dungeon type\'s flesh');

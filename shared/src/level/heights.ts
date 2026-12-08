@@ -69,6 +69,14 @@ export const PIT_W = 4;
 export const PIT_D = 4;
 /** How far below its room a pit's bottom is (m): past any fall depth. */
 export const PIT_DEPTH = 12;
+/** The split hall's great stair: as wide as the note asks, as long as the gallery's for the same rise (m). */
+export const GREAT_STAIR_W = 8;
+/** How far the great stair stands out past the raised half's front, the rest of it cut into the half (m). */
+export const GREAT_STAIR_OUT = 2;
+/** The raised half's depth from its wall: as much as the room's middle allows, up to this (m). */
+export const SPLIT_MAX_D = 9;
+/** The walk behind the stair's head that joins the raised half's two wings: never narrower than this (m). */
+export const SPLIT_STRIP_MIN = 2;
 
 const inRect = (r: Rect, x: number, z: number, margin = 0) => x > r.minX - margin && x < r.maxX + margin && z > r.minZ - margin && z < r.maxZ + margin;
 
@@ -95,6 +103,11 @@ export function wantsGallery(spec: FloorDef['spec']): boolean {
   return t.galleryHall && spec.type !== undefined && !spec.hand && heightHash(spec.seed, -7) < t.galleryShare;
 }
 
+/** Of the floors that want a room with height, does this one's seed take the split hall where it fits? */
+export function takesSplit(spec: FloorDef['spec']): boolean {
+  return heightHash(spec.seed, -8) < tuning.dungeon.splitShare;
+}
+
 /**
  * The room with height: in the largest bare fight room, a gallery along a wall with no doorway, its
  * stair at one end. A jump's test room (`FloorSpec.heights`, dungeon scale 5) must have a pit out in
@@ -102,13 +115,23 @@ export function wantsGallery(spec: FloorDef['spec']): boolean {
  * (`wantsGallery`) takes one where it fits. Null when no room takes them.
  */
 export function galleryRoomFor(def: FloorDef, pieces: readonly PieceInfo[], avoid: (p: PieceInfo) => boolean, middle: (p: PieceInfo) => { x: number; z: number }): HeightRoom | null {
+  const split = def.spec.heights === 'split';
   const asked = def.spec.heights === 'gallery';
-  if (!asked && !wantsGallery(def.spec)) return null;
+  if (!split && !asked && !wantsGallery(def.spec)) return null;
   const area = (p: PieceInfo) => (p.inner.maxX - p.inner.minX) * (p.inner.maxZ - p.inner.minZ);
   const rooms = pieces
     .filter((p) => p.fight && p.kind !== 'boss' && p.y === p.top && !p.blocks.length && !avoid(p))
     .filter((p) => Math.min(p.inner.maxX - p.inner.minX, p.inner.maxZ - p.inner.minZ) >= 16)
     .sort((a, b) => area(b) - area(a) || a.id - b.id);
+  // A typed floor's seed takes the split hall or the gallery hall (Michael, 7 Dec, A): the split hall
+  // where a great hall takes it, else the gallery as before.
+  if (split || (!asked && takesSplit(def.spec))) {
+    for (const room of rooms) {
+      const placed = placeSplit(room, middle(room), def.spec.seed);
+      if (placed) return placed;
+    }
+    if (split) return null;
+  }
   for (const room of rooms) {
     const placed = placeGallery(room, middle(room), def.spec.seed, asked);
     if (placed) return placed;
@@ -190,6 +213,72 @@ export function placeGallery(room: PieceInfo, mid: { x: number; z: number }, see
   return null;
 }
 
+/**
+ * The split hall (dungeon scale 6; Michael, 7 Dec, A): the back half of a room raised a storey along a
+ * wall with no doorway, climbed by one great stair in its middle. A stair standing out from the half's
+ * front would reach the room's middle, so it is cut into the half: the half is two wings, one each side
+ * of the stair, and a strip behind its head that joins them (three ledges at one height, one area to
+ * `heightWaypoint`). Its middle stays on the floor 3 m clear, as the gallery's; null when the room is
+ * too shallow for that (under about 22 m from the wall to the far side).
+ */
+export function placeSplit(room: PieceInfo, mid: { x: number; z: number }, seed: number): HeightRoom | null {
+  const i = room.inner;
+  const y = room.y;
+  const top = y + STEP_H;
+  // The seed's side first, so two seeds with the same room need not raise the same wall.
+  const sides: Side[] = ['n', 'e', 's', 'w'];
+  const k0 = Math.floor(heightHash(seed, 200 + room.id) * 4);
+  for (let n = 0; n < 4; n++) {
+    const side = sides[(k0 + n) % 4];
+    if (room.doors.some((d) => d.open && d.side === side)) continue;
+    const alongX = side === 'n' || side === 's';
+    const aMin = alongX ? i.minX : i.minZ;
+    const aMax = alongX ? i.maxX : i.maxZ;
+    const rect = (a0: number, a1: number, d0: number, d1: number): Rect => {
+      const [p0, p1] = side === 'n' ? [i.minZ + d0, i.minZ + d1] : side === 's' ? [i.maxZ - d1, i.maxZ - d0] : side === 'w' ? [i.minX + d0, i.minX + d1] : [i.maxX - d1, i.maxX - d0];
+      return alongX ? { minX: a0, maxX: a1, minZ: p0, maxZ: p1 } : { minX: p0, maxX: p1, minZ: a0, maxZ: a1 };
+    };
+    const point = (a: number, d: number) => {
+      const r = rect(a, a, d, d);
+      return { x: r.minX, z: r.minZ };
+    };
+    // How far the middle stands from this wall decides the half's depth: the stair's foot 3 m short of it.
+    const md = side === 'n' ? mid.z - i.minZ : side === 's' ? i.maxZ - mid.z : side === 'w' ? mid.x - i.minX : i.maxX - mid.x;
+    const depth = Math.min(SPLIT_MAX_D, md - 3 - GREAT_STAIR_OUT);
+    const head = depth + GREAT_STAIR_OUT - STAIR_L;
+    if (head < SPLIT_STRIP_MIN) continue;
+    const c = (aMin + aMax) / 2;
+    const s0 = c - GREAT_STAIR_W / 2;
+    const s1 = c + GREAT_STAIR_W / 2;
+    // Each wing at least a stair's width, or it is a shelf no fight uses.
+    if (s0 - aMin < STAIR_W + 1 || aMax - s1 < STAIR_W + 1) continue;
+    const ledgeRects = [rect(aMin, s0, 0, depth), rect(s1, aMax, 0, depth), rect(s0, s1, 0, head)];
+    const ramp = rect(s0, s1, head, head + STAIR_L);
+    const footprint = [...ledgeRects, ramp];
+    if (footprint.some((r) => rectDistance(r, mid.x, mid.z) < 3)) continue;
+    if (room.doors.some((d) => d.open && footprint.some((r) => segNearRect(r, d, mid, 1.2)))) continue;
+    // The pillars and fires the half stands over go with it (`clearUnder`); its stair's foot keeps clear of the rest.
+    const foot = point(c, head + STAIR_L + 0.8);
+    const kept = (x: number, z: number, m: number) => !footprint.some((r) => rectDistance(r, x, z) < m);
+    if (room.pillars.some((p) => kept(p.x, p.z, p.radius + 1) && Math.hypot(p.x - foot.x, p.z - foot.z) < p.radius + 1.5)) continue;
+    if (room.braziers.some((b) => kept(b.x, b.z, 1.5) && Math.hypot(b.x - foot.x, b.z - foot.z) < 2)) continue;
+    const stair: Stair = { ...ramp, ledge: 2, up: side, lowY: y, highY: top, foot, head: point(c, head - 1) };
+    return { piece: room.id, ledges: ledgeRects.map((r) => ({ ...r, y: top })), stairs: [stair], pits: [] };
+  }
+  return null;
+}
+
+/**
+ * A room with height without the pillars and fires its ledges and stairs stand over: the split hall
+ * raises half a room, which in a great hall has pillars in it. The gallery never stands over one, so
+ * this leaves its room as it was.
+ */
+export function clearUnder(room: PieceInfo, h: HeightRoom): void {
+  const footprint = [...h.ledges, ...h.stairs];
+  room.pillars = room.pillars.filter((p) => !footprint.some((r) => rectDistance(r, p.x, p.z) < p.radius + 1));
+  room.braziers = room.braziers.filter((b) => !footprint.some((r) => rectDistance(r, b.x, b.z) < 1.5));
+}
+
 /** The gap between two rects (0 when they touch or overlap). */
 function rectGap(a: Rect, b: Rect): number {
   return Math.hypot(Math.max(0, a.minX - b.maxX, b.minX - a.maxX), Math.max(0, a.minZ - b.maxZ, b.minZ - a.maxZ));
@@ -256,29 +345,58 @@ export function ledgeAt(h: Heights, x: number, z: number): number {
 }
 
 /**
+ * Each ledge's area: ledges at one height whose sides touch are walked between as one top (the split
+ * hall's wings and the strip behind its stair), so each takes the lowest index of those it joins.
+ */
+export function ledgeAreas(h: Heights): number[] {
+  const area = h.ledges.map((_, k) => k);
+  const find = (k: number): number => (area[k] === k ? k : find(area[k]));
+  for (let a = 0; a < h.ledges.length; a++) {
+    for (let b = a + 1; b < h.ledges.length; b++) {
+      const la = h.ledges[a];
+      const lb = h.ledges[b];
+      // Touching along a side, not only at a corner, at one height.
+      const overlapX = Math.min(la.maxX, lb.maxX) - Math.max(la.minX, lb.minX);
+      const overlapZ = Math.min(la.maxZ, lb.maxZ) - Math.max(la.minZ, lb.minZ);
+      if (Math.abs(la.y - lb.y) < 0.05 && overlapX >= -1e-6 && overlapZ >= -1e-6 && Math.max(overlapX, overlapZ) > 1) {
+        const ra = find(a);
+        const rb = find(b);
+        area[Math.max(ra, rb)] = Math.min(ra, rb);
+      }
+    }
+  }
+  return area.map((_, k) => find(k));
+}
+
+/**
  * Where a body that walks by itself goes next to reach `goal` across heights, or null when straight on
  * will do: onto a stair's foot and up it for a goal on a ledge, along the ledge to its stair's head and
  * down for a goal off it. A body on a stair keeps on it the way its goal lies. No body jumps.
  */
 export function heightWaypoint(h: Heights, from: { x: number; z: number }, goal: { x: number; z: number }): { x: number; z: number } | null {
   if (!h.ledges.length) return null;
+  const areas = ledgeAreas(h);
+  const areaAt = (x: number, z: number) => {
+    const k = ledgeAt(h, x, z);
+    return k < 0 ? -1 : areas[k];
+  };
   const on = h.stairs.find((s) => inRect(s, from.x, from.z));
   // A goal on a stair is reached up or down the stair itself, from the end on the walker's level: from
   // beside the ramp its side is a wall (enemies pressed into a henchman's stair, 7 Dec).
   const onto = h.stairs.find((s) => inRect(s, goal.x, goal.z));
   if (onto) {
     if (on === onto) return null;
-    const end = ledgeAt(h, from.x, from.z) === onto.ledge ? onto.head : onto.foot;
+    const end = areaAt(from.x, from.z) === areas[onto.ledge] ? onto.head : onto.foot;
     if (Math.hypot(end.x - from.x, end.z - from.z) < 1.2) return null;
     return heightWaypoint(h, from, end) ?? end;
   }
-  const want = ledgeAt(h, goal.x, goal.z);
-  if (on) return want === on.ledge ? on.head : on.foot;
-  const at = ledgeAt(h, from.x, from.z);
+  const want = areaAt(goal.x, goal.z);
+  if (on) return want === areas[on.ledge] ? on.head : on.foot;
+  const at = areaAt(from.x, from.z);
   if (at === want) return null;
   const nearest = (ledge: number, end: 'foot' | 'head') => {
     let best: Stair | null = null;
-    for (const s of h.stairs) if (s.ledge === ledge && (!best || Math.hypot(s[end].x - from.x, s[end].z - from.z) < Math.hypot(best[end].x - from.x, best[end].z - from.z))) best = s;
+    for (const s of h.stairs) if (areas[s.ledge] === ledge && (!best || Math.hypot(s[end].x - from.x, s[end].z - from.z) < Math.hypot(best[end].x - from.x, best[end].z - from.z))) best = s;
     return best;
   };
   if (at >= 0) {

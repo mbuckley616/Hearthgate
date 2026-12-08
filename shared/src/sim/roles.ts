@@ -87,7 +87,18 @@ export const KIND_ROLE: Record<EnemyKind, EnemyRole> = {
   banditArcher: 'archer',
   // And a bandit shieldman on the Shieldbearer's.
   banditGuard: 'shield',
+  // And a bandit captain on the Barrow Knight's.
+  banditCaptain: 'elite',
+  // And a hedge witch on the Wraith's.
+  hedgeWitch: 'caster',
+  // And a hornblower leads it, a brain of its own (it rallies; it raises nothing).
+  hornblower: 'leader',
 };
+
+/** An elite's numbers on the Knight's brain: a road's bandit captain's (towns 3), else the Barrow Knight's. */
+export function eliteNumbers(e: { kind: EnemyKind }): typeof tuning.knight {
+  return e.kind === 'banditCaptain' ? tuning.banditCaptain : tuning.knight;
+}
 
 export const roleOf = (kind: EnemyKind): EnemyRole => KIND_ROLE[kind];
 
@@ -151,6 +162,7 @@ export function attackType(e: { kind: EnemyKind; attack: string }): DamageType {
     case 'chieftain':
     case 'shieldbearer':
     case 'knight':
+    case 'banditCaptain':
       return 'blunt';
     case 'warden':
       return e.attack === 'sweep' ? 'edge' : 'blunt';
@@ -183,10 +195,12 @@ export function attackType(e: { kind: EnemyKind; attack: string }): DamageType {
     case 'cultist':
       return 'magic';
     case 'priest':
+    case 'hornblower':
     case 'packLeader':
     case 'cantor':
     case 'wraith':
     case 'shaman':
+    case 'hedgeWitch':
       return 'magic';
   }
 }
@@ -277,6 +291,9 @@ const CRYPT_NAMES: Record<EnemyKind, Dressing> = {
   bandit: { name: 'Road Bandit', plural: 'Road Bandits' },
   banditArcher: { name: 'Bandit Archer', plural: 'Bandit Archers' },
   banditGuard: { name: 'Bandit Shieldman', plural: 'Bandit Shieldmen' },
+  banditCaptain: { name: 'Bandit Captain', plural: 'Bandit Captains' },
+  hedgeWitch: { name: 'Hedge Witch', plural: 'Hedge Witches' },
+  hornblower: { name: 'Bandit Hornblower', plural: 'Bandit Hornblowers' },
 };
 
 /**
@@ -306,7 +323,10 @@ export const GOBLINS: ReadonlySet<EnemyKind> = new Set<EnemyKind>(['cutter', 'sl
  * for the road's as a Warrens room swaps in goblins, from the same draws, so a seed's clearing keeps
  * its shape. A kind with no road dressing yet stays the composer's (the bandits come next).
  */
-export const ROAD_KINDS: Partial<Record<EnemyKind, EnemyKind>> = { grunt: 'bandit', archer: 'banditArcher', shieldbearer: 'banditGuard', hound: 'wolf', brute: 'ogre' };
+export const ROAD_KINDS: Partial<Record<EnemyKind, EnemyKind>> = { grunt: 'bandit', archer: 'banditArcher', shieldbearer: 'banditGuard', knight: 'banditCaptain', wraith: 'hedgeWitch', priest: 'hornblower', hound: 'wolf', brute: 'ogre' };
+
+/** The road's band: what a hornblower's rally reaches (towns 3). */
+export const ROAD_BAND: ReadonlySet<EnemyKind> = new Set<EnemyKind>(Object.values(ROAD_KINDS));
 
 /** What a room of `type` spawns for the composer's `kind` (on a road, the road's dressing first). */
 export function roomKindIn(kind: EnemyKind, type: DungeonType = DEFAULT_DUNGEON_TYPE, road = false): EnemyKind {
@@ -327,7 +347,7 @@ export const CRYPT_RESIDENTS: Partial<Record<EnemyKind, { kind: EnemyKind; share
 };
 
 /** The Crypt's residents that are not bones, and the road's beasts: no Bone Priest raises one. */
-export const NOT_BONES: ReadonlySet<EnemyKind> = new Set<EnemyKind>(['ghoul', 'cultist', 'rats', 'wolf', 'bandit', 'banditArcher', 'banditGuard']);
+export const NOT_BONES: ReadonlySet<EnemyKind> = new Set<EnemyKind>(['ghoul', 'cultist', 'rats', 'wolf', 'bandit', 'banditArcher', 'banditGuard', 'banditCaptain', 'hedgeWitch', 'hornblower']);
 
 /** The kind the `nth` (from 0) of a room's `kind` spawns as in a `type` room, residents counted in. */
 export function roomKindAt(kind: EnemyKind, nth: number, type: DungeonType = DEFAULT_DUNGEON_TYPE, road = false): EnemyKind {
@@ -354,6 +374,10 @@ export const MINIBOSS_NAMES: Partial<Record<DungeonType, readonly string[]>> = {
   hauntedCrypt: ['Sir Aldous the Hollow', 'Lady Merrow of the Barrows', 'The Ashen Steward', 'Old Grevil, Bone-Crowned', 'Captain Hesk', 'The Pale Reeve'],
 };
 
-export function minibossNames(type: DungeonType = DEFAULT_DUNGEON_TYPE): readonly string[] {
+/** A road's mini-boss is a bandit captain with a road name; as many as the Crypt's, so a seed draws the same place in the list. */
+export const ROAD_MINIBOSS_NAMES: readonly string[] = ['Red Corwin', 'Black Annis of the Ditch', 'Tolly Two-Knives', 'Captain Vesk', 'Mad Orla', 'Hob the Tollman'];
+
+export function minibossNames(type: DungeonType = DEFAULT_DUNGEON_TYPE, road = false): readonly string[] {
+  if (road) return ROAD_MINIBOSS_NAMES;
   return MINIBOSS_NAMES[type] ?? MINIBOSS_NAMES[DEFAULT_DUNGEON_TYPE]!;
 }

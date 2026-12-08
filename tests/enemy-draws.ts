@@ -16,7 +16,7 @@ import { EnemyView } from '../client/src/render/EnemyView';
 import { mergeRigidParts, skinMaterial, sourceMaterial } from '../client/src/render/merge';
 import { Palette } from '../client/src/render/props';
 
-const KINDS: EnemyKind[] = ['grunt', 'archer', 'brute', 'warden', 'shieldbearer', 'hound', 'priest', 'knight', 'wraith', 'king', 'gravehand', 'ironRing', 'silverRing', 'boneRing', 'mason', 'wardstone', 'mortarGuard', 'chanter', 'crownbearer', 'cantor', 'skirmisher', 'cutter', 'slinger', 'potlid', 'warPig', 'shaman', 'ogre', 'packLeader', 'chieftain', 'grubnose', 'nestSlinger', 'potlidCrew', 'lootPile', 'ghoul', 'cultist', 'rats', 'wolf', 'bandit', 'banditArcher', 'banditGuard'];
+const KINDS: EnemyKind[] = ['grunt', 'archer', 'brute', 'warden', 'shieldbearer', 'hound', 'priest', 'knight', 'wraith', 'king', 'gravehand', 'ironRing', 'silverRing', 'boneRing', 'mason', 'wardstone', 'mortarGuard', 'chanter', 'crownbearer', 'cantor', 'skirmisher', 'cutter', 'slinger', 'potlid', 'warPig', 'shaman', 'ogre', 'packLeader', 'chieftain', 'grubnose', 'nestSlinger', 'potlidCrew', 'lootPile', 'ghoul', 'cultist', 'rats', 'wolf', 'bandit', 'banditArcher', 'banditGuard', 'banditCaptain', 'hedgeWitch', 'hornblower'];
 
 const world = buildWorld(arena);
 const palette = new Palette(new THREE.Texture());

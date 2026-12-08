@@ -12,10 +12,11 @@ import type { FloorSpec } from './generate';
 // with its glowing portcullis, the fight coming down the hall from it.
 
 const loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
-const kept = { processional: tuning.dungeon.processional, god: tuning.debug.godMode };
+const kept = { processional: tuning.dungeon.processional, god: tuning.debug.godMode, gallery: tuning.dungeon.galleryHall };
 afterEach(() => {
   tuning.dungeon.processional = kept.processional;
   tuning.debug.godMode = kept.god;
+  tuning.dungeon.galleryHall = kept.gallery;
 });
 
 const spec = (seed: number, type?: DungeonType): FloorSpec => ({ seed, pieces: 24, floor: 1, floors: 3, ...(type ? { type } : {}) });
@@ -66,10 +67,13 @@ describe('the processional nave (dungeon scale 4)', () => {
   });
 
   it('moves nothing else on the floor: props, spots and tombs are where they were without it', () => {
-    const [{ seed, level }] = cryptNaves(60);
+    const [{ seed }] = cryptNaves(60);
+    // Without the nave its hall is free for a room with height (the split hall takes great halls), so neither has one here.
+    tuning.dungeon.galleryHall = false;
+    const withIt = floorLevel(spec(seed, 'hauntedCrypt')).dungeon!;
+    expect(withIt.processional).toBeTruthy();
     tuning.dungeon.processional = false;
     const plain = floorLevel(spec(seed, 'hauntedCrypt')).dungeon!;
-    const withIt = level.dungeon!;
     expect(withIt.props).toEqual(plain.props);
     expect(withIt.pieces.map((p) => p.spots)).toEqual(plain.pieces.map((p) => p.spots));
     expect(withIt.sarcophagi).toEqual(plain.sarcophagi);
