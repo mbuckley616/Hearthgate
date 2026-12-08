@@ -88,6 +88,7 @@ describe("the road's wolves", () => {
     expect(seen.has('cultist')).toBe(false);
     expect(seen.has('shieldbearer')).toBe(false);
     expect(seen.has('knight')).toBe(false);
+    expect(seen.has('wraith')).toBe(false);
   });
 
   it('rushes for its own wind-up and bites for its own damage', () => {
@@ -252,5 +253,45 @@ describe("the road's captain (Michael's B, 7 Dec)", () => {
     expect(hp0 - p.hp).toBeGreaterThan(0);
     const most = Math.max(tuning.banditCaptain.chargeDamage, tuning.banditCaptain.bashDamage);
     expect(hp0 - p.hp).toBeLessThanOrEqual(most * (cap.hitMult ?? 1) * 1.5 + 1e-9);
+  });
+});
+
+describe("the road's hedge witch (Michael's B, 7 Dec)", () => {
+  it("is the road's caster on the Wraith's brain, her own numbers, and no Bone Priest raises her", () => {
+    expect(roleOf('hedgeWitch')).toBe('caster');
+    expect(attackType({ kind: 'hedgeWitch', attack: '' })).toBe('magic');
+    expect(dressing('hedgeWitch').name).toBe('Hedge Witch');
+    expect(NOT_BONES.has('hedgeWitch')).toBe(true);
+    expect(roomKindIn('wraith', 'hauntedCrypt', true)).toBe('hedgeWitch');
+    expect(roomKindIn('wraith', 'hauntedCrypt')).toBe('wraith');
+    expect(roomKindIn('wraith', 'goblinWarrens')).toBe('shaman');
+    const state = { enemies: [{ kind: 'priest', ai: 'chase' }], floor: null } as never;
+    expect(raisable(state, { kind: 'hedgeWitch', ai: 'dead' } as never)).toBe(false);
+  });
+
+  it('channels a circle at a hero from range that bursts for her own damage, and never Chills', () => {
+    const { host, world } = gatehouse(road(1077));
+    const p = host.sim.players[0];
+    tuning.debug.godMode = false;
+    const witch = createEnemy(host.sim, world, 'hedgeWitch', p.x + 8, p.z, -Math.PI / 2);
+    const hp0 = p.hp;
+    let channel = 0;
+    let landed = false;
+    for (let i = 0; i < 60 * 15 && !landed; i++) {
+      for (const e of host.sim.enemies) if (e.id !== witch.id) Object.assign(e, { x: p.x + 60, z: p.z + 60, cooldown: 999, hasToken: false });
+      // The hero stands still in the circle.
+      Object.assign(p, { vx: 0, vz: 0 });
+      host.tick();
+      if (witch.ai === 'chant') channel++;
+      if (host.sim.events.some((ev) => ev.kind === 'circleLanded' && ev.enemyId === witch.id)) landed = true;
+    }
+    expect(landed).toBe(true);
+    // Her channel is her own: longer than the Shaman's, shorter than the Wraith's.
+    expect(channel / 60).toBeGreaterThanOrEqual(tuning.hedgeWitch.channelMs / 1000);
+    expect(channel / 60).toBeLessThan((tuning.wraith.channelMs + tuning.coop.lagGraceMs) / 1000);
+    expect(p.chill ?? 0).toBe(0);
+    for (let i = 0; i < 30; i++) host.tick();
+    expect(hp0 - p.hp).toBeGreaterThan(0);
+    expect(hp0 - p.hp).toBeLessThanOrEqual(tuning.hedgeWitch.circleDamage * (witch.hitMult ?? 1) * 1.5 + 1e-9);
   });
 });

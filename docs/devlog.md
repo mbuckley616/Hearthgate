@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-08: Session 467, the road's hedge witch (Towns 3, part)
+
+**What changed**
+
+- The second of Michael's B (7 Dec): the Hedge Witch, a new kind `hedgeWitch` on the caster role and the Wraith's brain with numbers of its own in `tuning.hedgeWitch` (42 health, keeps 9 m off, casts to 14 m, a 1.9 m circle on a 1400 ms channel, between the Shaman's 1250 and the Wraith's 1600). Her circle is no grave-cold: as it lands it bursts in thorns for `circleDamage` (11) to each hero in it, the Shaman's branch of `casterBrain` (now `burst`, either's numbers), and never Chills. Any hit breaks the channel, as every caster's. Magic; no Bone Priest raises her; she walks rather than floats. Panel ranges on health, channel, damage, radius and cooldown.
+- `ROAD_KINDS` adds `wraith: 'hedgeWitch'`.
+- Her look: the Priest's robe and staff on a living woman, skin for bone, the robe mossy green, a tall crooked felt hat, thorn sprigs on the staff, the violet light kept as her tell is violet; the portrait in green and felt.
+- Gate: `roadBand.test.ts` adds her role, type, name, the road's Wraiths (the Crypt's and the Warrens' kept), five seeds' gatehouse bands with no Wraith, and a fight: from 8 m she channels on her own length, the circle lands, the hero is not Chilled and loses no more than her damage. `enemy-draws` and `enemy-portraits` take the kind.
+
+check green (868).
+
+**Learned**
+
+- The caster brain already had a burst branch for the Shaman; the witch needed only its numbers chosen by kind.
+
+**Next**
+
+- The horn-blower who rallies: a new leader brain (Michael: "not a raise"), the last of the three.
+- jump: road-gatehouse (a witch's thorn circle among the band on a deep enough stretch).
+
 ## 2026-12-08: Session 466, the road's bandit captain (Towns 3, part)
 
 **What changed**

@@ -40,7 +40,7 @@ const DIMS: Dims = {
 };
 
 /** Model scale per kind: the rig is goblin-sized, so heights match the sim's body heights. */
-const SCALE: Record<EnemyKind, number> = { grunt: 1, archer: 1, brute: 1.45, warden: 1.95, shieldbearer: 1.05, hound: 1, priest: 1.05, knight: 1.2, wraith: 1.05, king: 1.6, gravehand: 1.5, ironRing: 1, silverRing: 1, boneRing: 1, mason: 2.15, wardstone: 1, mortarGuard: 1.15, chanter: 1.05, crownbearer: 1.05, cantor: 1.1, skirmisher: 0.95, cutter: 0.78, slinger: 0.78, potlid: 0.82, warPig: 1.15, shaman: 0.8, ogre: 1.6, packLeader: 0.86, chieftain: 1, grubnose: 1.7, nestSlinger: 0.78, potlidCrew: 0.82, lootPile: 1, ghoul: 0.98, cultist: 1, rats: 1, wolf: 1, bandit: 1.02, banditArcher: 1.02, banditGuard: 1.08, banditCaptain: 1.12 };
+const SCALE: Record<EnemyKind, number> = { grunt: 1, archer: 1, brute: 1.45, warden: 1.95, shieldbearer: 1.05, hound: 1, priest: 1.05, knight: 1.2, wraith: 1.05, king: 1.6, gravehand: 1.5, ironRing: 1, silverRing: 1, boneRing: 1, mason: 2.15, wardstone: 1, mortarGuard: 1.15, chanter: 1.05, crownbearer: 1.05, cantor: 1.1, skirmisher: 0.95, cutter: 0.78, slinger: 0.78, potlid: 0.82, warPig: 1.15, shaman: 0.8, ogre: 1.6, packLeader: 0.86, chieftain: 1, grubnose: 1.7, nestSlinger: 0.78, potlidCrew: 0.82, lootPile: 1, ghoul: 0.98, cultist: 1, rats: 1, wolf: 1, bandit: 1.02, banditArcher: 1.02, banditGuard: 1.08, banditCaptain: 1.12, hedgeWitch: 1 };
 
 const BASE: UpperPose = {
   handYaw: -35,
@@ -198,6 +198,8 @@ const POSES: Record<EnemyKind, Record<string, UpperPose>> = {
   banditGuard: {},
   // And a bandit captain rushes and bashes as a Barrow Knight does.
   banditCaptain: {},
+  // And a hedge witch channels as a Wraith does.
+  hedgeWitch: {},
   // A Crypt Cultist aims and hurls as a Skeleton Archer looses; filled in below.
   cultist: {},
 };
@@ -207,6 +209,7 @@ POSES.bandit = POSES.grunt;
 POSES.banditArcher = POSES.archer;
 POSES.banditGuard = POSES.shieldbearer;
 POSES.banditCaptain = POSES.knight;
+POSES.hedgeWitch = POSES.wraith;
 POSES.cultist = POSES.archer;
 POSES.slinger = POSES.archer;
 POSES.potlid = POSES.shieldbearer;
@@ -321,7 +324,8 @@ export class EnemyView {
     if (kind === 'wardstone') this.buildWardstone(mat, mesh);
     if (kind === 'lootPile') this.buildLootPile(mat, mesh);
     if (kind === 'ironRing' || kind === 'silverRing' || kind === 'boneRing') this.buildRing(kind, mat, mesh);
-    if (kind === 'priest' || kind === 'wraith' || kind === 'chanter' || kind === 'crownbearer' || kind === 'cantor') this.dressPriest(mat, mesh);
+    if (kind === 'priest' || kind === 'wraith' || kind === 'chanter' || kind === 'crownbearer' || kind === 'cantor' || kind === 'hedgeWitch') this.dressPriest(mat, mesh);
+    if (kind === 'hedgeWitch') this.dressWitch(mat, mesh);
     if (kind === 'cutter' || kind === 'slinger' || kind === 'nestSlinger' || kind === 'potlid' || kind === 'potlidCrew' || kind === 'shaman' || kind === 'packLeader' || kind === 'chieftain') this.dressGoblin(mat, mesh, kind === 'slinger' || kind === 'nestSlinger', kind === 'shaman');
     if (kind === 'ghoul') this.dressGhoul(mat, mesh);
     if (kind === 'cultist') this.dressCultist(mat, mesh);
@@ -798,6 +802,31 @@ export class EnemyView {
     // The scarf over the mouth, under the eyes.
     const scarf = mesh(new THREE.CylinderGeometry(0.115, 0.12, 0.08, 10, 1, true), cloth, 0, -0.06, 0.01);
     this.head.add(scarf);
+  }
+
+  /**
+   * A hedge witch (towns 3, the road's caster): the Priest's robe and staff on a living woman, skin for
+   * bone, the robe a mossy green and brown, a tall crooked hat and a sprig of thorn on the staff, the
+   * violet light kept since her tell is violet. She walks, so her legs show under the hem.
+   */
+  private dressWitch(mat: (c: number, p?: THREE.MeshStandardMaterialParameters) => THREE.MeshStandardMaterial, mesh: Mesh): void {
+    const to: Record<number, number> = { 0xd6c9a8: 0xc9a07e, 0x8f8266: 0x6a4e3a, 0x5a2620: 0x2a1a14, 0x2a1e30: 0x3e4a2a, 0x3a2a1e: 0x4a3622 };
+    for (const m of this.materials) {
+      const c = to[m.color.getHex()];
+      if (c !== undefined) m.color.setHex(c);
+    }
+    const felt = mat(0x2e2a22, { roughness: 1, side: THREE.DoubleSide });
+    this.head.add(mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.02, 16), felt, 0, 0.09, 0));
+    const crown = mesh(new THREE.ConeGeometry(0.13, 0.36, 10), felt, 0, 0.27, -0.02);
+    crown.rotation.x = -0.25;
+    this.head.add(crown);
+    const thorn = mat(0x2f4a1e, { roughness: 1 });
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2;
+      const sprig = mesh(new THREE.ConeGeometry(0.012, 0.1, 4), thorn, Math.cos(a) * 0.05, 1.12, Math.sin(a) * 0.05);
+      sprig.rotation.set(Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6);
+      this.weapon.add(sprig);
+    }
   }
 
   /** The Bone Priest (E1e): a Skeleton Warrior's bones in a long robe and hood, a staff topped with a skull for its sword and shield. */
@@ -1531,6 +1560,7 @@ export class EnemyView {
       case 'cantor':
       case 'wraith':
       case 'shaman':
+      case 'hedgeWitch':
       case 'chanter':
       case 'crownbearer':
         if (e.ai === 'chant') return into(this.from, P.chant, t / 0.4);
@@ -1737,6 +1767,7 @@ export function windupProgress(e: EnemyState): number {
       if (e.kind === 'crownbearer') return clamp01(t / (tuning.crownbearer.channelMs / 1000));
       if (e.kind === 'cantor') return clamp01(t / (tuning.cantor.chantMs / 1000));
       if (e.kind === 'shaman') return clamp01(t / (tuning.shaman.channelMs / 1000));
+      if (e.kind === 'hedgeWitch') return clamp01(t / (tuning.hedgeWitch.channelMs / 1000));
       if (e.kind === 'packLeader') return clamp01(t / (tuning.packLeader.cryMs / 1000));
       if (e.kind === 'chieftain') return clamp01(t / (tuning.chieftain.cryMs / 1000));
       return clamp01(t / (tuning.priest.chantMs / 1000));

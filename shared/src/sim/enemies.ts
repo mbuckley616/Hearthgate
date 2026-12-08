@@ -2359,8 +2359,9 @@ function casterBrain(state: SimState, world: World, e: EnemyState, target: Playe
   if (e.kind === 'chanter') return chanterBrain(state, world, e, target, edt);
   if (e.kind === 'crownbearer') return crownbearerBrain(state, e, target, edt);
   // The Goblin Shaman (E1i) is a Wraith in its numbers, its circle a hex that bursts instead of Chilling.
-  const shaman = e.kind === 'shaman';
-  const w = shaman ? tuning.shaman : tuning.wraith;
+  // A road's Hedge Witch (towns 3) is one too, her own numbers, her circle a burst of thorns.
+  const burst = e.kind === 'shaman' ? tuning.shaman : e.kind === 'hedgeWitch' ? tuning.hedgeWitch : null;
+  const w = burst ?? tuning.wraith;
   const want: Intent = { x: 0, z: 0 };
   if (!target) return want;
   const dx = target.x - e.x;
@@ -2399,7 +2400,7 @@ function casterBrain(state: SimState, world: World, e: EnemyState, target: Playe
           // It lands on the floor: a hero high enough in the air is over it, by the jump's rule.
           if (clearsLow(p, e.y)) continue;
           // The lag grace is already waited out above, so the burst lands now.
-          if (shaman) hurtHero(state, p, { damage: hitDamage(e, tuning.shaman.circleDamage), fromX: e.tele.x, fromZ: e.tele.z, enemyId: e.id, late: true, ...typed('magic') });
+          if (burst) hurtHero(state, p, { damage: hitDamage(e, burst.circleDamage), fromX: e.tele.x, fromZ: e.tele.z, enemyId: e.id, late: true, ...typed('magic') });
           else chillHero(state, p);
           caught++;
         }
@@ -2504,6 +2505,8 @@ function attackCooldown(e: EnemyState): number {
       return tuning.wraith.cooldownMs / 1000;
     case 'shaman':
       return tuning.shaman.cooldownMs / 1000;
+    case 'hedgeWitch':
+      return tuning.hedgeWitch.cooldownMs / 1000;
     case 'warden':
       return wardenPace(e).cooldownMs / 1000;
     case 'king':
