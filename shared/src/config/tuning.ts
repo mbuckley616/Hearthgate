@@ -3174,6 +3174,12 @@ export const tuning = {
      */
     galleryHall: true,
     galleryShare: 0.5,
+    /**
+     * The split hall (dungeon scale 6; Michael, 7 Dec, A): of the floors the gallery hall's share picks,
+     * this share of seeds raises the back half of a great hall (about 22 m and more) by one great stair
+     * instead (`placeSplit`), and takes the gallery where no hall that size is free. Built with the floor.
+     */
+    splitShare: 0.5,
     /** The road's last fight (towns 3): the gatehouse's band is this many times a room's budget for its size, the tougher band `docs/towns.md` asks for. */
     gatehouseBudget: 1.6,
     /**
@@ -5271,6 +5277,7 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'dungeonLook.processionalGlowOpacity': [0, 1, 0.05],
   'dungeon.chasmShare': [0, 1, 0.05],
   'dungeon.galleryShare': [0, 1, 0.05],
+  'dungeon.splitShare': [0, 1, 0.05],
   'dungeon.gatehouseBudget': [1, 3, 0.1],
   'dungeon.emberLakeShare': [0, 1, 0.05],
   'dungeonLook.hauntedCryptFogDensity': [0, 0.1, 0.001],

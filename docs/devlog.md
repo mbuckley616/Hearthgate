@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-08: Session 470, the split hall on typed floors (Dungeon scale 6)
+
+**What changed**
+
+- Michael's A (7 Dec), its second half: the split hall on the gallery hall's share. Of the typed floors `wantsGallery` picks, a share of seeds (`takesSplit`, `dungeon.splitShare` 0.5 on the panel, a hash of its own) tries the split hall first in the largest free bare fight room that takes it, and builds the gallery where no great hall is free; the rest build the gallery as before. A seed takes one or the other, never both. Across 200 Crypt floors at 24 pieces: 19 split halls and 12 galleries (24 galleries before: the split hall also fits halls whose pillars kept the gallery out, so a few more floors have a room with height). None in the Warrens, which has no bare room.
+- The jumps `gallery-hall`, `double-jump` and `glide` move from seed 1014 to 1035, whose first floor keeps a gallery with its pit (1014 now takes the split hall); `split-hall` stays on 1001.
+- Gate: `splitHall.test.ts` adds the share (at least 8 of each in 200 seeds, every one of them a gallery or nothing with the share at 0) and a bot party clearing the first four typed split halls. `heights.test.ts`'s base-move sweep (every doorway to every other by the middle, never falling or climbing) now walks the split halls among its 200 seeds too, and its share test takes either room. The processional nave's "moves nothing else" test builds both floors with rooms with height off, since a nave's hall without the nave is now free for the split hall.
+
+check green (879), test:net green.
+
+**Learned**
+
+- Turning a set piece off frees its room for the next one in line; a test comparing a floor with and without a set piece has to hold the later ones still.
+
+**Next**
+
+- Dungeon scale 6 to 8's builder part is done but for the pillar lake, which waits for the Forge-Depths (Michael's A). Nothing else unmarked is left in the current phase for the builder.
+- jump: split-hall (climb the great stair and hold a wing; walk wing to wing behind the stair's head).
+
 ## 2026-12-08: Session 469, the split hall (Dungeon scale 6, part)
 
 **What changed**

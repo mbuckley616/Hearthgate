@@ -103,6 +103,11 @@ export function wantsGallery(spec: FloorDef['spec']): boolean {
   return t.galleryHall && spec.type !== undefined && !spec.hand && heightHash(spec.seed, -7) < t.galleryShare;
 }
 
+/** Of the floors that want a room with height, does this one's seed take the split hall where it fits? */
+export function takesSplit(spec: FloorDef['spec']): boolean {
+  return heightHash(spec.seed, -8) < tuning.dungeon.splitShare;
+}
+
 /**
  * The room with height: in the largest bare fight room, a gallery along a wall with no doorway, its
  * stair at one end. A jump's test room (`FloorSpec.heights`, dungeon scale 5) must have a pit out in
@@ -118,8 +123,17 @@ export function galleryRoomFor(def: FloorDef, pieces: readonly PieceInfo[], avoi
     .filter((p) => p.fight && p.kind !== 'boss' && p.y === p.top && !p.blocks.length && !avoid(p))
     .filter((p) => Math.min(p.inner.maxX - p.inner.minX, p.inner.maxZ - p.inner.minZ) >= 16)
     .sort((a, b) => area(b) - area(a) || a.id - b.id);
+  // A typed floor's seed takes the split hall or the gallery hall (Michael, 7 Dec, A): the split hall
+  // where a great hall takes it, else the gallery as before.
+  if (split || (!asked && takesSplit(def.spec))) {
+    for (const room of rooms) {
+      const placed = placeSplit(room, middle(room), def.spec.seed);
+      if (placed) return placed;
+    }
+    if (split) return null;
+  }
   for (const room of rooms) {
-    const placed = split ? placeSplit(room, middle(room), def.spec.seed) : placeGallery(room, middle(room), def.spec.seed, asked);
+    const placed = placeGallery(room, middle(room), def.spec.seed, asked);
     if (placed) return placed;
   }
   return null;

@@ -394,7 +394,7 @@ export const JUMPS: readonly JumpPoint[] = [
     name: 'The gallery hall',
     question: 'Does the gallery make the hall feel bigger, and do enemies come up the stair and along it to you?',
     // Dungeon scale 6: a Crypt floor whose seed takes the gallery hall (`wantsGallery`), no spec asking for it.
-    run: { ...crypt(1014), level: 6 },
+    run: { ...crypt(1035), level: 6 },
     floor: 1,
     start: 'heights',
     hero: KNIGHT(6, 'iron'),
@@ -419,7 +419,7 @@ export const JUMPS: readonly JumpPoint[] = [
     name: 'The Double Jump',
     question: 'Press Jump again in the air: does the second jump feel like a lift, about twice the height, with a puff of dust under it?',
     // Dungeon scale 7: a level-6 Knight who learned the Double Jump card, in the gallery hall to hop about its stair.
-    run: { ...crypt(1014), level: 6 },
+    run: { ...crypt(1035), level: 6 },
     floor: 1,
     start: 'heights',
     hero: { ...KNIGHT(6, 'iron'), cards: ['shared.double-jump'] },
@@ -431,7 +431,7 @@ export const JUMPS: readonly JumpPoint[] = [
     name: 'The Glide',
     question: 'Run off the gallery holding Jump: does the glide carry you across the hall, and does it end when the stamina bar does?',
     // Dungeon scale 8: a level-15 Knight with the Double Jump and Glide cards in the gallery hall, to glide off its top.
-    run: { ...crypt(1014), level: 15 },
+    run: { ...crypt(1035), level: 15 },
     floor: 1,
     start: 'heights',
     hero: { ...KNIGHT(15, 'steel'), cards: ['shared.double-jump', 'shared.glide'] },

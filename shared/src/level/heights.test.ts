@@ -462,7 +462,8 @@ describe('the gallery hall (dungeon scale 6)', () => {
       expect(room.fight).toBe(true);
       expect(room.kind).not.toBe('boss');
       expect(room.blocks.length).toBe(0);
-      expect(h.ledges.length).toBe(1);
+      // The gallery, or on its own share the split hall (`splitHall.test.ts`).
+      expect([1, 3]).toContain(h.ledges.length);
       expect(h.stairs.length).toBe(1);
       expect(h.pits.length).toBeLessThanOrEqual(1);
     }

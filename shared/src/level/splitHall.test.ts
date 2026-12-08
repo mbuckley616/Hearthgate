@@ -89,10 +89,9 @@ describe('the split hall (dungeon scale 6)', () => {
       expect(nearHeights(h, m.x, m.z, 2.9)).toBe(false);
       for (const p of room.pillars) for (const r of [...h.ledges, ...h.stairs]) expect(rectDistance(r, p.x, p.z)).toBeGreaterThan(p.radius);
       for (const sp of room.spots) expect(nearHeights(h, sp.x, sp.z, 0.9)).toBe(false);
-      // Same spec, same hall; without the spec, the seed's floor (a gallery hall at most).
+      // Same spec, same hall; without the spec, the seed's own floor around it.
       expect(floorLevel(specFor(seed)).dungeon!.heights).toEqual(h);
       const plain = floorLevel(specFor(seed, false));
-      expect(plain.dungeon!.heights?.ledges.length ?? 1).toBe(1);
       expect(plain.dungeon!.def.pieces).toEqual(level.dungeon!.def.pieces);
     }
     expect(sides.size).toBe(4);
@@ -174,6 +173,38 @@ describe('the split hall (dungeon scale 6)', () => {
         for (let i = 0; i < 60 * 240 && !host.sim.floor!.cleared.includes(room.id); i++) host.tick();
         expect(host.sim.floor!.cleared, `seed ${seed}, spot ${end ? 'last' : 'first'}: room ${room.id}`).toContain(room.id);
       }
+    }
+  });
+
+  it('takes its share of the typed floors that want a room with height, the gallery the rest, and is cleared there by a bot party', () => {
+    tuning.debug.godMode = true;
+    const typed = (seed: number): FloorSpec => ({ seed, pieces: 24, floor: 1, floors: 3, type: 'hauntedCrypt' });
+    const splits: { seed: number; level: ReturnType<typeof floorLevel>; room: PieceInfo }[] = [];
+    let galleries = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const level = floorLevel(typed(seed));
+      const h = level.dungeon!.heights;
+      if (!h) continue;
+      if (h.ledges.length === 3) splits.push({ seed, level, room: level.dungeon!.pieces[h.piece] });
+      else galleries++;
+      // Never both, and with the share at nothing the seed builds the gallery hall or nothing.
+      const kept = tuning.dungeon.splitShare;
+      tuning.dungeon.splitShare = 0;
+      expect(floorLevel(typed(seed)).dungeon!.heights?.ledges.length ?? 1).toBe(1);
+      tuning.dungeon.splitShare = kept;
+    }
+    expect(splits.length).toBeGreaterThanOrEqual(8);
+    expect(galleries).toBeGreaterThanOrEqual(8);
+    for (const { seed, level, room } of splits.slice(0, 4)) {
+      const world = buildWorld(level);
+      const host = new HostSession(world, () => {}, true, () => {});
+      host.onMessage('a', { k: 'hello', version: PROTOCOL_VERSION, loadout });
+      const me = host.sim.players[0];
+      for (const kit of ['sword', 'bow', 'staff'] as const) host.addHenchman(me, kit);
+      const at = room.spots[0];
+      for (const p of host.sim.players) Object.assign(p, { x: at.x + (p === me ? 0 : 0.8), z: at.z, y: groundHeight(world, at.x, at.z) });
+      for (let i = 0; i < 60 * 240 && !host.sim.floor!.cleared.includes(room.id); i++) host.tick();
+      expect(host.sim.floor!.cleared, `seed ${seed}: room ${room.id}`).toContain(room.id);
     }
   });
 
