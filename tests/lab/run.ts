@@ -96,6 +96,11 @@ const TUNES = args.flatMap((a, i) => (a === "--tune" ? [args[i + 1]] : [])).map(
  * gate compares `height-gallery` (a room with a gallery and a pit) with a flat room's jump.
  */
 const JUMP = argOf("--jump") ?? "";
+/**
+ * --air: Alpha's jumps are a jump, a second press 250 ms later and Jump held 900 ms, so a hero with the
+ * Double Jump and Glide cards (`--jump glide`) spends its air moves; the seeded schedule is otherwise the same.
+ */
+const AIR = args.includes("--air");
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -386,7 +391,16 @@ async function runCondition(ba: Browser, bb: Browser, c: Condition, port: number
       const act = rng();
       if (act < 0.3) await a.keyboard.press("KeyJ");
       else if (act < 0.38) await a.keyboard.press("ControlLeft");
-      else if (act < 0.46) await a.keyboard.press("Space");
+      else if (act < 0.46) {
+        if (AIR) {
+          // Jump, jump again near the top (the Double Jump card), then hold Jump falling (the Glide card).
+          await a.keyboard.press("Space");
+          await sleep(250);
+          await a.keyboard.down("Space");
+          await sleep(900);
+          await a.keyboard.up("Space");
+        } else await a.keyboard.press("Space");
+      }
       else if (act < 0.5) await a.keyboard.press(rng() < 0.5 ? "KeyQ" : "KeyE");
       else if (act < 0.53) await a.keyboard.press(["Digit1", "Digit2", "Digit3"][Math.floor(rng() * 3)]);
 
@@ -469,9 +483,11 @@ async function runCondition(ba: Browser, bb: Browser, c: Condition, port: number
     }
     // The server moves the player itself when the gate brings stragglers in, at a restart and at a
     // revive: a snap within PLACED_MS of a phase change or of hp coming back from 0 is not the link's.
+    // Nor is one as hp goes to 0: the downing blow is the server's alone (lag grace plus a round trip
+    // of sprinting past 2.5 m), so the browser learns of it late by design (critic, 7 Dec).
     const placedAt: number[] = [];
     for (let i = 1; i < trueTrack.length; i++) {
-      if (trueTrack[i][6] !== trueTrack[i - 1][6] || (trueTrack[i - 1][3] <= 0 && trueTrack[i][3] > 0)) placedAt.push(trueTrack[i][0]);
+      if (trueTrack[i][6] !== trueTrack[i - 1][6] || (trueTrack[i - 1][3] <= 0 && trueTrack[i][3] > 0) || (trueTrack[i - 1][3] > 0 && trueTrack[i][3] <= 0)) placedAt.push(trueTrack[i][0]);
     }
     let placedSnaps = 0;
     const snapMoments: Row["snap_moments"] = [];
