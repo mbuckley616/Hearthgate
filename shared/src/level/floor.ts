@@ -11,7 +11,7 @@ import { chasmFor, chasmPits, nearChasm, type ChasmHall } from './chasm';
 import { bladesFor, crumbleCollider, crumbleFor, CRUMBLE_SIZE, spikesFor, SPIKE_SIZE, type BladeTrap, type CrumbleTile, type SpikeTile } from './traps';
 import type { BoxCollider } from './geometry';
 import { daisesFor, daisRect, daisSurfaces, galleryFor, rectDistance, sarcCollider, sarcophagiFor, sarcRect, type Dais, type Sarcophagus } from './setPieces';
-import { galleryRoomFor, heightSurfaces, ledgeCollider, nearHeights, type HeightRoom } from './heights';
+import { clearUnder, galleryRoomFor, heightSurfaces, ledgeCollider, nearHeights, type HeightRoom } from './heights';
 import { secretsFor, secretWalls, treasureFor, type SecretRoom, type TreasureRoom } from './secrets';
 import { CELL, DOOR_H, DOOR_W, KIT, LANDING, OPPOSITE, SIDE_DIR, STEP_H, WALL_H, WALL_T, rotPoint, rotSide, type PieceKind, type Side } from './kit';
 
@@ -261,7 +261,8 @@ export function levelFromFloor(def: FloorDef): LevelDef {
       daises.some((d) => d.piece === p.id) || chasm?.piece === p.id || processional?.piece === p.id || emberLake?.piece === p.id,
     openMiddle,
   );
-  // Its spikes go: a room with height is about the height alone.
+  // What it stands over goes (the split hall's pillars), its spikes too: a room with height is about the height alone.
+  if (heights) clearUnder(pieces[heights.piece], heights);
   if (heights) spikes = spikes.filter((t) => t.piece !== heights.piece);
   // Nobody wakes over a pit, on a stair or against a ledge's side; the gallery's top is ground to take.
   if (heights) pieces[heights.piece].spots = pieces[heights.piece].spots.filter((sp) => !nearHeights(heights, sp.x, sp.z, 1));

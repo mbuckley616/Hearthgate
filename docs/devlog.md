@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-08: Session 469, the split hall (Dungeon scale 6, part)
+
+**What changed**
+
+- Michael's A (7 Dec): the split hall, behind `FloorSpec.heights: 'split'` and the jump `split-hall` until it takes a share of floors. `placeSplit` (heights.ts) raises the back half of a bare fight room along a wall with no doorway a storey (2.4 m), climbed by one great stair 8 m wide (`GREAT_STAIR_W`) in the wall's middle. The stair stands 2 m out past the half's front (`GREAT_STAIR_OUT`) and is cut into the half for the rest of its 6 m, so the half is three ledges at one height: a wing each side of the stair and a strip behind its head (at least 2 m) that joins them. The half is as deep as the room's middle allows with the stair's foot 3 m short of it, up to 9 m (`SPLIT_MAX_D`), so only halls of about 22 m and more take it (23 by 23, 29 by 35, 35 by 29, 41 by 17 lengthwise, 41 by 41): 24 of 80 Crypt floors at the medium size have one. The seed picks which free wall is raised first.
+- `clearUnder` (floor.ts calls it for any room with height): the pillars and braziers the half and its stair stand over go, as its spikes do; a 23 m hall keeps the two pillars on the floor side. A gallery never stands over one, so its rooms are unchanged.
+- `ledgeAreas`: ledges at one height that share a side are one area, and `heightWaypoint` compares areas, so an enemy or henchman walks wing to wing over the top and comes and goes by the stair. A gallery's single ledge is its own area, as before.
+- Gate: `splitHall.test.ts` on six seeds, the raised side on all four walls between them: the shape (three ledges at the stair's top, one area, the stair 8 m wide, the middle 3 m clear, no pillar under the half, spots off it, the same spec building the same hall); the routing; a hero walking up the stair and wing to wing along the top with no fall; a grunt climbing to a hero at each wing's far corner and coming down to one below; and a hero with three henchmen clearing the hall from either end, 12 of 12.
+
+check green (878), test:net green.
+
+**Learned**
+
+- A 17 m room cannot take the split hall at all: a 6 m stair whose foot keeps 3 m off the middle has its head behind the wall. The hall belongs to the great halls, which in the Crypt always have pillars where the half goes, so the half has to clear them rather than be refused by them.
+
+**Next**
+
+- The split hall on a typed floor's share: a seed takes the gallery hall or the split hall (Michael's A), then a sweep of every split hall on the base move and a bot clear across seeds, as the gallery went.
+- jump: split-hall (climb the great stair and hold a wing; walk wing to wing behind the stair's head).
+
 ## 2026-12-08: Session 468, the road's hornblower (Towns 3 done)
 
 **What changed**

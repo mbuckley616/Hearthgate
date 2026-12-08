@@ -402,6 +402,19 @@ export const JUMPS: readonly JumpPoint[] = [
     demo: WALK_IN_AND_FIGHT,
   },
   {
+    id: 'split-hall',
+    name: 'The split hall',
+    question: 'Does the raised half and its great stair make the hall a place to hold, and do enemies come up the stair to you?',
+    // Dungeon scale 6's split hall (`placeSplit`): behind `FloorSpec.heights: 'split'` until it takes a share of floors.
+    run: { ...crypt(1001), level: 6 },
+    floor: 1,
+    start: 'heights',
+    heights: 'split',
+    hero: KNIGHT(6, 'iron'),
+    henchmen: PARTY(6),
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
     id: 'double-jump',
     name: 'The Double Jump',
     question: 'Press Jump again in the air: does the second jump feel like a lift, about twice the height, with a puff of dust under it?',
