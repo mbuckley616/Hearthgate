@@ -2,6 +2,27 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-08: Session 468, the road's hornblower (Towns 3 done)
+
+**What changed**
+
+- The last of Michael's B (7 Dec): the Bandit Hornblower, a new kind `hornblower` on the leader role with a brain of its own (`hornBrain`; "a rally, not a raise"). It keeps 8 m behind its band as the Priest does, and with one of the band in reach draws breath (a ring at its feet, `rallyRange` 11 m) for `hornMs` (1000) and blows: every bandit, shieldman, archer, captain, witch, wolf and ogre in the ring (`ROAD_BAND`, the road's kinds) is rallied for `rallyMs` (6 s), its poise full again at once and its hits `rallyDamageMult` (1.25) as hard (`hitDamage` reads the optional `EnemyState.rallyUntil`, which the enemy step clears as it runs out). Every 10 s at most; any hit while it draws breath breaks the blast (`breakChannel`, beside the Pack Leader's cry). It strikes nothing itself. Panel ranges on health, reach, breath, rally length, the multiplier and the cooldown.
+- A `rally` event: a brass ring out to its reach and a gold spark over each one rallied (`FxView`), and the horn alone, no shout (`Sfx`).
+- `ROAD_KINDS` adds `priest: 'hornblower'`, so a road fields none of the Crypt's three: no Priest, Wraith or Knight stands on a road.
+- Its look: the bandit's dress, its sword taken for a curled ox horn bound in brass and a baldric; the portrait in brass.
+- Gate: `roadBand.test.ts` adds its role, name and band, that a fallen bandit stays down beside it, five seeds' gatehouse bands with no Priest, the blast after its full breath rallying a bandit in reach (steadied) and not a Skeleton Warrior beside it nor itself, the rally running out, a hit breaking the breath, and a rallied bandit's same swing landing exactly 1.25 times as hard. `enemy-draws` and `enemy-portraits` take the kind.
+
+check green (872).
+
+**Learned**
+
+- Clearing an expiring buff in the enemy step (as `quickUntil` is) lets `hitDamage` stay a function of the enemy alone, with no clock passed to its dozen callers.
+
+**Next**
+
+- Towns 2 and 3 are done. The split hall (Dungeon scale 6, Michael's A, 7 Dec) is next for the builder; Towns 4 is **(Fable)**.
+- jump: road-gatehouse (a hornblower behind the band: hit it while the ring is up, or watch the band come on harder).
+
 ## 2026-12-08: Session 467, the road's hedge witch (Towns 3, part)
 
 **What changed**

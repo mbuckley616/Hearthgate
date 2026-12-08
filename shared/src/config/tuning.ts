@@ -1657,6 +1657,36 @@ export const tuning = {
   },
 
   /**
+   * A bandit hornblower (towns 3, the road's leader; Michael's B, 7 Dec): a leader of its own, not a
+   * raise, since nothing on a road is bones. It keeps behind its band as the Priest does, and with one
+   * of them in reach draws breath (a ring at its feet, `rallyRange` wide) and blows: every bandit,
+   * wolf and ogre in the ring is rallied for `rallyMs`, steadied at once (its poise full again) and
+   * hitting `rallyDamageMult` as hard. Any hit breaks the blast, as a channel. On a road a room's Bone
+   * Priests are hornblowers (`ROAD_KINDS`).
+   */
+  hornblower: {
+    maxHp: 55,
+    maxPoise: 5,
+    radius: 0.4,
+    height: 1.7,
+    moveSpeed: 2.8,
+    turnRateDeg: 280,
+    keepDistance: 8,
+    rallyRange: 11,
+    /** From drawing breath (the ring at its feet) to the blast. */
+    hornMs: 1000,
+    rallyMs: 6000,
+    rallyDamageMult: 1.25,
+    /** Between one blast and the next (its cooldown). */
+    rallyEveryMs: 10000,
+    recoveryMs: 700,
+    brokenMs: 1000,
+    spawnMs: 700,
+    deathMs: 1500,
+    knockbackTaken: 1.1,
+  },
+
+  /**
    * A grey wolf (towns 3, the road's band: "Wolves, an ogre, bandits", `docs/towns.md`): a dressing of
    * the charger role on the Crypt Hound's brain, for the road. Quicker on its feet and to turn than a
    * hound, a shorter, lower lunge that bites rather than bowls a hero over, and it comes again sooner:
@@ -4923,6 +4953,12 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'hedgeWitch.circleDamage': [0, 60, 1],
   'hedgeWitch.circleRadius': [0.5, 5, 0.1],
   'hedgeWitch.cooldownMs': [500, 15000, 100],
+  'hornblower.maxHp': [10, 500, 2],
+  'hornblower.rallyRange': [2, 30, 0.5],
+  'hornblower.hornMs': [100, 4000, 50],
+  'hornblower.rallyMs': [500, 20000, 250],
+  'hornblower.rallyDamageMult': [1, 3, 0.05],
+  'hornblower.rallyEveryMs': [1000, 30000, 250],
   'cantor.chantMs': [500, 10000, 100],
   'cantor.raiseEveryMs': [500, 15000, 100],
   'warden.adds': [0, 3, 1],
@@ -5499,7 +5535,7 @@ export function abilityTiming(kind: AbilityKind): { windup: number; active: numb
   return { windup: ms('WindupMs'), active, recovery: ms('RecoveryMs'), cooldown: ms('CooldownMs') };
 }
 
-export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher' | 'banditGuard' | 'banditCaptain' | 'hedgeWitch';
+export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher' | 'banditGuard' | 'banditCaptain' | 'hedgeWitch' | 'hornblower';
 
 /** Stats every enemy kind has, read from its tuning section. */
 export interface EnemyStats {

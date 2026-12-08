@@ -7,7 +7,8 @@ import { generateFloor, type FloorSpec } from '../level/generate';
 import { PROTOCOL_VERSION } from '../net/protocol';
 import { emptyMods } from './gear';
 import { createEnemy, raisable, shieldNumbers } from './enemies';
-import { NOT_BONES, ROAD_MINIBOSS_NAMES, attackType, dressing, eliteNumbers, minibossNames, roleOf, roomKindAt, roomKindIn } from './roles';
+import { breakChannel } from './combat';
+import { NOT_BONES, ROAD_BAND, ROAD_MINIBOSS_NAMES, attackType, dressing, eliteNumbers, minibossNames, roleOf, roomKindAt, roomKindIn } from './roles';
 
 // Towns 3, the road's band ("Wolves, an ogre, bandits", docs/towns.md): the first of it. A grey wolf
 // is a charger on the Crypt Hound's brain with its own numbers, and on a road an ambush's Hounds are
@@ -89,6 +90,7 @@ describe("the road's wolves", () => {
     expect(seen.has('shieldbearer')).toBe(false);
     expect(seen.has('knight')).toBe(false);
     expect(seen.has('wraith')).toBe(false);
+    expect(seen.has('priest')).toBe(false);
   });
 
   it('rushes for its own wind-up and bites for its own damage', () => {
@@ -293,5 +295,88 @@ describe("the road's hedge witch (Michael's B, 7 Dec)", () => {
     for (let i = 0; i < 30; i++) host.tick();
     expect(hp0 - p.hp).toBeGreaterThan(0);
     expect(hp0 - p.hp).toBeLessThanOrEqual(tuning.hedgeWitch.circleDamage * (witch.hitMult ?? 1) * 1.5 + 1e-9);
+  });
+});
+
+describe("the road's hornblower (Michael's B, 7 Dec)", () => {
+  it("leads the road's band, raises nothing, and no Bone Priest raises it", () => {
+    expect(roleOf('hornblower')).toBe('leader');
+    expect(dressing('hornblower').name).toBe('Bandit Hornblower');
+    expect(NOT_BONES.has('hornblower')).toBe(true);
+    expect(roomKindIn('priest', 'hauntedCrypt', true)).toBe('hornblower');
+    expect(roomKindIn('priest', 'hauntedCrypt')).toBe('priest');
+    expect(roomKindIn('priest', 'goblinWarrens')).toBe('packLeader');
+    // The band is the road's kinds, the horn among them (a second hornblower is rallied too).
+    for (const k of ['bandit', 'banditArcher', 'banditGuard', 'banditCaptain', 'hedgeWitch', 'wolf', 'ogre'] as const) expect(ROAD_BAND.has(k)).toBe(true);
+    expect(ROAD_BAND.has('grunt')).toBe(false);
+    expect(ROAD_BAND.has('cutter')).toBe(false);
+    // With a hornblower standing, a fallen bandit still stays down: nothing on a road is bones.
+    const state = { enemies: [{ kind: 'hornblower', ai: 'chase' }], floor: null } as never;
+    expect(raisable(state, { kind: 'bandit', ai: 'dead' } as never)).toBe(false);
+  });
+
+  function hornScene() {
+    const { host, world } = gatehouse(road(1077));
+    const p = host.sim.players[0];
+    for (const e of host.sim.enemies) Object.assign(e, { x: p.x + 60, z: p.z + 60, cooldown: 999, hasToken: false, ai: 'dead', hp: 0 });
+    const horn = createEnemy(host.sim, world, 'hornblower', p.x + 6, p.z, -Math.PI / 2);
+    const band = createEnemy(host.sim, world, 'bandit', p.x + 4, p.z + 1, -Math.PI / 2);
+    const skeleton = createEnemy(host.sim, world, 'grunt', p.x + 4, p.z - 1, -Math.PI / 2);
+    return { host, p, horn, band, skeleton };
+  }
+
+  it("draws breath and blows, rallying the band in its ring and none else, steadied; the rally runs out", () => {
+    const { host, horn, band, skeleton } = hornScene();
+    let rally = null as null | { rallied: number };
+    let breath = 0;
+    for (let i = 0; i < 60 * 10 && !rally; i++) {
+      for (const e of [band, skeleton]) Object.assign(e, { cooldown: 999, hasToken: false });
+      band.poise = 0.5;
+      host.tick();
+      if (horn.ai === 'chant') breath++;
+      const ev = host.sim.events.find((x) => x.kind === 'rally' && x.enemyId === horn.id);
+      if (ev && ev.kind === 'rally') rally = ev;
+    }
+    expect(rally).not.toBeNull();
+    expect(breath / 60).toBeGreaterThanOrEqual(tuning.hornblower.hornMs / 1000 - 1e-9);
+    expect(band.rallyUntil).toBeDefined();
+    expect(band.poise).toBe(tuning.bandit.maxPoise);
+    // A Skeleton Warrior is no bandit: the horn is not its call.
+    expect(skeleton.rallyUntil).toBeUndefined();
+    expect(horn.rallyUntil).toBeUndefined();
+    for (let i = 0; i < Math.ceil((tuning.hornblower.rallyMs / 1000) * 60) + 2; i++) {
+      Object.assign(band, { cooldown: 999, hasToken: false });
+      host.tick();
+    }
+    expect(band.rallyUntil).toBeUndefined();
+  });
+
+  it('a hit while it draws breath breaks the blast', () => {
+    const { host, horn } = hornScene();
+    for (let i = 0; i < 60 * 10 && horn.ai !== 'chant'; i++) host.tick();
+    expect(horn.ai).toBe('chant');
+    breakChannel(horn);
+    expect(horn.ai).toBe('recover');
+    for (let i = 0; i < 30; i++) host.tick();
+    expect(host.sim.events.some((x) => x.kind === 'rally')).toBe(false);
+  });
+
+  it('a rallied bandit hits its rally harder, from the same steps', () => {
+    const swing = (rallied: boolean) => {
+      const { host, p, band } = hornScene();
+      host.sim.enemies = host.sim.enemies.filter((e) => e.id === band.id);
+      tuning.debug.godMode = false;
+      Object.assign(band, { x: p.x + 1.4, z: p.z, cooldown: 0 });
+      const hp0 = p.hp;
+      for (let i = 0; i < 60 * 10 && p.hp === hp0; i++) {
+        if (rallied) band.rallyUntil = host.sim.time + 100;
+        host.tick();
+      }
+      return hp0 - p.hp;
+    };
+    const plain = swing(false);
+    const rallied = swing(true);
+    expect(plain).toBeGreaterThan(0);
+    expect(rallied).toBeCloseTo(plain * tuning.hornblower.rallyDamageMult, 6);
   });
 });

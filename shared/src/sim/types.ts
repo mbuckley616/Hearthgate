@@ -353,6 +353,8 @@ export interface EnemyState {
   rootUntil?: number;
   /** A Pack Leader's war cry (E1i) quickens it until this sim time: its whole step runs `packLeader.quickMult` faster. */
   quickUntil?: number;
+  /** A hornblower's rally (towns 3) until this sim time: its hits deal `hornblower.rallyDamageMult`. Cleared when it runs out. */
+  rallyUntil?: number;
   /** A Goblin Chieftain (E1i) may cry its war cry again from this sim time. Absent: whenever a goblin is in reach. */
   cryAt?: number;
   /** A Scout's mark (the builds pass): party hits on it deal more and fill the Scout's Flow until `until`. */
@@ -504,6 +506,7 @@ export type SimEvent =
   | { kind: 'circleLanded'; enemyId: number; x: number; z: number; caught: number }
   /** A Pack Leader's war cry (E1i): `quickened` enemies within `radius` of it, itself included. */
   | { kind: 'warCry'; enemyId: number; x: number; z: number; radius: number; quickened: number }
+  | { kind: 'rally'; enemyId: number; x: number; z: number; radius: number; rallied: number }
   | { kind: 'ridgeRaised'; enemyId: number; x: number; z: number }
   /** A collapsing tile (G5): a hero stepped on it and it starts to shake; then it falls, taking `caught` with it. */
   | { kind: 'tileCracked'; x: number; z: number }

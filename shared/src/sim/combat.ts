@@ -193,7 +193,7 @@ export function breakChannel(e: EnemyState, hit?: HitSpec, hero?: PlayerState): 
     return;
   }
   // A Pack Leader's war cry (E1i) is broken by any hit, as a caster's channel is.
-  if ((e.kind === 'packLeader' || e.kind === 'chieftain') && e.ai === 'chant') {
+  if ((e.kind === 'packLeader' || e.kind === 'chieftain' || e.kind === 'hornblower') && e.ai === 'chant') {
     e.tele.shape = 'none';
     e.ai = 'recover';
     e.aiTime = 0;

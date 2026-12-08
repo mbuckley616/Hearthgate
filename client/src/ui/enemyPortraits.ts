@@ -42,6 +42,7 @@ const KIND_FLESH: Partial<Record<EnemyKind, Flesh>> = {
   banditArcher: { A: '#c9a07e', B: '#5a3e28', C: '#2a1a14', D: '#3e5a32' },
   banditGuard: { A: '#c9a07e', B: '#5a3e28', C: '#2a1a14', D: '#3e5a32' },
   banditCaptain: { A: '#c9a07e', B: '#1e1a18', C: '#2a1a14', D: '#9a2a22' },
+  hornblower: { A: '#c9a07e', B: '#5a3e28', C: '#2a1a14', D: '#c89a3a' },
   hedgeWitch: { A: '#c9a07e', B: '#3e4a2a', C: '#2a1a14', D: '#2e2a22' },
 };
 
