@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-09: Session 474, the walk on both hosts: the road, the gatehouse into Mossford, travel and back (Towns 4, part)
+
+**What changed**
+
+- `tests/road-towns.ts` in test:net, the item's gate, played twice, on the server and solo in a worker's LocalHost: Hearthwick with the shrine at II and a bow hired; `road` from the gate makes stretch 1 of 2 from the town gate, the bow along; the camp, the deeper ring to stretch 2 ending at a gatehouse; its band down, the ring seats the party in a Mossford room (half-ruined: the shrine at I, the rest plots), the world has the road and the town, the bow came, the gatehouse's bank is in the one purse (100 to 124 lumber, Mossford holding the same). On the server a friend joins Mossford by its code; `travel` takes the whole party, friend and bow, to Hearthwick at once and back, the purse kept each way, and the friend's own world opens nothing. In the worker none of it leaves the browser, and Invite in Mossford moves it to the server as Mossford with the bow and the purse.
+- Two bugs it found, fixed: the hello's copy of the save (`villageOnly`) dropped the town, the roads and the Tavern tier, so a Mossford room never took the owner's save; and the gatehouse's bank reached the page after the town was swapped, so Mossford's first answer (from the hello's purse) wrote over it. A hand-off now leaves the old room first, and the page's `enter` settles what that room owed into the town being left before it takes the next town's save (Game takes `takeDeparted` there as its frame does).
+- `planRoad` honours the panel's pinned `dungeon.seed` and `dungeon.pieces` as `planRun` does, so the test walks a short road (12 pieces a stretch).
+- CLAUDE.md's netcode section gains "Towns and roads (towns 4)".
+
+check green (895), test:net green (road-towns: 18 checks on the server, 16 in the worker; the whole of test:net about ten and a half minutes here).
+
+**Learned**
+
+- The purse is safe only if the hello carries it: a room made for a party arriving has no other way to know what the run just banked, since the bank was paid to the village the run left.
+
+**Next**
+
+- The lag lab on a road stretch beside a Crypt floor; then the item's PR to review.
+- jump: road-gatehouse (win the gatehouse; its ring now leads into Mossford, and the gate-warden there leads home).
+
 ## 2026-12-09: Session 473, the page plays its town, and the gate-warden's road map (Towns 4, part)
 
 **What changed**

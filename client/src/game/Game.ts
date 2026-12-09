@@ -295,6 +295,9 @@ export class Game {
         if (world === this.profile.village.id) this.profile.walkRoad(road);
       },
       enter: (town) => {
+        // What the old room owed (the gatehouse's bank) goes into the town being left before its save is folded away.
+        const departed = this.session.takeDeparted();
+        if (departed) this.progress(departed.events, 0, departed.id);
         this.profile.goTo(town);
         return this.profile.village;
       },

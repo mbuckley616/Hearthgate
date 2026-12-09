@@ -51,6 +51,10 @@ function villageOnly(v: VillageSave): VillageSave {
     ...(v.hired ? { hired: [...v.hired] } : {}),
     ...(v.materials ? { materials: { ...v.materials } } : {}),
     ...(gear.length > 0 ? { gear: structuredClone(Object.fromEntries(gear)) } : {}),
+    // Which town, the roads walked and Hearthwick's Tavern tier (towns 4): the room is named by them.
+    ...(v.town ? { town: v.town } : {}),
+    ...(v.roads ? { roads: [...v.roads] } : {}),
+    ...(v.tavern !== undefined ? { tavern: v.tavern } : {}),
   };
 }
 
@@ -383,7 +387,8 @@ export class ClientSession implements Session {
    * The page's world (towns 4), told at once as the room says, before anything else of the next room
    * happens: a road walked to its gatehouse (`walked`, with whose world), and the town a hand-off leads
    * into, whose save the page plays from then on. `enter` answers with that town's village save, which
-   * the next village's hello carries; the session cannot know a town's save itself.
+   * the next village's hello carries; the session cannot know a town's save itself. It is called after
+   * the old room is left, so the page can take what that room owed first (`takeDeparted`).
    */
   towns: { walked(road: RoadId, world: string): void; enter(town: TownId): VillageSave | null } | null = null;
 
@@ -598,12 +603,14 @@ export class ClientSession implements Session {
     } else if (msg.k === 'walked') {
       this.towns?.walked(msg.road, msg.world);
     } else if (msg.k === 'handoff') {
-      // Into a town (towns 4): its save is the one the hello there carries, so it is chosen before leaving.
+      this.leaveRoom();
+      // Into a town (towns 4): its save is the one the hello there carries, so it is chosen now, after the
+      // old room's owed events are kept (`takeDeparted`), which the page settles first so the bank a road's
+      // gatehouse just paid is in the purse the hello brings.
       if (msg.level === 'village' && msg.town) {
         const save = this.towns?.enter(msg.town);
         if (save) this.villageSave = save;
       }
-      this.leaveRoom();
       // To the other host (Solo first 3): the game follows once it has saved what this room owed.
       const away = awaySeat(msg.reservation);
       if (away) this.away = away;

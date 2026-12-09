@@ -78,7 +78,9 @@ export function planChoice(players: readonly PlayerState[], seed: number, choice
  */
 export function planRoad(players: readonly PlayerState[], seed: number, road: RoadId): RunPlan {
   const def = ROAD_DEFS[road]!;
-  return { seed: seed >>> 0, tier: 1, floors: def.stretches, level: partyLevel(players), pieces: 0, size: 'medium', difficulty: 1, road };
+  // The panel's pinned seed and pieces count here as for a dungeon (debug, and the tests' short roads).
+  const d = tuning.dungeon;
+  return { seed: d.seed > 0 ? Math.round(d.seed) : seed >>> 0, tier: 1, floors: def.stretches, level: partyLevel(players), pieces: d.pieces > 0 ? clampPieces(d.pieces) : 0, size: 'medium', difficulty: 1, road };
 }
 
 /** A run through a hand-built dungeon: its floors, no more (Michael, 27 Oct). */
