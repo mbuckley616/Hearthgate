@@ -2928,6 +2928,13 @@ export const tuning = {
     materialPrices: false,
     materialTierIII: 12,
     materialTierIV: 20,
+    /**
+     * Mossford's Alchemist (towns 5; towns.md: "its tiers make red and blue potions stronger and the
+     * belt longer, everywhere"): each tier a red potion heals and a blue one restores this share more
+     * of what it gives, and every alchemistBeltEvery tiers the belt holds one more of each colour.
+     */
+    alchemistPotencyPerTier: 0.1,
+    alchemistBeltEvery: 2,
     /** What a tier gives (P5, P9, P10 use these): the store's daily stock and the storehouse's stash. */
     stockBase: 4,
     stockPerTier: 2,
@@ -5098,6 +5105,8 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'loop.graveSilverPerRoom': [0, 20, 1],
   'village.materialTierIII': [0, 100, 1],
   'village.materialTierIV': [0, 200, 1],
+  'village.alchemistPotencyPerTier': [0, 0.5, 0.01],
+  'village.alchemistBeltEvery': [1, 4, 1],
   'loop.bossGraveSilver': [0, 60, 1],
   'loop.bossDropsMax': [1, 5, 1],
   'loop.bossDropMinTier': [1, 5, 1],

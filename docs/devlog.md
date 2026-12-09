@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-09: Session 477, the Alchemist's tiers in the fight (Towns 5, part)
+
+**What changed**
+
+- Mossford's Alchemist does what towns.md gives it, in the sim: its tier makes red and blue potions stronger and the belt longer, everywhere the hero goes. Each tier adds `village.alchemistPotencyPerTier` (0.1) to what a potion heals or restores (tier IV: a red potion 0.56 of max health, not 0.4), and every `village.alchemistBeltEvery` (2) tiers the belt holds one more of each colour (3, 4 at II, 5 at IV). Both on the panel. `sim/alchemy.ts` (`beltMax`, `potency`).
+- The tier is the player's own, as the hero is: `Loadout.alchemy` (0 to the top tier, checked for shape and bounds as the save is) and `PlayerState.alchemy`. `readLoadout` caps the belt the loadout brings at that tier's length, `addPlayer` and a potion picked up off the floor likewise, and `drinkPotion` and `drinkBluePotion` give the stronger draught. A friend's Alchemist never fills your belt. Absent is the belt as it always was, so nothing changes until the browser sends a tier.
+- `alchemy.test.ts`: the belt and potency by tier, the server's bounds, a hero joining with the longer belt and both colours healing more.
+
+check green (899), test:net green.
+
+**Learned**
+
+- Drinking runs in `stepPlayer`, so prediction drinks too; the tier rides on `PlayerState` as an optional field (no wire list to add to), so the page heals by the same amount the host does.
+
+**Next**
+
+- Towns 5, the rest: the Alchemist as Mossford's building (its tier in the town's save, its keeper's card, its first build from the road's pay), the browser sending its tier on the loadout; Mossford's own layout (half-ruined, Shrine, Store, strongbox); its Wren menu. Nothing to judge by eye yet: no jump.
+
 ## 2026-12-09: Session 476, a friend joining a village jump keeps their own hero (Found in play)
 
 **What changed**

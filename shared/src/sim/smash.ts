@@ -1,3 +1,4 @@
+import { beltMax, potency } from './alchemy';
 import { tuning } from '../config/tuning';
 import type { PropInfo } from '../level/floor';
 import { CRACK_REACH } from '../level/secrets';
@@ -156,7 +157,7 @@ export function stepPotions(state: SimState): void {
   f.potions = f.potions.filter((pt) => {
     const held = (pl: PlayerState): number => (pt.blue ? pl.bluePotions : pl.potions) ?? 0;
     const p = state.players.find(
-      (pl) => pl.mode !== 'down' && held(pl) < tuning.loop.potionMax && Math.hypot(pl.x - pt.x, pl.z - pt.z) <= r && Math.abs(pl.y - pt.y) < 1.2,
+      (pl) => pl.mode !== 'down' && held(pl) < beltMax(pl) && Math.hypot(pl.x - pt.x, pl.z - pt.z) <= r && Math.abs(pl.y - pt.y) < 1.2,
     );
     if (!p) return true;
     if (pt.blue) {
@@ -238,7 +239,7 @@ export function drinkPotion(state: SimState, p: PlayerState): void {
   const l = tuning.loop;
   if (!p.potions || p.mode === 'down' || (p.potionCooldown ?? 0) > 0 || p.hp >= p.maxHp) return;
   p.potions--;
-  p.hp = Math.min(p.maxHp, p.hp + p.maxHp * l.potionHeal);
+  p.hp = Math.min(p.maxHp, p.hp + p.maxHp * l.potionHeal * potency(p));
   p.potionCooldown = l.potionCooldownMs / 1000;
   state.events.push({ kind: 'drank', playerId: p.id, potions: p.potions });
 }
@@ -249,7 +250,7 @@ export function drinkBluePotion(state: SimState, p: PlayerState): void {
   const max = magickaMax(p);
   if (!p.bluePotions || p.mode === 'down' || (p.potionCooldown ?? 0) > 0 || p.magicka >= max) return;
   p.bluePotions--;
-  p.magicka = Math.min(max, p.magicka + max * l.bluePotionRestore);
+  p.magicka = Math.min(max, p.magicka + max * l.bluePotionRestore * potency(p));
   p.potionCooldown = l.potionCooldownMs / 1000;
   state.events.push({ kind: 'drank', playerId: p.id, potions: p.bluePotions, blue: true });
 }

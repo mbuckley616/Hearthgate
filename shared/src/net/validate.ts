@@ -1,5 +1,6 @@
 import { FAMILY_STYLE, OFFHAND_ABILITY, STYLES, tuning, type EnemyKind, type OffhandKind, type Style, type WeaponFamily } from '../config/tuning';
 import type { Loadout } from '../sim/coop';
+import { beltMaxAt } from '../sim/alchemy';
 import { emptyMods, heroLevel, type Perk, type StatKind } from '../sim/gear';
 import { BAG_SIZE, BODY_SLOTS, CATALOGUE, entryOf, wearableBy, type BodySlot, type GearItem, type Worn } from '../sim/catalogue';
 import { attunementProblem, cardsProblem, slotsProblem } from '../sim/cards';
@@ -193,15 +194,20 @@ export function readLoadout(v: unknown): Loadout | null {
     if (attunementProblem(loadout.cards ?? [], v.attunement)) return null;
     loadout.attunement = v.attunement;
   }
-  // The potion belt (D4): a count, never past what a belt holds.
+  // Mossford's Alchemist tier (towns 5): the player's own world's, trusted for shape and bounds as the save is.
+  if (v.alchemy !== undefined) {
+    if (!isNum(v.alchemy) || !Number.isInteger(v.alchemy) || v.alchemy < 0 || v.alchemy > tuning.village.maxTier) return null;
+    if (v.alchemy > 0) loadout.alchemy = v.alchemy;
+  }
+  // The potion belt (D4): a count, never past what a belt holds at that Alchemist tier.
   if (v.potions !== undefined) {
     if (!isNum(v.potions) || v.potions < 0) return null;
-    const n = Math.min(tuning.loop.potionMax, Math.trunc(v.potions));
+    const n = Math.min(beltMaxAt(loadout.alchemy), Math.trunc(v.potions));
     if (n > 0) loadout.potions = n;
   }
   if (v.bluePotions !== undefined) {
     if (!isNum(v.bluePotions) || v.bluePotions < 0) return null;
-    const n = Math.min(tuning.loop.potionMax, Math.trunc(v.bluePotions));
+    const n = Math.min(beltMaxAt(loadout.alchemy), Math.trunc(v.bluePotions));
     if (n > 0) loadout.bluePotions = n;
   }
   // The bag's room (Michael, 31 Oct, A): whole counts, never past what a bag of BAG_SIZE spaces holds.
