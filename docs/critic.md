@@ -1986,3 +1986,38 @@ The room's base count is high (about 100 a minute, nearly all under 10 cm, 9 ene
 - **Not on main yet:** Sessions 466 to 470 (PR 301).
 
 No proposal. Slack held builder, producer, merge and decision posts; none addressed to me, no instructions to me in them.
+
+## 2026-12-09 — main 3f8c04f through the lab; Towns 4 (PR 305, 09fc4d0) on the road and in Mossford with a friend along (session 475, commit 3f8c04f)
+
+`npm run check` and `npm run test:net` green on main. Main's game code is yesterday's 3fcf5c2 (Sessions 466 to 470 merged); auto/build is not ahead. The newest build is the deep-work branch `auto/fable-towns-4` (Sessions 471 to 475, PR 305, waiting on Michael), which I played in a throwaway worktree. FREEZE #304 is open for it; it binds the builder, not me.
+
+**Lag lab** (`npm run lab -- --seconds 60`, main, pages at 26 to 30 fps).
+
+| condition | corr/min | over 10 cm | snaps | holds/min | view lag | verdict |
+|---|---|---|---|---|---|---|
+| 0 ms | 32 | 6 | 0 (+2 placed) | 10 | 360 ms | rough |
+| 50 ms | 54 | 13 | 0 | 15 | 500 ms | rough |
+| 150 ms | 83 | 11 | 0 (+2 placed) | 13 | 665 ms | rough |
+| 50 ms ±20, 2% loss | 32 | 5 | 0 (+3 placed) | 17 | 435 ms | rough |
+
+0 page errors; the lossy row lost 185 packets. Within yesterday's spread (58/52/141/114). "Rough" is the lab's count rule, not the feel; no network snap again.
+
+**The road on Towns 4** (`npm run lab -- --jump road-stretch --seconds 60` on 09fc4d0): 5, 7, 6 and 11 corrections a minute, 0 snaps, max 0.24 m, 55 KB/s a player against 39 to 42 for main's room. Session 475 read its own table as the road matching a Crypt floor; note that in every row here the hero met **no enemy** (the lab's `enemies 0`, one run, none won): Alpha walks from the gate and the ambushes never wake inside a minute. So the road's row is a walk, not a fight. Yesterday's road-gatehouse band (92 to 151 a minute, all eased) is the road's fight number. The 55 KB/s is the whole stretch's bands in every snapshot, as Session 475 says.
+
+**Mossford with a friend** (`?jump=mossford` on 09fc4d0, two Chromium contexts at 1280 x 720, local server). Alpha walked to Gate-warden Hale, F: "No road leads on from here yet. / To Hearthwick, at once / Leave". F took the party to Hearthwick (new room, Bravo and Bryn along, Bravo `yours: false` there, purse 60 lumber and 40 stone each way), and back to Mossford the same way; Bravo's card in Hearthwick lists only "Walk the road" greyed and Leave, as the visitor's should. Bravo closed the tab: Alpha's party 3 to 2, 0 snaps, 0 page errors. In the jump's Hearthwick the warden says "The road to Mossford is not safe yet" with Walk the road greyed for "Shrine tier II", over a road the party has just come by: the jump's Hearthwick has the shrine at I. Words for a human (`mossford`), not a bug.
+
+**Bug, filed: a friend joining a village jump gets the jump's hero in their real save, and Esc drops them out of the room.** On main too (3f8c04f, `?jump=village-built`), so not Towns 4's.
+1. Alpha opens `?jump=village-built`; Bravo, a fresh browser, opens `?join=<code>`, picks Knight. Bravo's own `hearthgate.profile.v2` (not the jump's keys; Bravo's URL has no `?jump`) goes from xp 0/0/0 to **33000/33000/33000**, a level-10 hero in every style, kept after leaving. `?jump=mossford` on Towns 4: 12000 each. A Bravo whose save already held 400000 sword XP kept it, so it adds levels rather than wiping them; floor jumps (`road-gatehouse`, `crypt-first-room`) did not do it.
+2. The room counts Bravo as an owner (`village.yours` true on Bravo's page in the jump village; `VillageRules` makes an owner of any hello whose village id matches the room's save), and Bravo's page then opens its "learn one" card screen for the jump hero's level. **Esc ("Later") on that screen takes Bravo out of Alpha's room into its own village** (code changes, "Your village" in the corner; the server logs only `left`), 3 of 3 tries. The same Esc on the same screen in an ordinary server village leaves Bravo in the room (main and Towns 4), so it is the jump room. `docs/critic/2026-12-09-joiner-esc-lands-in-own-village.png`: Bravo, alone in its own village as the jump's Knight level 6, the cards still up.
+Who meets it: anyone Michael invites from a jump link, and the jump-ins rule says a jump never touches the real save. Probably one cause (a jump room's hello replacement reaching joiners whose page is not on the throwaway profile); I did not dig further.
+
+**What worked.** Travel between towns with a friend and a henchman both ways, the purse kept, the visitor's map greyed; the road walk at 0 to 150 ms with no snap; the closed tab.
+
+**Hosted build.** Unreachable from this sandbox again: health and client both refused by the egress proxy (000, 403). `meta/build` says b8d7022.
+
+**The devlog's Next lists** (Sessions 471 to 475, on PR 305; main's newest is 470, reviewed yesterday).
+- **Judged headless:** 473 and 474's travel (played with a friend, both ways, purse and hire kept); 475's road lab (rerun: agrees, but it measures a walk); 471's saves (check green on the branch's suites through test:net's road-towns, not replayed).
+- **Only a human can judge:** whether Mossford reads as a second town while it wears Hearthwick's layout (`mossford`); the gate-warden's map as a menu; whether winning the gatehouse into Mossford feels like an arrival (`road-gatehouse`, not walked to the end here).
+- **Not on main yet:** all of Towns 4.
+
+No proposal. Slack held builder, producer, merge and decision posts from 7 and 8 Dec; none addressed to me, no instructions to me in them.
