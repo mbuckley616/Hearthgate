@@ -548,6 +548,13 @@ describe('roads as runs and towns as rooms (towns 4)', () => {
     expect(henchmen(villages().find((r) => r.rules.town === 'mossford' && r !== moss)!).map((h) => h.style)).toEqual(['bow']);
   });
 
+  it('keeps the party\'s hires in a town whose own Tavern is a plot, by Hearthwick\'s tier', () => {
+    const moss = make('village', { town: 'mossford' });
+    join(moss, 'a', save({ town: 'mossford', roads: walked, tiers: { shrine: 1, store: 0, storehouse: 0, tavern: 0 }, tavern: 3, hired: ['bow', 'staff'], hench: { bow: 900 } }));
+    expect(henchmen(moss).map((h) => h.style).sort()).toEqual(['bow', 'staff']);
+    expect(henchmen(moss).find((h) => h.style === 'bow')!.xp.bow).toBe(900);
+  });
+
   it('refuses travel to a town the owner\'s world has not opened', async () => {
     const v = make('village');
     join(v, 'a', save());

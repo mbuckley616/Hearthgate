@@ -1,3 +1,4 @@
+import { TOWN_NAMES } from '@hearthgate/shared/game/towns';
 import type { VillageView } from '@hearthgate/shared/game/villageSave';
 
 /**
@@ -20,7 +21,9 @@ export class VillagePanel {
       return;
     }
     const v = village.view;
-    const whose = village.yours ? 'Your village' : `${escape(village.host) || 'The host'}’s village`;
+    // Past Hearthwick (towns 4) the corner names the town, so Mossford never reads as home.
+    const place = v.town ? TOWN_NAMES[v.town] : 'village';
+    const whose = village.yours ? (v.town ? place : 'Your village') : `${escape(village.host) || 'The host'}’s ${place}`;
     // Grave silver (towns 2) once there is some: a new village's corner stays the two it always had.
     const silver = v.materials?.graveSilver ? `  ·  ${v.materials.graveSilver} grave silver` : '';
     this.el.innerHTML = `<b>${whose}</b><span>${v.lumber} lumber  ·  ${v.stone} stone${silver}</span><kbd>M</kbd>`;

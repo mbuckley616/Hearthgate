@@ -16,6 +16,7 @@ import type { PlayerCommand, PlayerState, SimEvent, SimState } from '@hearthgate
 import { createSimState, worldNow } from '@hearthgate/shared/sim/world';
 import { addArrivalSample, createClockSync, remoteTimeAt, type ClockConfig, type ClockSync } from '@hearthgate/shared/net/clock';
 import { awaySeat, type AwaySeat } from '@hearthgate/shared/game/room/carry';
+import type { RoadId, TownId } from '@hearthgate/shared/game/towns';
 import { CLOSE_INPUT_FLOOD, ServerLink, type HostLink, type LinkEvent } from '../net/ServerLink';
 import { SNAP_M, isPredictedFor, placedBy, placedEaseM, swingEaseM, thrownBy, thrownEaseM, swingMispredicted, withoutPresses, type Blend, type Session } from '@hearthgate/shared/game/Session';
 
@@ -378,6 +379,14 @@ export class ClientSession implements Session {
     this.villageSave = save;
   }
 
+  /**
+   * The page's world (towns 4), told at once as the room says, before anything else of the next room
+   * happens: a road walked to its gatehouse (`walked`, with whose world), and the town a hand-off leads
+   * into, whose save the page plays from then on. `enter` answers with that town's village save, which
+   * the next village's hello carries; the session cannot know a town's save itself.
+   */
+  towns: { walked(road: RoadId, world: string): void; enter(town: TownId): VillageSave | null } | null = null;
+
   setLoadout(loadout: Loadout, refill: boolean): void {
     this.loadout = loadout;
     if (this.me) applyLoadout(this.me, loadout, refill);
@@ -385,7 +394,7 @@ export class ClientSession implements Session {
   }
 
   /** Ask the server for something the slice's host did itself (a restart, a tuning edit, a cheat). */
-  request(msg: Extract<ToHost, { k: 'restart' | 'home' | 'drop' | 'dropMats' | 'tune' | 'cheat' | 'destination' | 'upgrade' | 'buy' | 'sell' | 'portal' | 'hire' | 'dismiss' | 'henchGear' }>): void {
+  request(msg: Extract<ToHost, { k: 'restart' | 'home' | 'drop' | 'dropMats' | 'tune' | 'cheat' | 'destination' | 'upgrade' | 'buy' | 'sell' | 'portal' | 'hire' | 'dismiss' | 'henchGear' | 'road' | 'travel' }>): void {
     if (this.state === 'playing') this.send(msg);
   }
 
@@ -586,7 +595,14 @@ export class ClientSession implements Session {
     } else if (msg.k === 'village') {
       this.village = { view: msg.village, host: msg.host, yours: msg.yours };
       this.villageVersion++;
+    } else if (msg.k === 'walked') {
+      this.towns?.walked(msg.road, msg.world);
     } else if (msg.k === 'handoff') {
+      // Into a town (towns 4): its save is the one the hello there carries, so it is chosen before leaving.
+      if (msg.level === 'village' && msg.town) {
+        const save = this.towns?.enter(msg.town);
+        if (save) this.villageSave = save;
+      }
       this.leaveRoom();
       // To the other host (Solo first 3): the game follows once it has saved what this room owed.
       const away = awaySeat(msg.reservation);

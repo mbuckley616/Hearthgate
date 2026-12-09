@@ -67,6 +67,7 @@ import { HireScreen } from '../ui/HireScreen';
 import { HIRES } from '@hearthgate/shared/sim/henchman';
 import { HENCH_KITS, kitOf, type HenchKit } from '@hearthgate/shared/sim/classes';
 import { STORY, choiceLabel } from '@hearthgate/shared/game/portalChoice';
+import { ROAD_DEFS, roadFrom, TOWN_NAMES, townsOpened, type TownId } from '@hearthgate/shared/game/towns';
 import { BUILDING_NAMES, capital, roman } from '../ui/villageWords';
 import { bankHenchmen, tierGives, upgradeProblem, villageUpgradeCost, type BuildingId } from '@hearthgate/shared/game/villageSave';
 import { amountsOf, type Amounts } from '../ui/costIcons';
@@ -288,6 +289,16 @@ export class Game {
     // A game begun on the server (a join, a jump, ?host=server) lands in a worker village if that server goes away.
     if (typeof Worker !== 'undefined') this.session.makeHome = () => (this.worker ??= new WorkerLink());
     this.session.setVillageSave(this.profile.village);
+    // The towns (towns 4): a road walked opens a town in this world only (Michael, 4 Dec, A); a hand-off into a town plays its save.
+    this.session.towns = {
+      walked: (road, world) => {
+        if (world === this.profile.village.id) this.profile.walkRoad(road);
+      },
+      enter: (town) => {
+        this.profile.goTo(town);
+        return this.profile.village;
+      },
+    };
     this.builtWorld = this.world;
     setLookMood(this.session.kind, this.world.level.dungeon?.def.spec);
 
@@ -725,7 +736,7 @@ export class Game {
       else this.keeperCard.update(keeper.name, this.keeperLine(keeper), this.keeperChoices(keeper), this.keeperSteps(keeper));
       return this.talk.update(null, false, dt);
     }
-    if (near && pressed && near.building && this.session.village) {
+    if (near && pressed && (near.building || near.gate) && this.session.village) {
       this.keeperNote = '';
       this.keeperPath = false;
       this.keeperCard.open(near.id, near.name, this.keeperLine(near), this.keeperChoices(near));
@@ -758,6 +769,7 @@ export class Game {
     // One line in the keeper's voice at most (menus 5): a note from just now (a tier built) takes its place;
     // the tier, the price and where the portal opens are on the choices under it.
     if (this.keeperNote) return this.keeperNote;
+    if (near.gate) return this.gateLine();
     const building = near.building!;
     if (this.session.village!.view.tiers[building] < 1) return `The ${BUILDING_NAMES[building]} will stand here.`;
     return near.line;
@@ -765,6 +777,7 @@ export class Game {
 
   /** A keeper's buttons, each a picture and two or three words (menus 5): their menu, Build, Leave. */
   private keeperChoices(near: Villager): KeeperChoice[] {
+    if (near.gate) return this.gateChoices();
     const v = this.session.village!;
     const building = near.building!;
     if (this.keeperPath) return this.pathChoices(building);
@@ -845,6 +858,7 @@ export class Game {
     const v = this.session.village;
     // Esc or B backs out a step at a time: from the path to the keeper, then away.
     if (id === 'leave' && this.keeperPath && near) return this.turnKeeper(near, false);
+    if (near?.gate && v && id !== 'leave') return this.gateChose(id);
     if (id === 'leave' || !near?.building || !v) return this.closeKeeper();
     if (id === 'path') this.turnKeeper(near, true);
     else if (id === 'back') this.turnKeeper(near, false);
@@ -855,6 +869,68 @@ export class Game {
     } else if (id === 'confirm' && v.yours && !upgradeProblem(v.view, near.building, this.profile.data.coin)) {
       this.session.request({ k: 'upgrade', building: near.building, coin: this.profile.data.coin });
     }
+  }
+
+  /** The town this page's village room is (towns 4). */
+  private hereTown(): TownId {
+    return this.session.village?.view.town ?? 'hearthwick';
+  }
+
+  /**
+   * What the gate's road still wants (towns.md, "The road onward"), or null when it is open: the owner's
+   * world alone walks it, the shrine at the road's tier, and the town's last boss fallen, which the
+   * browser keeps as it keeps which story dungeons are open; the room checks the shrine again.
+   */
+  private roadWants(): string | null {
+    const v = this.session.village!;
+    const road = roadFrom(this.hereTown());
+    const def = road ? ROAD_DEFS[road] : undefined;
+    if (!def) return 'No road yet';
+    if (!v.yours) return `${v.host || 'The host'} leads`;
+    if (v.view.tiers.shrine < def.shrine) return `Shrine tier ${roman(def.shrine)}`;
+    if (!this.profile.data.storyCleared?.includes(def.lastBoss)) return STORY.find((s) => s.id === def.lastBoss)?.name ?? 'The last boss';
+    return null;
+  }
+
+  /** The gate-warden's one line: where the road goes, or that it is not open yet. */
+  private gateLine(): string {
+    const road = roadFrom(this.hereTown());
+    const def = road ? ROAD_DEFS[road] : undefined;
+    if (!def) return 'No road leads on from here yet.';
+    return this.roadWants() ? `The road to ${TOWN_NAMES[def.to]} is not safe yet.` : `The road to ${TOWN_NAMES[def.to]} is open. Keep together.`;
+  }
+
+  /**
+   * The road map at the gate (towns 4, towns.md "Moving between towns"): each other town the world has
+   * opened, a moment away; the road out, greyed with what it still wants; Leave. The owner's choices:
+   * a visitor sees them greyed. Through the keeper card, so keys, the pad and 48 px targets come with it.
+   */
+  private gateChoices(): KeeperChoice[] {
+    const v = this.session.village!;
+    const here = this.hereTown();
+    const out: KeeperChoice[] = [];
+    for (const t of townsOpened(v.view.roads ?? [])) {
+      if (t === here) continue;
+      out.push({ id: `travel:${t}`, icon: 'road', label: `To ${TOWN_NAMES[t]}`, detail: 'At once', ...(!v.yours ? { blocked: `${v.host || 'The host'} leads` } : {}) });
+    }
+    const road = roadFrom(here);
+    const def = road ? ROAD_DEFS[road] : undefined;
+    if (def) {
+      const wants = this.roadWants();
+      out.push({ id: 'road', icon: 'road', label: 'Walk the road', detail: `To ${TOWN_NAMES[def.to]}, ${def.stretches} stretches`, ...(wants ? { blocked: wants } : {}) });
+    }
+    out.push({ id: 'leave', icon: 'leave', label: 'Leave' });
+    return out;
+  }
+
+  private gateChose(id: string): void {
+    const road = roadFrom(this.hereTown());
+    if (id === 'road' && road && !this.roadWants()) this.session.request({ k: 'road', road });
+    else if (id.startsWith('travel:') && this.session.village?.yours) {
+      const town = id.slice('travel:'.length) as TownId;
+      if (townsOpened(this.session.village.view.roads ?? []).includes(town)) this.session.request({ k: 'travel', town });
+    } else return;
+    this.closeKeeper();
   }
 
   private closeKeeper(): void {
@@ -1579,6 +1655,8 @@ export class Game {
     this.store.setStock(v.view.stock ?? []);
     this.homeIsOurs = v.yours;
     if (!v.yours) return;
+    // Only the town this page is playing takes the room's tiers (towns 4).
+    if ((v.view.town ?? 'hearthwick') !== (this.profile.village.town ?? 'hearthwick')) return;
     // The room's count of lumber, stone and tiers; the stash is this browser's alone (P9).
     this.profile.village = { ...this.profile.village, lumber: v.view.lumber, stone: v.view.stone, tiers: { ...v.view.tiers }, ...(v.view.hench ? { hench: { ...v.view.hench } } : {}), hired: [...(v.view.hired ?? [])], materials: { ...v.view.materials } };
     this.profile.save();

@@ -177,7 +177,7 @@ export function villageOf(world: WorldSave, town: TownId = 'hearthwick'): Villag
   return {
     id: world.id,
     // Hearthwick's save names no town, so a village save is what it was before towns 4 until a road is walked.
-    ...(here !== 'hearthwick' ? { town: here } : {}),
+    ...(here !== 'hearthwick' ? { town: here, tavern: world.towns.hearthwick.tiers.tavern } : {}),
     ...(world.roads.length > 0 ? { roads: [...world.roads] } : {}),
     lumber: world.purse.lumber,
     stone: world.purse.stone,

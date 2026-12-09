@@ -60,7 +60,16 @@ export interface VillageSave {
    * other towns' materials yet (Michael, 7 Dec, B). Absent is none.
    */
   roads?: RoadId[];
+  /**
+   * Hearthwick's Tavern tier, sent with another town's save (towns 4): its companions' count, cap and
+   * quickness count everywhere (towns.md, "The four towns"), so a party in Mossford, whose own Tavern is
+   * a plot, keeps the hires it came with.
+   */
+  tavern?: number;
 }
+
+/** The Tavern tier a village's companions answer to: Hearthwick's, wherever the party is (towns 4). */
+export const companionTier = (save: Pick<VillageSave, 'tiers' | 'tavern'>): number => save.tavern ?? save.tiers.tavern;
 
 /** What every player in the village is sent: the save without its owner's id, and the store's shelves today (P5). */
 export type VillageView = Omit<VillageSave, 'id'> & { stock?: GearItem[] };
@@ -114,8 +123,10 @@ export function readVillageSave(v: unknown): VillageSave | null {
   if (o.town !== undefined && !isTown(o.town)) return null;
   const town = o.town !== undefined && o.town !== 'hearthwick' ? { town: o.town as TownId } : {};
   if (o.roads !== undefined && (!Array.isArray(o.roads) || !o.roads.every(isRoad))) return null;
+  if (o.tavern !== undefined && (typeof o.tavern !== 'number' || !Number.isInteger(o.tavern) || o.tavern < 0 || o.tavern > tuning.village.maxTier)) return null;
+  const tavern = typeof o.tavern === 'number' && town.town ? { tavern: o.tavern } : {};
   const roads = Array.isArray(o.roads) && o.roads.length > 0 ? { roads: ROADS.filter((r) => (o.roads as unknown[]).includes(r)) } : {};
-  return { id: o.id, lumber, stone, tiers, ...(hench ? { hench } : {}), ...(hired ? { hired } : {}), ...(materials ? { materials } : {}), ...town, ...roads };
+  return { id: o.id, lumber, stone, tiers, ...(hench ? { hench } : {}), ...(hired ? { hired } : {}), ...(materials ? { materials } : {}), ...town, ...roads, ...tavern };
 }
 
 /** Materials from a save: whole, within bounds, by a material there is; undefined when absent, null when wrong. */
@@ -164,6 +175,7 @@ export function villageView(save: VillageSave): VillageView {
     // Which town and which roads (towns 4): the keepers' prices and the gate's road map read them.
     ...(save.town ? { town: save.town } : {}),
     ...(save.roads ? { roads: [...save.roads] } : {}),
+    ...(save.tavern !== undefined ? { tavern: save.tavern } : {}),
   };
 }
 

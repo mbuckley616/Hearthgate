@@ -51,6 +51,11 @@ describe('towns and roads', () => {
     expect(back.towns.hearthwick.tiers).toEqual(world.towns.hearthwick.tiers);
     expect(back.purse.lumber).toBe(10);
     expect(villageOf(back).lumber).toBe(10);
+    // The companions answer to Hearthwick's Tavern wherever the party is; Hearthwick's own save needs no copy.
+    expect(moss.tavern).toBe(world.towns.hearthwick.tiers.tavern);
+    expect(home.tavern).toBeUndefined();
+    expect(readVillageSave({ ...moss, tavern: 9 })).toBeNull();
+    expect(readVillageSave({ ...moss, tavern: 3 })!.tavern).toBe(3);
     // A town not opened is sent as Hearthwick, never as an empty town.
     expect(villageOf(emptyWorld('w3'), 'mossford').town).toBeUndefined();
   });

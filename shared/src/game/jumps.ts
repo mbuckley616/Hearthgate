@@ -1,4 +1,5 @@
 import { tuning, type Style } from '../config/tuning';
+import { roadTo, type TownId } from './towns';
 import type { FloorSpec } from '../level/generate';
 import type { Loadout } from '../sim/coop';
 import { CATALOGUE, lookOf, wornMods, type BodySlot, type GearItem, type Worn } from '../sim/catalogue';
@@ -37,12 +38,12 @@ export interface JumpPoint {
   run: Partial<RunPlan>;
   floor: number;
   /** A village jump: the village it stands in (its tiers, stock and who is hired), at its gate. */
-  village?: { tiers: VillageSave['tiers']; lumber: number; stone: number; hired: HenchKit[]; henchLevel: number };
+  village?: { tiers: VillageSave['tiers']; lumber: number; stone: number; hired: HenchKit[]; henchLevel: number; town?: TownId };
   /** Where the party stands on that floor (`FloorSpec.start`); the entrance when absent. */
   start?: FloorSpec['start'];
   /** A room with height on that floor (`FloorSpec.heights`, dungeon scale 5): only a jump makes one until rooms with height ship. */
   heights?: FloorSpec['heights'];
-  /** A stretch of road instead of the run's dungeon floor (`FloorSpec.road`, towns 3): only a jump makes one until roads are runs (towns 4). */
+  /** A stretch of road instead of the run's dungeon floor (`FloorSpec.road`, towns 3); since towns 4 a road jump's run names its road too. */
   road?: true;
   hero: JumpHero;
   /** The card screen opens on this jump (the cards item); every other jump is a set moment it would cover. */
@@ -444,7 +445,7 @@ export const JUMPS: readonly JumpPoint[] = [
     question: 'Does the road read as one way on, and does each ambush close it until the fight ends?',
     // Towns 3's road kit: the first of two stretches, the town gate to the camp. Drawn with the dungeon's
     // walls and enemies until the outdoor look and the road's own roster come.
-    run: { ...crypt(1077, 2), level: 4 },
+    run: { ...crypt(1077, 2), level: 4, road: 'hearthwick-mossford' },
     floor: 1,
     road: true,
     hero: KNIGHT(4, 'iron'),
@@ -456,7 +457,7 @@ export const JUMPS: readonly JumpPoint[] = [
     name: 'The roadside camp',
     question: 'Does the camp between stretches read as a rest by a fire, with the way on and the way home?',
     // The first stretch's far end (towns 3): the rest room on a road, its fire on the ground and both rings.
-    run: { ...crypt(1077, 2), level: 4 },
+    run: { ...crypt(1077, 2), level: 4, road: 'hearthwick-mossford' },
     floor: 1,
     road: true,
     start: 'exit',
@@ -469,13 +470,26 @@ export const JUMPS: readonly JumpPoint[] = [
     name: 'The gatehouse',
     question: 'Does the gatehouse feel like the road\'s last, tougher fight, and its end?',
     // The road's last stretch ends at the new town's gatehouse (towns 3), its band `dungeon.gatehouseBudget`.
-    run: { ...crypt(1077, 2), level: 4 },
+    run: { ...crypt(1077, 2), level: 4, road: 'hearthwick-mossford' },
     floor: 2,
     road: true,
     start: 'exit',
     hero: KNIGHT(4, 'iron'),
     henchmen: [{ style: 'bow', level: 4 }],
     demo: WALK_IN_AND_FIGHT,
+  },
+  {
+    id: 'mossford',
+    name: 'Arriving in Mossford',
+    question: 'Arriving past the gatehouse, does Mossford read as a second town, and does the gate-warden take you home and back at once?',
+    // Towns 4: the town past the first road, half-ruined (Michael's A, 4 Dec: the shrine at I, the rest plots), its
+    // layout Hearthwick's until towns 5 builds its own; the gate-warden's road map lists Hearthwick.
+    run: {},
+    floor: 0,
+    village: { tiers: { shrine: 1, store: 0, storehouse: 0, tavern: 0 }, lumber: 60, stone: 40, hired: ['bow'], henchLevel: 6, town: 'mossford' },
+    hero: KNIGHT(6, 'iron'),
+    henchmen: [],
+    demo: WALK_IN_AND_LOOK,
   },
 ];
 
@@ -536,7 +550,11 @@ export function jumpVillage(j: JumpPoint): VillageSave | null {
   for (const k of v.hired) hench[k] = xp;
   const tiers = { ...v.tiers };
   for (const b of Object.keys(tiers) as (keyof typeof tiers)[]) tiers[b] = Math.min(tuning.village.maxTier, tiers[b]);
-  return { id: `jump-${j.id}`, lumber: v.lumber, stone: v.stone, tiers, ...(v.hired.length ? { hired: [...v.hired], hench } : {}) };
+  // A town past a road (towns 4) has had its road walked.
+  const road = v.town ? roadTo(v.town) : null;
+  // Its companions answer to Hearthwick's Tavern, a tier that hires the jump's own.
+  const town = v.town && v.town !== 'hearthwick' ? { town: v.town, tavern: Math.min(tuning.village.maxTier, v.hired.length + 1), ...(road ? { roads: [road] } : {}) } : {};
+  return { id: `jump-${j.id}`, lumber: v.lumber, stone: v.stone, tiers, ...(v.hired.length ? { hired: [...v.hired], hench } : {}), ...town };
 }
 
 /** A floor room's create options for the jump (the run, which floor, where to stand), from its id alone. */

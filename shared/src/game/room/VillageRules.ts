@@ -8,7 +8,7 @@ import { choiceDifficulty, maxDifficulty, randomOpen } from '../portalChoice';
 import { planChoice, planRoad, planRun } from '../runPlan';
 import { isTown, ROAD_DEFS, roadFrom, townsOpened, type TownId } from '../towns';
 import { buyPrice, dailyStock, sellPrice, storeDay } from '../store';
-import { applyUpgrade, bankHenchmen, henchmanCap, materialOf, plotsOf, tavernHenchmen, upgradeProblem, villageView, type VillageSave } from '../villageSave';
+import { applyUpgrade, bankHenchmen, companionTier, henchmanCap, materialOf, plotsOf, tavernHenchmen, upgradeProblem, villageView, type VillageSave } from '../villageSave';
 import { RoomRules, type RoomLink } from './RoomRules';
 
 /** How long an empty village waits for its party after their run closes (their seats are on the way). */
@@ -158,7 +158,7 @@ export class VillageRules<Seat = unknown> extends RoomRules<Seat> {
    * kit, within the party's four, for the coin the player says they hold. A top-tier Tavern's are quick.
    */
   private onHire(peer: string, msg: Extract<ToHost, { k: 'hire' }>) {
-    const tier = this.save?.tiers.tavern ?? 1;
+    const tier = this.save ? companionTier(this.save) : 1;
     const hench = this.host.sim.players.filter((p) => p.henchman && !p.summon);
     if (hench.length >= tavernHenchmen(tier) || hench.some((p) => kitOf(p) === msg.kit)) return;
     if (msg.coin < tuning.village.hireCoin) return;
@@ -190,7 +190,7 @@ export class VillageRules<Seat = unknown> extends RoomRules<Seat> {
    */
   private welcomeHires(peer: string) {
     if (!this.save?.hired?.length) return;
-    const tier = this.save.tiers.tavern;
+    const tier = companionTier(this.save);
     const owner = this.host.playerOf(peer);
     for (const kit of this.save.hired) {
       const hench = this.host.sim.players.filter((p) => p.henchman && !p.summon);
@@ -312,7 +312,7 @@ export class VillageRules<Seat = unknown> extends RoomRules<Seat> {
   /** The Tavern's rules on the hires here (P12): its cap, their banked XP, its top tier's quickness. */
   private settleHenchmen() {
     if (!this.save) return;
-    const tier = this.save.tiers.tavern;
+    const tier = companionTier(this.save);
     this.host.settleHenchmen(henchmanCap(tier), this.save.hench ?? {}, tier >= 4);
   }
 
