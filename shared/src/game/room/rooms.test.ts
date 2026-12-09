@@ -404,7 +404,7 @@ describe('moving between hosts (Solo first 3)', () => {
     const floor = make('floor', { home: 'HOME', floor: 1, seed: 7 });
     join(floor, 'a');
     (floor.rules as unknown as { onHome(peer: string): void }).onHome('a');
-    expect(to(floor, 'a', 'handoff')[0].reservation).toEqual({ away: { kind: 'village', options: {} } });
+    expect(to(floor, 'a', 'handoff')[0].reservation).toEqual({ away: { kind: 'village', options: { town: 'hearthwick' } } });
   });
 
   it('reads a carry for shape and bounds alone, an old focus ignored', () => {
@@ -412,5 +412,185 @@ describe('moving between hosts (Solo first 3)', () => {
     expect(f.rules.host.sim.floor!.purse).toBeUndefined();
     join(f, 'a');
     expect(f.rules.host.playerOf('a')!.hp).toBe(f.rules.host.playerOf('a')!.maxHp);
+  });
+});
+
+describe('roads as runs and towns as rooms (towns 4)', () => {
+  const portal = (r: FakeRoom, to?: string) => (r.rules as unknown as { onPortal(to?: string): void }).onPortal(to);
+  const floors = () => [...rooms.values()].filter((r) => r.rules instanceof FloorRules);
+  const villages = () => [...rooms.values()].filter((r) => r.rules instanceof VillageRules);
+  const walked = ['hearthwick-mossford' as const];
+  const tiers = (shrine: number) => ({ shrine, store: 1, storehouse: 1, tavern: 2 });
+
+  it('walks the road out of Hearthwick\'s gate as a run of its stretches, for the owner with the shrine at II', async () => {
+    const v = make('village');
+    join(v, 'a', save({ tiers: tiers(1) }));
+    join(v, 'b', save({ id: 'v-2', tiers: tiers(4) }));
+    say(v, 'a', { k: 'road', road: 'hearthwick-mossford' });
+    await settle();
+    expect(floors()).toHaveLength(0);
+    // A visitor's world is not the one walking it, whatever their shrine.
+    village(v).tiers.shrine = 2;
+    say(v, 'b', { k: 'road', road: 'hearthwick-mossford' });
+    // Only this town's road.
+    say(v, 'a', { k: 'road', road: 'mossford-cinderholt' });
+    await settle();
+    expect(floors()).toHaveLength(0);
+    say(v, 'a', { k: 'hire', kit: 'staff', coin: tuning.village.hireCoin });
+    say(v, 'a', { k: 'road', road: 'hearthwick-mossford' });
+    await settle();
+    expect(floors()).toHaveLength(1);
+    const rules = floors()[0].rules as FloorRules<string>;
+    expect(rules.plan).toMatchObject({ road: 'hearthwick-mossford', floors: 2 });
+    expect(rules.homeTown).toBe('hearthwick');
+    expect(rules.home).toBe(v.code);
+    expect((rules.host as unknown as { world: { level: { dungeon: { def: { spec: { road?: true } } } } } }).world.level.dungeon.def.spec.road).toBe(true);
+    expect(henchmen(floors()[0]).map((h) => h.style)).toEqual(['staff']);
+    expect(to(v, 'a', 'handoff')[0].level).toBe('floor');
+  });
+
+  it('takes a road\'s next stretch and its camp\'s ring home as a dungeon\'s, back to the town it left', async () => {
+    const v = make('village');
+    join(v, 'a', save({ tiers: tiers(2) }));
+    const first = make('floor', { road: 'hearthwick-mossford', home: v.code, floor: 1, seed: 1077 });
+    join(first, 'a');
+    portal(first, 'deeper');
+    await settle();
+    const second = floors().find((f) => (f.rules as FloorRules<string>).floor === 2)!;
+    expect((second.rules as FloorRules<string>).plan.road).toBe('hearthwick-mossford');
+    expect((second.rules.host as unknown as { world: { level: { dungeon: { def: { pieces: { kind: string }[] } } } } }).world.level.dungeon.def.pieces.some((p) => p.kind === 'gatehouse')).toBe(true);
+    // The camp's gold ring: home to Hearthwick's open village, no road walked.
+    const camp = make('floor', { road: 'hearthwick-mossford', home: v.code, floor: 1, seed: 1077 });
+    join(camp, 'c');
+    portal(camp, 'village');
+    await settle();
+    expect(to(camp, 'c', 'walked')).toHaveLength(0);
+    expect(last(to(camp, 'c', 'handoff'))).toMatchObject({ level: 'village', town: 'hearthwick' });
+    expect(String(last(to(camp, 'c', 'handoff')).reservation)).toMatch(new RegExp(`^seat:${v.code}:`));
+  });
+
+  it('seats the party in the town past a won road\'s gatehouse, henchmen and all, and tells the owner\'s browser the road is walked', async () => {
+    const v = make('village');
+    join(v, 'a', save({ id: 'mine', tiers: tiers(2) }));
+    const gate = make('floor', { road: 'hearthwick-mossford', home: v.code, floor: 2, seed: 1077, henchmen: [{ name: 'Pell', style: 'bow', xp: 120, leader: 'a' }] });
+    join(gate, 'a');
+    join(gate, 'b');
+    // Lost on the gatehouse, the ring leads home and nothing is walked.
+    gate.rules.host.sim.run.phase = 'lost';
+    portal(gate, 'village');
+    await settle();
+    expect(to(gate, 'a', 'walked')).toHaveLength(0);
+    expect(last(to(gate, 'a', 'handoff')).town).toBe('hearthwick');
+    gate.sent.length = 0;
+    const won = make('floor', { road: 'hearthwick-mossford', home: v.code, floor: 2, seed: 1077, henchmen: [{ name: 'Pell', style: 'bow', xp: 120, leader: 'a' }] });
+    join(won, 'a');
+    join(won, 'b');
+    won.rules.host.sim.run.phase = 'won';
+    portal(won, 'village');
+    await settle();
+    // Everyone is told, with whose world it is: only the browser whose save is `mine` opens it.
+    expect(to(won, 'a', 'walked').concat(won.sent.filter((s) => !s.peer && s.msg.k === 'walked').map((s) => s.msg as Extract<ToPeer, { k: 'walked' }>))).toContainEqual({ k: 'walked', road: 'hearthwick-mossford', world: 'mine' });
+    const moss = villages().find((r) => r.rules.town === 'mossford')!;
+    expect(moss).toBeDefined();
+    for (const p of ['a', 'b']) {
+      const h = last(to(won, p, 'handoff'));
+      expect(h).toMatchObject({ level: 'village', town: 'mossford' });
+      expect(String(h.reservation)).toMatch(new RegExp(`^seat:${moss.code}:`));
+    }
+    expect(henchmen(moss).map((h) => h.style)).toEqual(['bow']);
+    // A friend's Hearthwick is not Mossford's save; the owner's Mossford is.
+    join(moss, 'b2', save({ id: 'friend', tiers: tiers(4) }));
+    expect((moss.rules as VillageRules<string>).village).toBeNull();
+    join(moss, 'a2', save({ id: 'mine', town: 'mossford', roads: walked, tiers: { shrine: 1, store: 0, storehouse: 0, tavern: 0 } }));
+    expect(village(moss)).toMatchObject({ id: 'mine', town: 'mossford' });
+    expect(last(to(moss, 'a2', 'village'))).toMatchObject({ yours: true, village: { town: 'mossford' } });
+    // Its XP was banked as it arrived, once the save came.
+    expect(village(moss).hench?.bow).toBe(120);
+  });
+
+  it('sends a player on past a won road from the end card, and home from a lost one', async () => {
+    const v = make('village');
+    join(v, 'a', save({ id: 'mine', tiers: tiers(2) }));
+    const won = make('floor', { road: 'hearthwick-mossford', home: v.code, floor: 2, seed: 1077 });
+    join(won, 'a');
+    won.rules.host.sim.run.phase = 'won';
+    say(won, 'a', { k: 'home' });
+    (won.rules as unknown as { onHome(p: string): void }).onHome('a');
+    await settle();
+    expect(to(won, 'a', 'walked')).toContainEqual({ k: 'walked', road: 'hearthwick-mossford', world: 'mine' });
+    expect(last(to(won, 'a', 'handoff'))).toMatchObject({ level: 'village', town: 'mossford' });
+  });
+
+  it('travels between opened towns at once from the road map, for the owner, henchmen and all', async () => {
+    const moss = make('village', { town: 'mossford' });
+    join(moss, 'a', save({ town: 'mossford', roads: walked, tiers: tiers(1) }));
+    say(moss, 'a', { k: 'hire', kit: 'bow', coin: tuning.village.hireCoin });
+    expect(henchmen(moss)).toHaveLength(1);
+    // Not to where the party already is, and not for a visitor.
+    say(moss, 'a', { k: 'travel', town: 'mossford' });
+    join(moss, 'b', save({ id: 'v-2', town: 'mossford', roads: walked }));
+    say(moss, 'b', { k: 'travel', town: 'hearthwick' });
+    await settle();
+    expect(villages()).toHaveLength(1);
+    say(moss, 'a', { k: 'travel', town: 'hearthwick' });
+    await settle();
+    const home = villages().find((r) => r.rules.town === 'hearthwick' && r !== moss)!;
+    expect(home).toBeDefined();
+    expect(last(to(moss, 'a', 'handoff'))).toMatchObject({ level: 'village', town: 'hearthwick' });
+    expect(last(to(moss, 'b', 'handoff'))).toMatchObject({ level: 'village', town: 'hearthwick' });
+    expect(henchmen(home).map((h) => h.style)).toEqual(['bow']);
+    expect(henchmen(moss)).toHaveLength(0);
+    // And back: Hearthwick's room knows Mossford is open from the owner's save.
+    join(home, 'a3', save({ roads: walked, tiers: tiers(1) }));
+    say(home, 'a3', { k: 'travel', town: 'mossford' });
+    await settle();
+    expect(last(to(home, 'a3', 'handoff')).town).toBe('mossford');
+    expect(henchmen(villages().find((r) => r.rules.town === 'mossford' && r !== moss)!).map((h) => h.style)).toEqual(['bow']);
+  });
+
+  it('refuses travel to a town the owner\'s world has not opened', async () => {
+    const v = make('village');
+    join(v, 'a', save());
+    say(v, 'a', { k: 'travel', town: 'mossford' });
+    await settle();
+    expect(villages()).toHaveLength(1);
+    expect(to(v, 'a', 'handoff')).toHaveLength(0);
+  });
+
+  it('names a village Play makes by the first save its hello brings', () => {
+    const v = make('village');
+    expect(v.rules.town).toBe('hearthwick');
+    join(v, 'a', save({ town: 'mossford', roads: walked }));
+    expect(v.rules.town).toBe('mossford');
+    // Once named, another town's save is not taken in its place.
+    const w = make('village');
+    join(w, 'a', save());
+    expect(w.rules.town).toBe('hearthwick');
+  });
+
+  it('sends a worker\'s party away to the other host\'s town once its player has invited', async () => {
+    lobby.away = () => true;
+    const moss = make('village', { town: 'mossford' });
+    join(moss, 'a', save({ town: 'mossford', roads: walked }));
+    say(moss, 'a', { k: 'travel', town: 'hearthwick' });
+    await settle();
+    const h = last(to(moss, 'a', 'handoff'));
+    expect(h).toMatchObject({ level: 'village', town: 'hearthwick', reservation: { away: { kind: 'village', options: { town: 'hearthwick' } } } });
+    // A won road's gatehouse sends its party away into the town past it, and its road away keeps the road.
+    const v = make('village');
+    join(v, 'c', save({ id: 'mine', tiers: tiers(2) }));
+    say(v, 'c', { k: 'road', road: 'hearthwick-mossford' });
+    await settle();
+    const seat = last(to(v, 'c', 'handoff')).reservation as { away: { kind: string; options: Record<string, unknown> } };
+    expect(seat.away.kind).toBe('floor');
+    expect(seat.away.options).toMatchObject({ road: 'hearthwick-mossford', floor: 1, town: 'hearthwick' });
+    const won = make('floor', { ...seat.away.options, seed: 1077, floor: 2, carry: { village: save({ id: 'mine', tiers: tiers(2) }) } });
+    join(won, 'c');
+    await settle();
+    won.rules.host.sim.run.phase = 'won';
+    portal(won, 'village');
+    await settle();
+    expect(won.sent.some((s) => s.msg.k === 'walked' && s.msg.world === 'mine')).toBe(true);
+    expect(last(to(won, 'c', 'handoff'))).toMatchObject({ town: 'mossford', reservation: { away: { kind: 'village', options: { town: 'mossford' } } } });
   });
 });

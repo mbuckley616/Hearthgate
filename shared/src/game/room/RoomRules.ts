@@ -7,6 +7,7 @@ import { HostSession } from '../HostSession';
 import { jumpById, jumpHenchmen, jumpLoadout, jumpVillage, type JumpPoint } from '../jumps';
 import type { PortalTo } from '../portal';
 import { readCarry, type AwaySeat, type Carry } from './carry';
+import { isTown, type TownId } from '../towns';
 
 /*
  * The rules of a room (Solo first 1, docs/solo-first.md): what the village, a floor and the arena
@@ -104,6 +105,11 @@ export abstract class RoomRules<Seat = unknown> {
   protected carry: Carry = {};
 
   abstract get kind(): LevelKind;
+
+  /** Which town a village room is (towns 4); undefined for any other room. */
+  get town(): TownId | undefined {
+    return undefined;
+  }
 
   constructor(
     protected readonly link: RoomLink<Seat>,
@@ -223,8 +229,9 @@ export abstract class RoomRules<Seat = unknown> {
         if (hp !== undefined) carry.hp = hp;
       }
       // A village is made from the save the player's hello brings, its hires with it: only a floor takes henchmen.
-      const away: AwaySeat = { away: { kind, options: kind === 'floor' ? { ...options, henchmen, carry } : {} } };
-      this.link.send({ k: 'handoff', reservation: away, level }, peer);
+      const town = isTown(createOptions.town) ? createOptions.town : 'hearthwick';
+      const away: AwaySeat = { away: { kind, options: kind === 'floor' ? { ...options, henchmen, carry } : { town } } };
+      this.link.send({ k: 'handoff', reservation: away, level, ...(kind === 'village' ? { town } : {}) }, peer);
     }
     this.link.log(`handed ${peers.length} away to a ${kind} on the other host`);
   }
@@ -255,13 +262,15 @@ export abstract class RoomRules<Seat = unknown> {
     try {
       const target = code ?? (await lobby.create(kind, { ...createOptions, henchmen }));
       if (code && henchmen.length > 0) lobby.find(code)?.welcomeHenchmen(henchmen);
+      // Into a village, the page plays that town's save (towns 4): it is told which before it says hello.
+      const town = kind === 'village' ? { town: lobby.find(target)?.town ?? (isTown(createOptions.town) ? createOptions.town : 'hearthwick') } : {};
       for (const peer of peers) {
         const { seat, peer: next } = await lobby.reserve(target);
         // Henchmen keep to whoever hired them (Michael, 15 Nov): the hirer arrives under a new session.
         lobby.find(target)?.host.renameAwaitedLeader(peer, next);
         const hp = level === 'floor' ? this.host.healthOf(peer) : undefined;
         if (hp !== undefined) lobby.find(target)?.host.awaitHealth(next, hp);
-        this.link.send({ k: 'handoff', reservation: seat, level }, peer);
+        this.link.send({ k: 'handoff', reservation: seat, level, ...town }, peer);
       }
       this.link.log(`handed ${peers.length} to ${kind} ${target}`);
       return target;
@@ -278,23 +287,23 @@ export abstract class RoomRules<Seat = unknown> {
    * Send one player, alone, to a village (D10): the room `code` names, or a fresh one. The rest of
    * the party stays. If the lobby refuses, they can press again.
    */
-  protected async handOne(peer: string, code: string | null): Promise<void> {
+  protected async handOne(peer: string, code: string | null, town: TownId = 'hearthwick'): Promise<void> {
     this.leaving.add(peer);
     const lobby = this.link.lobby;
     // The last player to go home takes the party's henchmen with them (P10).
     const henchmen = this.link.peers().length <= 1 ? this.host.takeHenchmen() : [];
     if (this.goesAway()) {
-      const away: AwaySeat = { away: { kind: 'village', options: {} } };
-      this.link.send({ k: 'handoff', reservation: away, level: 'village' }, peer);
+      const away: AwaySeat = { away: { kind: 'village', options: { town } } };
+      this.link.send({ k: 'handoff', reservation: away, level: 'village', town }, peer);
       this.link.log(`sent ${peer} home to a village on the other host`);
       return;
     }
     try {
-      const target = code ?? (await lobby.create('village', { henchmen }));
+      const target = code ?? (await lobby.create('village', { henchmen, town }));
       if (code && henchmen.length > 0) lobby.find(code)?.welcomeHenchmen(henchmen);
       const { seat, peer: next } = await lobby.reserve(target);
       lobby.find(target)?.host.renameAwaitedLeader(peer, next);
-      this.link.send({ k: 'handoff', reservation: seat, level: 'village' }, peer);
+      this.link.send({ k: 'handoff', reservation: seat, level: 'village', town: lobby.find(target)?.town ?? town }, peer);
       this.link.log(`sent ${peer} home to village ${target}`);
     } catch (err) {
       this.link.error(`sending ${peer} home failed`, err);

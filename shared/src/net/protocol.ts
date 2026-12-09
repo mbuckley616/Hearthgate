@@ -4,12 +4,13 @@ import type { PortalState } from '../game/portal';
 import type { FloorSpec } from '../level/generate';
 import type { HandDungeon } from '../level/handmade';
 import type { PortalChoice } from '../game/portalChoice';
+import type { RoadId, TownId } from '../game/towns';
 import type { BuildingId, VillageSave, VillageView } from '../game/villageSave';
 import type { GearItem, Worn } from '../sim/catalogue';
 import type { PlayerCommand, SimEvent, SimState } from '../sim/types';
 
 /** Bumped when the messages change, so mismatched builds refuse each other politely. */
-export const PROTOCOL_VERSION = 18;
+export const PROTOCOL_VERSION = 19;
 
 /** A joiner's input for one of its ticks, numbered so the host can say which it has applied. */
 export interface SeqCommand {
@@ -74,7 +75,14 @@ export type ToHost =
    * alone again after a party (on), or a friend is back (off). A room on the server that has only them
    * in it sends them home to their browser at the next ring instead of making the next room here.
    */
-  | { k: 'solo'; on: boolean };
+  | { k: 'solo'; on: boolean }
+  /**
+   * The town's gate (towns 4): its owner walks the road out of it, a run of its stretches; the room
+   * checks the road is this town's and the shrine stands at its tier.
+   */
+  | { k: 'road'; road: RoadId }
+  /** The gate's road map (towns 4): the owner takes the party to a town their world has opened, at once. */
+  | { k: 'travel'; town: TownId };
 
 /** Server -> players. */
 export type ToPeer =
@@ -95,7 +103,13 @@ export type ToPeer =
    * browser leaves this room and takes the seat (colyseus.js consumeSeatReservation); `level` says
    * what that room runs, so it can be built before the first snapshot.
    */
-  | { k: 'handoff'; reservation: unknown; level: LevelKind }
+  | { k: 'handoff'; reservation: unknown; level: LevelKind; town?: TownId }
+  /**
+   * The party took the gatehouse's ring at a road's end (towns 4): the browser whose world this is
+   * (`world`, its village save's id) opens the road and the town past it; anyone else's does nothing
+   * (Michael, 4 Dec: a friend's world does not open towns in yours).
+   */
+  | { k: 'walked'; road: RoadId; world: string }
   /**
    * The village this room is (P2), on joining and whenever it changes: whose it is, and whether it is
    * this player's own, whose browser then saves it.

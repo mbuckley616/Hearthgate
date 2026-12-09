@@ -6,6 +6,7 @@ import { floorSpecFor, readRunPlan, type RunPlan } from '../runPlan';
 import type { VillageSave } from '../villageSave';
 import { RoomRules, type RoomLink } from './RoomRules';
 import { villageByCode } from './VillageRules';
+import { isTown, ROAD_DEFS, type TownId } from '../towns';
 
 /**
  * One floor of a generated dungeon run (T4): made when a village's party takes its ring, or when a
@@ -18,6 +19,8 @@ export class FloorRules<Seat = unknown> extends RoomRules<Seat> {
   private homeCode: string;
   readonly plan: RunPlan;
   readonly floor: number;
+  /** The town the run left from (towns 4), where its rings home lead: a road's is the town at its gate. */
+  readonly homeTown: TownId;
 
   get kind() {
     return 'floor' as const;
@@ -39,6 +42,7 @@ export class FloorRules<Seat = unknown> extends RoomRules<Seat> {
     this.homeCode = home;
     this.plan = plan;
     this.floor = floor;
+    this.homeTown = plan.road ? ROAD_DEFS[plan.road]!.from : isTown(options.town) ? options.town : 'hearthwick';
   }
 
   get home(): string {
@@ -81,19 +85,35 @@ export class FloorRules<Seat = unknown> extends RoomRules<Seat> {
   }
 
   protected onPortal(to: PortalTo) {
+    const town = this.homeTown;
     if (to === 'deeper' && this.floor < this.plan.floors) {
       const purse = this.host.runPurse();
       // To the other host the purse rides the away seat's carry (Solo first 3); here, the lobby.
       if (this.goesAway()) {
-        void this.handOff('floor', 'floor', null, { ...this.plan, floor: this.floor + 1, ...(purse ? { carry: { purse } } : {}) });
+        void this.handOff('floor', 'floor', null, { ...this.plan, floor: this.floor + 1, town, ...(purse ? { carry: { purse } } : {}) });
         return;
       }
       if (purse && this.home) this.link.lobby.purses.set(`${this.home}:${this.floor + 1}`, purse);
-      void this.handOff('floor', 'floor', null, { ...this.plan, home: this.home, floor: this.floor + 1 });
+      void this.handOff('floor', 'floor', null, { ...this.plan, home: this.home, floor: this.floor + 1, town });
       return;
     }
+    if (this.roadWalked()) return;
     const home = villageByCode(this.link, this.home);
-    void this.handOff('village', 'village', home ? this.home : null, {});
+    void this.handOff('village', 'village', home ? this.home : null, { town });
+  }
+
+  /**
+   * The ring at a road's gatehouse, once its band has fallen (towns 4): the party walks on into the town
+   * past it, a village room of that town, and the browser whose world the run is opens the road. The
+   * camp's ring home and a wipe's still lead back to the town the road left.
+   */
+  private roadWalked(): boolean {
+    const to = this.roadDone();
+    if (!to) return false;
+    const world = this.runWorld();
+    if (world) this.link.send({ k: 'walked', road: this.plan.road!, world });
+    void this.handOff('village', 'village', null, { town: to });
+    return true;
   }
 
   /**
@@ -105,9 +125,27 @@ export class FloorRules<Seat = unknown> extends RoomRules<Seat> {
     if (bank?.kind === 'banked') villageByCode(this.link, this.home)?.credit(bank.lumber, bank.stone, bank.hench, bank.graveSilver);
   }
 
-  /** The end card's button (D10): this player alone goes back to the village the run left from. */
+  /** The end card's button (D10): this player alone goes back to the village the run left from, or on past a won road's gatehouse. */
   protected onHome(peer: string) {
+    const on = this.roadDone();
+    if (on) {
+      const world = this.runWorld();
+      if (world) this.link.send({ k: 'walked', road: this.plan.road!, world }, peer);
+      void this.handOne(peer, null, on);
+      return;
+    }
     const home = villageByCode(this.link, this.home);
-    void this.handOne(peer, home ? this.home : null);
+    void this.handOne(peer, home ? this.home : null, this.homeTown);
+  }
+
+  /** The town a won road's last stretch leads into (towns 4), or null. */
+  private roadDone(): TownId | null {
+    const def = this.plan.road ? ROAD_DEFS[this.plan.road] : undefined;
+    return def && this.floor >= this.plan.floors && this.host.sim.run.phase === 'won' ? def.to : null;
+  }
+
+  /** Whose world the run is: its home village's owner, or a jump's throwaway world (docs/jump-ins.md). */
+  private runWorld(): string | null {
+    return villageByCode(this.link, this.home)?.village?.id ?? (this.jump ? `jump-${this.jump.id}` : null);
   }
 }

@@ -8,6 +8,7 @@ import { KIND_ROLE } from '../sim/roles';
 import { checkHandDungeon, readDungeon } from '../level/handmade';
 import { BUILDINGS, readVillageSave, type BuildingId } from '../game/villageSave';
 import { readPortalChoice } from '../game/portalChoice';
+import { isRoad, isTown } from '../game/towns';
 import { CHEATS, type Cheat, type SeqCommand, type ToHost } from './protocol';
 import { HENCH_KITS, HERO_CLASSES, canWear, isHenchKit, type HenchKit, type HeroClass } from '../sim/classes';
 
@@ -361,6 +362,10 @@ export function readToHost(v: unknown): ToHost | null {
     }
     case 'dismiss':
       return isHenchKit(v.kit) ? { k: 'dismiss', kit: v.kit } : null;
+    case 'road':
+      return isRoad(v.road) ? { k: 'road', road: v.road } : null;
+    case 'travel':
+      return isTown(v.town) ? { k: 'travel', town: v.town } : null;
     case 'buy':
       return typeof v.uid === 'string' && v.uid.length <= 40 && isNum(v.coin) && v.coin >= 0 ? { k: 'buy', uid: v.uid, coin: Math.floor(v.coin) } : null;
     case 'sell': {
