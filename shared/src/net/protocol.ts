@@ -87,7 +87,8 @@ export type ToHost =
 /** Server -> players. */
 export type ToPeer =
   /** A generated floor (T4) comes with its spec: the browser builds the same floor from it. */
-  | { k: 'welcome'; id: string; floor?: FloorSpec }
+  /** `town`: the town whose square a village room plays (towns 5), absent for Hearthwick's and every other room. */
+  | { k: 'welcome'; id: string; floor?: FloorSpec; town?: TownId }
   | { k: 'refused'; reason: string }
   /**
    * The whole sim (it's plain data by design; on the wire its enemies, players and projectiles are

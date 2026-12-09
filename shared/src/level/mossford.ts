@@ -36,13 +36,14 @@ const mossfordDef: VillageDef = {
       doorX: 0,
       doorWidth: 1.8,
       furniture: [
-        { id: 'sedge-table', minX: -1.3, maxX: 1.3, minZ: -80.45, maxZ: -79.55, height: 0.9 },
-        { id: 'roots-w', minX: -7, maxX: -6.2, minZ: -84.5, maxZ: -77.5, height: 2.6 },
-        { id: 'roots-e', minX: 6.2, maxX: 7, minZ: -84.5, maxZ: -77.5, height: 2.6 },
+        // Hearthwick's pieces by name: the view dresses a shrine's and a store's inside by these ids.
+        { id: 'wren-table', minX: -1.3, maxX: 1.3, minZ: -80.45, maxZ: -79.55, height: 0.9 },
+        { id: 'shelf-w', minX: -7, maxX: -6.2, minZ: -84.5, maxZ: -77.5, height: 2.6 },
+        { id: 'shelf-e', minX: 6.2, maxX: 7, minZ: -84.5, maxZ: -77.5, height: 2.6 },
       ],
     },
     {
-      // Bryn's shop, far east: a counter, one shelf half stocked, crates not yet opened.
+      // Bryn's shop, far east: Aldous's counter, shelf, rack and barrels, as the view dresses a store.
       building: 'store',
       minX: 74,
       maxX: 86,
@@ -53,7 +54,8 @@ const mossfordDef: VillageDef = {
       furniture: [
         { id: 'counter', minX: 77, maxX: 83, minZ: -2.45, maxZ: -1.55, height: 1 },
         { id: 'shelf-n', minX: 75, maxX: 85, minZ: -6, maxZ: -5.3, height: 2.8 },
-        { id: 'crates-e', minX: 84, maxX: 86, minZ: -1, maxZ: 2, height: 1.2 },
+        { id: 'rack-e', minX: 85.3, maxX: 86, minZ: -3.5, maxZ: 1.5, height: 2.2 },
+        { id: 'barrels-w', minX: 74, maxX: 75.6, minZ: -1.5, maxZ: 2, height: 1.1 },
       ],
     },
     {

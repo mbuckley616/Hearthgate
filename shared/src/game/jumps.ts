@@ -483,7 +483,7 @@ export const JUMPS: readonly JumpPoint[] = [
     name: 'Arriving in Mossford',
     question: 'Arriving past the gatehouse, does Mossford read as a second town, and does the gate-warden take you home and back at once?',
     // Towns 4: the town past the first road, half-ruined (Michael's A, 4 Dec: the shrine at I, the rest plots), its
-    // layout Hearthwick's until towns 5 builds its own; the gate-warden's road map lists Hearthwick.
+    // own square since towns 5 (Session 480: Shrine, Store, the Alchemist's ruin, a strongbox); the gate-warden's road map lists Hearthwick.
     run: {},
     floor: 0,
     village: { tiers: { shrine: 1, store: 0, storehouse: 0, tavern: 0 }, lumber: 60, stone: 40, hired: ['bow'], henchLevel: 6, town: 'mossford' },

@@ -1,9 +1,12 @@
 import { tuning } from '../../config/tuning';
 import { village } from '../../level/village';
+import { buildWorld } from '../../level/arena';
+import { townLevel } from '../../level/townLevel';
 import { PROTOCOL_VERSION, type ToHost, type ToPeer } from '../../net/protocol';
 import type { GearItem } from '../../sim/catalogue';
 import { KIT_CLASS, kitOf, type HenchKit, type HeroClass } from '../../sim/classes';
 import type { HenchmanCard } from '../../sim/henchman';
+import { jumpVillage } from '../jumps';
 import { choiceDifficulty, maxDifficulty, randomOpen } from '../portalChoice';
 import { planChoice, planRoad, planRun } from '../runPlan';
 import { isTown, ROAD_DEFS, roadFrom, townsOpened, type TownId } from '../towns';
@@ -70,8 +73,9 @@ export class VillageRules<Seat = unknown> extends RoomRules<Seat> {
    * (the run closed first), it closes after the wait a run's village gives its party.
    */
   open(options: Record<string, unknown>): void {
-    super.open(options);
+    // Named before any hire is placed, so the room can still take the town's own square.
     if (isTown(options.town)) this.nameTown(options.town);
+    super.open(options);
     if (!this.save && this.carry.village && this.fits(this.carry.village)) {
       this.nameTown(this.carry.village.town ?? 'hearthwick');
       this.save = this.carry.village;
@@ -90,6 +94,9 @@ export class VillageRules<Seat = unknown> extends RoomRules<Seat> {
   private nameTown(town: TownId) {
     this.townId = town;
     this.townNamed = true;
+    // Its own square (towns 5), if nobody stands in the room yet; Hearthwick's is the one it was made with.
+    const level = townLevel(town);
+    if (level !== village && this.host.playTown(town, buildWorld(level))) this.link.log(`playing ${town}'s square`);
   }
 
   /** Whether a save is of this town (any, until the room's town is named). */
@@ -254,6 +261,18 @@ export class VillageRules<Seat = unknown> extends RoomRules<Seat> {
     const done: ToPeer = { k: 'upgraded', building: msg.building, tier: tierOf(this.save.tiers, msg.building), coin: cost.coin };
     this.link.send(done, peer);
     this.sendVillageToAll();
+  }
+
+  /**
+   * The first save a hello brings names the town before the host welcomes its sender (towns 5), so the
+   * welcome can name the square the room plays; `onHello` takes the rest after.
+   */
+  onMessage(peer: string, msg: ToHost): void {
+    if (msg.k === 'hello' && msg.version === PROTOCOL_VERSION && !this.townNamed && !this.save) {
+      const save = this.jump ? (jumpVillage(this.jump) ?? msg.village) : msg.village;
+      if (save) this.nameTown(save.town ?? 'hearthwick');
+    }
+    super.onMessage(peer, msg);
   }
 
   private onHello(peer: string, msg: Extract<ToHost, { k: 'hello' }>) {

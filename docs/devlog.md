@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-09: Session 480, Mossford plays its own square (Towns 5, part)
+
+**What changed**
+
+- A village room plays its town's square: `VillageRules.nameTown` asks `townLevel` and, while nobody stands in the room yet, `HostSession.playTown` swaps in that world (a fresh sim on it). The town is named before anyone is placed in all three ways a room learns it: the create options of a hand-off (now read before `super.open` places the hires that came along), and the first hello's save (or a village jump's table), read in `VillageRules.onMessage` before the host welcomes its sender. Once anyone is in, the room keeps the square it has.
+- `welcome` names the town (`town?: TownId`, absent for Hearthwick and every other room), and the page builds that world (`townWorldFor`) so prediction walks the walls the host steps; `Game` rebuilds the views on the new world as it does at a portal.
+- The village view draws Mossford's strongbox (an iron-banded chest at the collider's size, `buildStrongbox`). Mossford's shrine and store insides reuse Hearthwick's furniture ids, since the view dresses those insides by id: with new ids the view threw on entering Mossford and kept Hearthwick's square on screen, which the browser test below caught.
+- Tests: `rooms.test.ts` (a handed-off room, a reloaded room and Hearthwick: the world played, the welcome's town, the spawn), `tests/mossford-square.e2e.ts` (`?jump=mossford` in Chromium: the page's world has the Alchemist, the strongbox and no Tavern, the strongbox is in the scene, no page error).
+
+check green (911), test:net green, the new e2e passes.
+
+**Learned**
+
+- The square's dressing (`SQUARE_FILL`, the crowd's beats, the lamp posts, the fountain) is placed for Hearthwick's square by fixed coordinates, so in Mossford some of it may stand where Hearthwick's buildings were. It needs an eye, not a test: that is the jump's question.
+
+**Next**
+
+- F at the strongbox opens Marta's stash (today only the Storehouse's keeper does). Mossford's Wren menu still lists Hearthwick's story dungeons. Then the screenshot beside `08` (local).
+- jump: mossford (does the square read as its own half-ruined town, and does anything of Hearthwick's dressing stand inside a building or on a path?).
+
 ## 2026-12-09: Session 479, Mossford's own square as level data (Towns 5, part)
 
 **What changed**

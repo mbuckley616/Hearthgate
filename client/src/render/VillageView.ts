@@ -4,7 +4,7 @@ import { tuning } from '@hearthgate/shared/config/tuning';
 import { HIRES } from '@hearthgate/shared/sim/henchman';
 import { HENCH_KITS, KIT_CLASS, KIT_STYLE, type HenchKit } from '@hearthgate/shared/sim/classes';
 import type { World } from '@hearthgate/shared/level/arena';
-import { plotSpot, type Building, type InteriorDef, type Villager } from '@hearthgate/shared/level/village';
+import { plotSpot, STRONGBOX_HALF, type Building, type InteriorDef, type VillageDef, type Villager } from '@hearthgate/shared/level/village';
 import { buildingLook } from '@hearthgate/shared/game/villageSave';
 import { createPlayer } from '@hearthgate/shared/sim/player';
 import type { PlayerState } from '@hearthgate/shared/sim/types';
@@ -137,6 +137,7 @@ export class VillageView {
     if (tuning.look.villageCrowd) this.buildCrowd();
     if (tuning.look.fountain) this.buildFountain(v.well.x, v.well.z, v.well.radius);
     else this.buildWell(v.well.x, v.well.z, v.well.radius);
+    if (v.strongbox) this.buildStrongbox(v.strongbox);
     if (tuning.look.squareLamps) this.buildLamps(h, v.buildings, v.well);
     if (tuning.look.ringDais) this.buildDais(v.portal);
     this.buildWood(h);
@@ -1487,6 +1488,31 @@ export class VillageView {
     // The stone and the kerb are still: joined a material at a time. The braziers keep their own parts.
     mergeRigidParts(dais, new Set(this.daisFlames));
     this.group.add(dais);
+  }
+
+  /** A later town's strongbox (towns 5): an iron-bound chest at the collider's size, its lid gold-banded. */
+  private buildStrongbox(b: NonNullable<VillageDef['strongbox']>): void {
+    const box = new THREE.Group();
+    box.name = 'strongbox';
+    const wood = new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.9 });
+    const iron = new THREE.MeshStandardMaterial({ color: 0x3a3d42, metalness: 0.7, roughness: 0.5 });
+    const w = STRONGBOX_HALF.w * 2;
+    const d = STRONGBOX_HALF.d * 2;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(w, 0.6, d), wood);
+    body.position.y = 0.3;
+    const lid = new THREE.Mesh(new THREE.CylinderGeometry(d / 2, d / 2, w, 12, 1, false, 0, Math.PI), wood);
+    lid.rotation.set(0, 0, Math.PI / 2);
+    lid.position.y = 0.6;
+    box.add(body, lid);
+    for (const x of [-w / 2 + 0.12, w / 2 - 0.12]) {
+      const band = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.62, d + 0.04), iron);
+      band.position.set(x, 0.31, 0);
+      box.add(band);
+    }
+    for (const m of box.children) m.castShadow = m.receiveShadow = true;
+    box.position.set(b.x, 0, b.z);
+    box.rotation.y = b.yawDeg * DEG;
+    this.group.add(box);
   }
 
   private buildWell(x: number, z: number, radius: number): void {
