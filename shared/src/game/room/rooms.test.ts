@@ -119,6 +119,26 @@ describe('the village rules (P2, P4, P5, P10)', () => {
     expect(village(v).tiers.store).toBe(2);
   });
 
+  it("raises Mossford's Alchemist from a plot with what the road paid, and only in Mossford (towns 5)", () => {
+    // The gatehouse's bank: about a hundred lumber and some stone (road-towns), the first build's few.
+    const paid = { lumber: 100, stone: 40 };
+    const first = upgradeCost(1);
+    const moss = make('village', { town: 'mossford' });
+    join(moss, 'a', save({ town: 'mossford', roads: ['hearthwick-mossford'], ...paid, tiers: { shrine: 1, store: 0, storehouse: 0, tavern: 0 } }));
+    expect(village(moss).tiers.alchemist).toBeUndefined();
+    say(moss, 'a', { k: 'upgrade', building: 'alchemist', coin: first.coin });
+    expect(village(moss).tiers.alchemist).toBe(1);
+    expect(village(moss).lumber).toBe(paid.lumber - first.lumber);
+    expect(to(moss, 'a', 'upgraded')).toEqual([{ k: 'upgraded', building: 'alchemist', tier: 1, coin: first.coin }]);
+    expect(last(to(moss, 'a', 'village')).village.tiers.alchemist).toBe(1);
+    // Hearthwick has no Alchemist to raise.
+    const home = make('village');
+    join(home, 'a', save(paid));
+    say(home, 'a', { k: 'upgrade', building: 'alchemist', coin: first.coin });
+    expect(village(home).tiers.alchemist).toBeUndefined();
+    expect(to(home, 'a', 'upgraded')).toHaveLength(0);
+  });
+
   it('sells today\'s shelves once each, for the coin asked, and buys from any bag', () => {
     const v = make('village');
     join(v, 'a', save());

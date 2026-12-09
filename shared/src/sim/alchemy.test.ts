@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { tuning } from '../config/tuning';
 import { arena, buildWorld } from '../level/arena';
-import { readLoadout } from '../net/validate';
+import { readLoadout, readToHost } from '../net/validate';
+import { buildsHere, readVillageSave, tierGives } from '../game/villageSave';
+import { emptyWorld, villageOf, withVillage } from '../game/worldSave';
 import { beltMaxAt, potencyAt } from './alchemy';
 import { addPlayer, type Loadout } from './coop';
 import { emptyMods } from './gear';
@@ -60,5 +62,31 @@ describe("Mossford's Alchemist (towns 5): a longer belt and stronger potions, fr
     drinkBluePotion(s, brewed);
     expect(brewed.magicka - before).toBeCloseTo(Math.min(magickaMax(brewed), magickaMax(brewed) * tuning.loop.bluePotionRestore * 1.2));
     expect(brewed.bluePotions).toBe(tuning.loop.potionMax);
+  });
+});
+
+describe("the Alchemist as Mossford's building (towns 5)", () => {
+  it('a save names its tier once raised, bounded; a plot is absent', () => {
+    const base = { id: 'w', lumber: 0, stone: 0 };
+    expect(readVillageSave({ ...base, tiers: { shrine: 1, alchemist: 2 } })?.tiers.alchemist).toBe(2);
+    expect(readVillageSave({ ...base, tiers: { shrine: 1, alchemist: 0 } })?.tiers.alchemist).toBeUndefined();
+    expect(readVillageSave({ ...base, tiers: { shrine: 1, alchemist: tuning.village.maxTier + 1 } })).toBeNull();
+    expect(readVillageSave({ ...base, tiers: { shrine: 1, forge: 1 } })).toBeNull();
+  });
+
+  it('is built only in Mossford, and says what it gives', () => {
+    expect(buildsHere('alchemist', 'mossford')).toBe(true);
+    expect(buildsHere('alchemist', undefined)).toBe(false);
+    expect(buildsHere('store', 'mossford')).toBe(true);
+    expect(readToHost({ k: 'upgrade', building: 'alchemist', coin: 5 })).toEqual({ k: 'upgrade', building: 'alchemist', coin: 5 });
+    expect(tierGives('alchemist', 2)).toContain('20% stronger');
+    expect(tierGives('alchemist', 2)).toContain(`a belt of ${tuning.loop.potionMax + 1}`);
+  });
+
+  it("the world keeps Mossford's tier, and sends it with Mossford's save", () => {
+    const w = withVillage(emptyWorld('w'), { id: 'w', lumber: 0, stone: 0, town: 'mossford', tiers: { shrine: 1, store: 0, storehouse: 0, tavern: 0, alchemist: 3 } });
+    expect(w.towns.mossford?.tiers.alchemist).toBe(3);
+    expect(villageOf(w, 'mossford').tiers.alchemist).toBe(3);
+    expect(villageOf(w).tiers.alchemist).toBeUndefined();
   });
 });

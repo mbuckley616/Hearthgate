@@ -69,7 +69,7 @@ import { HENCH_KITS, kitOf, type HenchKit } from '@hearthgate/shared/sim/classes
 import { STORY, choiceLabel } from '@hearthgate/shared/game/portalChoice';
 import { ROAD_DEFS, roadFrom, TOWN_NAMES, townsOpened, type TownId } from '@hearthgate/shared/game/towns';
 import { BUILDING_NAMES, capital, roman } from '../ui/villageWords';
-import { bankHenchmen, tierGives, upgradeProblem, villageUpgradeCost, type BuildingId } from '@hearthgate/shared/game/villageSave';
+import { bankHenchmen, tierGives, tierOf, upgradeProblem, villageUpgradeCost, type BuildingId } from '@hearthgate/shared/game/villageSave';
 import { amountsOf, type Amounts } from '../ui/costIcons';
 import { Settings } from '../ui/Settings';
 import { TitleScreen } from '../ui/TitleScreen';
@@ -774,7 +774,7 @@ export class Game {
     if (this.keeperNote) return this.keeperNote;
     if (near.gate) return this.gateLine();
     const building = near.building!;
-    if (this.session.village!.view.tiers[building] < 1) return `The ${BUILDING_NAMES[building]} will stand here.`;
+    if (tierOf(this.session.village!.view.tiers, building) < 1) return `The ${BUILDING_NAMES[building]} will stand here.`;
     return near.line;
   }
 
@@ -797,7 +797,7 @@ export class Game {
               : { id: 'menu', icon: 'hire', label: 'Hire', blocked: 'From tier II' }
             : { id: 'menu', icon: 'stash', label: 'Stash', ...(v.yours ? {} : { blocked: 'In your own village' }) };
     const leave: KeeperChoice = { id: 'leave', icon: 'leave', label: 'Leave' };
-    const tier = v.view.tiers[building];
+    const tier = tierOf(v.view.tiers, building);
     if (tier < 1) return [{ id: 'path', icon: 'build', label: 'Build', cost: { need: amountsOf(villageUpgradeCost(v.view, 1)), have: this.villageHave() } }, leave];
     const top = tuning.village.maxTier;
     const build: KeeperChoice = { id: 'path', icon: 'build', label: 'Build', detail: tier >= top ? `Tier ${roman(tier)}, the top` : `Tier ${roman(tier)} of ${roman(top)}` };
@@ -807,7 +807,7 @@ export class Game {
   /** The tier path's buttons: build the next tier (greyed with why it cannot be), or back to the keeper. */
   private pathChoices(building: BuildingId): KeeperChoice[] {
     const v = this.session.village!;
-    const tier = v.view.tiers[building];
+    const tier = tierOf(v.view.tiers, building);
     const back: KeeperChoice = { id: 'back', icon: 'back', label: 'Back' };
     if (tier >= tuning.village.maxTier) return [{ id: 'confirm', icon: 'build', label: `Tier ${roman(tier)}`, blocked: 'The top, for now' }, back];
     const need = amountsOf(villageUpgradeCost(v.view, tier + 1));
@@ -828,7 +828,7 @@ export class Game {
     if (!this.keeperPath || !near.building) return undefined;
     const v = this.session.village!;
     const building = near.building;
-    const tier = v.view.tiers[building];
+    const tier = tierOf(v.view.tiers, building);
     const steps: TierStep[] = [];
     for (let t = 1; t <= tuning.village.maxTier; t++) {
       const c = t > 1 || tier < 1 ? villageUpgradeCost(v.view, t) : null;
@@ -865,7 +865,7 @@ export class Game {
     if (id === 'leave' || !near?.building || !v) return this.closeKeeper();
     if (id === 'path') this.turnKeeper(near, true);
     else if (id === 'back') this.turnKeeper(near, false);
-    else if (id === 'menu' && v.view.tiers[near.building] >= 1) {
+    else if (id === 'menu' && tierOf(v.view.tiers, near.building) >= 1) {
       this.keeperCard.close();
       this.openKeeperMenu(near);
       this.updateOverlay();

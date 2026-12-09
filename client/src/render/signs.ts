@@ -7,7 +7,7 @@ import * as THREE from 'three';
  * pixels, not a canvas, so the checks (`tests/village-signs.ts`) can read it in node.
  */
 export const SIGN_SIZE = 32;
-export type SignIcon = 'sack' | 'mug' | 'chest' | 'ring';
+export type SignIcon = 'sack' | 'mug' | 'chest' | 'ring' | 'flask';
 
 export const SIGN_WOOD = 0x3a2416;
 export const SIGN_EDGE = 0x1e120a;
@@ -16,7 +16,7 @@ export const SIGN_STUD = 0xe8c050;
 export const STUD_ROW = 27;
 
 /** Each icon's main colour, for the checks. */
-export const ICON_COLOUR: Record<SignIcon, number> = { sack: 0xc8a070, mug: 0xb07a40, chest: 0x8a5a32, ring: 0xa274ff };
+export const ICON_COLOUR: Record<SignIcon, number> = { sack: 0xc8a070, mug: 0xb07a40, chest: 0x8a5a32, ring: 0xa274ff, flask: 0x58c890 };
 
 export function signPixels(icon: SignIcon, tier: number): Uint8Array {
   const n = SIGN_SIZE;
@@ -74,6 +74,14 @@ export function signPixels(icon: SignIcon, tier: number): Uint8Array {
       rect(10, 9, 11, 23, 0x2a2a30);
       rect(20, 9, 21, 23, 0x2a2a30);
       rect(15, 12, 16, 16, SIGN_STUD);
+      break;
+    }
+    case 'flask': {
+      // The Alchemist's (towns 5): a round-bellied flask, its narrow neck stoppered, a pale shine on the glass.
+      disc(15.5, 17, 7, main);
+      rect(13, 6, 18, 10, main);
+      rect(12, 4, 19, 5, 0x8a5a32);
+      rect(12, 13, 13, 15, 0xd8ffe8);
       break;
     }
     case 'ring': {

@@ -73,7 +73,7 @@ interface TierMarks {
 }
 
 /** Each building's hanging sign (look 4). */
-const SIGN_ICONS: Record<Building['id'], SignIcon> = { store: 'sack', tavern: 'mug', storehouse: 'chest', shrine: 'ring' };
+const SIGN_ICONS: Record<Building['id'], SignIcon> = { store: 'sack', tavern: 'mug', storehouse: 'chest', shrine: 'ring', alchemist: 'flask' };
 
 /** The keepers dressed for their trades (look 3), by villager id; Wren is the seer. */
 const KEEPER_TRADES: Partial<Record<string, Trade>> = { storekeeper: 'merchant', innkeeper: 'innkeeper', warden: 'warden' };
@@ -547,6 +547,7 @@ export class VillageView {
       store: [150, 70, 48],
       storehouse: [120, 92, 64],
       tavern: [140, 60, 42],
+      alchemist: [62, 104, 82],
     };
     const roof = new THREE.Mesh(roofGeo, standard(roofTextures(length, span, colour[b.id], b.id.length * 13 + 7), 1.6, 0.8));
     roof.position.set(cx, b.height, cz);
@@ -969,7 +970,7 @@ export class VillageView {
     const icon = SIGN_ICONS[b.id];
     // Along the face from the door: where each front has room (the Tavern's old stag board, the
     // Storehouse's coin, past the end of the store's awning, beside the shrine's arch).
-    const along = { store: 3.5, storehouse: 1.3, tavern: -doorW / 2 - 1.2, shrine: doorW / 2 + 1.1 }[b.id];
+    const along = { store: 3.5, storehouse: 1.3, tavern: -doorW / 2 - 1.2, shrine: doorW / 2 + 1.1, alchemist: 1.3 }[b.id];
     const y = doorH + (b.id === 'shrine' ? 0.6 : 0.55);
     const at = (o: number, dy: number) => new THREE.Vector3(b.door.x, y + dy, b.door.z).addScaledVector(side, along).addScaledVector(out, o);
     const arm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.3), IRON());
@@ -1139,7 +1140,7 @@ export class VillageView {
    * Show each building's tier (P4): its pennants and the numeral on its sign. A building whose ceremony
    * is still raising its scaffold keeps the tier it had until the reveal.
    */
-  setTiers(tiers: Record<Building['id'], number>): void {
+  setTiers(tiers: Partial<Record<Building['id'], number>>): void {
     for (const [id, m] of this.tierMarks) {
       m.wanted = tiers[id] ?? 1;
       const rite = this.rite;
@@ -1796,6 +1797,7 @@ const INTERIOR_STYLE: Record<Building['id'], { floor: 'plank' | 'stone'; floorTi
   store: { floor: 'plank', floorTint: 0xb89a7a, walls: 'timber', wallTint: 0xe0d0b8 },
   storehouse: { floor: 'stone', floorTint: 0x8a8a90, walls: 'plank', wallTint: 0x8a7a68 },
   tavern: { floor: 'plank', floorTint: 0x9a7452, walls: 'timber', wallTint: 0xb89878 },
+  alchemist: { floor: 'stone', floorTint: 0x7a8a7e, walls: 'timber', wallTint: 0xc8d0b8 },
 };
 
 // Made once each the first time an interior asks: the materials its props share.

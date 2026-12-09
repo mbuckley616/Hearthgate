@@ -8,7 +8,7 @@ import { choiceDifficulty, maxDifficulty, randomOpen } from '../portalChoice';
 import { planChoice, planRoad, planRun } from '../runPlan';
 import { isTown, ROAD_DEFS, roadFrom, townsOpened, type TownId } from '../towns';
 import { buyPrice, dailyStock, sellPrice, storeDay } from '../store';
-import { applyUpgrade, bankHenchmen, companionTier, henchmanCap, materialOf, plotsOf, tavernHenchmen, upgradeProblem, villageView, type VillageSave } from '../villageSave';
+import { applyUpgrade, bankHenchmen, companionTier, henchmanCap, materialOf, plotsOf, tavernHenchmen, tierOf, upgradeProblem, villageView, type VillageSave } from '../villageSave';
 import { RoomRules, type RoomLink } from './RoomRules';
 
 /** How long an empty village waits for its party after their run closes (their seats are on the way). */
@@ -250,8 +250,8 @@ export class VillageRules<Seat = unknown> extends RoomRules<Seat> {
     // A higher Tavern lifts its hires' cap at once (P12), and its top tier quickens them.
     if (msg.building === 'tavern') this.settleHenchmen();
     this.settlePlots();
-    this.link.log(`${msg.building} raised to tier ${this.save.tiers[msg.building]}`);
-    const done: ToPeer = { k: 'upgraded', building: msg.building, tier: this.save.tiers[msg.building], coin: cost.coin };
+    this.link.log(`${msg.building} raised to tier ${tierOf(this.save.tiers, msg.building)}`);
+    const done: ToPeer = { k: 'upgraded', building: msg.building, tier: tierOf(this.save.tiers, msg.building), coin: cost.coin };
     this.link.send(done, peer);
     this.sendVillageToAll();
   }

@@ -549,7 +549,7 @@ export function jumpVillage(j: JumpPoint): VillageSave | null {
   const hench: Partial<Record<HenchKit, number>> = {};
   for (const k of v.hired) hench[k] = xp;
   const tiers = { ...v.tiers };
-  for (const b of Object.keys(tiers) as (keyof typeof tiers)[]) tiers[b] = Math.min(tuning.village.maxTier, tiers[b]);
+  for (const b of Object.keys(tiers) as (keyof typeof tiers)[]) tiers[b] = Math.min(tuning.village.maxTier, tiers[b] ?? 0);
   // A town past a road (towns 4) has had its road walked.
   const road = v.town ? roadTo(v.town) : null;
   // Its companions answer to Hearthwick's Tavern, a tier that hires the jump's own.

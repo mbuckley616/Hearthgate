@@ -8,7 +8,7 @@ import { joinLoose } from '../client/src/render/merge';
 import { CROWD, beatAt, crowdGeometry, crowdMaterial } from '../client/src/render/crowd';
 import { FOUNTAIN, GATEHOUSE, ICON_COLOUR, SQUARE_FILL, WALL_TIER, stoneWallUp, LAMP_RIM, daisBraziers, lampPosts, SIGN_EDGE, SIGN_SIZE, SIGN_STUD, STUD_ROW, signAt, signPixels, type SignIcon } from '../client/src/render/signs';
 
-const ICONS: SignIcon[] = ['sack', 'mug', 'chest', 'ring'];
+const ICONS: SignIcon[] = ['sack', 'mug', 'chest', 'ring', 'flask'];
 const count = (data: Uint8Array, colour: number, rows: [number, number] = [0, SIGN_SIZE - 1]) => {
   let n = 0;
   for (let r = rows[0]; r <= rows[1]; r++) for (let x = 0; x < SIGN_SIZE; x++) if (signAt(data, x, r) === colour) n++;
@@ -25,8 +25,8 @@ for (const icon of ICONS) {
   for (let r = 0; r < SIGN_SIZE; r++) for (let x = 0; x < SIGN_SIZE; x++) mask += signAt(d, x, r) === ICON_COLOUR[icon] ? '1' : '0';
   shapes.add(mask);
 }
-assert.equal(shapes.size, ICONS.length, 'four different shapes, not one in four colours');
-console.log('ok    a sack, a mug, a chest and the ring, each its own shape');
+assert.equal(shapes.size, ICONS.length, 'five different shapes, not one in five colours');
+console.log('ok    a sack, a mug, a chest, the ring and a flask, each its own shape');
 
 // The tier as studs along the foot: one, two, three, four; none above the foot.
 for (const icon of ICONS)

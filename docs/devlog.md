@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-09: Session 478, the Alchemist as Mossford's building (Towns 5, part)
+
+**What changed**
+
+- `alchemist` is a building: a town's own, past Hearthwick's four (`TOWN_BUILDINGS`, `BUILDING_TOWN`), built only in Mossford (`buildsHere`, which `upgradeProblem` asks, so the room refuses it anywhere else). A save names its tier once raised and leaves it out while a plot (`Tiers`, `tierOf`); `readVillageSave` takes it within bounds. Its first build is a plot's price (10 lumber, 8 stone, a little coin), well inside what the road's gatehouse banks; tiers II to IV are every building's, Mossford's tier III and IV asking grave silver, then ember ore and rime crystal (towns 2's table).
+- The world keeps Mossford's tier with the town and sends it in Mossford's save, and the browser puts it on its loadout (`Profile.alchemy`, `Loadout.alchemy`), so Session 477's longer belt and stronger potions now reach the fight once the Alchemist stands.
+- What it gives in the keeper's words ("potions 20% stronger and a belt of 4 of each, wherever you go"), a flask on its hanging sign, a green roof and a stone floor for its inside, ready for the layout to place it.
+- Tests: `rooms.test.ts` (a Mossford room raises the Alchemist from a plot with the road's pay; Hearthwick's refuses), `alchemy.test.ts` (the save's bounds, Mossford only, the world's copy), `village-signs.ts` (five icons, five shapes).
+
+check green (903), test:net green.
+
+**Learned**
+
+- Hearthwick's four stay required in every save and the town's own building is optional, so no save from before needs a migration and every test fixture still types.
+
+**Next**
+
+- Towns 5, the rest: Mossford's own layout, half-ruined (the Shrine, the Store, the Alchemist with its keeper outside the ruin, a strongbox to Marta's stash; no Tavern or Storehouse), which puts the Alchemist where F reaches it; then its Wren menu. Nothing to judge by eye until the layout: no jump yet.
+
 ## 2026-12-09: Session 477, the Alchemist's tiers in the fight (Towns 5, part)
 
 **What changed**

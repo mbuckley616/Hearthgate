@@ -7,7 +7,7 @@ import { attunementProblem, cardsProblem, slotsProblem } from '../sim/cards';
 import { DAMAGE_TYPES, type DamageType, type PlayerCommand } from '../sim/types';
 import { KIND_ROLE } from '../sim/roles';
 import { checkHandDungeon, readDungeon } from '../level/handmade';
-import { BUILDINGS, readVillageSave, type BuildingId } from '../game/villageSave';
+import { ALL_BUILDINGS, readVillageSave, type BuildingId } from '../game/villageSave';
 import { readPortalChoice } from '../game/portalChoice';
 import { isRoad, isTown } from '../game/towns';
 import { CHEATS, type Cheat, type SeqCommand, type ToHost } from './protocol';
@@ -383,7 +383,7 @@ export function readToHost(v: unknown): ToHost | null {
       return choice ? { k: 'portal', choice } : null;
     }
     case 'upgrade':
-      return BUILDINGS.includes(v.building as BuildingId) && isNum(v.coin) && v.coin >= 0 ? { k: 'upgrade', building: v.building as BuildingId, coin: Math.floor(v.coin) } : null;
+      return ALL_BUILDINGS.includes(v.building as BuildingId) && isNum(v.coin) && v.coin >= 0 ? { k: 'upgrade', building: v.building as BuildingId, coin: Math.floor(v.coin) } : null;
     default:
       return null;
   }

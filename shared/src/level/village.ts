@@ -14,7 +14,8 @@ import type { Collider } from './geometry';
  */
 
 export interface Building {
-  id: 'shrine' | 'store' | 'storehouse' | 'tavern';
+  /** Hearthwick's four, and a later town's own building (towns 5: Mossford's Alchemist). */
+  id: 'shrine' | 'store' | 'storehouse' | 'tavern' | 'alchemist';
   name: string;
   minX: number;
   maxX: number;

@@ -22,7 +22,7 @@ import type { Loadout } from '@hearthgate/shared/sim/coop';
 import { bagRoomOf, materialSpaces, roomFor, type Materials } from '@hearthgate/shared/sim/bagRoom';
 import type { PlayerState } from '@hearthgate/shared/sim/types';
 import { jumpClass, jumpVillage, jumpWorn, jumpXp, type JumpPoint } from '@hearthgate/shared/game/jumps';
-import { emptyVillage, pocketSpaces, stashSpaces, type VillageSave } from '@hearthgate/shared/game/villageSave';
+import { BUILDING_TOWN, emptyVillage, pocketSpaces, stashSpaces, tierOf, type VillageSave } from '@hearthgate/shared/game/villageSave';
 import { emptyWorld, migrateVillage, openRoad, openTowns, readWorldSave, villageOf, withVillage, type WorldSave } from '@hearthgate/shared/game/worldSave';
 import type { RoadId, TownId } from '@hearthgate/shared/game/towns';
 import { championPointsEarned } from '@hearthgate/shared/sim/champion';
@@ -856,8 +856,20 @@ export class Profile {
       look: lookOf(this.data.worn),
       ...(this.data.potions ? { potions: this.data.potions } : {}),
       ...(this.data.bluePotions ? { bluePotions: this.data.bluePotions } : {}),
+      ...(this.alchemy() ? { alchemy: this.alchemy() } : {}),
       bagRoom: bagRoomOf(this.emptyPastPocket(), this.materials()),
     };
+  }
+
+  /**
+   * Mossford's Alchemist tier in this world (towns 5), which lengthens the belt and strengthens potions
+   * wherever the hero goes: the town being played if it is Mossford (its tiers are fresher than the
+   * world's copy), else the world's.
+   */
+  alchemy(): number {
+    const town = BUILDING_TOWN.alchemist;
+    const tiers = (this.village.town ?? 'hearthwick') === town ? this.village.tiers : this.world.towns[town]?.tiers;
+    return tiers ? tierOf(tiers, 'alchemist') : 0;
   }
 
   /** Pull XP earned in the sim back into the profile. */

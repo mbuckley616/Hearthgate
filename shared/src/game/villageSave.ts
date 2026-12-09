@@ -1,4 +1,5 @@
 import { tuning } from '../config/tuning';
+import { beltMaxAt, potencyAt } from '../sim/alchemy';
 import { HENCH_KITS, isHenchKit, type HenchKit } from '../sim/classes';
 import type { Building } from '../level/village';
 import type { GearItem, Worn } from '../sim/catalogue';
@@ -18,7 +19,26 @@ export type BuildingId = Building['id'];
 export const MATERIALS = ['graveSilver', 'heartwood', 'emberOre', 'rimeCrystal'] as const;
 export type Material = (typeof MATERIALS)[number];
 export type Materials = Partial<Record<Material, number>>;
-export const BUILDINGS: readonly BuildingId[] = ['shrine', 'store', 'storehouse', 'tavern'];
+/** Hearthwick's four: every save names their tiers. */
+export const BUILDINGS = ['shrine', 'store', 'storehouse', 'tavern'] as const satisfies readonly BuildingId[];
+export type CoreBuildingId = (typeof BUILDINGS)[number];
+/**
+ * A town's own building past Hearthwick's four (towns.md, "The four towns"): Mossford's Alchemist
+ * (towns 5). A save names its tier once it stands; absent is a plot.
+ */
+export const TOWN_BUILDINGS = ['alchemist'] as const satisfies readonly BuildingId[];
+export type TownBuildingId = (typeof TOWN_BUILDINGS)[number];
+/** Every building a save may name. */
+export const ALL_BUILDINGS: readonly BuildingId[] = [...BUILDINGS, ...TOWN_BUILDINGS];
+/** Which town's own building each is: it is built only there. */
+export const BUILDING_TOWN: Record<TownBuildingId, TownId> = { alchemist: 'mossford' };
+/** A town's tiers: Hearthwick's four always, a town's own building once it is raised. */
+export type Tiers = Record<CoreBuildingId, number> & Partial<Record<TownBuildingId, number>>;
+/** A building's tier in a save, a town's own building a plot (0) until raised. */
+export const tierOf = (tiers: Tiers, b: BuildingId): number => tiers[b] ?? 0;
+/** Whether this building can be raised in this town: Hearthwick's four anywhere today, a town's own building only there. */
+export const buildsHere = (b: BuildingId, town: TownId | undefined): boolean =>
+  !(TOWN_BUILDINGS as readonly string[]).includes(b) || BUILDING_TOWN[b as TownBuildingId] === (town ?? 'hearthwick');
 
 export interface VillageSave {
   /** Which browser's village this is: made once when the save is, never shown to anyone else. */
@@ -29,7 +49,7 @@ export interface VillageSave {
    * Each starting building's tier, 1 to village.maxTier (P4 spends lumber, stone and coin on them);
    * 0 is an empty plot (Michael, 31 Oct, A), which the shrine never is.
    */
-  tiers: Record<BuildingId, number>;
+  tiers: Tiers;
   /**
    * The Tavern's henchmen's XP, by kit (P12; one name a kit, HIRES): banked with a floor as finds are,
    * so a hire comes back at the level it banked. Absent until one has banked.
@@ -87,7 +107,7 @@ export function emptyVillage(id: string): VillageSave {
 export const minTier = (b: BuildingId) => (b === 'shrine' ? 1 : 0);
 
 /** The buildings still an empty plot. */
-export const plotsOf = (tiers: Record<BuildingId, number>): BuildingId[] => BUILDINGS.filter((b) => tiers[b] < 1);
+export const plotsOf = (tiers: Tiers): CoreBuildingId[] => BUILDINGS.filter((b) => tiers[b] < 1);
 
 const MAX_STOCK = 10_000_000;
 
@@ -105,9 +125,15 @@ export function readVillageSave(v: unknown): VillageSave | null {
   if (lumber === null || stone === null) return null;
   if (typeof o.tiers !== 'object' || o.tiers === null) return null;
   const given = o.tiers as Record<string, unknown>;
-  if (Object.keys(given).some((k) => !BUILDINGS.includes(k as BuildingId))) return null;
+  if (Object.keys(given).some((k) => !ALL_BUILDINGS.includes(k as BuildingId))) return null;
   // A save from before the plots names every tier; one that leaves a building out had it built.
-  const tiers: Record<BuildingId, number> = { shrine: 1, store: 1, storehouse: 1, tavern: 1 };
+  const tiers: Tiers = { shrine: 1, store: 1, storehouse: 1, tavern: 1 };
+  for (const b of TOWN_BUILDINGS) {
+    const t = given[b];
+    if (t === undefined) continue;
+    if (typeof t !== 'number' || !Number.isInteger(t) || t < 0 || t > tuning.village.maxTier) return null;
+    if (t > 0) tiers[b] = t;
+  }
   for (const b of BUILDINGS) {
     const t = given[b];
     if (t === undefined) continue;
@@ -253,7 +279,8 @@ export function villageUpgradeCost(view: Pick<VillageSave, 'town' | 'roads'>, ti
 
 /** Why the owner cannot raise this building now, or null: the top tier, or too little of something. */
 export function upgradeProblem(view: VillageView, building: BuildingId, coin: number): string | null {
-  const tier = view.tiers[building];
+  if (!buildsHere(building, view.town)) return 'not built in this town';
+  const tier = tierOf(view.tiers, building);
   if (tier >= tuning.village.maxTier) return 'at its highest tier';
   const c = villageUpgradeCost(view, tier + 1);
   if (view.lumber < c.lumber) return `${c.lumber - view.lumber} more lumber`;
@@ -268,7 +295,7 @@ export function upgradeProblem(view: VillageView, building: BuildingId, coin: nu
 
 /** Raise a building a tier, paying its lumber, stone and materials (the coin is the owner's, in their save). */
 export function applyUpgrade(save: VillageSave, building: BuildingId): Cost {
-  const c = villageUpgradeCost(save, save.tiers[building] + 1);
+  const c = villageUpgradeCost(save, tierOf(save.tiers, building) + 1);
   save.lumber -= c.lumber;
   save.stone -= c.stone;
   if (c.materials) {
@@ -279,7 +306,7 @@ export function applyUpgrade(save: VillageSave, building: BuildingId): Cost {
     }
     save.materials = left;
   }
-  save.tiers[building]++;
+  save.tiers[building] = tierOf(save.tiers, building) + 1;
   return c;
 }
 
@@ -323,6 +350,8 @@ export function buildingLook(building: BuildingId, tier: number): BuildingLook {
       return { stone: false, stoneBase: false, dormers: up, chimneys: up ? 1 : 0 };
     case 'tavern':
       return { stone: false, stoneBase: up, dormers: up, chimneys: up ? 2 : 1 };
+    case 'alchemist':
+      return { stone: up, stoneBase: !up, dormers: false, chimneys: 1 };
   }
 }
 
@@ -341,6 +370,10 @@ export function tierGives(building: BuildingId, tier: number): string {
       const cap = `, up to level ${henchmanCap(tier)}`;
       if (n === 0) return 'a fire and a bed; henchmen for hire from tier II';
       return tier >= 4 ? `three henchmen, quicker on their feet${cap}` : `${n} ${n === 1 ? 'henchman' : 'henchmen'} for hire${cap}`;
+    }
+    case 'alchemist': {
+      const strength = Math.round((potencyAt(tier) - 1) * 100);
+      return `potions ${strength}% stronger and a belt of ${beltMaxAt(tier)} of each, wherever you go`;
     }
   }
 }

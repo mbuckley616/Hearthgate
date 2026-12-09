@@ -1,7 +1,7 @@
 import { amountsOf, canPay, costRow, LOCK_ICON, RESOURCES, resourceIcon, type Amounts } from './costIcons';
 import { PromptStrip } from './prompts';
 import { tuning } from '@hearthgate/shared/config/tuning';
-import { BUILDINGS, tierGives, villageUpgradeCost, type BuildingId, type VillageView } from '@hearthgate/shared/game/villageSave';
+import { BUILDINGS, tierGives, tierOf, villageUpgradeCost, type BuildingId, type CoreBuildingId, type VillageView } from '@hearthgate/shared/game/villageSave';
 import type { VillageDef } from '@hearthgate/shared/level/village';
 import type { ActionFrame } from '../input/actions';
 import { BUILDING_NAMES, capital, roman } from './villageWords';
@@ -57,7 +57,7 @@ export class VillageMap {
     this.plan.addEventListener('click', (e) => {
       const el = (e.target as Element).closest<SVGElement>('[data-b]');
       if (!el) return;
-      this.at = BUILDINGS.indexOf(el.dataset.b as BuildingId);
+      this.at = BUILDINGS.indexOf(el.dataset.b as CoreBuildingId);
       this.render();
     });
     document.body.appendChild(this.root);
@@ -115,7 +115,7 @@ export class VillageMap {
       .map((b) => {
         const cx = (b.minX + b.maxX) / 2;
         const cz = (b.minZ + b.maxZ) / 2;
-        const tier = d.view.tiers[b.id];
+        const tier = tierOf(d.view.tiers, b.id);
         return `<g class="vm-building${b.id === chosen ? ' chosen' : ''}" data-b="${b.id}">
           <rect x="${b.minX}" y="${b.minZ}" width="${b.maxX - b.minX}" height="${b.maxZ - b.minZ}" rx="0.4"/>
           <text x="${cx}" y="${cz - 0.4}" class="vm-name">${BUILDING_NAMES[b.id]}</text>
@@ -135,7 +135,7 @@ export class VillageMap {
   }
 
   private details(b: BuildingId, d: VillageMapData): string {
-    const tier = d.view.tiers[b];
+    const tier = tierOf(d.view.tiers, b);
     const keeper = d.def.villagers.find((v) => v.building === b)?.name ?? 'its keeper';
     const now = tier < 1 ? `<p>${capital(tierGives(b, tier))}.</p>` : `<p>Tier <b>${roman(tier)}</b>: ${tierGives(b, tier)}.</p>`;
     const have: Amounts = { lumber: d.view.lumber, stone: d.view.stone, coin: d.coin, ...d.view.materials };
