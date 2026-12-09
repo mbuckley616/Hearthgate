@@ -68,7 +68,7 @@ import { HIRES } from '@hearthgate/shared/sim/henchman';
 import { HENCH_KITS, kitOf, type HenchKit } from '@hearthgate/shared/sim/classes';
 import { STORY, choiceLabel } from '@hearthgate/shared/game/portalChoice';
 import { BUILDING_NAMES, capital, roman } from '../ui/villageWords';
-import { bankHenchmen, tierGives, upgradeCost, upgradeProblem, type BuildingId } from '@hearthgate/shared/game/villageSave';
+import { bankHenchmen, tierGives, upgradeProblem, villageUpgradeCost, type BuildingId } from '@hearthgate/shared/game/villageSave';
 import { amountsOf, type Amounts } from '../ui/costIcons';
 import { Settings } from '../ui/Settings';
 import { TitleScreen } from '../ui/TitleScreen';
@@ -782,7 +782,7 @@ export class Game {
             : { id: 'menu', icon: 'stash', label: 'Stash', ...(v.yours ? {} : { blocked: 'In your own village' }) };
     const leave: KeeperChoice = { id: 'leave', icon: 'leave', label: 'Leave' };
     const tier = v.view.tiers[building];
-    if (tier < 1) return [{ id: 'path', icon: 'build', label: 'Build', cost: { need: amountsOf(upgradeCost(1)), have: this.villageHave() } }, leave];
+    if (tier < 1) return [{ id: 'path', icon: 'build', label: 'Build', cost: { need: amountsOf(villageUpgradeCost(v.view, 1)), have: this.villageHave() } }, leave];
     const top = tuning.village.maxTier;
     const build: KeeperChoice = { id: 'path', icon: 'build', label: 'Build', detail: tier >= top ? `Tier ${roman(tier)}, the top` : `Tier ${roman(tier)} of ${roman(top)}` };
     return [menu, build, leave];
@@ -794,7 +794,7 @@ export class Game {
     const tier = v.view.tiers[building];
     const back: KeeperChoice = { id: 'back', icon: 'back', label: 'Back' };
     if (tier >= tuning.village.maxTier) return [{ id: 'confirm', icon: 'build', label: `Tier ${roman(tier)}`, blocked: 'The top, for now' }, back];
-    const need = amountsOf(upgradeCost(tier + 1));
+    const need = amountsOf(villageUpgradeCost(v.view, tier + 1));
     const have = this.villageHave();
     // Short of the price, the cost row's ember icons say so (menus 4): the choice is locked, with no sentence.
     const confirm: KeeperChoice = {
@@ -815,7 +815,7 @@ export class Game {
     const tier = v.view.tiers[building];
     const steps: TierStep[] = [];
     for (let t = 1; t <= tuning.village.maxTier; t++) {
-      const c = t > 1 || tier < 1 ? upgradeCost(t) : null;
+      const c = t > 1 || tier < 1 ? villageUpgradeCost(v.view, t) : null;
       const state = t < tier ? 'built' : t === tier ? 'current' : t === tier + 1 ? 'next' : 'later';
       steps.push({
         tier: roman(t),

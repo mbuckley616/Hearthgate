@@ -2,6 +2,27 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-09: Session 471, towns and roads in the saves and the run plan (Towns 4, part)
+
+**What changed**
+
+- `shared/src/game/towns.ts`: the towns and roads by name (moved out of `worldSave.ts`, which re-exports them, so the village save can read them without a cycle), `ROAD_DEFS` (the first road: Hearthwick to Mossford, two stretches, the shrine at II, the Hollow Crown's fall), `roadFrom`, `roadTo`, `townsOpened`.
+- `VillageSave` gains `town` (absent is Hearthwick, so every save before today reads as it did) and `roads` (the owner's walked roads, sent with every town so its room knows where the road map may go). `readVillageSave` refuses a town or road there is not; `villageView` passes both on.
+- `WorldSave.at`, the town last played, kept only while that town is open. `villageOf(world, town)` names the town and the roads; `withVillage` folds a save back into the town it names. `openRoad(world, road)`: the road walked and the town past it opened half-ruined (Michael's A, 4 Dec: the shrine at I, the rest plots; Mossford's own building is towns 5's); walking it again changes nothing.
+- Michael's B (7 Dec): tier III and IV ask other towns' materials once the road to Mossford is walked (`materialPricesOn`, `villageUpgradeCost` by the village's town and roads); the panel's `village.materialPrices` still turns it on early. The keepers' cards and the village map price by the village they show.
+- `RunPlan.road` and `planRoad`: a road is a run of its stretches (`FloorSpec.road`, medium, the first difficulty), the last ending at the gatehouse; `readRunPlan` reads it back from a room's create options, never as a hand-built dungeon.
+- Tests: `towns.test.ts` (7): the road's names and towns, opening a road once, each town's village save with one purse and its own tiers folded back, the saves' new fields read and refused, `at`, the material prices on the road, a road's plan and its stretches from create options.
+
+check green (886).
+
+**Learned**
+
+- Naming the town inside the village save, rather than beside it, keeps every room message as it was: the hello, the carry and the village message all already carry a `VillageSave`.
+
+**Next**
+
+- The room rules: a village room per town, the gate's road walked as a run, the gatehouse's ring seating the party in the town past it, travel between opened towns.
+
 ## 2026-12-08: Session 470, the split hall on typed floors (Dungeon scale 6)
 
 **What changed**

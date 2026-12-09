@@ -1,7 +1,7 @@
 import { amountsOf, canPay, costRow, LOCK_ICON, RESOURCES, resourceIcon, type Amounts } from './costIcons';
 import { PromptStrip } from './prompts';
 import { tuning } from '@hearthgate/shared/config/tuning';
-import { BUILDINGS, tierGives, upgradeCost, type BuildingId, type VillageView } from '@hearthgate/shared/game/villageSave';
+import { BUILDINGS, tierGives, villageUpgradeCost, type BuildingId, type VillageView } from '@hearthgate/shared/game/villageSave';
 import type { VillageDef } from '@hearthgate/shared/level/village';
 import type { ActionFrame } from '../input/actions';
 import { BUILDING_NAMES, capital, roman } from './villageWords';
@@ -143,7 +143,7 @@ export class VillageMap {
     const shown = RESOURCES.filter((r) => r === 'lumber' || r === 'stone' || r === 'coin' || (have[r] ?? 0) > 0);
     const stock = `<p class="vm-stock">${shown.map((r) => `<span class="cost-part">${resourceIcon(r)}<b>${have[r] ?? 0}</b></span>`).join('')}</p>`;
     if (tier >= tuning.village.maxTier) return `<h3>${BUILDING_NAMES[b]}</h3>${now}<p>As high as it goes for now.</p>${stock}`;
-    const c = amountsOf(upgradeCost(tier + 1));
+    const c = amountsOf(villageUpgradeCost(d.view, tier + 1));
     const ready = canPay(c, have);
     const who = !d.yours ? `Only ${d.host || 'the host'} can build here.` : ready ? `Ready: see ${keeper} to build it.` : `Built at ${keeper}, once there is enough.`;
     return `<h3>${BUILDING_NAMES[b]}</h3>${now}
