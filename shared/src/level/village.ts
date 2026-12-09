@@ -114,7 +114,15 @@ export interface VillageDef {
   trees: { x: number; z: number; radius: number }[];
   interiors: InteriorDef[];
   doors: DoorLink[];
+  /**
+   * A later town's strongbox (towns 5): F at it opens Marta's one stash, as her storehouse does in
+   * Hearthwick. Solid, about a chest's size; absent in Hearthwick, whose Storehouse does the job.
+   */
+  strongbox?: { x: number; z: number; yawDeg: number };
 }
+
+/** The strongbox's footprint, half its width and depth (it is drawn and collides at this size). */
+export const STRONGBOX_HALF = { w: 0.6, d: 0.4 };
 
 /** How close a player must stand to a villager to talk (F): across a counter, from its end (interiors). */
 export const TALK_RANGE = 3;
@@ -288,6 +296,16 @@ function interiorColliders(
   ];
 }
 
+function strongboxBox(
+  s: NonNullable<VillageDef['strongbox']>,
+  box: (id: string, minX: number, maxX: number, minY: number, maxY: number, minZ: number, maxZ: number, blocksCamera?: boolean) => Collider,
+): Collider {
+  const across = Math.abs(Math.round(s.yawDeg / 90)) % 2 === 1;
+  const hx = across ? STRONGBOX_HALF.d : STRONGBOX_HALF.w;
+  const hz = across ? STRONGBOX_HALF.w : STRONGBOX_HALF.d;
+  return box('strongbox', s.x - hx, s.x + hx, 0, 0.9, s.z - hz, s.z + hz, false);
+}
+
 /** The village's colliders: the palisade, the buildings, the well, the trees and the villagers. */
 export function buildVillageWorld(level: LevelDef): World {
   const v = level.village!;
@@ -327,6 +345,8 @@ export function buildVillageWorld(level: LevelDef): World {
     cylinder('well', v.well.x, v.well.z, v.well.radius, 3, true),
     ...v.trees.map((tr, i) => cylinder(`tree-${i}`, tr.x, tr.z, tr.radius, 6, true)),
     ...v.villagers.map((n) => cylinder(`villager-${n.id}`, n.x, n.z, 0.45, 1.8, false)),
+    // Turned a quarter, it lies the other way: its box swaps width and depth.
+    ...(v.strongbox ? [strongboxBox(v.strongbox, box)] : []),
     ...v.interiors.flatMap((r) => interiorColliders(r, box)),
   ];
   return { level, colliders, collidersOpen: colliders, surfaces: [] };

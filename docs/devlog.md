@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-09: Session 479, Mossford's own square as level data (Towns 5, part)
+
+**What changed**
+
+- `shared/src/level/mossford.ts`: town two's square, half-ruined as towns.md gives it. The frame is Hearthwick's (the palisade's size, the spawn by the south gate where the road's gatehouse lets a party in, the shrine to the north with the ring before it, the gate-warden), and round it stand only the town's core: the General Store to the south-east, the Alchemist to the west (a ruin with Mother Tansy outside it until its first build, through `plotSpot` as every plot's keeper), a strongbox beside the shrine for Marta's one stash, no Tavern or Storehouse. Nine trees inside the palisade for forest and marsh. Keepers Sedge, Bryn and Mother Tansy, Gate-warden Rook. The insides lie where Hearthwick's do (Tansy's still-room in the Storehouse's place), so the camera's snaps and set shots need nothing new.
+- `VillageDef.strongbox` (optional, absent in Hearthwick) and its solid box in `buildVillageWorld` (`STRONGBOX_HALF`).
+- `shared/src/level/townLevel.ts`: `townLevel(town)`, Mossford's square for Mossford, Hearthwick's for every other town.
+- `mossford.test.ts`: the buildings and the strongbox, nothing overlapping or outside the palisade, a hero from the gate reaching every door, the ring, the strongbox, the gate-warden and a ruin's keeper; each inside entered, its keeper in talk at the counter, and left; a ruin's door shut.
+
+check green (910). test:net not needed (level data only, nothing reads it yet).
+
+**Learned**
+
+- Nothing plays it yet: the room is built with its level in `RoomRules`' constructor, while a village room learns its town later (the create options in `open`, or the first hello's save on a reload in Mossford), and the page builds `worldFor('village')` before it knows either. Wiring it means the welcome naming the town, `HostSession` taking its world from it before anyone is placed, `ClientSession` building that world, and `Game` the views: room, protocol and page together, which CLAUDE.md's model split gives the deep-work lane if it grows past a contained change.
+
+**Next**
+
+- Wire `townLevel` in: the village room plays its town's square (named before the first welcome), `welcome` names the town, the page builds that world and the views draw the strongbox; F at the strongbox opens the stash. Then a jump for the eye (`mossford` already lands there) and the screenshot beside `08`. The producer may want this as a (Fable) card.
+
 ## 2026-12-09: Session 478, the Alchemist as Mossford's building (Towns 5, part)
 
 **What changed**
