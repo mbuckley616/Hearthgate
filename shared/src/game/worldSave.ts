@@ -2,6 +2,7 @@ import type { HenchKit } from '../sim/classes';
 import { CATALOGUE, type GearItem, type Worn } from '../sim/catalogue';
 import { readHenchGear } from '../net/validate';
 import { emptyVillage, MATERIALS, readVillageSave, type BuildingId, type Material, type Materials, type VillageSave } from './villageSave';
+import { isTown, ROAD_DEFS, ROADS, TOWNS, townsOpened, type RoadId, type TownId } from './towns';
 
 /**
  * The world save (towns 1; docs/towns.md, approved 4 Dec): what was the village save becomes town one
@@ -17,19 +18,14 @@ import { emptyVillage, MATERIALS, readVillageSave, type BuildingId, type Materia
 
 export const WORLD_VERSION = 1;
 
-/** The towns in the order their roads reach them; working names (towns.md, The four towns). */
-export const TOWNS = ['hearthwick', 'mossford', 'cinderholt', 'rimeholm'] as const;
-export type TownId = (typeof TOWNS)[number];
+/** The towns and roads are named in towns.ts (towns 4), which the village save reads too. */
+export { ROADS, TOWNS, type RoadId, type TownId };
 
 export { MATERIALS, type Material };
 export const TOWN_MATERIAL: Record<TownId, Material> = { hearthwick: 'graveSilver', mossford: 'heartwood', cinderholt: 'emberOre', rimeholm: 'rimeCrystal' };
 
 /** The player's purse: lumber, stone and the four materials, shared by every town. */
 export type Purse = { lumber: number; stone: number } & Record<Material, number>;
-
-/** The roads, each from a town's gate; Rimeholm's leads to the Hearthgate. */
-export const ROADS = ['hearthwick-mossford', 'mossford-cinderholt', 'cinderholt-rimeholm', 'rimeholm-hearthgate'] as const;
-export type RoadId = (typeof ROADS)[number];
 
 /** A seal on the Hearthgate (towns.md): an ember when the town's last boss falls, full when its own building is tier IV. */
 export type SealLight = 'ember' | 'full';
@@ -50,6 +46,8 @@ export interface WorldSave {
   roads: RoadId[];
   /** Each town's seal, absent while dark. */
   seals: Partial<Record<TownId, SealLight>>;
+  /** The town last played (towns 4), where Play and a reload put the player; Hearthwick when absent. */
+  at?: TownId;
   /** The kits hired and not dismissed. */
   hired?: HenchKit[];
   /** The henchmen's banked XP, by kit. */
@@ -148,6 +146,8 @@ export function readWorldSave(raw: unknown): WorldSave | null {
     if (typeof x === 'number' && Number.isInteger(x) && x >= 0 && x <= MAX_STOCK) world.purse[k] = x;
   }
   if (Array.isArray(o.roads)) world.roads = ROADS.filter((r) => (o.roads as unknown[]).includes(r));
+  // Only a town the world has opened can be where the player is.
+  if (isTown(o.at) && o.at !== 'hearthwick' && world.towns[o.at]) world.at = o.at;
   if (typeof o.seals === 'object' && o.seals !== null) {
     for (const t of TOWNS) {
       const s = (o.seals as Record<string, unknown>)[t];
@@ -173,8 +173,12 @@ export function readWorldSave(raw: unknown): WorldSave | null {
  */
 export function villageOf(world: WorldSave, town: TownId = 'hearthwick'): VillageSave {
   const t = world.towns[town] ?? world.towns.hearthwick;
+  const here = world.towns[town] ? town : 'hearthwick';
   return {
     id: world.id,
+    // Hearthwick's save names no town, so a village save is what it was before towns 4 until a road is walked.
+    ...(here !== 'hearthwick' ? { town: here, tavern: world.towns.hearthwick.tiers.tavern } : {}),
+    ...(world.roads.length > 0 ? { roads: [...world.roads] } : {}),
     lumber: world.purse.lumber,
     stone: world.purse.stone,
     tiers: { ...t.tiers },
@@ -197,7 +201,7 @@ function materialsOf(world: WorldSave): { materials?: Materials } {
  * the tiers the town's, lumber and stone the purse's, the companions the player's. Everything else
  * (other towns, the materials, roads, seals, the stash) is the world's as it was.
  */
-export function withVillage(world: WorldSave, v: VillageSave, town: TownId = 'hearthwick'): WorldSave {
+export function withVillage(world: WorldSave, v: VillageSave, town: TownId = v.town ?? 'hearthwick'): WorldSave {
   const out: WorldSave = { ...world, towns: { ...world.towns, [town]: { tiers: { ...v.tiers } } }, purse: { ...world.purse, lumber: v.lumber, stone: v.stone } };
   delete out.hired;
   delete out.hench;
@@ -208,4 +212,24 @@ export function withVillage(world: WorldSave, v: VillageSave, town: TownId = 'he
   // The town carries the purse's materials whole (towns 2): what it leaves out is none.
   for (const k of MATERIALS) out.purse[k] = v.materials?.[k] ?? 0;
   return out;
+}
+
+/**
+ * The world once a road has been walked to its gatehouse (towns 4): the road opened, and the town at
+ * its end added if it was not (towns.md, "Whether a town starts ruined", Michael's A: the shrine burns
+ * at tier I, everything else a plot; the town's own building is towns 5's). Walking it again changes
+ * nothing. Only the owner's browser calls it, for its own world (Michael, 4 Dec: a friend's world does
+ * not open towns in yours).
+ */
+export function openRoad(world: WorldSave, road: RoadId): WorldSave {
+  const def = ROAD_DEFS[road];
+  if (!def) return world;
+  const roads = world.roads.includes(road) ? world.roads : ROADS.filter((r) => r === road || world.roads.includes(r));
+  const towns = world.towns[def.to] ? world.towns : { ...world.towns, [def.to]: { tiers: { shrine: 1, store: 0, storehouse: 0, tavern: 0 } } };
+  return { ...world, roads, towns };
+}
+
+/** The towns this world has opened, Hearthwick first. */
+export function openTowns(world: WorldSave): TownId[] {
+  return townsOpened(world.roads).filter((t) => !!world.towns[t]);
 }

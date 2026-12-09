@@ -5,9 +5,10 @@ import type { GearItem } from '../../sim/catalogue';
 import { KIT_CLASS, kitOf, type HenchKit, type HeroClass } from '../../sim/classes';
 import type { HenchmanCard } from '../../sim/henchman';
 import { choiceDifficulty, maxDifficulty, randomOpen } from '../portalChoice';
-import { planChoice, planRun } from '../runPlan';
+import { planChoice, planRoad, planRun } from '../runPlan';
+import { isTown, ROAD_DEFS, roadFrom, townsOpened, type TownId } from '../towns';
 import { buyPrice, dailyStock, sellPrice, storeDay } from '../store';
-import { applyUpgrade, bankHenchmen, henchmanCap, materialOf, plotsOf, tavernHenchmen, upgradeProblem, villageView, type VillageSave } from '../villageSave';
+import { applyUpgrade, bankHenchmen, companionTier, henchmanCap, materialOf, plotsOf, tavernHenchmen, upgradeProblem, villageView, type VillageSave } from '../villageSave';
 import { RoomRules, type RoomLink } from './RoomRules';
 
 /** How long an empty village waits for its party after their run closes (their seats are on the way). */
@@ -46,6 +47,14 @@ export class VillageRules<Seat = unknown> extends RoomRules<Seat> {
   private stock: GearItem[] = [];
   /** Today's items bought already, by uid, so raising the store's tier does not put them back. */
   private readonly boughtToday = new Set<string>();
+  /**
+   * Which town this village is (towns 4): named by the create options when a hand-off makes it (a road's
+   * gatehouse, the road map, a ring home), or else by the first save a hello brings (Play, a reload).
+   * Once named, only a save of this town is taken as the room's: a friend's Hearthwick never stands in
+   * for the owner's Mossford.
+   */
+  private townId: TownId = 'hearthwick';
+  private townNamed = false;
 
   get kind() {
     return 'village' as const;
@@ -62,7 +71,9 @@ export class VillageRules<Seat = unknown> extends RoomRules<Seat> {
    */
   open(options: Record<string, unknown>): void {
     super.open(options);
-    if (!this.save && this.carry.village) {
+    if (isTown(options.town)) this.nameTown(options.town);
+    if (!this.save && this.carry.village && this.fits(this.carry.village)) {
+      this.nameTown(this.carry.village.town ?? 'hearthwick');
       this.save = this.carry.village;
       this.settlePlots();
       this.link.log(`the village carried with a run: ${this.save.lumber} lumber, ${this.save.stone} stone`);
@@ -70,6 +81,20 @@ export class VillageRules<Seat = unknown> extends RoomRules<Seat> {
         if (this.away === 0 && this.link.peers().length === 0) this.link.close();
       });
     }
+  }
+
+  get town(): TownId {
+    return this.townId;
+  }
+
+  private nameTown(town: TownId) {
+    this.townId = town;
+    this.townNamed = true;
+  }
+
+  /** Whether a save is of this town (any, until the room's town is named). */
+  private fits(save: VillageSave): boolean {
+    return !this.townNamed || (save.town ?? 'hearthwick') === this.townId;
   }
 
   /** The village's save as it stands (null until a hello brought one): for tests and the worker's saving. */
@@ -85,6 +110,33 @@ export class VillageRules<Seat = unknown> extends RoomRules<Seat> {
     if (msg.k === 'hire') this.onHire(peer, msg);
     if (msg.k === 'dismiss') this.onDismiss(peer, msg.kit);
     if (msg.k === 'sell') this.onSell(peer, msg);
+    if (msg.k === 'road') this.onRoad(peer, msg);
+    if (msg.k === 'travel') this.onTravel(peer, msg);
+  }
+
+  /**
+   * The owner walks the road out of this town's gate (towns 4): a run of its stretches, the party handed
+   * to its first as through Wren's ring. The gate opens with the shrine at the road's tier (towns.md,
+   * "The road onward"); whether the town's last boss has fallen is the browser's to say, as which story
+   * dungeons are open is (P7), so the page greys the road until it has.
+   */
+  private onRoad(peer: string, msg: Extract<ToHost, { k: 'road' }>) {
+    if (!this.save || !this.owners.has(peer)) return;
+    const road = roadFrom(this.townId);
+    const def = road ? ROAD_DEFS[road] : undefined;
+    if (!def || road !== msg.road || this.save.tiers.shrine < def.shrine) return;
+    const seed = Math.floor(this.link.random() * 0xffffffff);
+    void this.handOff('floor', 'floor', null, { ...planRoad(this.host.sim.players, seed, road), home: this.link.code, floor: 1, town: this.townId });
+  }
+
+  /**
+   * The gate's road map (towns 4, towns.md "Moving between towns"): the owner takes the party to another
+   * town their world has opened, at once and for nothing, as a ring takes them; their henchmen go too.
+   */
+  private onTravel(peer: string, msg: Extract<ToHost, { k: 'travel' }>) {
+    if (!this.save || !this.owners.has(peer) || msg.town === this.townId) return;
+    if (!townsOpened(this.save.roads ?? []).includes(msg.town)) return;
+    void this.handOff('village', 'village', null, { town: msg.town });
   }
 
   /**
@@ -106,7 +158,7 @@ export class VillageRules<Seat = unknown> extends RoomRules<Seat> {
    * kit, within the party's four, for the coin the player says they hold. A top-tier Tavern's are quick.
    */
   private onHire(peer: string, msg: Extract<ToHost, { k: 'hire' }>) {
-    const tier = this.save?.tiers.tavern ?? 1;
+    const tier = this.save ? companionTier(this.save) : 1;
     const hench = this.host.sim.players.filter((p) => p.henchman && !p.summon);
     if (hench.length >= tavernHenchmen(tier) || hench.some((p) => kitOf(p) === msg.kit)) return;
     if (msg.coin < tuning.village.hireCoin) return;
@@ -138,7 +190,7 @@ export class VillageRules<Seat = unknown> extends RoomRules<Seat> {
    */
   private welcomeHires(peer: string) {
     if (!this.save?.hired?.length) return;
-    const tier = this.save.tiers.tavern;
+    const tier = companionTier(this.save);
     const owner = this.host.playerOf(peer);
     for (const kit of this.save.hired) {
       const hench = this.host.sim.players.filter((p) => p.henchman && !p.summon);
@@ -206,8 +258,9 @@ export class VillageRules<Seat = unknown> extends RoomRules<Seat> {
 
   private onHello(peer: string, msg: Extract<ToHost, { k: 'hello' }>) {
     if (msg.version !== PROTOCOL_VERSION) return;
-    if (!this.save && msg.village) {
+    if (!this.save && msg.village && this.fits(msg.village)) {
       this.save = msg.village;
+      this.nameTown(msg.village.town ?? 'hearthwick');
       bankHenchmen(this.save, this.unbankedHench.splice(0));
       this.settlePlots();
       this.link.log(`the village of ${msg.loadout.name || 'a player'}: ${this.save.lumber} lumber, ${this.save.stone} stone`);
@@ -259,7 +312,7 @@ export class VillageRules<Seat = unknown> extends RoomRules<Seat> {
   /** The Tavern's rules on the hires here (P12): its cap, their banked XP, its top tier's quickness. */
   private settleHenchmen() {
     if (!this.save) return;
-    const tier = this.save.tiers.tavern;
+    const tier = companionTier(this.save);
     this.host.settleHenchmen(henchmanCap(tier), this.save.hench ?? {}, tier >= 4);
   }
 
@@ -285,7 +338,7 @@ export class VillageRules<Seat = unknown> extends RoomRules<Seat> {
   protected onPortal() {
     const seed = Math.floor(this.link.random() * 0xffffffff);
     const plan = this.host.choice ? planChoice(this.host.sim.players, seed, this.host.choice) : planRun(this.host.sim.players, seed, this.host.destination);
-    void this.handOff('floor', 'floor', null, { ...plan, home: this.link.code, floor: 1 });
+    void this.handOff('floor', 'floor', null, { ...plan, home: this.link.code, floor: 1, town: this.townId });
   }
 
   /** A floor of a run this village sent out has opened (FloorRules): stay open until the party is home. */

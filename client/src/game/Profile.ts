@@ -23,7 +23,8 @@ import { bagRoomOf, materialSpaces, roomFor, type Materials } from '@hearthgate/
 import type { PlayerState } from '@hearthgate/shared/sim/types';
 import { jumpClass, jumpVillage, jumpWorn, jumpXp, type JumpPoint } from '@hearthgate/shared/game/jumps';
 import { emptyVillage, pocketSpaces, stashSpaces, type VillageSave } from '@hearthgate/shared/game/villageSave';
-import { emptyWorld, migrateVillage, readWorldSave, villageOf, withVillage, type WorldSave } from '@hearthgate/shared/game/worldSave';
+import { emptyWorld, migrateVillage, openRoad, openTowns, readWorldSave, villageOf, withVillage, type WorldSave } from '@hearthgate/shared/game/worldSave';
+import type { RoadId, TownId } from '@hearthgate/shared/game/towns';
 import { championPointsEarned } from '@hearthgate/shared/sim/champion';
 
 const STORAGE_KEY = 'hearthgate.profile.v2';
@@ -241,18 +242,20 @@ export class Profile {
       this.data = Profile.load();
       Profile.refundChampion(this.data);
       this.world = Profile.loadWorld();
-      this.village = Profile.townOf(this.world);
+      this.village = Profile.townOf(this.world, this.world.at);
       return;
     }
     this.keys = { data: `hearthgate.jump.profile`, world: `hearthgate.jump.world` };
     this.data = { ...fresh(), name: Profile.load().name, xp: oneHeroXp(jumpXp(jump)), worn: jumpWorn(jump), bag: emptyBag(), potions: jump.hero.potions, heroClass: jumpClass(jump), ...(jump.hero.cards ? { cards: [...jump.hero.cards] } : {}), ...(jump.hero.slotted ? { slotted: [...jump.hero.slotted] as [string, string] } : {}) };
     this.village = jumpVillage(jump) ?? emptyVillage(`jump-${jump.id}`);
     this.world = withVillage(emptyWorld(this.village.id), this.village);
+    // A jump into a town past a road (towns 4) has walked it, so the road map leads home and back.
+    if (this.village.roads) this.world = { ...this.world, roads: [...this.village.roads], ...(this.village.town ? { at: this.village.town } : {}) };
   }
 
-  /** The town being played (Hearthwick until towns 4), with Marta's stash, as the page works on it. */
-  private static townOf(world: WorldSave): OwnVillage {
-    const v: OwnVillage = villageOf(world);
+  /** The town being played (towns 4: the one last played, Hearthwick at first), with Marta's stash, as the page works on it. */
+  private static townOf(world: WorldSave, town: TownId = 'hearthwick'): OwnVillage {
+    const v: OwnVillage = villageOf(world, town);
     if (world.stash) v.stash = world.stash;
     return v;
   }
@@ -351,12 +354,50 @@ export class Profile {
     if (this.readOnly) return;
     try {
       localStorage.setItem(this.keys.data, JSON.stringify(this.data));
-      const { stash, ...town } = this.village;
-      this.world = { ...withVillage(this.world, town), ...(stash ? { stash } : {}) };
+      this.fold();
       localStorage.setItem(this.keys.world, JSON.stringify(this.world));
     } catch {
       // Storage can be unavailable (private windows); progress just won't persist.
     }
+  }
+
+  /** The towns this world has opened (towns 4), Hearthwick first: the road map's. */
+  get towns(): TownId[] {
+    return openTowns(this.world);
+  }
+
+  /** The roads walked (towns 4). */
+  get roads(): RoadId[] {
+    return [...this.world.roads];
+  }
+
+  /**
+   * Play another town (towns 4): the one being played is folded back into the world, then the other's
+   * save is the working copy, and the world remembers it for a reload. A town this world has not opened
+   * (a friend's Mossford) leaves the page on the town it was in: its save is not the room's anyway.
+   */
+  goTo(town: TownId): void {
+    if (!this.world.towns[town]) return;
+    this.fold();
+    const stash = this.village.stash;
+    this.village = { ...villageOf(this.world, town), ...(stash ? { stash } : {}) };
+    if (town === 'hearthwick') delete this.world.at;
+    else this.world.at = town;
+    this.save();
+  }
+
+  /** A road walked to its gatehouse in this world (towns 4): opened, the town past it with it, saved at once. */
+  walkRoad(road: RoadId): void {
+    this.fold();
+    this.world = openRoad(this.world, road);
+    this.village = { ...this.village, roads: [...this.world.roads] };
+    this.save();
+  }
+
+  /** The working copy of the town folded into the world, as `save` does before writing. */
+  private fold(): void {
+    const { stash, ...town } = this.village;
+    this.world = { ...withVillage(this.world, town), ...(stash ? { stash } : {}) };
   }
 
   reset(): void {

@@ -2,6 +2,115 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-09: Session 475, the lag lab on a road stretch (Towns 4, done)
+
+**What changed**
+
+- The item's last gate: `npm run lab -- --jump road-stretch --seconds 60` (now a real road, Hearthwick to Mossford) beside `--jump crypt-first-room`, the same harness, run back to back here:
+
+| Condition | Road: corr/min | snaps | holds/min | KB/s | Crypt floor: corr/min | snaps | holds/min | KB/s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 ms | 6 | 0 | 7 | 55 | 7 | 0 | 11 | 38 |
+| 50 ms | 5 | 0 | 12 | 55 | 5 | 0 | 6 | 39 |
+| 150 ms | 5 | 0 | 11 | 55 | 7 | 0 | 6 | 41 |
+| 50 ms ±20, 2% loss | 11 | 0 | 14 | 55 | 9 | 0 | 10 | 38 |
+
+  Every row "ok", no snaps, largest correction 0.09 m on the road (0.14 m on the Crypt floor). Within noise.
+- The backlog's Towns 4 is checked; what it leaves for towns 5 is written under Towns 5 to 8.
+
+check green (895), test:net green.
+
+**Learned**
+
+- A road stretch sends a player about 55 KB/s against a Crypt room's 40: the whole stretch's ambush bands and crates are in every snapshot from the gate, as a floor's are. Under the crowd's 11 KB snapshots, but the first thing to look at if a longer road (three stretches, towns 5 on) grows it.
+
+**Next**
+
+- Michael's review of PR 305. Towns 5 (Mossford's own place, its Alchemist) is the builder's.
+- jump: mossford (arrive; F at the gate-warden by the south gate: To Hearthwick, at once, and back); road-gatehouse (win it: the ring leads into Mossford).
+
+## 2026-12-09: Session 474, the walk on both hosts: the road, the gatehouse into Mossford, travel and back (Towns 4, part)
+
+**What changed**
+
+- `tests/road-towns.ts` in test:net, the item's gate, played twice, on the server and solo in a worker's LocalHost: Hearthwick with the shrine at II and a bow hired; `road` from the gate makes stretch 1 of 2 from the town gate, the bow along; the camp, the deeper ring to stretch 2 ending at a gatehouse; its band down, the ring seats the party in a Mossford room (half-ruined: the shrine at I, the rest plots), the world has the road and the town, the bow came, the gatehouse's bank is in the one purse (100 to 124 lumber, Mossford holding the same). On the server a friend joins Mossford by its code; `travel` takes the whole party, friend and bow, to Hearthwick at once and back, the purse kept each way, and the friend's own world opens nothing. In the worker none of it leaves the browser, and Invite in Mossford moves it to the server as Mossford with the bow and the purse.
+- Two bugs it found, fixed: the hello's copy of the save (`villageOnly`) dropped the town, the roads and the Tavern tier, so a Mossford room never took the owner's save; and the gatehouse's bank reached the page after the town was swapped, so Mossford's first answer (from the hello's purse) wrote over it. A hand-off now leaves the old room first, and the page's `enter` settles what that room owed into the town being left before it takes the next town's save (Game takes `takeDeparted` there as its frame does).
+- `planRoad` honours the panel's pinned `dungeon.seed` and `dungeon.pieces` as `planRun` does, so the test walks a short road (12 pieces a stretch).
+- CLAUDE.md's netcode section gains "Towns and roads (towns 4)".
+
+check green (895), test:net green (road-towns: 18 checks on the server, 16 in the worker; the whole of test:net about ten and a half minutes here).
+
+**Learned**
+
+- The purse is safe only if the hello carries it: a room made for a party arriving has no other way to know what the run just banked, since the bank was paid to the village the run left.
+
+**Next**
+
+- The lag lab on a road stretch beside a Crypt floor; then the item's PR to review.
+- jump: road-gatehouse (win the gatehouse; its ring now leads into Mossford, and the gate-warden there leads home).
+
+## 2026-12-09: Session 473, the page plays its town, and the gate-warden's road map (Towns 4, part)
+
+**What changed**
+
+- `ClientSession.towns`: the page's world, told at once as the room says: `walked` opens the road in this browser's world only when the world id is its own (Michael's A, 4 Dec: a friend's world does not open towns in yours); a `handoff` into a village names its town, and the page plays that town's save before the next hello carries it. `Profile.goTo` folds the town being played into the world and takes the other's save; `walkRoad` opens the road and the town past it and saves at once; the world remembers the town last played (`at`), so a reload or Play starts there. A village message for another town than the one played is never folded in.
+- The gate-warden (`Gate-warden Hale`, `Villager.gate`, by the south gate off the path): F or A opens the road map on the keeper card, so keys, the pad and 48 px targets come with it (rules 4 and 5). Its choices: each other town the owner's world has opened ("To Hearthwick", at once), the road out ("Walk the road", to Mossford, 2 stretches), greyed with what it still wants (the shrine at II, then "The Hollow Crown" until it has fallen, or the host leads for a visitor), and Leave. A road icon for both. The corner names the town past Hearthwick ("Mossford", or "Michael's Mossford").
+- Hearthwick's Tavern counts everywhere (towns.md): another town's save carries its tier (`VillageSave.tavern`, `companionTier`), so a party in Mossford, whose Tavern is a plot, keeps its hires at their cap. Found by the new jump's company check.
+- Jumps: `road-stretch`, `road-camp` and `road-gatehouse` are real roads now (`run.road`), so the gatehouse's ring leads into Mossford; `mossford` (new): arriving in Mossford, half-ruined, a bow hire, the gate-warden's map listing Hearthwick. A jump into a town past a road has walked it, in the throwaway world too.
+- Tests: `rooms.test.ts` (hires kept in Mossford by Hearthwick's tier), `towns.test.ts` (the tier carried and bounded); `tests/jumps.ts` plays `mossford` with its company.
+
+check green (895), test:net green.
+
+**Learned**
+
+- The hello is sent the moment a room is joined, so a town chosen after the hand-off is too late: the town has to ride the hand-off itself and be taken synchronously, not drained on the next frame as upgrades and hires are.
+
+**Next**
+
+- A test:net walk on the server: a party beats the road and lands in Mossford, then travels home and back with its henchmen and purse; the worker host and Invite's moves from a road and from Mossford; the lag lab on a road stretch.
+- jump: mossford (arrive; F at the gate-warden by the south gate: To Hearthwick, at once, and back).
+
+## 2026-12-09: Session 472, a village room per town, the road walked, the gatehouse and travel in the room rules (Towns 4, part)
+
+**What changed**
+
+- Protocol 19: up, `road` (the owner walks the road out of this town's gate) and `travel` (the road map: to a town the owner's world has opened); down, `walked` (a road's gatehouse taken, with whose world it is) and `handoff.town` (which town's save the page is to play in the village it is handed into, told before it says hello). `validate.ts` reads both.
+- `VillageRules` is a town: named by the create options when a hand-off makes it, else by the first save a hello brings (Play, a reload); once named, only a save of that town is taken as the room's, so a friend's Hearthwick never stands in for the owner's Mossford. `onRoad`: the owner, this town's road, the shrine at its tier (II from Hearthwick); a run planned with `planRoad` and the party handed to its first stretch as through Wren's ring. Whether the town's last boss has fallen is the browser's to say, as which story dungeons are open is (P7). `onTravel`: the owner, another town in their save's roads, a fresh village room of it, henchmen and all, for nothing.
+- `FloorRules.homeTown` (a road's is the town at its gate; a dungeon's comes in the create options from the village that sent it) leads every ring home, the end card's and a carried run's back to the right town. A road's last stretch, won: its ring sends `walked` (the home village's save id, or a jump's throwaway world) and hands the party to a new village room of the town past the gatehouse; the end card's button does the same for one player. Lost, or the camp's gold ring: home as a dungeon's.
+- `RoomRules`: a hand-off into a village names its town; an away seat to the other host carries it in its options (a village there is made as that town), so Invite's moves work from a road or a second town.
+- Tests: `rooms.test.ts` gains 8 under "roads as runs and towns as rooms": the road for the owner with the shrine at II and not for a visitor, a low shrine or another town's road; the next stretch and the camp's ring home; the won gatehouse seating everyone in a Mossford room with the henchman, `walked` naming the world, a friend's Hearthwick not taken there and the owner's Mossford taken with its banked XP; the end card on a won road; travel both ways with the henchman, not for a visitor or to where the party is; a town not opened refused; a Play village named by its save; and the same moves sent away to the other host. One expectation of Solo first 3's (the away seat home) now sees the town in its options.
+
+check green (894), test:net green.
+
+**Learned**
+
+- A won road needs no new ring: the ring the gatehouse already opens (Towns 3) is the one that leads on, chosen by the run's phase when it is taken.
+
+**Next**
+
+- The page: play the town a hand-off names, open the road on `walked`, the town last played on a reload, and the gate's road map (keyboard and pad first, 48 px). Then a test:net test of the whole walk and the jump points.
+
+## 2026-12-09: Session 471, towns and roads in the saves and the run plan (Towns 4, part)
+
+**What changed**
+
+- `shared/src/game/towns.ts`: the towns and roads by name (moved out of `worldSave.ts`, which re-exports them, so the village save can read them without a cycle), `ROAD_DEFS` (the first road: Hearthwick to Mossford, two stretches, the shrine at II, the Hollow Crown's fall), `roadFrom`, `roadTo`, `townsOpened`.
+- `VillageSave` gains `town` (absent is Hearthwick, so every save before today reads as it did) and `roads` (the owner's walked roads, sent with every town so its room knows where the road map may go). `readVillageSave` refuses a town or road there is not; `villageView` passes both on.
+- `WorldSave.at`, the town last played, kept only while that town is open. `villageOf(world, town)` names the town and the roads; `withVillage` folds a save back into the town it names. `openRoad(world, road)`: the road walked and the town past it opened half-ruined (Michael's A, 4 Dec: the shrine at I, the rest plots; Mossford's own building is towns 5's); walking it again changes nothing.
+- Michael's B (7 Dec): tier III and IV ask other towns' materials once the road to Mossford is walked (`materialPricesOn`, `villageUpgradeCost` by the village's town and roads); the panel's `village.materialPrices` still turns it on early. The keepers' cards and the village map price by the village they show.
+- `RunPlan.road` and `planRoad`: a road is a run of its stretches (`FloorSpec.road`, medium, the first difficulty), the last ending at the gatehouse; `readRunPlan` reads it back from a room's create options, never as a hand-built dungeon.
+- Tests: `towns.test.ts` (7): the road's names and towns, opening a road once, each town's village save with one purse and its own tiers folded back, the saves' new fields read and refused, `at`, the material prices on the road, a road's plan and its stretches from create options.
+
+check green (886).
+
+**Learned**
+
+- Naming the town inside the village save, rather than beside it, keeps every room message as it was: the hello, the carry and the village message all already carry a `VillageSave`.
+
+**Next**
+
+- The room rules: a village room per town, the gate's road walked as a run, the gatehouse's ring seating the party in the town past it, travel between opened towns.
+
 ## 2026-12-08: Session 470, the split hall on typed floors (Dungeon scale 6)
 
 **What changed**

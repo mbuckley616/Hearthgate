@@ -3,6 +3,7 @@ import { HENCH_KITS, isHenchKit, type HenchKit } from '../sim/classes';
 import type { Building } from '../level/village';
 import type { GearItem, Worn } from '../sim/catalogue';
 import { DIFFICULTIES, maxDifficulty } from './portalChoice';
+import { isRoad, isTown, ROADS, type RoadId, type TownId } from './towns';
 
 /**
  * The host's village (P2; Michael, 28 Oct: in the browser until Phase 3). The host's browser keeps it
@@ -51,7 +52,24 @@ export interface VillageSave {
    * what a run banks and a tier III or IV build can pay for them. Absent is none of any.
    */
   materials?: Materials;
+  /** Which town this is (towns 4): Hearthwick when absent, as every save before roads. */
+  town?: TownId;
+  /**
+   * The roads the owner has walked to their gatehouse (towns 4), the world's, sent with every town so
+   * its room knows which towns the gate's road map may travel to and whether tier III and IV ask
+   * other towns' materials yet (Michael, 7 Dec, B). Absent is none.
+   */
+  roads?: RoadId[];
+  /**
+   * Hearthwick's Tavern tier, sent with another town's save (towns 4): its companions' count, cap and
+   * quickness count everywhere (towns.md, "The four towns"), so a party in Mossford, whose own Tavern is
+   * a plot, keeps the hires it came with.
+   */
+  tavern?: number;
 }
+
+/** The Tavern tier a village's companions answer to: Hearthwick's, wherever the party is (towns 4). */
+export const companionTier = (save: Pick<VillageSave, 'tiers' | 'tavern'>): number => save.tavern ?? save.tiers.tavern;
 
 /** What every player in the village is sent: the save without its owner's id, and the store's shelves today (P5). */
 export type VillageView = Omit<VillageSave, 'id'> & { stock?: GearItem[] };
@@ -102,7 +120,13 @@ export function readVillageSave(v: unknown): VillageSave | null {
   if (hired === null) return null;
   const materials = readMaterials(o.materials);
   if (materials === null) return null;
-  return { id: o.id, lumber, stone, tiers, ...(hench ? { hench } : {}), ...(hired ? { hired } : {}), ...(materials ? { materials } : {}) };
+  if (o.town !== undefined && !isTown(o.town)) return null;
+  const town = o.town !== undefined && o.town !== 'hearthwick' ? { town: o.town as TownId } : {};
+  if (o.roads !== undefined && (!Array.isArray(o.roads) || !o.roads.every(isRoad))) return null;
+  if (o.tavern !== undefined && (typeof o.tavern !== 'number' || !Number.isInteger(o.tavern) || o.tavern < 0 || o.tavern > tuning.village.maxTier)) return null;
+  const tavern = typeof o.tavern === 'number' && town.town ? { tavern: o.tavern } : {};
+  const roads = Array.isArray(o.roads) && o.roads.length > 0 ? { roads: ROADS.filter((r) => (o.roads as unknown[]).includes(r)) } : {};
+  return { id: o.id, lumber, stone, tiers, ...(hench ? { hench } : {}), ...(hired ? { hired } : {}), ...(materials ? { materials } : {}), ...town, ...roads, ...tavern };
 }
 
 /** Materials from a save: whole, within bounds, by a material there is; undefined when absent, null when wrong. */
@@ -148,6 +172,10 @@ export function villageView(save: VillageSave): VillageView {
     ...(save.hench ? { hench: { ...save.hench } } : {}),
     ...(save.hired ? { hired: [...save.hired] } : {}),
     ...(save.materials ? { materials: { ...save.materials } } : {}),
+    // Which town and which roads (towns 4): the keepers' prices and the gate's road map read them.
+    ...(save.town ? { town: save.town } : {}),
+    ...(save.roads ? { roads: [...save.roads] } : {}),
+    ...(save.tavern !== undefined ? { tavern: save.tavern } : {}),
   };
 }
 
@@ -195,25 +223,39 @@ export const TIER_MATERIALS: Record<'hearthwick' | 'mossford' | 'cinderholt' | '
   rimeholm: { 3: ['emberOre'], 4: ['graveSilver', 'emberOre'] },
 };
 
+/**
+ * Whether tier III and IV ask other towns' materials (towns 2) in this village: from the day the road to
+ * Mossford is walked (Michael, 7 Dec, B: "on when the road to Mossford opens"), or always with the
+ * panel's `village.materialPrices`, kept as the switch to try it early.
+ */
+export function materialPricesOn(view: Pick<VillageSave, 'roads'>): boolean {
+  return tuning.village.materialPrices || !!view.roads?.includes('hearthwick-mossford');
+}
+
 /** What raising a building to `tier` costs (P4): tier 2's price, upgradeGrowth more each tier after, and from III other towns' materials (towns 2). */
-export function upgradeCost(tier: number, town: keyof typeof TIER_MATERIALS = 'hearthwick'): Cost {
+export function upgradeCost(tier: number, town: keyof typeof TIER_MATERIALS = 'hearthwick', materials = tuning.village.materialPrices): Cost {
   const v = tuning.village;
   // A plot's first build (Michael, 31 Oct, A) costs a little lumber and stone.
   if (tier <= 1) return { lumber: v.plotLumber, stone: v.plotStone, coin: v.plotCoin };
   const k = Math.pow(v.upgradeGrowth, Math.max(0, tier - 2));
   const cost: Cost = { lumber: Math.round(v.upgradeLumber * k), stone: Math.round(v.upgradeStone * k), coin: Math.round(v.upgradeCoin * k) };
-  if (v.materialPrices && (tier === 3 || tier === 4)) {
+  if (materials && (tier === 3 || tier === 4)) {
     const each = tier === 3 ? v.materialTierIII : v.materialTierIV;
     if (each > 0) cost.materials = Object.fromEntries(TIER_MATERIALS[town][tier].map((m) => [m, each]));
   }
   return cost;
 }
 
+/** What raising a building in this village to `tier` costs: its town's materials, once its owner has walked the road (towns 4). */
+export function villageUpgradeCost(view: Pick<VillageSave, 'town' | 'roads'>, tier: number): Cost {
+  return upgradeCost(tier, view.town ?? 'hearthwick', materialPricesOn(view));
+}
+
 /** Why the owner cannot raise this building now, or null: the top tier, or too little of something. */
 export function upgradeProblem(view: VillageView, building: BuildingId, coin: number): string | null {
   const tier = view.tiers[building];
   if (tier >= tuning.village.maxTier) return 'at its highest tier';
-  const c = upgradeCost(tier + 1);
+  const c = villageUpgradeCost(view, tier + 1);
   if (view.lumber < c.lumber) return `${c.lumber - view.lumber} more lumber`;
   if (view.stone < c.stone) return `${c.stone - view.stone} more stone`;
   for (const m of MATERIALS) {
@@ -226,7 +268,7 @@ export function upgradeProblem(view: VillageView, building: BuildingId, coin: nu
 
 /** Raise a building a tier, paying its lumber, stone and materials (the coin is the owner's, in their save). */
 export function applyUpgrade(save: VillageSave, building: BuildingId): Cost {
-  const c = upgradeCost(save.tiers[building] + 1);
+  const c = villageUpgradeCost(save, save.tiers[building] + 1);
   save.lumber -= c.lumber;
   save.stone -= c.stone;
   if (c.materials) {

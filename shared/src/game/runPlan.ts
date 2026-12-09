@@ -5,6 +5,7 @@ import { levelFor } from '../sim/gear';
 import { DIFFICULTIES, MODIFIER_IDS, SIZES, STORY, SIZE_IDS, MAX_FLOORS, type ModifierId, type PortalChoice, type SizeId } from './portalChoice';
 import type { PlayerState } from '../sim/types';
 import { DUNGEON_TYPES, isDungeonType, type DungeonType } from '../level/dungeonTypes';
+import { isRoad, ROAD_DEFS, type RoadId } from './towns';
 
 /**
  * A dungeon run (T4, decisions.md 27 Oct): 3 to 5 floors, each 10 to 50 pieces, growing with the
@@ -30,6 +31,11 @@ export interface RunPlan {
   modifier?: ModifierId;
   /** The dungeon type (E1a): the Haunted Crypt when absent, as every run before it was. */
   type?: DungeonType;
+  /**
+   * A road out of a town's gate (towns 4): the run's floors are its stretches, built from the road kit
+   * (`FloorSpec.road`), the last ending at the gatehouse of the town it leads to.
+   */
+  road?: RoadId;
 }
 
 /** The party's level for sizing floors: each hero's best style level, averaged over the party. */
@@ -65,6 +71,18 @@ export function planChoice(players: readonly PlayerState[], seed: number, choice
   return { ...base, seed: r.seed, floors: r.floors, size: r.size, difficulty: r.difficulty, story: story.id, type: story.type, pieces: 0, ...modifier };
 }
 
+/**
+ * The run along a road (towns 4, docs/towns.md "The road"): its stretches as floors, a medium size and
+ * the first difficulty, the party's level as a dungeon's. A road's seed is the room's pick each walk, so
+ * walking it again is a new road between the same towns.
+ */
+export function planRoad(players: readonly PlayerState[], seed: number, road: RoadId): RunPlan {
+  const def = ROAD_DEFS[road]!;
+  // The panel's pinned seed and pieces count here as for a dungeon (debug, and the tests' short roads).
+  const d = tuning.dungeon;
+  return { seed: d.seed > 0 ? Math.round(d.seed) : seed >>> 0, tier: 1, floors: def.stretches, level: partyLevel(players), pieces: d.pieces > 0 ? clampPieces(d.pieces) : 0, size: 'medium', difficulty: 1, road };
+}
+
 /** A run through a hand-built dungeon: its floors, no more (Michael, 27 Oct). */
 function withHand(plan: RunPlan, hand: HandDungeon): RunPlan {
   return { ...plan, hand, floors: hand.floors.length };
@@ -77,6 +95,7 @@ export function floorSpecFor(plan: RunPlan, floor: number): FloorSpec {
     ...(plan.story ? { story: plan.story } : {}),
     ...(plan.modifier ? { modifier: plan.modifier } : {}),
     ...(plan.type ? { type: plan.type } : {}),
+    ...(plan.road ? { road: true as const } : {}),
   };
   if (plan.hand) {
     const hand = handFloor(plan.hand, Math.min(floor, plan.hand.floors.length));
@@ -113,5 +132,7 @@ export function readRunPlan(options: Record<string, unknown>): RunPlan {
   if (MODIFIER_IDS.includes(options.modifier as ModifierId)) plan.modifier = options.modifier as ModifierId;
   // Only a type a run can be made of: a locked one from a create option is ignored, as a bad seed is.
   if (isDungeonType(options.type) && DUNGEON_TYPES[options.type].open) plan.type = options.type;
+  // A road is always its stretches, never a hand-built dungeon (a road's create options are the room's own or a carry's).
+  if (isRoad(options.road) && ROAD_DEFS[options.road]) return { ...plan, road: options.road, floors: ROAD_DEFS[options.road]!.stretches };
   return hand && checkHandDungeon(hand).playable ? withHand(plan, hand) : plan;
 }

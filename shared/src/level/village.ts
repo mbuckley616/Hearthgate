@@ -37,6 +37,8 @@ export interface Villager {
   look: 'sword' | 'bow' | 'staff';
   /** The building they keep: its owner raises its tier by holding talk with them (P4). */
   building?: Building['id'];
+  /** The gate's warden (towns 4): F opens the road map, the towns opened and the road out. */
+  gate?: true;
 }
 
 /**
@@ -140,6 +142,8 @@ const villageDef: VillageDef = {
     { id: 'storekeeper', name: 'Aldous', x: 80, z: -2.9, facingYawDeg: 0, look: 'sword', building: 'store', line: 'Fresh stock each morning, and fair coin for your finds.' },
     { id: 'warden', name: 'Marta', x: -80, z: -0.9, facingYawDeg: 0, look: 'bow', building: 'storehouse', line: 'What you leave with me is safe. Your pack is not.' },
     { id: 'innkeeper', name: 'Old Fenn', x: 0, z: 75.1, facingYawDeg: 0, look: 'sword', building: 'tavern', line: 'Warm yourself. Those by the bar go below, for coin.' },
+    // By the south gate, off the path, facing the square (towns 4: the road map opens from the gate only).
+    { id: 'gatewarden', name: 'Gate-warden Hale', x: 3.4, z: 20.4, facingYawDeg: 180, look: 'bow', gate: true, line: 'The road waits beyond the gate.' },
   ],
   portal: { x: 0, z: -10.5, radius: 2.4 },
   interiors: [
