@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-09: Session 476, a friend joining a village jump keeps their own hero (Found in play)
+
+**What changed**
+
+- In a village jump room the table's hero and village now go only to the page that made it (the first hello, whatever it sent) and to any other jump page (a hello that brings the table's village, `jump-<id>`). A friend who joins by code keeps their own hero and their own village save, so they are a visitor there: `village.yours` false, no jump XP for their page to pull into its real `hearthgate.profile.v2`, and no "learn one" cards for the jump's level. Floor jumps are unchanged (everyone plays the table's hero). `RoomRules.isJumpPeer`, `jumpPeers`.
+- A unit test in `jumps.test.ts`: Alpha's jump page plays the table's level-10 hero; Bravo joining with a fresh hero and its own village keeps 0 XP, is told the village is not theirs, and a loadout it sends stays its own; a third jump page gets the table's hero.
+
+check green (896), test:net green.
+
+**Learned**
+
+- The leak was the room's hello replacement reaching every hello, while only the jump page plays on throwaway keys: the joiner's page saves whatever its `PlayerState` carries (`Profile.syncFrom`). The Esc that dropped Bravo out of the room was not traced; it was only seen on the owner's card screen in a jump room, and the critic found the same Esc stays in an ordinary village, which is what Bravo now meets. Worth the critic's rerun.
+
+**Next**
+
+- The critic's rerun of its steps (Alpha `?jump=village-built`, Bravo `?join=<code>`). Towns 5 (Mossford's own place) for the builder.
+- jump: village-built (with a second browser joining by its code: the friend arrives as their own hero, a visitor).
+
 ## 2026-12-09: Session 475, the lag lab on a road stretch (Towns 4, done)
 
 **What changed**
