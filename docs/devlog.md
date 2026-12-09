@@ -2,6 +2,33 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-09: Session 475, the lag lab on a road stretch (Towns 4, done)
+
+**What changed**
+
+- The item's last gate: `npm run lab -- --jump road-stretch --seconds 60` (now a real road, Hearthwick to Mossford) beside `--jump crypt-first-room`, the same harness, run back to back here:
+
+| Condition | Road: corr/min | snaps | holds/min | KB/s | Crypt floor: corr/min | snaps | holds/min | KB/s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 ms | 6 | 0 | 7 | 55 | 7 | 0 | 11 | 38 |
+| 50 ms | 5 | 0 | 12 | 55 | 5 | 0 | 6 | 39 |
+| 150 ms | 5 | 0 | 11 | 55 | 7 | 0 | 6 | 41 |
+| 50 ms ±20, 2% loss | 11 | 0 | 14 | 55 | 9 | 0 | 10 | 38 |
+
+  Every row "ok", no snaps, largest correction 0.09 m on the road (0.14 m on the Crypt floor). Within noise.
+- The backlog's Towns 4 is checked; what it leaves for towns 5 is written under Towns 5 to 8.
+
+check green (895), test:net green.
+
+**Learned**
+
+- A road stretch sends a player about 55 KB/s against a Crypt room's 40: the whole stretch's ambush bands and crates are in every snapshot from the gate, as a floor's are. Under the crowd's 11 KB snapshots, but the first thing to look at if a longer road (three stretches, towns 5 on) grows it.
+
+**Next**
+
+- Michael's review of PR 305. Towns 5 (Mossford's own place, its Alchemist) is the builder's.
+- jump: mossford (arrive; F at the gate-warden by the south gate: To Hearthwick, at once, and back); road-gatehouse (win it: the ring leads into Mossford).
+
 ## 2026-12-09: Session 474, the walk on both hosts: the road, the gatehouse into Mossford, travel and back (Towns 4, part)
 
 **What changed**
