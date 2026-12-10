@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-10: Session 481, F at Mossford's strongbox opens the stash (Towns 5, part)
+
+**What changed**
+
+- `strongboxInReach` (`shared/src/level/village.ts`): a hero within talk range (3 m) of a square's strongbox's middle; a square with none (Hearthwick) never is.
+- The page: in a town with a strongbox, the hint reads "F Open the strongbox" and F (or A, or Space as the prompt rule allows) opens Marta's stash, the same `BankScreen` her storehouse opens, since the stash is one behind every town (`worldSave.ts`). A visitor's F says the box is locked and their things are in their own town's strongbox, as the storehouse says in a friend's village. A keeper in reach keeps the F; Mossford puts none near the box. The stash stays the browser's alone: nothing goes to the host.
+- `mossford.test.ts`: a hero walked into the strongbox from each of its four sides stops in reach with no villager within talk range; the spawn is out of reach; Hearthwick has none.
+
+check green (912). test:net not needed (the page's `Game` and level data only).
+
+**Learned**
+
+- The menu's camera shot asks `keeperShot('storehouse')`, which finds no keeper in Mossford and leaves the camera where it is, so the stash opens over the square without a set shot. Fine for now; a shot over the chest is a look question for the jump.
+
+**Next**
+
+- Mossford's own Wren menu (its story dungeons, not Hearthwick's). Then the screenshot beside `08` (local).
+- jump: mossford (walk from the gate to the strongbox by the shrine's east side and press F: does the stash open, and does it read as the same stash as Hearthwick's storehouse?).
+
 ## 2026-12-09: Session 480, Mossford plays its own square (Towns 5, part)
 
 **What changed**

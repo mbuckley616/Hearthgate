@@ -14,7 +14,7 @@ import { holdTheSave, takeOver } from './tabLock';
 import { GAME_KEYS } from '../input/bindings';
 import { nameOf } from '../ui/gearText';
 import type { World } from '@hearthgate/shared/level/arena';
-import { inDoor, TALK_RANGE, type Villager } from '@hearthgate/shared/level/village';
+import { inDoor, strongboxInReach, TALK_RANGE, type Villager } from '@hearthgate/shared/level/village';
 import { AmbientView } from '../render/AmbientView';
 import { DropView } from '../render/DropView';
 import { EnemiesView } from '../render/EnemyView';
@@ -748,7 +748,21 @@ export class Game {
       this.updateOverlay();
       return;
     }
-    this.talk.update(near, pressed, dt, this.doorInReach(this.me()));
+    // The strongbox (towns 5): a later town's one place to Marta's stash, opened as her storehouse is.
+    // A keeper in reach keeps the F; Mossford's square puts none near it.
+    const box = !near && this.strongboxNear(this.me());
+    if (box && pressed && this.session.village) {
+      if (this.session.village.yours) this.openBank();
+      else this.talk.say('Strongbox', 'It is locked. Your own things are kept in your own town’s strongbox.');
+      return;
+    }
+    this.talk.update(near, pressed, dt, box ? 'open the strongbox' : this.doorInReach(this.me()));
+  }
+
+  /** Whether the hero stands at their town's strongbox, on its square (not downed). */
+  private strongboxNear(me: PlayerState | null): boolean {
+    const v = this.world.level.village;
+    return !!v && !!me && me.mode !== 'down' && strongboxInReach(v, me.x, me.z);
   }
 
   /**
@@ -1741,7 +1755,7 @@ export class Game {
     if (this.paused || this.menuUp() || this.summary.visible || this.rite) return true;
     const me = this.me();
     if (!me || me.mode === 'down') return false;
-    if (this.villagerInReach(me) || this.doorInReach(me)) return true;
+    if (this.villagerInReach(me) || this.doorInReach(me) || this.strongboxNear(me)) return true;
     const world = this.session.view().curr;
     if (!this.world.level.village && (world.run.phase === 'won' || world.run.phase === 'lost')) return true;
     const r = tuning.coop.reviveRadius;

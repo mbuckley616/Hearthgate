@@ -127,6 +127,15 @@ export const STRONGBOX_HALF = { w: 0.6, d: 0.4 };
 /** How close a player must stand to a villager to talk (F): across a counter, from its end (interiors). */
 export const TALK_RANGE = 3;
 
+/**
+ * Whether a hero at (x, z) stands close enough to the town's strongbox to open it (towns 5): talk range
+ * from its middle, so the chest's own half-width is inside the reach. A square with none never is.
+ */
+export function strongboxInReach(v: VillageDef, x: number, z: number): boolean {
+  const s = v.strongbox;
+  return !!s && Math.hypot(x - s.x, z - s.z) < TALK_RANGE;
+}
+
 const villageDef: VillageDef = {
   buildings: [
     { id: 'shrine', name: 'Portal Shrine', minX: -5, maxX: 5, minZ: -22, maxZ: -15, height: 5.5, door: { x: 0, z: -15, facingYawDeg: 0 } },

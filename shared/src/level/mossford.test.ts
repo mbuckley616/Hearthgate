@@ -7,7 +7,7 @@ import { createSimState } from '../sim/world';
 import { buildWorld } from './arena';
 import { mossford } from './mossford';
 import { townLevel } from './townLevel';
-import { plotSpot, STRONGBOX_HALF, TALK_RANGE, village } from './village';
+import { plotSpot, STRONGBOX_HALF, strongboxInReach, TALK_RANGE, village } from './village';
 
 const world = buildWorld(mossford);
 const v = mossford.village!;
@@ -84,6 +84,23 @@ describe('Mossford, town two’s square (towns 5)', () => {
       expect([id, Math.hypot(p.x - x, p.z - z) < near]).toEqual([id, true]);
       s.players.splice(s.players.indexOf(p), 1);
     }
+  });
+
+  it('puts the strongbox in reach of a hero pressed against any side of it, with no keeper nearer to take the F', () => {
+    const b = v.strongbox!;
+    expect(strongboxInReach(v, mossford.spawn.x, mossford.spawn.z)).toBe(false);
+    for (const [dx, dz] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+      const s = createSimState(mossford, [], world);
+      const p = addPlayer(s, world, 'p1', loadout, false);
+      p.x = b.x + dx * 2;
+      p.z = b.z + dz * 2;
+      // Walk into the chest until it stops the hero.
+      walkAt(p, s, b.x, b.z, () => false);
+      expect([dx, dz, strongboxInReach(v, p.x, p.z)]).toEqual([dx, dz, true]);
+      for (const n of v.villagers) expect([n.id, Math.hypot(n.x - p.x, n.z - p.z) >= TALK_RANGE]).toEqual([n.id, true]);
+    }
+    // Hearthwick's square has none: Marta's storehouse keeps the stash there.
+    expect(strongboxInReach(village.village!, 8, -16.5)).toBe(false);
   });
 
   // The doors come in pairs: a building's front door, then the way out of its inside.
