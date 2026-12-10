@@ -55,6 +55,7 @@ import { controlsPictureHtml } from '../ui/controlsPicture';
 import { emptyFall, type FallCost } from '../ui/fallCost';
 import { LoadingCard } from '../ui/LoadingCard';
 import { RunSummary, newTally, type RunTally } from '../ui/RunSummary';
+import { sealRowHtml } from '../ui/sealRow';
 import { KeeperCard, type KeeperChoice, type TierStep } from '../ui/KeeperCard';
 import { VillageMap, type VillageMapData } from '../ui/VillageMap';
 import { VillagePanel } from '../ui/VillagePanel';
@@ -746,7 +747,8 @@ export class Game {
     if (near && pressed && (near.building || near.gate) && this.session.village) {
       this.keeperNote = '';
       this.keeperPath = false;
-      this.keeperCard.open(near.id, near.name, this.keeperLine(near), this.keeperChoices(near));
+      // The gate-warden's road map draws the Hearthgate with its seals over the towns (towns 8).
+      this.keeperCard.open(near.id, near.name, this.keeperLine(near), this.keeperChoices(near), near.gate ? sealRowHtml(this.profile.seals) : '');
       this.talk.clear();
       this.kbm.exitPointerLock();
       this.updateOverlay();
@@ -979,7 +981,7 @@ export class Game {
     const v = this.session.village;
     if (!v) return;
     if (near.building === 'shrine') {
-      this.portalMenu.open(this.profile.data.storyCleared ?? [], v.view.tiers.shrine, playableDungeons());
+      this.portalMenu.open(this.profile.data.storyCleared ?? [], v.view.tiers.shrine, playableDungeons(), this.profile.seals);
       this.talk.clear();
       this.kbm.exitPointerLock();
       this.updateOverlay();

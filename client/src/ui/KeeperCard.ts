@@ -58,6 +58,8 @@ export class KeeperCard {
   private choices: KeeperChoice[] = [];
   private at = 0;
   private shown = '';
+  /** Words above the choices for one keeper alone: the gate-warden's Hearthgate seals (towns 8). */
+  private readonly banner = document.createElement('div');
   private repeat = 0;
   private lastDir = '';
   private steps: TierStep[] | undefined;
@@ -74,6 +76,8 @@ export class KeeperCard {
     this.name.className = 'keeper-name';
     this.line.className = 'keeper-line';
     this.path.className = 'keeper-path';
+    this.banner.className = 'keeper-banner';
+    this.banner.style.display = 'none';
     this.list.className = 'keeper-choices';
     this.foot.className = 'keeper-foot';
     // The prompt strip (menus 1) in place of a sentence of keys: Take and Back are buttons a click or tap presses.
@@ -84,7 +88,7 @@ export class KeeperCard {
         { actions: ['menuBack'], word: 'Back', run: () => this.onChoose('leave') },
       ]).el,
     );
-    this.root.append(this.name, this.line, this.path, this.list, this.foot);
+    this.root.append(this.name, this.line, this.banner, this.path, this.list, this.foot);
     this.list.addEventListener('click', (e) => {
       const el = (e.target as HTMLElement).closest<HTMLElement>('[data-at]');
       if (!el) return;
@@ -95,9 +99,11 @@ export class KeeperCard {
     this.root.style.display = 'none';
   }
 
-  /** Open for a keeper: the first choice (their menu) is the one chosen. */
-  open(keeper: string, name: string, line: string, choices: KeeperChoice[]): void {
+  /** Open for a keeper: the first choice (their menu) is the one chosen; `banner` (HTML, read only) under their line. */
+  open(keeper: string, name: string, line: string, choices: KeeperChoice[], banner = ''): void {
     this.keeper = keeper;
+    this.banner.innerHTML = banner;
+    this.banner.style.display = banner ? 'block' : 'none';
     this.at = 0;
     this.visible = true;
     this.root.style.display = 'block';

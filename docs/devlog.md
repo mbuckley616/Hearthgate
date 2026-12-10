@@ -2,6 +2,27 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-10: Session 485, the seals on the road map and the portal menu (Towns 8, part)
+
+**What changed**
+
+- `client/src/ui/sealRow.ts`: `sealRowHtml(lights)`, the Hearthgate's four seals as a row of marks: a disc a town in the skyline's colours (dark, the ember, the town's own when full), the town's name under each so nothing hangs on hover, the whole row said aloud as one image (`aria-label`). Read, never pressed: no buttons, so no 48 px target to keep.
+- The Keeper's portal menu shows it in its header under Wren's line (`PortalScreen.open` takes the seals); the gate-warden's road map shows it above the towns (`KeeperCard.open`'s new `banner`, the gate's alone). Both from `Profile.seals`, the player's own progress, in a friend's village too.
+- `theme.css`: `.seal-row` and its marks, wrapping at phone width.
+- Tests: `tests/seal-row.ts` (in check: four named seals, the colours, the spoken line, no hover or button); `tests/hearthgate-seals.e2e.ts` (`?jump=hearthgate`: the skyline paints Hearthwick's an ember and three dark in a real page, the portal menu's header the same, no page error; passed beside `mossford-square.e2e.ts`).
+
+check green (919). test:net not needed (client UI and Game only).
+
+**Learned**
+
+- Towns 8's builder part is now done but for Mossford's seal, which has no last boss until towns 7, and the gate's screenshot from both towns (local). The road map is still the keeper card's list, so "draws the gate" is the row of seals over it, not a picture of the gate; a drawn map would be a design ask of its own.
+
+**Next**
+
+- Towns 6 and 7 wait on the Ruins' twist (`decisions.md` Pending). Then Mossford's last boss lights its seal with no further code: `lastBossOf` reads it from a road out of Mossford.
+
+jump: hearthgate (F at Wren: the four seals under her line, Hearthwick's an ember; F at the gate-warden by the south gate: the same row over the road map)
+
 ## 2026-12-10: Session 484, the Hearthgate's seals on the skyline (Towns 8, part)
 
 **What changed**
