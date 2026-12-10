@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { inTown } from './signs';
 
 /**
  * The village's people (the look note's item 5): a cheap figure, one mesh and one material each (the parts
@@ -109,4 +110,13 @@ export function beatAt(b: CrowdBeat, t: number): { x: number; z: number; yaw: nu
   const back = c - leg - PAUSE;
   if (back < leg) return { x: b.to.x - (dx * back) / leg, z: b.to.z - (dz * back) / leg, yaw: out + Math.PI, walking: true };
   return { x: b.from.x, z: b.from.z, yaw: out + Math.PI, walking: false };
+}
+
+/** `CROWD` in this town (towns 5): each beat kept by its own building's door, as the furniture is. */
+export function crowdIn(town: Parameters<typeof inTown>[1]): CrowdBeat[] {
+  // Both ends move by the same door, so the beat's `to` rides along with its `from`.
+  return inTown(CROWD, town, (b) => b.from, (b, x, z, yaw) => {
+    const [to] = inTown([{ building: b.building, ...b.to }], town, (q) => q, (q, tx, tz) => ({ ...q, x: tx, z: tz }));
+    return { ...b, from: { x, z }, to: { x: to.x, z: to.z }, yaw: yaw(b.yaw) };
+  });
 }

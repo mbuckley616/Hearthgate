@@ -2,6 +2,27 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-10: Session 483, Mossford's square dressing by its own doors (Towns 5, part)
+
+**What changed**
+
+- `client/src/render/signs.ts`: `inTown` places a piece of Hearthwick's square dressing in another town by its own building's door: so far out, so far to one side, turned with the door, and mirrored across the door's line when the path to the well leaves to the other side (Hearthwick's store path runs north-west, Mossford's south-west). A piece whose building the town lacks is dropped. `fillIn` (the tier furniture, `SQUARE_FILL`) also leaves out a piece the town's own paths cross (`onPath`, the same earth strips `buildGround` lays); `propsIn` does the barrels, crates and the Tavern's bench, now a table (`SQUARE_PROPS`) instead of fixed calls; `crowdIn` (`crowd.ts`) the villagers' beats, both ends.
+- `VillageView` builds the fill, the crowd and the props through them. Hearthwick's come back unchanged, field for field.
+- `tests/village-signs.ts`: the fill and crowd checks (clear of paths, buildings, the fountain, the ring, lamps, braziers, trees, the palisade, each other) now run on Mossford too, plus its strongbox; the props by their own doors and out of every building in both towns.
+
+check green. test:net not needed (views and a client test only).
+
+**Learned**
+
+- Before this, Mossford drew a barrel inside the Alchemist's wall (Hearthwick's Storehouse spot, -10.4, -8.4), the store's two barrels and crate and its stalls, cart and crates on bare ground where Hearthwick's store stands, and the store's three villagers with them. Now the store's 4 pieces and 3 people stand by its door at (10, 9.5), its 3 props too; the Storehouse's and Tavern's are gone. One piece left out: the shrine's west violet lantern at IV, which Mossford's Alchemist path brushes (1.44 m from its line against 1.58 needed).
+- A plain carry by the door put the store's stall on Mossford's path; the mirror was the test's catch, not a guess.
+
+**Next**
+
+- Towns 6 and 7 wait on Michael's answer to the Druid Ruins' twist (`decisions.md` Pending). Left of towns 5: the screenshot beside `08` (local).
+
+jump: mossford (walk east to the General Store: stalls and a villager by its door, nothing in the Alchemist's wall; the store's tier II and up shows the stalls)
+
 ## 2026-12-10: Session 482, the Druid Ruins' roster asked (Towns 6, design)
 
 **What changed**

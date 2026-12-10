@@ -12,12 +12,12 @@ import { HeroView } from './HeroView';
 import { Nameplate } from './Nameplate';
 import { glowMaterial, type Palette } from './props';
 import type { Trade } from './outfits';
-import { FOUNTAIN, GATEHOUSE, SQUARE_FILL, daisBraziers, lampPosts, signTextureFor, stoneWallUp, type SignIcon } from './signs';
+import { FOUNTAIN, GATEHOUSE, daisBraziers, fillIn, propsIn, lampPosts, signTextureFor, stoneWallUp, type SignIcon } from './signs';
 import { capeTexture } from './faces';
 import { joinLoose, mergeRigidParts } from './merge';
 import { buildBrazier } from './decor';
 import { Skyline } from './Skyline';
-import { CROWD, beatAt, crowdGeometry, crowdMaterial, type CrowdBeat } from './crowd';
+import { beatAt, crowdIn, crowdGeometry, crowdMaterial, type CrowdBeat } from './crowd';
 import { BLOB_LIFT, blobGeometry, blobMaterial } from './EnemyView';
 import { earthTextures, fieldstoneTextures, grassTextures, plankTextures, roofTextures, timberTextures, type TexturePair } from './villageTextures';
 
@@ -84,6 +84,9 @@ export class VillageView {
   readonly fireSources: THREE.Vector3[] = [];
   private villagers: VillagerFigure[] = [];
   private buildings: readonly Building[] = [];
+  /** The well the square's paths start from, so a later town's dressing flanks its own paths (towns 5). */
+  private well = { x: 0, z: 0 };
+  private half = 0;
   /** The Tavern's hires standing by the hearth (P10), hidden while one is with the party. */
   private hires: { kit: HenchKit; view: HeroView; state: PlayerState }[] = [];
   /** Candle and hearth light in the interiors, wobbling a little each frame. */
@@ -132,6 +135,8 @@ export class VillageView {
     this.buildPalisade(h, level.wallHeight);
     if (tuning.look.villageFills) this.buildStoneWall(h);
     this.buildings = v.buildings;
+    this.well = v.well;
+    this.half = h;
     for (const b of v.buildings) this.buildBuilding(b);
     if (tuning.look.villageFills) this.buildFill();
     if (tuning.look.villageCrowd) this.buildCrowd();
@@ -1615,7 +1620,7 @@ export class VillageView {
     // The shrine's lanterns light with the windows as the day darkens, in the portal's violet.
     const violet = new THREE.MeshStandardMaterial({ color: 0x2a2038, emissive: 0x9a6cff, emissiveIntensity: tuning.villageLook.windowGlow, roughness: 0.4 });
     this.windows.push(violet);
-    for (const f of SQUARE_FILL) {
+    for (const f of fillIn({ buildings: this.buildings, well: this.well }, this.half)) {
       const m = this.tierMarks.get(f.building);
       if (!m) continue;
       const g = new THREE.Group();
@@ -1711,7 +1716,7 @@ export class VillageView {
    * shared vertex-coloured material and a blob under it, shown from its building's tier up as the furniture is.
    */
   private buildCrowd(): void {
-    CROWD.forEach((beat, i) => {
+    crowdIn({ buildings: this.buildings, well: this.well }).forEach((beat, i) => {
       const m = this.tierMarks.get(beat.building);
       if (!m) return;
       const root = new THREE.Group();
@@ -1799,16 +1804,17 @@ export class VillageView {
       mesh.castShadow = true;
       this.group.add(mesh);
     };
-    barrel(10.4, -0.4);
-    barrel(10.6, 0.5);
-    crate(10.5, -8.2, 0.8, 0.3);
-    crate(-10.4, -0.6, 0.9, -0.2);
-    crate(-10.5, 0.4, 0.6, 0.5);
-    barrel(-10.4, -8.4);
-    const bench = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.45, 2.2), wood);
-    bench.position.set(-7.4, 0.225, 9);
-    bench.castShadow = true;
-    this.group.add(bench);
+    for (const p of propsIn({ buildings: this.buildings, well: this.well })) {
+      if (p.kind === 'barrel') barrel(p.x, p.z);
+      else if (p.kind === 'crate') crate(p.x, p.z, p.s, p.yaw);
+      else {
+        const bench = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.45, p.s), wood);
+        bench.position.set(p.x, 0.225, p.z);
+        bench.rotation.y = p.yaw;
+        bench.castShadow = true;
+        this.group.add(bench);
+      }
+    }
   }
 }
 

@@ -1,12 +1,13 @@
 // The square's furniture (`docs/look.md` 4): hanging signs with an icon each building is known by and its tier as gold
 // studs, not a numeral; lamp posts that stand off the paths. Run by `npm run check`.
 import assert from 'node:assert/strict';
-import { village } from '@hearthgate/shared/level/village';
+import { village, STRONGBOX_HALF } from '@hearthgate/shared/level/village';
+import { mossford } from '@hearthgate/shared/level/mossford';
 import * as THREE from 'three';
 import { SKYLINE, Skyline } from '../client/src/render/Skyline';
 import { joinLoose } from '../client/src/render/merge';
-import { CROWD, beatAt, crowdGeometry, crowdMaterial } from '../client/src/render/crowd';
-import { FOUNTAIN, GATEHOUSE, ICON_COLOUR, SQUARE_FILL, WALL_TIER, stoneWallUp, LAMP_RIM, daisBraziers, lampPosts, SIGN_EDGE, SIGN_SIZE, SIGN_STUD, STUD_ROW, signAt, signPixels, type SignIcon } from '../client/src/render/signs';
+import { CROWD, beatAt, crowdGeometry, crowdIn, crowdMaterial } from '../client/src/render/crowd';
+import { FOUNTAIN, GATEHOUSE, ICON_COLOUR, SQUARE_FILL, SQUARE_PROPS, fillIn, propsIn, WALL_TIER, stoneWallUp, LAMP_RIM, daisBraziers, lampPosts, SIGN_EDGE, SIGN_SIZE, SIGN_STUD, STUD_ROW, signAt, signPixels, type SignIcon } from '../client/src/render/signs';
 
 const ICONS: SignIcon[] = ['sack', 'mug', 'chest', 'ring', 'flask'];
 const count = (data: Uint8Array, colour: number, rows: [number, number] = [0, SIGN_SIZE - 1]) => {
@@ -104,9 +105,11 @@ console.log('ok    the tier is a gold stud a tier along the sign\'s foot');
 // The village that fills (look 5): each tier's furniture stands on the square clear of every path's earth,
 // the buildings, the fountain, the ring and its braziers, the lamp posts, the trees and the palisade, and a
 // building's pieces come one tier at a time from II.
-{
-  const v = village.village!;
-  const h = village.floorSize / 2;
+for (const town of [village, mossford]) {
+  const v = town.village!;
+  const h = town.floorSize / 2;
+  const name = town === village ? 'Hearthwick' : 'Mossford';
+  const FILL = fillIn(v, h);
   const segDist = (px: number, pz: number, x0: number, z0: number, x1: number, z1: number) => {
     const dx = x1 - x0;
     const dz = z1 - z0;
@@ -120,18 +123,27 @@ console.log('ok    the tier is a gold stud a tier along the sign\'s foot');
   paths.push({ x1: 0, z1: h - 1, w: 3.2 });
   const posts = lampPosts(h, v.buildings, v.well);
   const fires = daisBraziers(v.portal);
-  for (const f of SQUARE_FILL) {
+  for (const f of FILL) {
     const r = Math.hypot(f.w, f.d) / 2;
-    const at = `${f.building} ${f.kind} at ${f.x}, ${f.z}`;
+    const at = `${name}: ${f.building} ${f.kind} at ${f.x.toFixed(1)}, ${f.z.toFixed(1)}`;
     for (const q of paths) assert.ok(segDist(f.x, f.z, v.well.x, v.well.z, q.x1, q.z1) > q.w / 2 + r * 0.8, `${at}: on a path`);
     for (const b of v.buildings) assert.ok(f.x + r < b.minX || f.x - r > b.maxX || f.z + r < b.minZ || f.z - r > b.maxZ, `${at}: in the ${b.id}`);
     assert.ok(Math.hypot(f.x - v.well.x, f.z - v.well.z) > v.well.radius + r + 0.5, `${at}: in the fountain`);
     assert.ok(Math.hypot(f.x - v.portal.x, f.z - v.portal.z) > v.portal.radius + 1 + r, `${at}: on the ring's steps`);
     for (const p of [...posts, ...fires]) assert.ok(Math.hypot(f.x - p.x, f.z - p.z) > r + 0.5, `${at}: by a lamp or a brazier`);
     for (const t of v.trees) assert.ok(Math.hypot(f.x - t.x, f.z - t.z) > r + t.radius, `${at}: in a tree`);
+    if (v.strongbox) assert.ok(Math.hypot(f.x - v.strongbox.x, f.z - v.strongbox.z) > r + Math.hypot(STRONGBOX_HALF.w, STRONGBOX_HALF.d), `${at}: on the strongbox`);
     assert.ok(Math.abs(f.x) + r < h - 1 && Math.abs(f.z) + r < h - 1, `${at}: through the palisade`);
-    for (const g of SQUARE_FILL) if (g !== f) assert.ok(Math.hypot(f.x - g.x, f.z - g.z) > (r + Math.hypot(g.w, g.d) / 2) * 0.7, `${at}: on another piece`);
+    for (const g of FILL) if (g !== f) assert.ok(Math.hypot(f.x - g.x, f.z - g.z) > (r + Math.hypot(g.w, g.d) / 2) * 0.7, `${at}: on another piece`);
   }
+  const pillars = [-3.2, 3.2].map((x) => ({ x, z: -13.8 }));
+  for (const f of FILL) for (const p of pillars) assert.ok(Math.hypot(f.x - p.x, f.z - p.z) > Math.hypot(f.w, f.d) / 2 + 0.7, `${f.building} ${f.kind}: on the shrine's pillar`);
+  if (town !== village) {
+    assert.ok(FILL.length > 0 && FILL.every((f) => v.buildings.some((b) => b.id === f.building)), `${name}: only its own buildings' pieces`);
+    console.log(`ok    ${name}: ${FILL.length} pieces by its own doors, clear of its paths, buildings, trees and strongbox`);
+    continue;
+  }
+  assert.deepEqual(FILL, SQUARE_FILL, 'Hearthwick keeps its own places');
   const store = SQUARE_FILL.filter((f) => f.building === 'store').map((f) => f.tier);
   assert.deepEqual([...new Set(store)].sort(), [2, 3, 4], 'the store gains something at II, III and IV');
   const tavern = SQUARE_FILL.filter((f) => f.building === 'tavern').map((f) => f.tier);
@@ -140,8 +152,6 @@ console.log('ok    the tier is a gold stud a tier along the sign\'s foot');
   assert.deepEqual([...new Set(storehouse)].sort(), [2, 3, 4], 'the Storehouse gains something at II, III and IV');
   const shrine = SQUARE_FILL.filter((f) => f.building === 'shrine').map((f) => f.tier);
   assert.deepEqual([...new Set(shrine)].sort(), [2, 3, 4], 'the shrine gains something at II, III and IV');
-  const pillars = [-3.2, 3.2].map((x) => ({ x, z: -13.8 }));
-  for (const f of SQUARE_FILL) for (const p of pillars) assert.ok(Math.hypot(f.x - p.x, f.z - p.z) > Math.hypot(f.w, f.d) / 2 + 0.7, `${f.building} ${f.kind}: on the shrine's pillar`);
   console.log(`ok    ${SQUARE_FILL.length} pieces of a growing village, each clear of the paths, the buildings and the square's furniture`);
 }
 
@@ -167,18 +177,21 @@ console.log('ok    the tier is a gold stud a tier along the sign\'s foot');
 // The square's people (look 5): each a single mesh in one shared material, every beat's path clear of the
 // buildings, the fountain, the ring's steps, the trees, the lamps, the braziers and the furniture, someone at
 // every building, and a walker that comes and goes and stands at each end.
-{
-  const v = village.village!;
-  const h = village.floorSize / 2;
+for (const town of [village, mossford]) {
+  const v = town.village!;
+  const h = town.floorSize / 2;
+  const name = town === village ? 'Hearthwick' : 'Mossford';
+  const BEATS = crowdIn(v);
+  const FILL = fillIn(v, h);
   const posts = lampPosts(h, v.buildings, v.well);
   const fires = daisBraziers(v.portal);
-  for (const b of CROWD) {
+  for (const b of BEATS) {
     const geo = crowdGeometry(b.dress);
     geo.computeBoundingBox();
     assert.ok(geo.getAttribute('color'), `${b.dress}: colours in its vertices`);
     assert.ok(geo.boundingBox!.max.y < 1.95 && geo.boundingBox!.min.y > -0.01, `${b.dress}: stands on the ground, under 2 m`);
     assert.equal(crowdMaterial(), crowdMaterial(), 'one material for every villager');
-    const at = `${b.building} ${b.dress} at ${b.from.x}, ${b.from.z}`;
+    const at = `${name}: ${b.building} ${b.dress} at ${b.from.x.toFixed(1)}, ${b.from.z.toFixed(1)}`;
     for (let k = 0; k <= 10; k++) {
       const x = b.from.x + ((b.to.x - b.from.x) * k) / 10;
       const z = b.from.z + ((b.to.z - b.from.z) * k) / 10;
@@ -188,7 +201,8 @@ console.log('ok    the tier is a gold stud a tier along the sign\'s foot');
       assert.ok(Math.hypot(x - v.portal.x, z - v.portal.z) > v.portal.radius + 1 + r, `${at}: on the ring's steps`);
       for (const p of [...posts, ...fires]) assert.ok(Math.hypot(x - p.x, z - p.z) > r + 0.3, `${at}: in a lamp or a brazier`);
       for (const t of v.trees) assert.ok(Math.hypot(x - t.x, z - t.z) > r + t.radius, `${at}: in a tree`);
-      for (const f of SQUARE_FILL) {
+      if (v.strongbox) assert.ok(Math.hypot(x - v.strongbox.x, z - v.strongbox.z) > r + Math.hypot(STRONGBOX_HALF.w, STRONGBOX_HALF.d), `${at}: on the strongbox`);
+      for (const f of FILL) {
         // In the piece's own frame (its front +z turned by yaw), outside its w by d footprint.
         const dx = x - f.x;
         const dz = z - f.z;
@@ -199,6 +213,12 @@ console.log('ok    the tier is a gold stud a tier along the sign\'s foot');
       assert.ok(Math.abs(x) + r < h - 1 && Math.abs(z) + r < h - 1, `${at}: through the palisade`);
     }
   }
+  if (town !== village) {
+    assert.ok(BEATS.length > 0 && BEATS.every((b) => v.buildings.some((bd) => bd.id === b.building)), `${name}: only its own buildings' people`);
+    console.log(`ok    ${name}: ${BEATS.length} villagers by its own doors, clear of its buildings, trees, strongbox and furniture`);
+    continue;
+  }
+  assert.deepEqual(BEATS, CROWD, 'Hearthwick keeps its own beats');
   for (const id of ['store', 'tavern', 'storehouse', 'shrine'] as const) assert.ok(CROWD.some((b) => b.building === id), `someone at the ${id}`);
   const walker = CROWD.find((b) => b.from.x !== b.to.x || b.from.z !== b.to.z)!;
   const seen = new Set<string>();
@@ -212,6 +232,33 @@ console.log('ok    the tier is a gold stud a tier along the sign\'s foot');
   const still = CROWD.find((b) => b.from.x === b.to.x && b.from.z === b.to.z)!;
   assert.equal(beatAt(still, 12.3).yaw, still.yaw, 'one standing still keeps its facing');
   console.log(`ok    ${CROWD.length} villagers, one mesh and one material each, on beats clear of the square's furniture`);
+}
+
+// The first dressing by the doors (towns 5): barrels, crates and the bench follow their own building, so in
+// Mossford none stands in the Alchemist (where Hearthwick's Storehouse is) or before a store that is not there.
+for (const town of [village, mossford]) {
+  const v = town.village!;
+  const name = town === village ? 'Hearthwick' : 'Mossford';
+  const props = propsIn(v);
+  if (town === village) assert.deepEqual(props, SQUARE_PROPS, 'Hearthwick keeps its own props');
+  for (const p of props) {
+    const r = p.kind === 'bench' ? p.s / 2 : 0.45;
+    const at = `${name}: ${p.building} ${p.kind} at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`;
+    assert.ok(v.buildings.some((b) => b.id === p.building), `${at}: its building stands here`);
+    for (const b of v.buildings) assert.ok(p.x + r * 0.3 < b.minX || p.x - r * 0.3 > b.maxX || p.z + r * 0.3 < b.minZ || p.z - r * 0.3 > b.maxZ, `${at}: in the ${b.id}`);
+    for (const t of v.trees) assert.ok(Math.hypot(p.x - t.x, p.z - t.z) > r + t.radius, `${at}: in a tree`);
+    // Beside its own door, as in Hearthwick.
+    const own = v.buildings.find((b) => b.id === p.building)!;
+    assert.ok(Math.hypot(p.x - own.door.x, p.z - own.door.z) < 6, `${at}: by its door`);
+  }
+  console.log(`ok    ${name}: ${props.length} barrels, crates and benches by their own doors`);
+}
+// Before this, Mossford drew a barrel inside the Alchemist's wall at Hearthwick's Storehouse spot.
+{
+  const alch = mossford.village!.buildings.find((b) => b.id === 'alchemist')!;
+  assert.ok(alch.minX < -10.4 && -10.4 < alch.maxX && alch.minZ < -8.4 && -8.4 < alch.maxZ, 'the old spot is inside the Alchemist');
+  assert.ok(!propsIn(mossford.village!).some((p) => p.x === -10.4 && p.z === -8.4), 'and nothing stands there now');
+  console.log('ok    no barrel in the Alchemist');
 }
 
 // The village's still meshes joined (look 5): two loose boxes of one material on the square become one draw; a
