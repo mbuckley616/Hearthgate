@@ -2,6 +2,20 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-10: Session 482, the Druid Ruins' roster asked (Towns 6, design)
+
+**What changed**
+
+- `decisions.md` Pending: the Druid Ruins' roster (eight dressings of today's roles, the same in every option) and its one twist: A Rooted (recommended), B Regrowth, C no hero state. No code.
+
+**Learned**
+
+- Towns 5's builder part is done but for its screenshot (local). "Mossford's own Wren menu" is really towns 7 (its story dungeons), which needs towns 6's roster, and the roster had no design beyond the design doc's "treants, boars, rooted cultists". E1i began the same way (Session 246).
+
+**Next**
+
+- On Michael's answer: the roster a kind a session from the Thornling, the twist with its kind, then the boss designed in `bosses.md` 2.6. Until then the builder has no open towns work.
+
 ## 2026-12-10: Session 481, F at Mossford's strongbox opens the stash (Towns 5, part)
 
 **What changed**

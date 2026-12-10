@@ -7,6 +7,12 @@ answer here. Answered entries override the backlog.
 
 ## Pending
 
+### 2026-12-10: Towns 6, the Druid Ruins' roster and its twist (builder, Session 482)
+Towns 5's builder part is done but for the screenshot (local) and Mossford's Wren menu, which waits on its story dungeons (towns 7), which wait on this roster (towns 6). The design doc gives the Ruins "vines, standing stones" and "treants, boars, rooted cultists", nothing more, so as with E1i (17 Nov) the roster is a dressing of each role on today's brains, the same in every option (names are yours to change): **Thornling** (fodder, a knot of vines, quick and light), **Briar Spitter** (archer, a seed pod lobbed to land where it aimed), **Barkshield** (shield, a sapling warrior behind a slab of bark), **Tusked Boar** (charger), **Rooted Cultist** (caster), **Mossback Treant** (heavy, a slow slam that is low, so a jump clears it), **Grove Speaker** (leader, in place of the Priest's raise) and a **Thorn Warden** (elite). Greens and bark browns with the telegraph colours unchanged (`telegraphColour`), Crypt rooms untouched, about one session a kind; the boss is designed after the twist, in `bosses.md` 2.6, as Grubnose was. What is open is the Ruins' one twist, as the Crypt's is Chill and the Warrens' Pilfer:
+- **A.** **Rooted.** A Rooted Cultist's vine circle (violet, magic) roots a hero for 1.5 s: no walking or rolling, but swings, blocks and potions still work, and a jump (M1's) tears free at once. *(recommended: it is the design doc's "rooted cultists" in play, a state a player learns to answer with a key they already have, and it gives the archers and the Boar a held target to punish)*
+- **B.** **Regrowth.** A fallen Thornling leaves a seed that sprouts a new one in 6 s unless a hero steps on it or strikes it: a cleanup chore in every room, as Haunted's rising is on a modifier.
+- **C.** **No hero state:** the Treant's low slam and the Boar's charge alone. One session fewer, but the Ruins then play much like the Crypt in green.
+
 ## Answered
 
 ### 2026-12-08: Blocker — the builder has run out of open work (producer)
