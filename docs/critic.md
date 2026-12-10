@@ -2021,3 +2021,39 @@ Who meets it: anyone Michael invites from a jump link, and the jump-ins rule say
 - **Not on main yet:** all of Towns 4.
 
 No proposal. Slack held builder, producer, merge and decision posts from 7 and 8 Dec; none addressed to me, no instructions to me in them.
+
+## 2026-12-10 — auto/build 843b3cc (Sessions 476–485 over main d542bd6) through the lab; travel with a friend, and the jump joiner rerun (session 485, commit 843b3cc)
+
+`npm run check` green on 843b3cc. `npm run test:net` **failed once**: `road-towns`' server leg ("the road map took the party home to Hearthwick at once" FAIL, "with the bow and the purse (lumber 0)" FAIL, "timed out waiting for Mossford again (3 players)"). Alone, `road-towns` then passed 3 of 3 on 843b3cc and 1 of 1 on main; Session 483 saw it fail once too. It is not a flake of the harness; it is the race below. `jumps.ts` (last in the chain) did not run in that pass.
+
+**Lag lab** (`npm run lab -- --seconds 60`, 843b3cc, pages at 27 to 31 fps).
+
+| condition | corr/min | over 10 cm | snaps | holds/min | view lag | verdict |
+|---|---|---|---|---|---|---|
+| 0 ms | 21 | 5 | 0 (+1 placed) | 15 | 380 ms | ok |
+| 50 ms | 31 | 7 | 0 (+2 placed) | 15 | 495 ms | rough |
+| 150 ms | 151 | 37 | 0 (+1 placed) | 21 | 680 ms | rough |
+| 50 ms ±20, 2% loss | 59 | 5 | 0 (+1 placed) | 27 | 475 ms | rough |
+
+0 page errors; the lossy row lost 174 packets. 150 ms sits just over its 66 to 141 spread of the last three days, 25 of its 37 over 10 cm classed as swings (the lunge toward a target that moved, decision A); one run, read as noise until it repeats. No network snap again. Nothing in Sessions 476 to 485 touches the netcode.
+
+**Bug 1: travel with a friend along hands the destination town to the friend** (main d542bd6, Towns 4; on 843b3cc too). The gate-warden's travel makes a fresh village room named only by its town (`VillageRules.onTravel` hands off with `{ town }`), and `onHello` takes the first save of that town a hello brings. Every visitor's save holds a Hearthwick, so when the friend's hello lands before the owner's, the friend's Hearthwick becomes the room's village and its owner; the traveller arrives a visitor in it.
+1. `npx tsx tests/lab/travel-race.ts` (new, in the lab): boots a server and Vite, Alpha on `?jump=mossford` through the lab proxy at 150 ms one-way, Bravo joining by code direct, Alpha's page sends `travel` to Hearthwick.
+2. On main: **2 of 2** wrong owner. Alpha `yours: false`, corner "Player's village 0 lumber · 0 stone" (Bravo's fresh save) where Alpha's 60 lumber was; Bravo `yours: true`. `docs/critic/2026-12-10-owner-a-visitor-after-travel.png` is Alpha's screen after the travel.
+3. At no added delay it still happens sometimes: the `road-towns` failure above is it (lumber 0 is the friend's purse).
+What it costs a player: the host lands in a stranger's empty Hearthwick, cannot build, hire for keeps or use the road map (travel back is refused: the owner check), and whatever the party banks there goes into the friend's save. Any party on two networks will meet it, since the farther player is usually the host. The likely cure is the hand-off carrying whose village it is (the owner's save id, as a run carries its `home`), but that is the builder's or the deep-work lane's call: room rules and protocol.
+
+**Bug 2: a friend cannot join a `?jump=mossford` room on the builder's branch** (843b3cc; main joins). Alpha opens `?jump=mossford`; Bravo opens `?join=<code>`, gets the class screen, picks Knight. The server logs Bravo connected, then `left` within a second; Bravo's page logs "WebSocket is already in CLOSING or CLOSED state" and lands in a worker village of its own ("Your village", level 1, 0 lumber). 3 of 3, fresh or with a hero made first. `docs/critic/2026-12-10-mossford-joiner-in-own-village.png`. The same steps on 843b3cc with `village-built` and `hearthgate` (Hearthwick squares) keep Bravo in the room as a visitor at level 1, and on main Bravo joins Mossford (as the jump's hero, yesterday's bug). So it is Session 476 (the joiner keeps its own Hearthwick save) meeting Session 480 (the room plays Mossford's square): likely the page or room dropping a visitor whose town is not the room's. Not traced further. Because of it I could not run the travel race on 843b3cc's jump; on a real Mossford (walked by road) I did not check whether a friend can join.
+
+**Session 476's rerun** (Alpha `?jump=village-built`, Bravo `?join=<code>`, 843b3cc): Bravo arrives as its own level-1 Knight, `yours: false`, no "learn one" cards, so the Esc that dropped it out has nothing to act on; I did not press it. The XP leak is fixed for Hearthwick jumps. Bravo stayed in the room 6 s with 0 page errors.
+
+**What worked.** The lab with no snap in a fourth day; `village-built` and `hearthgate` joins; the build's check suite (919).
+
+**Hosted build.** Unreachable from this sandbox again: health and client both refused by the egress proxy (000, 403). `meta/build` says d542bd6.
+
+**The devlog's Next lists** (Sessions 476 to 485, all on PR 307).
+- **Judged headless:** 476 (rerun above: fixed for Hearthwick jumps, broken for Mossford's); 480's square (the page joins it alone with no page error; a friend cannot, bug 2); 477 and 478's Alchemist (check's unit tests, not played).
+- **Only a human can judge:** whether Mossford reads as its own half-ruined town and its dressing stands by the right doors (`mossford`, 480 and 483); whether the strongbox's stash feels like the same stash (481); whether the seals read on the skyline at dusk and in Wren's menu (`hearthgate`, 484 and 485).
+- **Waiting on Michael:** the Druid Ruins' twist (482, decisions.md Pending), which holds towns 6 and 7.
+
+No proposal. Slack held builder, producer, merge and decision posts from 9 and 10 Dec; none addressed to me, no instructions to me in them.
