@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-10: Session 487, a page that stalls stays in its room (the critic's Mossford joiner)
+
+**What changed**
+
+- `server/src/index.ts`: the WebSocket transport's heartbeat tolerates five missed pings 3 s apart (about 15 s) instead of Colyseus's default two (about 6 s). The critic's friend who could not join `?jump=mossford` was cut by that heartbeat (`colyseus:connection terminating unresponsive client`, then `left`; 1006 on the page, then a worker village of their own): the welcome names Mossford, the page builds its square, and on a slow machine that frame runs for seconds. A browser not running its page reads nothing from its socket, pong included. Hearthwick jumps never rebuild on the welcome, so they never stalled that long.
+- `tests/page-stall.ts` (test:net): a node `ClientSession` blocks its process 10 s (no pong, as a stalled tab) and is still in its room with snapshots arriving after. Before the fix it was cut and moved to a village of its own.
+- `tests/mossford-join.e2e.ts`: a friend joins a Mossford jump by code, pressing Enter through the class screen from the load, and stays a visitor.
+
+**Learned**
+
+- It was never the Enter or the class screen: it was how long Bravo's first Mossford frame took at the critic's 640 x 400 with two headless browsers on software GL. At 1280 x 720 in one Playwright browser it did not stall long enough (3 of 3 stayed).
+- Not the 4 KB message cap either, though `@colyseus/ws-transport` defaults `maxPayload` to 4 KB: a node client's 30-command `input` (5.7 KB packed) was taken and acked.
+- With Bravo joined, the critic's `tests/lab/travel-race.ts` runs on this branch: 0 of 2 wrong owner at 150 ms, so Session 486's travel fix holds in play. The script leaves its server and Vite running when it exits; kill them before a second run, or it talks to the first run's server.
+- A truly dead client (network gone, no close) now takes about 15 s to leave instead of 6; its slots stall after 300 ms as before, so the fight does not wait on it.
+
+**Next**
+
+- The Druid Ruins roster once Michael answers the twist. The first Mossford frame is still seconds long on a slow machine; worth a look if a person notices it. jump: mossford (a friend joining by code).
+
 ## 2026-12-10: Session 486, travel keeps the town its owner's (the critic's travel race)
 
 **What changed**
