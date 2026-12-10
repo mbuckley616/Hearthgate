@@ -58,6 +58,11 @@ export class VillageRules<Seat = unknown> extends RoomRules<Seat> {
    */
   private townId: TownId = 'hearthwick';
   private townNamed = false;
+  /**
+   * Whose world a room made by travel or a road's gatehouse is (`VillageSave.id`): only that save is the
+   * room's, so a friend's hello landing first never owns the town the owner arrives in (the critic, 10 Dec).
+   */
+  private ownerWorld: string | null = null;
 
   get kind() {
     return 'village' as const;
@@ -75,6 +80,7 @@ export class VillageRules<Seat = unknown> extends RoomRules<Seat> {
   open(options: Record<string, unknown>): void {
     // Named before any hire is placed, so the room can still take the town's own square.
     if (isTown(options.town)) this.nameTown(options.town);
+    if (typeof options.owner === 'string' && /^[\w-]{1,32}$/.test(options.owner)) this.ownerWorld = options.owner;
     super.open(options);
     if (!this.save && this.carry.village && this.fits(this.carry.village)) {
       this.nameTown(this.carry.village.town ?? 'hearthwick');
@@ -99,8 +105,9 @@ export class VillageRules<Seat = unknown> extends RoomRules<Seat> {
     if (level !== village && this.host.playTown(town, buildWorld(level))) this.link.log(`playing ${town}'s square`);
   }
 
-  /** Whether a save is of this town (any, until the room's town is named). */
+  /** Whether a save is of this town (any, until the room's town is named) and, when it was made for one, its owner's world. */
   private fits(save: VillageSave): boolean {
+    if (this.ownerWorld && save.id !== this.ownerWorld) return false;
     return !this.townNamed || (save.town ?? 'hearthwick') === this.townId;
   }
 
@@ -143,7 +150,7 @@ export class VillageRules<Seat = unknown> extends RoomRules<Seat> {
   private onTravel(peer: string, msg: Extract<ToHost, { k: 'travel' }>) {
     if (!this.save || !this.owners.has(peer) || msg.town === this.townId) return;
     if (!townsOpened(this.save.roads ?? []).includes(msg.town)) return;
-    void this.handOff('village', 'village', null, { town: msg.town });
+    void this.handOff('village', 'village', null, { town: msg.town, owner: this.save.id });
   }
 
   /**
@@ -277,7 +284,8 @@ export class VillageRules<Seat = unknown> extends RoomRules<Seat> {
 
   private onHello(peer: string, msg: Extract<ToHost, { k: 'hello' }>) {
     if (msg.version !== PROTOCOL_VERSION) return;
-    if (!this.save && msg.village && this.fits(msg.village)) {
+    const first = !this.save && !!msg.village && this.fits(msg.village);
+    if (first && msg.village) {
       this.save = msg.village;
       this.nameTown(msg.village.town ?? 'hearthwick');
       bankHenchmen(this.save, this.unbankedHench.splice(0));
@@ -294,7 +302,9 @@ export class VillageRules<Seat = unknown> extends RoomRules<Seat> {
         this.welcomeHires(peer);
       }
     }
-    this.sendVillage(peer);
+    // The save's first word goes to anyone already here too: a friend who arrived ahead of the owner was told nothing.
+    if (first) this.sendVillageToAll();
+    else this.sendVillage(peer);
   }
 
   onLeave(peer: string) {

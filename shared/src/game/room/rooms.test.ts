@@ -540,9 +540,12 @@ describe('roads as runs and towns as rooms (towns 4)', () => {
       expect(String(h.reservation)).toMatch(new RegExp(`^seat:${moss.code}:`));
     }
     expect(henchmen(moss).map((h) => h.style)).toEqual(['bow']);
-    // A friend's Hearthwick is not Mossford's save; the owner's Mossford is.
+    // A friend's Hearthwick is not Mossford's save, nor is the friend's own Mossford (the room is the owner's world's); the owner's Mossford is.
     join(moss, 'b2', save({ id: 'friend', tiers: tiers(4) }));
     expect((moss.rules as VillageRules<string>).village).toBeNull();
+    join(moss, 'b3', save({ id: 'friend', town: 'mossford', roads: walked, tiers: tiers(4) }));
+    expect((moss.rules as VillageRules<string>).village).toBeNull();
+    expect(last(to(moss, 'b3', 'village'))?.yours ?? false).toBe(false);
     join(moss, 'a2', save({ id: 'mine', town: 'mossford', roads: walked, tiers: { shrine: 1, store: 0, storehouse: 0, tavern: 0 } }));
     expect(village(moss)).toMatchObject({ id: 'mine', town: 'mossford' });
     expect(last(to(moss, 'a2', 'village'))).toMatchObject({ yours: true, village: { town: 'mossford' } });
@@ -582,8 +585,14 @@ describe('roads as runs and towns as rooms (towns 4)', () => {
     expect(last(to(moss, 'b', 'handoff'))).toMatchObject({ level: 'village', town: 'hearthwick' });
     expect(henchmen(home).map((h) => h.style)).toEqual(['bow']);
     expect(henchmen(moss)).toHaveLength(0);
+    // The friend's hello landing first (their own Hearthwick) never owns the owner's town (the critic, 10 Dec).
+    join(home, 'b3', save({ id: 'v-2', roads: walked, tiers: tiers(4) }));
+    expect((home.rules as VillageRules<string>).village).toBeNull();
     // And back: Hearthwick's room knows Mossford is open from the owner's save.
     join(home, 'a3', save({ roads: walked, tiers: tiers(1) }));
+    expect(village(home).id).toBe('v-1');
+    // Told once the owner's save came, a visitor.
+    expect(home.sent.filter((x) => x.msg.k === 'village' && (x.peer === 'b3' || !x.peer)).map((x) => x.msg).pop()).toMatchObject({ yours: false });
     say(home, 'a3', { k: 'travel', town: 'mossford' });
     await settle();
     expect(last(to(home, 'a3', 'handoff')).town).toBe('mossford');

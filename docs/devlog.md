@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-10: Session 486, travel keeps the town its owner's (the critic's travel race)
+
+**What changed**
+
+- `VillageRules`: a village room made with `owner` in its create options (a `VillageSave.id`, checked by shape) takes only that world's save as its own (`fits`). The gate-warden's travel passes the owner's save id; a won road's gatehouse passes the run's world (`runWorld`, the id `walked` already names). Before, the fresh room took the first hello whose save was of its town, so a friend whose hello landed first (their own Hearthwick, or their own empty Mossford past the gatehouse) owned the town and the owner arrived a visitor with the friend's lumber.
+- The first save to arrive is sent to everyone already in the room, not only its owner: a friend who got there first was otherwise never told the village.
+- `rooms.test.ts`: the travel test has the friend's Hearthwick hello land first (no save taken; the owner's is; the friend told, a visitor); the gatehouse test has the friend's own Mossford refused too.
+
+check green (919). test:net green (34 ok in road-towns).
+
+**Learned**
+
+- The critic's race script (`tests/lab/travel-race.ts` on `auto/critic`) cannot run on this branch's Mossford jump: Bravo never stays joined (the critic's second bug), so the race fix is proven at the rules level only until that is fixed. The script also needs `.mts` to run under tsx here (top-level await).
+- Not covered: an away hand-off (worker to server) still names only the town; a friend never rides one, since a party with a friend is on the server.
+
+**Next**
+
+- The critic's second bug: a friend joining `?jump=mossford` drops into a village of their own. Reproduced: it follows Enter on the class screen, which leaves the page on the pause card; a click on the class does not drop.
+
 ## 2026-12-10: Session 485, the seals on the road map and the portal menu (Towns 8, part)
 
 **What changed**
