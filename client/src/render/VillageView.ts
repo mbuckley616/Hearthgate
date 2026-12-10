@@ -1146,6 +1146,11 @@ export class VillageView {
    * Show each building's tier (P4): its pennants and the numeral on its sign. A building whose ceremony
    * is still raising its scaffold keeps the tier it had until the reveal.
    */
+  /** The Hearthgate's seals on the skyline (towns 8), as the player's own save lights them. */
+  setSeals(lights: Parameters<Skyline['setSeals']>[0]): void {
+    this.skyline?.setSeals(lights);
+  }
+
   setTiers(tiers: Partial<Record<Building['id'], number>>): void {
     for (const [id, m] of this.tierMarks) {
       m.wanted = tiers[id] ?? 1;

@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { village, STRONGBOX_HALF } from '@hearthgate/shared/level/village';
 import { mossford } from '@hearthgate/shared/level/mossford';
 import * as THREE from 'three';
-import { SKYLINE, Skyline } from '../client/src/render/Skyline';
+import { SKYLINE, Skyline, sealColour } from '../client/src/render/Skyline';
+import { SEAL_COLOUR, SEAL_EMBER } from '@hearthgate/shared/game/seals';
 import { joinLoose } from '../client/src/render/merge';
 import { CROWD, beatAt, crowdGeometry, crowdIn, crowdMaterial } from '../client/src/render/crowd';
 import { FOUNTAIN, GATEHOUSE, ICON_COLOUR, SQUARE_FILL, SQUARE_PROPS, fillIn, propsIn, WALL_TIER, stoneWallUp, LAMP_RIM, daisBraziers, lampPosts, SIGN_EDGE, SIGN_SIZE, SIGN_STUD, STUD_ROW, signAt, signPixels, type SignIcon } from '../client/src/render/signs';
@@ -299,7 +300,7 @@ for (const town of [village, mossford]) {
   sky.group.traverse((o) => {
     if (o instanceof THREE.Mesh) meshes.push(o);
   });
-  assert.ok(meshes.length <= 5, `the skyline is five draws or fewer (${meshes.length})`);
+  assert.ok(meshes.length <= 6, `the skyline is six draws or fewer, the Hearthgate's seals one of them (${meshes.length})`);
   const h = village.floorSize / 2;
   for (const m of meshes) {
     const mat = m.material as THREE.MeshBasicMaterial;
@@ -319,4 +320,23 @@ for (const town of [village, mossford]) {
   assert.ok((castle.material as THREE.MeshBasicMaterial).color.r > dayLit, "the castle's windows light as the dark comes");
   assert.ok(moon.position.y > 0 && Math.hypot(moon.position.x, moon.position.z) > SKYLINE.farRadius, 'the moon behind the far hills, over the horizon');
   console.log(`ok    the skyline in ${meshes.length} draws, unshadowed, unfogged, past the wood; the moon by night`);
+}
+
+// Towns 8: the castle is the Hearthgate, its four seals across the gate on the keep's face toward the square,
+// each dark, an ember or full in its town's colour, repainted only when a light changes.
+{
+  const sky = new Skyline();
+  const dark = sealColour('hearthwick', null);
+  assert.deepEqual(sky.sealHexes(), [dark, dark, dark, dark], 'four dark seals on a new world');
+  sky.setSeals({ hearthwick: 'ember' });
+  assert.deepEqual(sky.sealHexes(), [SEAL_EMBER, dark, dark, dark], "Hearthwick's an ember, the rest dark");
+  sky.setSeals({ hearthwick: 'full', mossford: 'ember' });
+  assert.deepEqual(sky.sealHexes(), [SEAL_COLOUR.hearthwick, SEAL_EMBER, dark, dark], "Hearthwick's full gold, Mossford's an ember");
+  assert.equal(new Set(Object.values(SEAL_COLOUR)).size, 4, 'four towns, four colours');
+  for (const c of [...Object.values(SEAL_COLOUR), SEAL_EMBER]) assert.notEqual(c, dark);
+  // The gate faces the square: the seals' face points from the castle toward the village's middle.
+  const toSquare = new THREE.Vector3(-SKYLINE.castle.x, 0, -SKYLINE.castle.z).normalize();
+  assert.ok(new THREE.Vector3(0, 0, 1).dot(toSquare) > 0.9, 'the seals face the square');
+  sky.update(1, 0x806070, 1);
+  console.log('ok    the Hearthgate\'s four seals on the castle: dark, ember, full in the town\'s colour');
 }

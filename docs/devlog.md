@@ -2,6 +2,29 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-10: Session 484, the Hearthgate's seals on the skyline (Towns 8, part)
+
+**What changed**
+
+- `shared/src/game/seals.ts`: the seal rule from `docs/towns.md` ("The Hearthgate") as one pure function, `sealLights(world, storyCleared)`: a town's seal is an ember once its last boss has fallen (the story dungeon its onward road waits on, `lastBossOf`: the Hollow Crown for Hearthwick, none yet for the others) and full once its own building (`TOWN_OWN_BUILDING`: the Tavern, the Alchemist) stands at IV, the ember first. A seal the save's `world.seals` already holds lit never goes dark. Town colours `SEAL_COLOUR` (gold, green, forge orange, ice blue) and the shared ember `SEAL_EMBER`. Worked out from the player's own save wherever shown, never sent: no room or protocol change.
+- `client/src/render/Skyline.ts`: the castle is the Hearthgate: a dark sealed gate on the keep's face toward the square and its four seals as one disc mesh in vertex colours (`setSeals`, repainted only when a light changes, untoned so a lit seal reads as light at dusk; an ember breathes). The skyline is six draws, was five.
+- `Profile.seals` (the working town folded in), `VillageView.setSeals`; `Game` lights them when a village view is built and after each village word that is ours.
+- `JumpPoint.cleared` (the browser's story progress, as `storyCleared`): `mossford` has cleared the five story dungeons (its road waited on the Hollow Crown); new jump `hearthgate`, Hearthwick at III with the Hollow Crown fallen.
+- Tests: `seals.test.ts` (7: dark, ember on the Crown only, full at a IV Tavern only after the ember, never darkened, the jumps' cleared ids real, both jumps an ember from both towns); `tests/village-signs.ts` the painted colours and the gate facing the square.
+
+check green (919). test:net green (jumps.ts touched).
+
+**Learned**
+
+- Item 8 hangs on item 7 only for its gate's second town: Hearthwick's own seal has everything it needs today (the Hollow Crown is its last boss, the Tavern its own building), so its ember shows from Hearthwick and Mossford now. Mossford's seal lights once towns 7 gives it a last boss (a road out of Mossford in `ROAD_DEFS`, or a town boss list if the Ruins' boss is not a road's).
+- Nothing writes `world.seals` yet; deriving the light makes that field only a floor under it. It earns its keep once a seal must outlast its cause (a later note's harder difficulties).
+
+**Next**
+
+- Towns 8's rest: the seals on the gate-warden's road map and in the header of each Keeper's portal menu (`towns.md`: "Everywhere it is shown"). Towns 6 and 7 still wait on the Ruins' twist (`decisions.md` Pending).
+
+jump: hearthgate (stand in the square at dusk and look north-west over the shrine: the castle's gate shows four seals, Hearthwick's an ember, three dark; `mossford` shows the same from the second town)
+
 ## 2026-12-10: Session 483, Mossford's square dressing by its own doors (Towns 5, part)
 
 **What changed**

@@ -25,6 +25,7 @@ import { jumpClass, jumpVillage, jumpWorn, jumpXp, type JumpPoint } from '@heart
 import { BUILDING_TOWN, emptyVillage, pocketSpaces, stashSpaces, tierOf, type VillageSave } from '@hearthgate/shared/game/villageSave';
 import { emptyWorld, migrateVillage, openRoad, openTowns, readWorldSave, villageOf, withVillage, type WorldSave } from '@hearthgate/shared/game/worldSave';
 import type { RoadId, TownId } from '@hearthgate/shared/game/towns';
+import { sealLights } from '@hearthgate/shared/game/seals';
 import { championPointsEarned } from '@hearthgate/shared/sim/champion';
 
 const STORAGE_KEY = 'hearthgate.profile.v2';
@@ -246,7 +247,7 @@ export class Profile {
       return;
     }
     this.keys = { data: `hearthgate.jump.profile`, world: `hearthgate.jump.world` };
-    this.data = { ...fresh(), name: Profile.load().name, xp: oneHeroXp(jumpXp(jump)), worn: jumpWorn(jump), bag: emptyBag(), potions: jump.hero.potions, heroClass: jumpClass(jump), ...(jump.hero.cards ? { cards: [...jump.hero.cards] } : {}), ...(jump.hero.slotted ? { slotted: [...jump.hero.slotted] as [string, string] } : {}) };
+    this.data = { ...fresh(), name: Profile.load().name, xp: oneHeroXp(jumpXp(jump)), worn: jumpWorn(jump), bag: emptyBag(), potions: jump.hero.potions, heroClass: jumpClass(jump), ...(jump.hero.cards ? { cards: [...jump.hero.cards] } : {}), ...(jump.hero.slotted ? { slotted: [...jump.hero.slotted] as [string, string] } : {}), ...(jump.cleared ? { storyCleared: [...jump.cleared] } : {}) };
     this.village = jumpVillage(jump) ?? emptyVillage(`jump-${jump.id}`);
     this.world = withVillage(emptyWorld(this.village.id), this.village);
     // A jump into a town past a road (towns 4) has walked it, so the road map leads home and back.
@@ -369,6 +370,12 @@ export class Profile {
   /** The roads walked (towns 4). */
   get roads(): RoadId[] {
     return [...this.world.roads];
+  }
+
+  /** The Hearthgate's seals as this player's progress lights them (towns 8): the working town's tiers count. */
+  get seals(): ReturnType<typeof sealLights> {
+    const { stash: _stash, ...town } = this.village;
+    return sealLights(withVillage(this.world, town), this.data.storyCleared ?? []);
   }
 
   /**

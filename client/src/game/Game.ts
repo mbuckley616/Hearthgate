@@ -641,7 +641,11 @@ export class Game {
   }
 
   private buildRoomView(): RoomView | VillageView | FloorView {
-    if (this.world.level.village) return new VillageView(this.world, this.palette);
+    if (this.world.level.village) {
+      const v = new VillageView(this.world, this.palette);
+      v.setSeals(this.profile.seals);
+      return v;
+    }
     return this.world.level.dungeon ? new FloorView(this.world) : new RoomView(this.world);
   }
 
@@ -1677,6 +1681,7 @@ export class Game {
     // The room's count of lumber, stone and tiers; the stash is this browser's alone (P9).
     this.profile.village = { ...this.profile.village, lumber: v.view.lumber, stone: v.view.stone, tiers: { ...v.view.tiers }, ...(v.view.hench ? { hench: { ...v.view.hench } } : {}), hired: [...(v.view.hired ?? [])], materials: { ...v.view.materials } };
     this.profile.save();
+    if (this.room instanceof VillageView) this.room.setSeals(this.profile.seals);
     this.session.setVillageSave(this.profile.village);
   }
 
