@@ -1,4 +1,4 @@
-// Travel race (critic, 10 Dec): Alpha (owner, slow link through the lab proxy) uses the gate-warden to travel Mossford -> Hearthwick with Bravo (direct) along; reports who owns the new room. Env: AQ (Alpha query, default jump=mossford), OW (one-way ms, 150), TRIALS (3), PRE (give Bravo a hero first). Run: npx tsx tests/lab/travel-race.ts
+// Travel race (critic, 10 Dec): Alpha (owner, slow link through the lab proxy) uses the gate-warden to travel Mossford -> Hearthwick with Bravo (direct) along; reports who owns the new room. Env: AQ (Alpha query, default jump=mossford), OW (one-way ms, 150), TRIALS (3), PRE (give Bravo a hero first). Run: npx tsx tests/lab/travel-race.mts (.mts: top-level await)
 import { spawn } from "node:child_process";
 import { chromium, type Page } from "@playwright/test";
 import { startProxy } from "./proxy";
@@ -31,7 +31,7 @@ for (let t = 0; t < TRIALS; t++) {
     await pb.keyboard.press("Enter"); await pb.waitForTimeout(800);
   }
   try { await pb.waitForFunction((c) => (window as any).game?.session?.code === c && (window as any).game.session.playing, a0.code, { timeout: 30000 }); }
-  catch (e) { await pb.screenshot({ path: `${root}tests/tmp/race-bravo-stuck.png` }); console.log("B stuck:", a0.code, await pb.evaluate(() => ({ t: document.body.innerText.slice(0, 500), c: (window as any).game?.session?.code, p: (window as any).game?.session?.playing }))); console.log(logs.join("").slice(-3000)); throw e; }
+  catch (e) { console.log("B stuck:", a0.code, await pb.evaluate(() => ({ t: document.body.innerText.slice(0, 500), c: (window as any).game?.session?.code, p: (window as any).game?.session?.playing }))); console.log(logs.join("").slice(-3000)); throw e; }
   for (let i = 0; i < 12; i++) { console.log("  B t+" + i * 0.5, JSON.stringify(await pb.evaluate(() => { const s = (window as any).game?.session; return { c: s?.code, p: s?.playing, k: s?.kind, y: s?.village?.yours, txt: document.body.innerText.replace(/\s+/g, " ").slice(0, 160) }; }))); await pb.waitForTimeout(500); }
   const b0 = await st(pb);
   await pa.evaluate(() => (window as any).game.session.request({ k: "travel", town: "hearthwick" }));
