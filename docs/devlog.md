@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-11: Session 488, a new level's programs compile between tasks (the critic's Mossford freeze)
+
+**What changed**
+
+- `SceneRenderer.warm`: when the page builds a level's views (at load, and in `Game.enterLevel` when the world changed), three's `compile` asks for every program in the scene against the composer's buffer (the RenderPass draws there; compiled for the screen, three keys them with tone mapping and makes 45 programs the frame never uses, 118 against 73). Each short task then waits on a few links (8 ms a slice) or, with `KHR_parallel_shader_compile`, only asks whether they are done; `render` draws nothing until all are, capped at 10 s. Before, the first frame compiled and linked every program of Mossford's square in one task, and every lit program again for the square's other count of lights.
+- `tests/warm-programs.e2e.ts`: on `?jump=mossford`, after the warm-up and 3 s of walking, the programs the frames add are only the shadow map's depth and the post passes (17); none of the square's own materials. With the render target taken out it fails (55, `MeshBasicMaterial` among them).
+
+**Learned**
+
+- The square is cheap to build: 0.1 ms for the sim's world, 0.3 s for `VillageView`. The welcome's cost was all GPU programs.
+- Headless Chromium on SwiftShader has no `KHR_parallel_shader_compile`. Timed with long tasks and a CPU profile for the critic's 640 x 400 joiner: the compile half now runs in many short tasks, but the square's first frames still block 3 to 4 s each (three of them) with no JS on the stack. SwiftShader JIT-compiles and rasterises at first draw in the GPU process, and the page waits for it at the frame's commit. So on this box the longest stall did not shrink (before 2.7 to 4.4 s, after 3.4 to 3.8 s); on a real GPU with the extension (desktop Chrome on Windows has it) the link waits leave the page entirely. Not measured there.
+- Every floor hand-off paid the same compile in one frame; it gets the same warm-up.
+
+**Next**
+
+- The critic's rerun of the joiner on this build. If software GL still drops it, the next step is drawing the square's parts over several frames, not the heartbeat. jump: mossford (a friend joining by code: does the first frame hitch?).
+
 ## 2026-12-10: Session 487, a page that stalls stays in its room (the critic's Mossford joiner)
 
 **What changed**

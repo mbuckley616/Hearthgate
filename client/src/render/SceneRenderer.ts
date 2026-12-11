@@ -14,6 +14,16 @@ import { freezeScene } from './freeze';
  * fog, bloom, then the retro pass. With look.pixelSize > 1 the whole frame
  * renders that many times smaller and the canvas scales it up with hard edges.
  */
+/** The longest the canvas holds its picture for a level's programs (`SceneRenderer.warm`). */
+const WARM_CAP_MS = 10_000;
+/** How long one of `warm`'s tasks may wait on links before it lets the page run. */
+const WARM_SLICE_MS = 8;
+
+/** The program three made for a material in `compile`, if any; three keeps it in its own properties. */
+function programOf(r: THREE.WebGLRenderer, m: THREE.Material): { isReady(): boolean; getUniforms(): unknown } | undefined {
+  return (r.properties.get(m) as { currentProgram?: { isReady(): boolean; getUniforms(): unknown } } | undefined)?.currentProgram;
+}
+
 export class SceneRenderer {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
@@ -135,7 +145,70 @@ export class SceneRenderer {
     this.dim = dimmed ? Math.min(1, this.dim + step) : Math.max(0, this.dim - step);
   }
 
+  /** Programs still linking for the level just built (`warm`), and when that began; empty when none. */
+  private warming: THREE.Material[] = [];
+  private warmingSince = 0;
+
+  /**
+   * Compile every material in the scene a little at a time (the critic, 11 Dec: a friend's page froze 8 to
+   * 15 s on Mossford's welcome, three compiling each new program, and every program again for the square's
+   * other count of lights, all on the first frame that drew them, so the page answered no ping). `compile`
+   * only asks for the programs; the browser's GPU process links them in order while the page runs, and each
+   * short task here waits on the next few alone (or, with KHR_parallel_shader_compile, only asks whether they
+   * are done), so between tasks the page keeps its socket, its inputs and its session. The canvas holds its
+   * last picture until they are all ready. Compiled against the composer's buffer, as the RenderPass draws,
+   * so the programs are the ones the frame asks for.
+   */
+  warm(camera: THREE.Camera): void {
+    const r = this.renderer;
+    const was = r.getRenderTarget();
+    this.syncLook();
+    r.setRenderTarget(this.composer.readBuffer);
+    let materials: Set<THREE.Material>;
+    try {
+      materials = r.compile(this.scene, camera);
+    } catch {
+      return;
+    } finally {
+      r.setRenderTarget(was);
+    }
+    const pending = [...materials];
+    this.warming = pending;
+    this.warmingSince = performance.now();
+    const parallel = r.extensions.has('KHR_parallel_shader_compile');
+    const step = (): void => {
+      if (this.warming !== pending) return;
+      const began = performance.now();
+      while (pending.length > 0) {
+        const program = programOf(r, pending[0]);
+        if (program) {
+          if (parallel) {
+            if (!program.isReady()) break;
+          } else {
+            program.getUniforms();
+          }
+        }
+        pending.shift();
+        if (performance.now() - began > WARM_SLICE_MS) break;
+      }
+      if (pending.length > 0) setTimeout(step, parallel ? 10 : 0);
+      else this.warmedPrograms = r.info.programs?.length ?? 0;
+    };
+    setTimeout(step, 0);
+  }
+
+  /** How many programs three held when the last `warm` finished (`tests/warm-programs.e2e.ts`: a frame after it makes almost none). */
+  warmedPrograms = -1;
+
+  /** Whether the canvas is holding its last picture while a level's programs link. */
+  get warmingUp(): boolean {
+    // A lost context never links; past the cap the frame draws, compiling what is left as it always did.
+    if (this.warming.length > 0 && performance.now() - this.warmingSince > WARM_CAP_MS) this.warming = [];
+    return this.warming.length > 0;
+  }
+
   render(): void {
+    if (this.warmingUp) return;
     this.syncLook();
     this.composer.render();
   }

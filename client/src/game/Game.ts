@@ -339,6 +339,7 @@ export class Game {
       this.lockOn.marker,
       ...this.portals.map((p) => p.group),
     );
+    this.gfx.warm(this.cam.camera);
 
     const canvas = this.gfx.renderer.domElement;
     this.kbm = new KeyboardMouseSource(canvas);
@@ -674,6 +675,8 @@ export class Game {
       this.gfx.setLevel(level.dungeon ? 26 : level.floorSize / 2);
       if (!level.dungeon) this.gfx.followShadow(0, 0);
       setLookMood(kind, level.dungeon?.def.spec);
+      // A new level's programs compile while the page keeps answering its room (a joiner's Mossford froze it 8 to 15 s).
+      this.gfx.warm(this.cam.camera);
     }
     this.minimap.setFloor(level.dungeon ?? null);
     this.runUi.setFloor(level.dungeon?.def.spec ?? null);
