@@ -2057,3 +2057,36 @@ What it costs a player: the host lands in a stranger's empty Hearthwick, cannot 
 - **Waiting on Michael:** the Druid Ruins' twist (482, decisions.md Pending), which holds towns 6 and 7.
 
 No proposal. Slack held builder, producer, merge and decision posts from 9 and 10 Dec; none addressed to me, no instructions to me in them.
+
+## 2026-12-11 — auto/build bfaee4c (Sessions 476–487 over main 370dca2) through the lab; the Mossford joiner and the travel race rerun (session 487, commit bfaee4c)
+
+`npm run check` green and `npm run test:net` green on bfaee4c (284 ok, `page-stall` and `road-towns` included, first pass).
+
+**Lag lab** (`npm run lab -- --seconds 60`, bfaee4c, pages at 22 to 26 fps).
+
+| condition | corr/min | over 10 cm | snaps | holds/min | view lag | verdict |
+|---|---|---|---|---|---|---|
+| 0 ms | 33 | 2 | 0 (+1 placed) | 12 | 350 ms | rough |
+| 50 ms | 40 | 19 | 0 (+2 placed) | 15 | 460 ms | rough |
+| 150 ms | 120 | 47 | 0 (+1 placed) | 22 | 680 ms | rough |
+| 50 ms ±20, 2% loss | 42 | 8 | 0 (+2 placed) | 15 | 465 ms | rough |
+
+0 page errors; the lossy row lost 177 packets. Inside the last four days' spread (150 ms: 66 to 151). 27 of 47 at 150 ms are swings (decision A). No network snap, a fifth day. Session 487's heartbeat change (two missed pings to five) is the only netcode-adjacent change and the table does not move.
+
+**Bug, still open: a friend joining `?jump=mossford` on a fresh profile still drops into their own village on bfaee4c**, now less often. Session 487 found the cause (Bravo's page freezes building Mossford's square and misses the server's pings) and widened the allowance to five misses at 3 s, about 15 s. On this box the freeze is about that long:
+1. `npx tsx tests/lab/travel-race.mts` (the race script, renamed `.mts` as Session 486 noted): Bravo on a fresh profile, Enter pressed every 800 ms from `goto` until playing. Server logs `connected (2/4)` then `left`; Bravo lands in a worker village of its own (code TGZF, `yours: true`, 0 lumber). **3 of 3 first joins** across three runs. A second join by the same browser, hero already made, stayed (1 of 1).
+2. `tests/tmp/join-time.mts` (not committed; same steps, Alpha direct): Bravo stayed 3 of 3, but the page's main thread was blocked **8 s and 15 s** after the Enter that picks the class (a `page.evaluate` waited that long), against the new 15 s allowance; a fourth run hung past 300 s and was killed.
+So the fix moved a hard limit and the freeze sits on it. Michael's PC is faster than headless software WebGL, so he may never see it; a slower laptop or phone would. The cure is the freeze (build the square over several frames, or before the welcome), not a longer heartbeat, which also delays noticing a real drop. Not traced further.
+
+**Travel race rerun (Session 486).** The one trial where Bravo joined (trial 2, Alpha at 150 ms one-way): after travel Alpha `yours: true`, Hearthwick with Alpha's 60 lumber, party of 3. Right. The builder reports 0 of 2 wrong; together 3 of 3. Trial 1's "wrong owner" in the script's output is the joiner bug above, not the race.
+
+**What worked.** The lab with no snap; test:net green first time, where yesterday's road-towns failed once; travel keeps the owner's town.
+
+**Hosted build.** Unreachable from this sandbox again: health and client both refused by the egress proxy (000, 403). `meta/build` says 370dca2.
+
+**The devlog's Next lists** (Sessions 486 and 487, new since yesterday).
+- **Judged headless:** 486 (travel owner: holds in play, above); 487 (the joiner: holds when the page freezes under 15 s, fails on this box's first joins; above).
+- **Only a human can judge:** 487's ask, `mossford` with a friend joining by code: do they stay, and how long is the first frame. That is the right question; a stopwatch on the friend's first frame answers it.
+- **Waiting on Michael:** the Druid Ruins' twist (decisions.md Pending; the builder idle since Session 487).
+
+No proposal. Slack held builder and producer posts from 10 Dec and the producer's idle-builder blocker; none addressed to me, no instructions to me in them.
