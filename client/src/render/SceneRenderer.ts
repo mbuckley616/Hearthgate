@@ -14,10 +14,16 @@ import { freezeScene } from './freeze';
  * fog, bloom, then the retro pass. With look.pixelSize > 1 the whole frame
  * renders that many times smaller and the canvas scales it up with hard edges.
  */
-/** The longest the canvas holds its picture for a level's programs (`SceneRenderer.warm`). */
-const WARM_CAP_MS = 10_000;
+/** The longest the canvas holds its picture for a level's programs and first draws (`SceneRenderer.warm`). */
+const WARM_CAP_MS = 20_000;
 /** How long one of `warm`'s tasks may wait on links before it lets the page run. */
 const WARM_SLICE_MS = 8;
+/** What one of `warm`'s first-draw tasks aims to take: the chunk of the scene it draws grows under it and shrinks over twice it. */
+const PRIME_TASK_MS = 40;
+/** The most objects one first-draw task draws. */
+const PRIME_CHUNK_MAX = 256;
+
+type Drawable = THREE.Object3D & { isMesh?: boolean; isSprite?: boolean; isPoints?: boolean; isLine?: boolean };
 
 /** The program three made for a material in `compile`, if any; three keeps it in its own properties. */
 function programOf(r: THREE.WebGLRenderer, m: THREE.Material): { isReady(): boolean; getUniforms(): unknown } | undefined {
@@ -148,6 +154,8 @@ export class SceneRenderer {
   /** Programs still linking for the level just built (`warm`), and when that began; empty when none. */
   private warming: THREE.Material[] = [];
   private warmingSince = 0;
+  /** Whether `prime` is drawing the level just built a chunk at a time. */
+  private priming = false;
 
   /**
    * Compile every material in the scene a little at a time (the critic, 11 Dec: a friend's page froze 8 to
@@ -174,6 +182,8 @@ export class SceneRenderer {
     }
     const pending = [...materials];
     this.warming = pending;
+    this.priming = false;
+    this.primedDraws = 0;
     this.warmingSince = performance.now();
     const parallel = r.extensions.has('KHR_parallel_shader_compile');
     const step = (): void => {
@@ -192,19 +202,135 @@ export class SceneRenderer {
         if (performance.now() - began > WARM_SLICE_MS) break;
       }
       if (pending.length > 0) setTimeout(step, parallel ? 10 : 0);
-      else this.warmedPrograms = r.info.programs?.length ?? 0;
+      else {
+        this.warmedPrograms = r.info.programs?.length ?? 0;
+        this.prime(camera, pending);
+      }
     };
     setTimeout(step, 0);
   }
 
+  /** The scene's drawn objects, in the order `traverse` finds them. */
+  private drawables(): THREE.Object3D[] {
+    const out: THREE.Object3D[] = [];
+    this.scene.traverse((o) => {
+      const d = o as Drawable;
+      if (d.isMesh || d.isSprite || d.isPoints || d.isLine) out.push(o);
+    });
+    return out;
+  }
+
+  /**
+   * Draw the new level a few objects at a time before its first real frame (the critic's Mossford joiner,
+   * after Session 488). Linked programs are not the whole cost: a software GL (SwiftShader, and any machine
+   * without a GPU) compiles each program's draw again at its first use, in the GPU process, and the page waits
+   * for all of it at the frame that first draws the square, 3 to 4 s a frame on the critic's box. Here each
+   * short task draws one chunk alone into the composer's buffer, culling off so a building behind the camera is
+   * drawn too, and reads back one pixel, so the GPU finishes that chunk inside the task. The chunk grows while a
+   * task takes under `PRIME_TASK_MS` and halves over twice it, so a real GPU is through in a few tasks. Each
+   * task puts every object's visibility and culling back before it ends, so the views' own updates between
+   * tasks are never overwritten.
+   */
+  private prime(camera: THREE.Camera, pending: THREE.Material[]): void {
+    const r = this.renderer;
+    const target = this.composer.readBuffer;
+    const all = this.drawables();
+    let next = 0;
+    let chunk = 4;
+    const task = (): void => {
+      if (this.warming !== pending) return;
+      const began = performance.now();
+      const objects = this.drawables();
+      const shown = objects.map((o) => o.visible);
+      const culled = objects.map((o) => o.frustumCulled);
+      const end = Math.min(all.length, next + chunk);
+      const inChunk = new Set(all.slice(next, end));
+      const was = r.getRenderTarget();
+      try {
+        for (const o of objects) {
+          if (inChunk.has(o)) o.frustumCulled = false;
+          else o.visible = false;
+        }
+        r.setRenderTarget(target);
+        r.render(this.scene, camera);
+        this.finishGpu();
+      } catch {
+        // A lost context draws nothing; the frames take over.
+        this.priming = false;
+        return;
+      } finally {
+        objects.forEach((o, i) => {
+          o.visible = shown[i];
+          o.frustumCulled = culled[i];
+        });
+        r.setRenderTarget(was);
+      }
+      next = end;
+      this.primedDraws = next;
+      const took = performance.now() - began;
+      if (took < PRIME_TASK_MS) chunk = Math.min(PRIME_CHUNK_MAX, chunk * 2);
+      else if (took > PRIME_TASK_MS * 2) chunk = Math.max(1, chunk >> 1);
+      if (next < all.length) setTimeout(task, 0);
+      else setTimeout(passes, 0);
+    };
+    // Then the frame's own passes, one a task, each drawn once over the buffers (bloom's blurs, the output and
+    // retro passes): their programs and first draws are the rest of a first frame's cost.
+    let pass = 0;
+    const passes = (): void => {
+      if (this.warming !== pending) return;
+      const list = this.composer.passes;
+      const was = r.getRenderTarget();
+      try {
+        const p = list[pass];
+        const read = this.composer.readBuffer;
+        const write = this.composer.writeBuffer;
+        const toScreen = p.renderToScreen;
+        p.renderToScreen = false;
+        p.render(r, write, read, 0, false);
+        p.renderToScreen = toScreen;
+        this.finishGpu();
+      } catch {
+        this.priming = false;
+        return;
+      } finally {
+        r.setRenderTarget(was);
+      }
+      pass++;
+      if (pass < list.length) setTimeout(passes, 0);
+      else this.priming = false;
+    };
+    // Still warming while the first draws run: `render` holds the canvas until the last chunk is in.
+    this.priming = true;
+    setTimeout(task, 0);
+  }
+
+  /** A one-pixel byte target `finishGpu` reads: the composer's buffers are half floats, which three will not read back. */
+  private syncTarget = new THREE.WebGLRenderTarget(1, 1);
+  private syncPixel = new Uint8Array(4);
+
+  /** Wait here for the GPU to finish what this task asked of it (GL runs in order, so one read waits on all before it). */
+  private finishGpu(): void {
+    const r = this.renderer;
+    r.setRenderTarget(this.syncTarget);
+    r.readRenderTargetPixels(this.syncTarget, 0, 0, 1, 1, this.syncPixel);
+  }
+
+  /** How many objects the last `warm` has drawn alone so far (`tests/warm-programs.e2e.ts`). */
+  primedDraws = 0;
+
   /** How many programs three held when the last `warm` finished (`tests/warm-programs.e2e.ts`: a frame after it makes almost none). */
   warmedPrograms = -1;
 
-  /** Whether the canvas is holding its last picture while a level's programs link. */
+  /** Whether the canvas is holding its last picture while a level's programs link and its first draws run. */
   get warmingUp(): boolean {
     // A lost context never links; past the cap the frame draws, compiling what is left as it always did.
-    if (this.warming.length > 0 && performance.now() - this.warmingSince > WARM_CAP_MS) this.warming = [];
-    return this.warming.length > 0;
+    const busy = this.warming.length > 0 || this.priming;
+    if (busy && performance.now() - this.warmingSince > WARM_CAP_MS) {
+      this.warming = [];
+      this.priming = false;
+      return false;
+    }
+    return busy;
   }
 
   render(): void {

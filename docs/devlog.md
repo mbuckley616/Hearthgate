@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-11: Session 489, a new level's first draws run a chunk at a time (the critic's Mossford freeze, part two)
+
+**What changed**
+
+- `SceneRenderer.warm`, after the programs link, now draws the new level a chunk of objects at a time before its first real frame (`prime`): each short task shows only its chunk (culling off, so what is behind the camera is drawn too) into the composer's buffer, then waits for the GPU to finish it by reading one pixel of a 1 x 1 byte target (`finishGpu`). The chunk doubles while a task takes under 40 ms and halves over 80 (`PRIME_TASK_MS`, at most 256 objects). Then each post pass (bloom, output, retro) is drawn once, a task each. Every task puts each object's visibility and culling back before it ends, so the views' updates between tasks are never overwritten. The canvas holds its picture until the last chunk is in, capped at 20 s (was 10).
+- `tests/warm-programs.e2e.ts` also checks that every drawn object went through the chunks (2064 on Mossford) and that no task over the first real frames runs 1 s or more: 144 ms with this change, 2904 ms without it (the test fails on main).
+
+**Learned**
+
+- Session 488 was right about where the time goes, wrong that the page cannot split it: the cost is SwiftShader's first draw of each program, and a draw's cost lands on whatever task next waits on the GPU. Reading pixels back after a chunk makes that task the one that pays.
+- Three's `readRenderTargetPixels` quietly reads nothing from the composer's buffers (half floats), so a read of those is no sync at all; a first try "primed" everything, waited on nothing, and the first frame still took 2.2 s. Hence the small byte target.
+- Headless, 640 x 400, `?jump=mossford`: longest task after the welcome 2.7 s before (three runs 2.7, 2.7, 2.9 s), 0.5 s after (two runs 0.54, 0.51 s, the chunks' own), and the gaps between frames 2.7 s against 0.5 s. The warm-up takes about 3.5 s on this box; a real GPU should be through it in a few tasks (not measured there).
+- The critic's `tests/lab/travel-race.mts` (3 trials, nothing else running): Bravo joined and stayed 3 of 3 (the critic had 3 of 3 dropped), 0 of 3 wrong owner. One run made while `npm run check` ran on the same box dropped Alpha, the slow-linked owner, on Bravo's join instead; a box that loaded can still starve a page of its pongs.
+
+**Next**
+
+- The critic's own rerun of the joiner on this build. Towns 6 still waits on the Druid Ruins twist. jump: mossford (a friend joining by code: does the first frame hitch?).
+
 ## 2026-12-11: Session 488, a new level's programs compile between tasks (the critic's Mossford freeze)
 
 **What changed**
