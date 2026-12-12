@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-12: Session 492, a boss gets up from a stagger on time (Michael's stun-locked bosses, part one)
+
+**What changed**
+
+- `staggerClock` (`shared/src/sim/enemies.ts`, `bosses.staggerRealTime`): a boss's stagger window runs on the fight's clock. Every blow's hitstop paused it and a staff's slow, kept fresh by a party, stretched it, so the 1.5 s stagger lasted 5 to 6 s against a hero and three henchmen. Other enemies keep the old clock.
+- After a stagger a boss's armour lasts `combat.postStaggerArmourMs` times `1 + (party - 1) x bosses.extraPlayerArmour` (1; a henchman counts `henchmanWeight`), and it holds past the timer until the boss has wound up `bosses.armourTells` (1) attacks and the last is over, capped `armourHoldMaxS` (10 s) past it (`armourTells` on `EnemyState`, counted by `telegraphed`, which the 33 telegraph pushes now go through). Both on the panel.
+- `tests/bosses.ts` reports `stag%` (the share of the fight the boss stood staggered) and `atk/min` (its wind-ups a minute).
+- `staggerArmour.test.ts`: a boss's stagger ends on time under constant hitstop and a slow (a brute's, and a boss's with the switch off, run over half as long again); armour holds until a telegraphed attack is over, drops at the cap, and lasts longer with two heroes.
+
+**Learned**
+
+- Bench, 3 seeds, before then after. Grubnose (Saltmarsh, level 8), a hero and three henchmen: staggered 31% to 8% of the fight, attacks 4.2 to 7.6 a minute, the hero's damage taken 6 to 12. The Hollow King (level 16): 28% to 7%, 11.7 to 13.8 a minute, 41 to 61. A trio: Grubnose 31% to 10%, the King 22% to 7%.
+- Longer armour alone, and party-scaled poise (tried, taken out), moved stag% by 2 to 7 points: the boss was not broken often, each break just lasted four times as long.
+- The fights are still short: 42 s for Grubnose and 52 s for the King against a hero with three henchmen, 66 and 87 s for a trio, under 1.2's 2 to 3 minutes. Solo Grubnose on the bench wiped 3 of 3 (2 of 3 before; its scripted solo hero was already short of the bar).
+
+**Next**
+
+- Part two of the same item: the length of those fights against a full party (health, or the henchmen's share of it), measured on the bench, then the look on the two jumps. jump: grubnose (does he get his charges and slings in now, or can the party still pile on him?).
+
 ## 2026-12-12: Session 491, henchmen walk round lava and burn in it (Michael's ember lake)
 
 **What changed**

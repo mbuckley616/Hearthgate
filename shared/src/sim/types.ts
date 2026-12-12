@@ -341,6 +341,11 @@ export interface EnemyState {
    * still hurt but neither build poise nor interrupt. Brutes and bosses only; absent otherwise.
    */
   armour?: number;
+  /**
+   * A boss's attacks still to wind up before its armour after a stagger may lift (`bosses.armourTells`);
+   * the armour then holds past its timer until that attack is over. Absent when not armoured so.
+   */
+  armourTells?: number;
   /** The remains a Bone Priest is chanting over (E1e). Leader role only, while it chants. */
   raiseId?: number;
   /** A Shieldbearer's guard is down until this sim time (E1b): a heavy broke it. Shield role only. */

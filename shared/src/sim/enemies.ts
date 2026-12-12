@@ -43,6 +43,23 @@ function setAi(e: EnemyState, ai: EnemyAi): void {
   e.aiTime = 0;
 }
 
+/** An attack winds up: its telegraph goes out, and a boss armoured after a stagger counts it (`armourTells`). */
+function telegraphed(state: SimState, e: EnemyState): void {
+  state.events.push({ kind: 'enemyTelegraph', enemyId: e.id });
+  if (e.armourTells !== undefined && e.armourTells > 0) e.armourTells--;
+}
+
+/**
+ * A boss armoured after a stagger keeps it, past the timer, until it has wound up `bosses.armourTells`
+ * attacks and the last is over (Michael, 7 Dec: a full party stun-locked Grubnose and the Hollow King
+ * so they "never really had a chance to attack"). Capped, so a boss that cannot reach anyone still drops it.
+ */
+function armourHeld(e: EnemyState): boolean {
+  if (e.armourTells === undefined || e.armour === undefined) return false;
+  if (e.armour <= -tuning.bosses.armourHoldMaxS) return false;
+  return e.armourTells > 0 || (e.ai !== 'chase' && e.ai !== 'recover');
+}
+
 /** Party scaling (brief: each extra player adds 60% enemy health). */
 function healthScale(state: SimState, kind: EnemyKind): number {
   const b = tuning.bosses;
@@ -53,6 +70,30 @@ function healthScale(state: SimState, kind: EnemyKind): number {
     return 1 + Math.max(0, party - 1) * b.extraPlayerHealth;
   }
   return 1 + Math.max(0, state.players.length - 1) * tuning.run.extraPlayerHealth;
+}
+
+/**
+ * A boss's armour after a stagger lasts longer the bigger its party, a henchman counting `henchmanWeight`
+ * of a player (Michael, 7 Dec: with two henchmen "we just dogpiled on him and he never really had a
+ * chance to attack"). Four bodies broke it again the moment its 4 s ran out, so it stood staggered
+ * almost a third of the fight whatever its poise; a party's window now comes about as often as one hero's.
+ */
+function staggerArmourS(state: SimState, kind: EnemyKind): number {
+  const base = tuning.combat.postStaggerArmourMs / 1000;
+  if (roleOf(kind) !== 'boss') return base;
+  const b = tuning.bosses;
+  const henchmen = state.players.filter((p) => p.henchman).length;
+  const party = state.players.length - henchmen + henchmen * b.henchmanWeight;
+  return base * (1 + Math.max(0, party - 1) * b.extraPlayerArmour);
+}
+
+/**
+ * A boss's stagger runs on the fight's clock, not its own (Michael, 7 Dec: "with a full party you can just
+ * stun lock him"). Every blow's hitstop paused the window and a staff's slow, kept fresh by a party,
+ * stretched it, so the bench's 1.5 s staggers lasted 5 to 6 s against three henchmen.
+ */
+function staggerClock(e: EnemyState): boolean {
+  return e.ai === 'stagger' && tuning.bosses.staggerRealTime && roleOf(e.kind) === 'boss';
 }
 
 /**
@@ -437,7 +478,7 @@ function gruntBrain(state: SimState, world: World, e: EnemyState, target: Player
           want.z = gz / gd;
         } else if (Math.abs(wrapAngle(toTarget - e.yaw)) < 35 * DEG) {
           setAi(e, 'windup');
-          state.events.push({ kind: 'enemyTelegraph', enemyId: e.id });
+          telegraphed(state, e);
         }
       } else {
         // Wait your turn: hold a ring around the target and circle slowly.
@@ -512,7 +553,7 @@ function archerBrain(state: SimState, world: World, e: EnemyState, target: Playe
         e.hasToken = true;
         setAi(e, 'aim');
         e.tele = { shape: 'line', x: target.x, z: target.z, radius: dist, yaw: toTarget, arcDeg: 0 };
-        state.events.push({ kind: 'enemyTelegraph', enemyId: e.id });
+        telegraphed(state, e);
       }
       break;
     }
@@ -674,7 +715,7 @@ function bruteBrain(state: SimState, world: World, e: EnemyState, target: Player
       if (close && e.hasToken && Math.abs(wrapAngle(toTarget - e.yaw)) < 30 * DEG) {
         setAi(e, 'slamWindup');
         setSlamTele(e, b.slamOffset, b.slamRadius);
-        state.events.push({ kind: 'enemyTelegraph', enemyId: e.id });
+        telegraphed(state, e);
       }
       break;
     }
@@ -735,7 +776,7 @@ function shieldBrain(state: SimState, world: World, e: EnemyState, target: Playe
         setAi(e, 'windup');
         e.attack = 'bash';
         e.tele = { shape: 'line', x: e.x + Math.sin(e.yaw) * sb.bashReach, z: e.z + Math.cos(e.yaw) * sb.bashReach, radius: sb.bashReach, yaw: e.yaw, arcDeg: 0 };
-        state.events.push({ kind: 'enemyTelegraph', enemyId: e.id });
+        telegraphed(state, e);
       }
       break;
     }
@@ -794,7 +835,7 @@ function nextRush(state: SimState, e: EnemyState, target: PlayerState): boolean 
   e.yaw = Math.atan2(target.x - e.x, target.z - e.z);
   setAi(e, 'chargeWindup');
   setChargeTele(e);
-  state.events.push({ kind: 'enemyTelegraph', enemyId: e.id });
+  telegraphed(state, e);
   return true;
 }
 
@@ -843,7 +884,7 @@ function chargerBrain(state: SimState, world: World, e: EnemyState, target: Play
         setAi(e, 'chargeWindup');
         e.attack = 'charge';
         setChargeTele(e);
-        state.events.push({ kind: 'enemyTelegraph', enemyId: e.id });
+        telegraphed(state, e);
       }
       break;
     }
@@ -925,7 +966,7 @@ function packInReach(state: SimState, e: EnemyState, range: number): boolean {
 function drawBreath(state: SimState, e: EnemyState, range: number): void {
   setAi(e, 'chant');
   e.tele = { shape: 'circle', x: e.x, z: e.z, radius: range, yaw: 0, arcDeg: 360 };
-  state.events.push({ kind: 'enemyTelegraph', enemyId: e.id });
+  telegraphed(state, e);
 }
 
 /** The cry: every goblin in the ring, the crier included, quickened for `packLeader.quickMs`. */
@@ -1060,7 +1101,7 @@ function hornBrain(state: SimState, world: World, e: EnemyState, target: PlayerS
       if (e.cooldown > 0 || !state.enemies.some((o) => inRallyRing(e, o, h.rallyRange))) break;
       setAi(e, 'chant');
       e.tele = { shape: 'circle', x: e.x, z: e.z, radius: h.rallyRange, yaw: 0, arcDeg: 360 };
-      state.events.push({ kind: 'enemyTelegraph', enemyId: e.id });
+      telegraphed(state, e);
       break;
     }
     case 'chant': {
@@ -1114,7 +1155,7 @@ function leaderBrain(state: SimState, world: World, e: EnemyState, target: Playe
         setAi(e, 'chant');
         e.raiseId = best.id;
         e.tele = { shape: 'circle', x: best.x, z: best.z, radius: 1.2, yaw: 0, arcDeg: 360 };
-        state.events.push({ kind: 'enemyTelegraph', enemyId: e.id });
+        telegraphed(state, e);
       }
       break;
     }
@@ -1284,14 +1325,14 @@ function wardenBrain(state: SimState, world: World, e: EnemyState, target: Playe
           setAi(e, 'slamWindup');
           setSlamTele(e, w.slamOffset, w.slamRadius);
         }
-        state.events.push({ kind: 'enemyTelegraph', enemyId: e.id });
+        telegraphed(state, e);
       } else if (dist >= w.farSlamDistance) {
         // Too far: pound the ground where the hero stands.
         e.attack = 'farSlam';
         setAi(e, 'slamWindup');
         const reach = Math.min(dist, w.farSlamMaxRange);
         e.tele = { shape: 'circle', x: e.x + (dx / dist) * reach, z: e.z + (dz / dist) * reach, radius: w.slamRadius, yaw: toTarget, arcDeg: 360 };
-        state.events.push({ kind: 'enemyTelegraph', enemyId: e.id });
+        telegraphed(state, e);
       }
       break;
     }
@@ -1336,7 +1377,7 @@ function wardenBrain(state: SimState, world: World, e: EnemyState, target: Playe
           e.tele.x += Math.sin(e.yaw) * w.chainStepM;
           e.tele.z += Math.cos(e.yaw) * w.chainStepM;
           setAi(e, 'slamWindup');
-          state.events.push({ kind: 'enemyTelegraph', enemyId: e.id });
+          telegraphed(state, e);
           break;
         }
         delete e.chain;
@@ -1438,26 +1479,26 @@ function kingBrain(state: SimState, world: World, e: EnemyState, target: PlayerS
         e.circles = standing.map((p) => ({ x: p.x, z: p.z }));
         setAi(e, 'chant');
         e.tele = { shape: 'circle', x: e.circles[0].x, z: e.circles[0].z, radius: k.circlesRadius, yaw: 0, arcDeg: 360 };
-        state.events.push({ kind: 'enemyTelegraph', enemyId: e.id });
+        telegraphed(state, e);
       } else if (e.phase >= 3 && sameLevel && dist <= k.sweepRadius && nextRandom(state) < k.sweepChance) {
         // Phase 3: the crown swept round him at arm's length, a wide yellow arc.
         e.attack = 'crownSweep';
         delete e.chain;
         setAi(e, 'sweepWindup');
         e.tele = { shape: 'cone', x: e.x, z: e.z, radius: k.sweepRadius, yaw: e.yaw, arcDeg: k.sweepArcDeg };
-        state.events.push({ kind: 'enemyTelegraph', enemyId: e.id });
+        telegraphed(state, e);
       } else if (sameLevel && facing && dist <= k.stringRange) {
         e.attack = 'string';
         e.chain = 0;
         setAi(e, 'windup');
         setStringTele(e);
-        state.events.push({ kind: 'enemyTelegraph', enemyId: e.id });
+        telegraphed(state, e);
       } else if (sameLevel && facing && dist >= k.crownMinRange && dist <= k.crownRange && lineOfSight(world, e, target)) {
         e.attack = 'crown';
         delete e.chain;
         setAi(e, 'chargeWindup');
         setCrownTele(world, e);
-        state.events.push({ kind: 'enemyTelegraph', enemyId: e.id });
+        telegraphed(state, e);
       }
       break;
     }
@@ -1488,7 +1529,7 @@ function kingBrain(state: SimState, world: World, e: EnemyState, target: PlayerS
           e.chain = (e.chain ?? 0) + 1;
           setAi(e, 'windup');
           setStringTele(e);
-          state.events.push({ kind: 'enemyTelegraph', enemyId: e.id });
+          telegraphed(state, e);
           break;
         }
         delete e.chain;
@@ -1621,7 +1662,7 @@ function wardBrain(state: SimState, _world: World, e: EnemyState, target: Player
       if (e.cooldown > 0) break;
       setAi(e, 'chant');
       e.tele = { shape: 'circle', x: hand.x, z: hand.z, radius: enemyStats('gravehand').radius + 0.6, yaw: 0, arcDeg: 360 };
-      state.events.push({ kind: 'enemyTelegraph', enemyId: e.id });
+      telegraphed(state, e);
       break;
     case 'chant':
       // The ward rides on the hand wherever it drifts.
@@ -1745,28 +1786,28 @@ function gravehandBrain(state: SimState, world: World, e: EnemyState, target: Pl
         e.yaw = toTarget;
         setAi(e, 'slamWindup');
         e.tele = { shape: 'circle', x: e.x + Math.sin(e.yaw) * g.knuckleStepM, z: e.z + Math.cos(e.yaw) * g.knuckleStepM, radius: g.knuckleRadius, yaw: e.yaw, arcDeg: 360 };
-        state.events.push({ kind: 'enemyTelegraph', enemyId: e.id });
+        telegraphed(state, e);
       } else if (e.phase >= 2 && dist <= g.grabRange && !target.held && nextRandom(state) < g.grabChance) {
         // Phase 2 on (H2): it reaches for its hero, a red ring with the orange rim round them.
         e.attack = 'grab';
         setAi(e, 'chargeWindup');
         e.tele = { shape: 'circle', x: target.x, z: target.z, radius: g.grabRadius, yaw: 0, arcDeg: 360 };
-        state.events.push({ kind: 'enemyTelegraph', enemyId: e.id });
+        telegraphed(state, e);
       } else if (dist <= g.sweepRange && nextRandom(state) < g.sweepChance) {
         e.attack = 'sweep';
         setAi(e, 'sweepWindup');
         e.tele = { shape: 'cone', x: e.x, z: e.z, radius: g.sweepRadius, yaw: e.yaw, arcDeg: g.sweepArcDeg };
-        state.events.push({ kind: 'enemyTelegraph', enemyId: e.id });
+        telegraphed(state, e);
       } else if (dist <= g.slamRange) {
         e.attack = 'slam';
         setAi(e, 'slamWindup');
         e.tele = { shape: 'circle', x: target.x, z: target.z, radius: g.slamRadius, yaw: e.yaw, arcDeg: 360 };
-        state.events.push({ kind: 'enemyTelegraph', enemyId: e.id });
+        telegraphed(state, e);
       } else if (dist >= g.flickMinRange && dist <= g.flickRange && lineOfSight(world, e, target)) {
         e.attack = 'flick';
         setAi(e, 'aim');
         e.tele = { shape: 'cone', x: e.x, z: e.z, radius: Math.min(g.flickRange, dist + 2), yaw: toTarget, arcDeg: g.flickArcDeg };
-        state.events.push({ kind: 'enemyTelegraph', enemyId: e.id });
+        telegraphed(state, e);
       }
       break;
     }
@@ -1821,7 +1862,7 @@ function gravehandBrain(state: SimState, world: World, e: EnemyState, target: Pl
           e.tele.x += Math.sin(e.tele.yaw) * g.knuckleStepM;
           e.tele.z += Math.cos(e.tele.yaw) * g.knuckleStepM;
           setAi(e, 'slamWindup');
-          state.events.push({ kind: 'enemyTelegraph', enemyId: e.id });
+          telegraphed(state, e);
           break;
         }
         const knuckles = e.attack === 'knuckles';
@@ -2058,7 +2099,7 @@ function grubnoseBrain(state: SimState, world: World, e: EnemyState, target: Pla
     e.attack = 'sling';
     setAi(e, 'aim');
     e.tele = { shape: 'line', x: far.x, z: far.z, radius: Math.hypot(dx, dz), yaw: toFar, arcDeg: 0 };
-    state.events.push({ kind: 'enemyTelegraph', enemyId: e.id });
+    telegraphed(state, e);
     return want;
   }
   // The War Pig's approach, without the token a pack shares: the boss always has its turn.
@@ -2089,7 +2130,7 @@ function grubnoseBrain(state: SimState, world: World, e: EnemyState, target: Pla
     setAi(e, 'chargeWindup');
     e.attack = e.phase >= 3 ? 'rush1' : 'charge';
     setChargeTele(e);
-    state.events.push({ kind: 'enemyTelegraph', enemyId: e.id });
+    telegraphed(state, e);
   }
   return want;
 }
@@ -2165,18 +2206,18 @@ function masonBrain(state: SimState, world: World, e: EnemyState, target: Player
         e.circles = standing.map((p) => ({ x: p.x, z: p.z }));
         setAi(e, 'chant');
         e.tele = { shape: 'circle', x: e.circles[0].x, z: e.circles[0].z, radius: m.groutRadius, yaw: 0, arcDeg: 360 };
-        state.events.push({ kind: 'enemyTelegraph', enemyId: e.id });
+        telegraphed(state, e);
       } else if (facing && dist <= m.stringRange) {
         e.attack = 'string';
         e.chain = 0;
         setAi(e, 'windup');
         setMaulTele(e);
-        state.events.push({ kind: 'enemyTelegraph', enemyId: e.id });
+        telegraphed(state, e);
       } else if (dist >= m.hodMinRange && dist <= m.hodRange && lineOfSight(world, e, target)) {
         e.attack = 'hod';
         setAi(e, 'slamWindup');
         e.tele = { shape: 'circle', x: target.x, z: target.z, radius: m.hodRadius, yaw: e.yaw, arcDeg: 360 };
-        state.events.push({ kind: 'enemyTelegraph', enemyId: e.id });
+        telegraphed(state, e);
       }
       break;
     }
@@ -2219,7 +2260,7 @@ function masonBrain(state: SimState, world: World, e: EnemyState, target: Player
           e.chain = (e.chain ?? 0) + 1;
           setAi(e, 'windup');
           setMaulTele(e);
-          state.events.push({ kind: 'enemyTelegraph', enemyId: e.id });
+          telegraphed(state, e);
           break;
         }
         delete e.chain;
@@ -2322,7 +2363,7 @@ function crownbearerBrain(state: SimState, e: EnemyState, target: PlayerState | 
   if (!king || e.ai !== 'chase' || e.cooldown > 0) return want;
   setAi(e, 'chant');
   e.tele = { shape: 'circle', x: e.x, z: e.z, radius: c.radius + 0.6, yaw: 0, arcDeg: 360 };
-  state.events.push({ kind: 'enemyTelegraph', enemyId: e.id });
+  telegraphed(state, e);
   return want;
 }
 
@@ -2402,7 +2443,7 @@ function chanterBrain(state: SimState, world: World, e: EnemyState, target: Play
   if (e.cooldown > 0) return want;
   setAi(e, 'chant');
   e.tele = { shape: 'circle', x: stone.x, z: stone.z, radius: enemyStats('wardstone').radius + 0.5, yaw: 0, arcDeg: 360 };
-  state.events.push({ kind: 'enemyTelegraph', enemyId: e.id });
+  telegraphed(state, e);
   return { x: 0, z: 0 };
 }
 
@@ -2455,7 +2496,7 @@ function casterBrain(state: SimState, world: World, e: EnemyState, target: Playe
       if (e.cooldown > 0 || dist > w.castRange || routed || !lineOfSight(world, e, target)) break;
       setAi(e, 'chant');
       e.tele = { shape: 'circle', x: target.x, z: target.z, radius: w.circleRadius, yaw: 0, arcDeg: 360 };
-      state.events.push({ kind: 'enemyTelegraph', enemyId: e.id });
+      telegraphed(state, e);
       break;
     }
     case 'chant': {
@@ -2631,9 +2672,10 @@ export function stepEnemies(state: SimState, dt: number, world: World): void {
 
   for (const e of state.enemies) {
     const stats = enemyStats(e.kind);
-    // Hitstop freezes everything, knockback included.
+    // Hitstop freezes everything, knockback included; a boss's stagger window still runs out (staggerClock).
     if (e.hitstop > 0) {
       e.hitstop = Math.max(0, e.hitstop - dt);
+      if (staggerClock(e)) e.aiTime += dt;
       continue;
     }
     // Bleed perk ticks.
@@ -2681,7 +2723,10 @@ export function stepEnemies(state: SimState, dt: number, world: World): void {
     if ((kx !== 0 || kz !== 0) && knockedOver(state, world, e, kbFromX, kbFromZ)) continue;
     if (e.armour !== undefined) {
       e.armour -= dt;
-      if (e.armour <= 0) delete e.armour;
+      if (e.armour <= 0 && !armourHeld(e)) {
+        delete e.armour;
+        delete e.armourTells;
+      }
     }
 
     let slow = e.slowTime > 0 ? 1 - tuning.magicCombo.burstSlowFrac : 1;
@@ -2719,7 +2764,7 @@ export function stepEnemies(state: SimState, dt: number, world: World): void {
       continue;
     }
 
-    e.aiTime += edt;
+    e.aiTime += staggerClock(e) ? dt : edt;
     const target = nearestTarget(state, e);
     if (!target) e.hasToken = false;
     let want: Intent = { x: 0, z: 0 };
@@ -2733,7 +2778,8 @@ export function stepEnemies(state: SimState, dt: number, world: World): void {
       case 'stagger':
         if (e.aiTime >= c.staggerMs / 1000) {
           e.poise = stats.maxPoise;
-          if ((roleOf(e.kind) === 'heavy' || roleOf(e.kind) === 'boss')) e.armour = c.postStaggerArmourMs / 1000;
+          if ((roleOf(e.kind) === 'heavy' || roleOf(e.kind) === 'boss')) e.armour = staggerArmourS(state, e.kind);
+          if (roleOf(e.kind) === 'boss' && tuning.bosses.armourTells > 0) e.armourTells = tuning.bosses.armourTells;
           setAi(e, 'chase');
         }
         break;

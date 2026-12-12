@@ -2761,6 +2761,21 @@ export const tuning = {
     soloCooldownScale: 2,
     /** While a henchman stands, a boss recovers and attacks this much sooner (its health no longer counts them in full). */
     henchmanPace: 1.4,
+    /**
+     * Attacks a boss winds up and finishes, armoured, after getting up from a stagger, however long they
+     * take past `combat.postStaggerArmourMs` (Michael, 7 Dec: a full party stun-locked Grubnose and the
+     * Hollow King). 0 keeps the timer alone.
+     */
+    armourTells: 1,
+    /**
+     * A boss's armour after a stagger (`combat.postStaggerArmourMs`) grows by this for each player past
+     * the first, a henchman `henchmanWeight` of one, so a party cannot stun-lock it (Michael, 7 Dec).
+     */
+    extraPlayerArmour: 1,
+    /** A boss's stagger window runs in real time: hitstop does not pause it and a slow does not stretch it. */
+    staggerRealTime: true,
+    /** Seconds past the timer that armour may hold waiting for those attacks, for a boss that cannot reach anyone. */
+    armourHoldMaxS: 10,
     /** B2: a boss chooses its target from who hit it lately, not the nearest. Seconds a hit keeps a hero in a boss's mind. */
     attentionWindowS: 4,
     /** Attacks running on one hero before a boss turns to another who stands. */
@@ -4076,6 +4091,9 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'bosses.henchmanWeight': [0, 1, 0.05],
   'bosses.soloCooldownScale': [0.5, 3, 0.05],
   'bosses.henchmanPace': [0.5, 3, 0.05],
+  'bosses.armourTells': [0, 4, 1],
+  'bosses.extraPlayerArmour': [0, 3, 0.05],
+  'bosses.armourHoldMaxS': [0, 30, 1],
   'bosses.attentionWindowS': [0.5, 15, 0.5],
   'bosses.attentionRun': [1, 10, 1],
   'bosses.armourTaken': [0, 1, 0.05],

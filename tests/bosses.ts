@@ -283,6 +283,9 @@ interface Result {
   /** `--phases`: seconds after waking that each phase's roar came (index 0 is phase 2), and seconds the boss spent Bound (M1). */
   phaseAt: number[];
   boundS: number;
+  /** Seconds the boss stood staggered, and the attacks it wound up (its telegraphs): a party that stun-locks it shows here. */
+  staggerS: number;
+  attacks: number;
 }
 
 function fight(party: Party, seed: number): Result {
@@ -329,6 +332,8 @@ function fight(party: Party, seed: number): Result {
   let phase = 1;
   const phaseAt: number[] = [];
   let boundTicks = 0;
+  let staggerTicks = 0;
+  let attacks = 0;
   const sources: Record<string, number> = {};
   for (let tick = 0; tick < MAX_TICKS; tick++) {
     for (const m of minds) {
@@ -343,6 +348,7 @@ function fight(party: Party, seed: number): Result {
         sources[key] = (sources[key] ?? 0) + ev.damage;
       }
       if (ev.kind === 'enemyTelegraph') for (const m of minds) m.windups.set(ev.enemyId, tick);
+      if (ev.kind === 'enemyTelegraph' && ev.enemyId === bossId) attacks++;
       if (ev.kind === 'heroDown' && heroes().some((p) => p.id === ev.playerId)) downs++;
       if (ev.kind === 'roar' && ev.phase !== undefined && ev.enemyId === bossId) {
         if (ev.phase > phase) phaseAt[ev.phase - 2] = wokeAt >= 0 ? host.sim.time - wokeAt : 0;
@@ -350,6 +356,7 @@ function fight(party: Party, seed: number): Result {
       }
     }
     if (bossId >= 0 && masonBound(host.sim)) boundTicks++;
+    if (bossId >= 0 && host.sim.enemies.some((e) => e.id === bossId && e.ai === 'stagger')) staggerTicks++;
     for (const p of heroes()) {
       const was = hpWas.get(p.id) ?? p.hp;
       if (p.hp < was) damageTaken += was - p.hp;
@@ -363,7 +370,7 @@ function fight(party: Party, seed: number): Result {
     const boss = host.sim.enemies.find((e) => e.id === bossId);
     const seconds = wokeAt >= 0 ? host.sim.time - wokeAt : 0;
     const potionsUsed = potionsAtStart - heroes().reduce((a, p) => a + (p.potions ?? 0), 0);
-    const result = { seconds, bossHp: boss?.maxHp ?? 0, bossLeft: boss ? Math.max(0, boss.hp) / boss.maxHp : 1, damageTaken: Math.round(damageTaken), potionsUsed, downs, phase, sources, phaseAt, boundS: boundTicks / tuning.sim.tickRate };
+    const result = { seconds, bossHp: boss?.maxHp ?? 0, bossLeft: boss ? Math.max(0, boss.hp) / boss.maxHp : 1, damageTaken: Math.round(damageTaken), potionsUsed, downs, phase, sources, phaseAt, boundS: boundTicks / tuning.sim.tickRate, staggerS: staggerTicks / tuning.sim.tickRate, attacks };
     if (boss && boss.ai === 'dead') return { outcome: 'kill', ...result };
     if (heroes().every((p: PlayerState) => p.mode === 'down')) return { outcome: 'wipe', ...result };
   }
@@ -380,6 +387,8 @@ function fight(party: Party, seed: number): Result {
     sources,
     phaseAt,
     boundS: boundTicks / tuning.sim.tickRate,
+    staggerS: staggerTicks / tuning.sim.tickRate,
+    attacks,
   };
 }
 
@@ -486,7 +495,7 @@ for (const party of PARTIES) {
 const soloHp = median(rows[0].results.map((r) => r.bossHp));
 const soloKill = median(rows[0].results.filter((r) => r.outcome === 'kill').map((r) => r.seconds));
 const pad = (s: string | number, n: number) => String(s).padStart(n);
-console.log(`${'party'.padEnd(17)}${pad('boss hp', 8)}${pad('x solo', 7)}${pad('pred.', 7)}${pad('kills', 7)}${pad('ttk s', 8)}${pad('x solo', 8)}${pad('pred.', 7)}${pad('dmg', 7)}${pad('pots', 6)}${pad('downs', 7)}${pad('end s', 7)}${pad('left', 6)}${pad('phase 3', 9)}`);
+console.log(`${'party'.padEnd(17)}${pad('boss hp', 8)}${pad('x solo', 7)}${pad('pred.', 7)}${pad('kills', 7)}${pad('ttk s', 8)}${pad('x solo', 8)}${pad('pred.', 7)}${pad('dmg', 7)}${pad('pots', 6)}${pad('downs', 7)}${pad('end s', 7)}${pad('left', 6)}${pad('phase 3', 9)}${pad('stag%', 7)}${pad('atk/min', 8)}`);
 for (const row of rows) {
   const kills = row.results.filter((r) => r.outcome === 'kill');
   const hp = median(row.results.map((r) => r.bossHp));
@@ -500,13 +509,15 @@ for (const row of rows) {
       `${pad(Math.round(mean(row.results.map((r) => r.damageTaken))), 7)}${pad(mean(row.results.map((r) => r.potionsUsed)).toFixed(1), 6)}` +
       `${pad(mean(row.results.map((r) => r.downs)).toFixed(1), 7)}${pad(mean(row.results.map((r) => r.seconds)).toFixed(0), 7)}` +
       `${pad(`${Math.round(mean(row.results.map((r) => r.bossLeft)) * 100)}%`, 6)}` +
-      `${pad(`${row.results.filter((r) => r.phase >= 3).length}/${row.results.length}`, 9)}`,
+      `${pad(`${row.results.filter((r) => r.phase >= 3).length}/${row.results.length}`, 9)}` +
+      `${pad(`${Math.round(mean(row.results.map((r) => r.staggerS / Math.max(1, r.seconds))) * 100)}%`, 7)}` +
+      `${pad(mean(row.results.map((r) => (r.attacks * 60) / Math.max(1, r.seconds))).toFixed(1), 8)}`,
   );
 }
 const wipes = rows.map((r) => `${r.party} ${r.results.filter((x) => x.outcome === 'wipe').length}`).join(', ');
 const timeouts = rows.map((r) => `${r.party} ${r.results.filter((x) => x.outcome === 'timeout').length}`).join(', ');
 console.log(`\nwipes: ${wipes}\ntimeouts: ${timeouts}`);
-console.log(`ttk is the median of kills only; dmg, pots and downs are means over every seed, heroes only (henchmen's not counted);\nend s is the mean fight length, kill, wipe or timeout; left is the boss's mean health at the end;\nphase 3 counts the fights whose boss roared into its third phase.`);
+console.log(`ttk is the median of kills only; dmg, pots and downs are means over every seed, heroes only (henchmen's not counted);\nend s is the mean fight length, kill, wipe or timeout; left is the boss's mean health at the end;\nphase 3 counts the fights whose boss roared into its third phase;\nstag% is the share of the fight the boss stood staggered, atk/min the attacks it wound up a minute.`);
 if (process.argv.includes('--sources')) {
   console.log('\ndamage taken by source (mean a fight, heroes only):');
   for (const row of rows) {
