@@ -480,7 +480,8 @@ export interface RunState {
 export type SimEvent =
   | { kind: 'hit'; x: number; y: number; z: number; enemyId: number; attackerId: string; damage: number; heavy: boolean; bonus: boolean; crit: boolean; killed: boolean; dirX: number; dirZ: number; local: boolean }
   | { kind: 'stagger'; enemyId: number; x: number; z: number }
-  | { kind: 'heroHurt'; playerId: string; damage: number; x: number; z: number; heavy: boolean; type?: DamageType }
+  /** `burn`: lava's pulse (sim/lava.ts), so the browser plays the burn's sizzle and glow, not a blow's. */
+  | { kind: 'heroHurt'; playerId: string; damage: number; x: number; z: number; heavy: boolean; type?: DamageType; burn?: true }
   | { kind: 'heroDown'; playerId: string }
   /** Through a village door (the server's alone): the sound of it opening, where the hero came out. */
   | { kind: 'door'; playerId: string; x: number; z: number }

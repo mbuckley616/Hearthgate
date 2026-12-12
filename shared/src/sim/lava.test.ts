@@ -121,7 +121,7 @@ describe('rooms that need jumping (D6, Michael 30 Oct: A)', () => {
       const { s, p } = standing();
       stepSim(s, {}, DT, world);
       expect(p.hp).toBeCloseTo(100 - 100 * tuning.lava.burnFracPerS * tuning.lava.tickS, 6);
-      expect(s.events).toContainEqual(expect.objectContaining({ kind: 'heroHurt', playerId: 'p1' }));
+      expect(s.events).toContainEqual(expect.objectContaining({ kind: 'heroHurt', playerId: 'p1', burn: true }));
       for (let i = 1; i < 120; i++) stepSim(s, {}, DT, world);
       // Two seconds: four pulses, 30% of a hundred.
       expect(p.hp).toBeCloseTo(100 - 100 * tuning.lava.burnFracPerS * 2, 6);

@@ -2,6 +2,21 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-12: Session 500, lava's burn felt: a sizzle, an orange glow and embers (Michael's 7 Dec `ember-lake`, its cue half)
+
+**What changed**
+
+- Lava's burn has its own cue (`client/src/ui/hurtCue.ts`): `heroHurt` carries `burn` from `stepLava`; the local hero's burn plays a sizzle (a falling hiss with a crackle and a low grunt, `Sfx.sizzle`) instead of a blow's thud, an orange glow rises at the screen's edge and stays lit while they stand in it (a pulse every 0.5 s, `burnGlow`), "Burning" pops once as they step in, and embers jump from the feet of anyone burning, with a wisp of smoke (`FxView`).
+- `lava.test.ts`: the pulse carries `burn`. `tests/burn-cue.ts` (in check): a burn told from a blow, only the local hero's, "Burning" once in three seconds standing in, the glow at least 0.35 between pulses and gone two seconds after stepping out.
+
+**Learned**
+
+- The bigger room, tried and not shipped: putting the lake in the floor's largest room that takes one (`emberLakeFor` sorting its candidates by area) moves 31 of 47 Forge lakes (60 seeds, 24 pieces) out of a smaller room than the floor had free, mostly the 17 m guard room, into great halls (32 m) and caverns (41 m). But `emberLake.test.ts`'s bot-party clear (a god-mode hero standing at the door, three henchmen) ran past five minutes on the first four lakes and was stopped, and `henchmanLava.test.ts` (the jump's lake) past six. Its door-to-middle walker also needs to step round the pillars and a brazier set just inside a great hall's doorway (it does so without touching lava). So the lake's fight in a great hall needs looking at before it ships: whether henchmen holding at the lake's edge can reach the room's enemies, and the cost of their lava routing over a lake of many more rects.
+
+**Next**
+
+- The ember lake's bigger room, from the above: the largest-room pick, then why the party cannot clear (or clears slowly) a great hall's lake. jump: ember-lake (do you notice when lava burns you now?).
+
 ## 2026-12-12: Session 499, the Warrens drawn as a cave (Michael's 7 Dec `warrens-cave`)
 
 **What changed**

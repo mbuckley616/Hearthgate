@@ -120,6 +120,14 @@ export class FxView {
           }
           break;
         }
+        case 'heroHurt': {
+          // Lava's burn (Michael, 7 Dec): embers jump from the feet of whoever is standing in it, and smoke.
+          if (!ev.burn) break;
+          const y = sim.players.find((pl) => pl.id === ev.playerId)?.y ?? 0;
+          this.spawnSparks(new THREE.Vector3(ev.x, y + 0.15, ev.z), new THREE.Vector3(0, 2.2, 0), 18, new THREE.Color(0xff8a2a));
+          this.puff(ev.x, y + 0.5, ev.z, 0x3a2a22, 0.8, 0.6);
+          break;
+        }
         case 'parry':
           // A bright clash of sparks and a quick flash ring at the guard.
           this.spawnSparks(new THREE.Vector3(ev.x, ev.y, ev.z), new THREE.Vector3(0, 0.8, 0), 40, new THREE.Color(0xfff0b0));

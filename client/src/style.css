@@ -212,6 +212,12 @@ body {
   z-index: 4;
 }
 
+/* Lava's burn (Michael, 7 Dec): an orange glow rising from the screen's foot, not a blow's red. */
+.hud-vignette.burn {
+  box-shadow: inset 0 0 160px 40px rgba(255, 110, 20, 0.9);
+  background: linear-gradient(to top, rgba(255, 90, 10, 0.35), rgba(255, 90, 10, 0) 35%);
+}
+
 .hud-down {
   position: fixed;
   left: 50%;
@@ -1225,6 +1231,10 @@ body {
 
 .hud-guard.broke {
   color: #ff8a6a;
+}
+
+.hud-guard.burn {
+  color: #ffa040;
 }
 
 .hud-guard.show {

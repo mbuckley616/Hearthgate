@@ -28,7 +28,7 @@ export function stepLava(state: SimState, world: World, dt: number): void {
     p.burn = (p.burn ?? 0) + t.tickS;
     const damage = p.maxHp * t.burnFracPerS * t.tickS;
     p.hp = Math.max(0, p.hp - damage);
-    state.events.push({ kind: 'heroHurt', playerId: p.id, damage, x: p.x, z: p.z, heavy: false });
+    state.events.push({ kind: 'heroHurt', playerId: p.id, damage, x: p.x, z: p.z, heavy: false, burn: true });
     if (p.hp <= 0) knockDown(state, p);
   }
 }
