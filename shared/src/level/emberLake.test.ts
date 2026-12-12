@@ -10,10 +10,11 @@ import { idleCommand, type SimState } from '../sim/types';
 import { createSimState } from '../sim/world';
 import { buildWorld, groundHeight } from './arena';
 import type { DungeonType } from './dungeonTypes';
-import { EMBER_HOP, type EmberLake } from './emberLake';
+import { EMBER_HOP, placeLake, type EmberLake } from './emberLake';
 import { EMBER_LAKE_TITLE, floorLevel, openMiddle, type PieceInfo, type Rect } from './floor';
 import type { FloorSpec } from './generate';
-import { lavaAt } from './lava';
+import { lavaAt, lavaWaypoint } from './lava';
+import { KIT } from './kit';
 
 // Dungeon scale 4's ember lake (`docs/dungeon-scale.md`, Michael, 4 Dec, A): the Forge-Depths' fight
 // room of lava, a causeway from every doorway to its middle, islands a running hop off it.
@@ -40,6 +41,21 @@ function lakes(seeds: number) {
 const INWARD = { n: { x: 0, z: 1 }, s: { x: 0, z: -1 }, e: { x: -1, z: 0 }, w: { x: 1, z: 0 } };
 const inside = (d: PieceInfo['doors'][number], by: number) => ({ x: d.x + INWARD[d.side].x * by, z: d.z + INWARD[d.side].z * by });
 const nearLava = (lake: EmberLake, x: number, z: number, margin: number) => lake.lava.some((r) => x > r.minX - margin && x < r.maxX + margin && z > r.minZ - margin && z < r.maxZ + margin);
+/** Where to step aside on the way from a to b: beside each pillar or brazier the line runs into. */
+function round(room: PieceInfo, a: { x: number; z: number }, b: { x: number; z: number }) {
+  const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+  const ux = (b.x - a.x) / len;
+  const uz = (b.z - a.z) / len;
+  const out: { x: number; z: number; t: number }[] = [];
+  for (const o of [...room.pillars.map((p) => ({ x: p.x, z: p.z, r: p.radius })), ...room.braziers.map((br) => ({ ...br, r: 0.45 }))]) {
+    const t = (o.x - a.x) * ux + (o.z - a.z) * uz;
+    const off = (o.x - a.x) * -uz + (o.z - a.z) * ux;
+    if (t < 0 || t > len || Math.abs(off) > o.r + 0.6) continue;
+    const side = off >= 0 ? -1 : 1;
+    out.push({ x: o.x - uz * side * (o.r + 0.75), z: o.z + ux * side * (o.r + 0.75), t });
+  }
+  return out.sort((p, q) => p.t - q.t);
+}
 const area = (r: Rect) => (r.maxX - r.minX) * (r.maxZ - r.minZ);
 
 describe('the ember lake (dungeon scale 4)', () => {
@@ -112,13 +128,17 @@ describe('the ember lake (dungeon scale 4)', () => {
         Object.assign(hero, { x: start.x, z: start.z, y: groundHeight(world, start.x, start.z) });
         for (const pt of [openMiddle(room), ...doors.filter((b) => b !== a).map((b) => inside(b, 1.2))].slice(0, 2)) {
           let t = 0;
-          while (Math.hypot(pt.x - hero.x, pt.z - hero.z) > 0.5) {
-            const dx = pt.x - hero.x;
-            const dz = pt.z - hero.z;
-            const len = Math.hypot(dx, dz);
-            stepPlayer(hero, { ...idleCommand(), moveX: dx / len, moveZ: dz / len, aimX: dx / len, aimZ: dz / len }, DT, world, state);
-            stepLava(state, world, DT);
-            if (++t > 60 * 15) throw new Error(`stuck at (${hero.x.toFixed(1)}, ${hero.z.toFixed(1)})`);
+          // A great hall keeps a brazier or a pillar just inside some doorways, on the stone round it:
+          // the walker steps round its side, close enough to stay on that stone, as a player would.
+          for (const by of [...round(room, hero, pt), pt]) {
+            while (Math.hypot(by.x - hero.x, by.z - hero.z) > 0.5) {
+              const len = Math.hypot(by.x - hero.x, by.z - hero.z);
+              const dx = (by.x - hero.x) / len;
+              const dz = (by.z - hero.z) / len;
+              stepPlayer(hero, { ...idleCommand(), moveX: dx, moveZ: dz, aimX: dx, aimZ: dz }, DT, world, state);
+              stepLava(state, world, DT);
+              if (++t > 60 * 15) throw new Error(`stuck at (${hero.x.toFixed(1)}, ${hero.z.toFixed(1)})`);
+            }
           }
         }
       }
@@ -131,6 +151,52 @@ describe('the ember lake (dungeon scale 4)', () => {
     }
   });
 
+  it('lies in the largest room that takes one (Michael, 7 Dec: "Room is a bit smaller than i thought")', () => {
+    let big = 0;
+    const found = lakes(60);
+    for (const { level, room, seed } of found) {
+      const a = area(room.inner);
+      if (room.kind === 'greatHall' || a >= 900) big++;
+      // No room the lake could fill is bigger.
+      for (const p of level.dungeon!.pieces) {
+        if (p === room || !p.fight || p.kind === 'boss' || p.y !== p.top || KIT[p.kind].w < 3 || KIT[p.kind].d < 3 || KIT[p.kind].blocks || p.blocks.length || p.elbow) continue;
+        if (area(p.inner) > a) expect(placeLake(p, openMiddle(p), seed ^ Math.imul(p.id + 1, 0x85ebca6b)), `seed ${seed}`).toBeNull();
+      }
+    }
+    expect(big).toBeGreaterThan(found.length / 2);
+  });
+
+  it('routes a henchman across a big lake on the grid, never through lava', () => {
+    let walks = 0;
+    for (const { lake, room } of lakes(30).slice(0, 8)) {
+      const m = openMiddle(room);
+      const doors = room.doors.filter((d) => d.open);
+      // From the middle to each doorway, then from a doorway to every island's shore.
+      const legs = [...doors.map((d) => ({ from: m, to: inside(d, 1.2) })), ...lake.islands.map((isl) => ({ from: inside(doors[0], 1.2), to: { x: (isl.minX + isl.maxX) / 2, z: (isl.minZ + isl.maxZ) / 2 }, isl }))];
+      for (const { from, to, isl } of legs as { from: { x: number; z: number }; to: { x: number; z: number }; isl?: Rect }[]) {
+        const at = { ...from };
+        let steps = 0;
+        let best = Infinity;
+        for (; steps < 400; steps++) {
+          const by = lavaWaypoint(lake.lava, room.inner, at, to, 0.4) ?? to;
+          const d = Math.hypot(by.x - at.x, by.z - at.z);
+          if (d < 0.05) break;
+          const k = Math.min(0.25, d) / d;
+          at.x += (by.x - at.x) * k;
+          at.z += (by.z - at.z) * k;
+          expect(lavaAt(lake.lava, at.x, room.y, at.z), `room ${room.id}`).toBeNull();
+          best = Math.min(best, isl ? Math.hypot(Math.max(isl.minX - at.x, 0, at.x - isl.maxX), Math.max(isl.minZ - at.z, 0, at.z - isl.maxZ)) : Math.hypot(to.x - at.x, to.z - at.z));
+        }
+        // A doorway is reached. An island is a hop off some stone, the causeway's or another island's or a
+        // pillar's collar, and a henchman never hops: it comes to rest on the shore it can walk to.
+        expect(steps, `room ${room.id}`).toBeLessThan(400);
+        if (!isl) expect(best, `room ${room.id}`).toBeLessThan(0.6);
+        walks++;
+      }
+    }
+    expect(walks).toBeGreaterThan(20);
+  });
+
   it('is cleared by a bot party coming in by a doorway: a hero and three henchmen', () => {
     tuning.debug.godMode = true;
     let cleared = 0;
@@ -141,7 +207,8 @@ describe('the ember lake (dungeon scale 4)', () => {
       for (const kit of ['sword', 'bow', 'staff'] as const) host.addHenchman(me, kit);
       const at = inside(room.doors.find((d) => d.open)!, 2.5);
       for (const p of host.sim.players) Object.assign(p, { x: at.x + (p === me ? 0 : 0.8), z: at.z, y: room.y });
-      for (let i = 0; i < 60 * 240 && !host.sim.floor!.cleared.includes(room.id); i++) host.tick();
+      // In the floor's largest room that takes a lake (a great hall, mostly), inside two minutes.
+      for (let i = 0; i < 60 * 120 && !host.sim.floor!.cleared.includes(room.id); i++) host.tick();
       if (host.sim.floor!.cleared.includes(room.id)) cleared++;
       expect(host.sim.floor!.cleared, `room ${room.id}`).toContain(room.id);
     }

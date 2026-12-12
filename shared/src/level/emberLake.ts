@@ -131,9 +131,12 @@ export function emberLakeFor(def: FloorDef, pieces: readonly PieceInfo[], middle
   if (lakeHash(spec.seed, 0) >= t.emberLakeShare) return null;
   const rooms = pieces.filter((p) => p.fight && p.kind !== 'boss' && p.y === p.top && KIT[p.kind].w >= 3 && KIT[p.kind].d >= 3 && !KIT[p.kind].blocks && !p.blocks.length && !p.elbow);
   if (!rooms.length) return null;
+  // The largest room that takes one (Michael, 7 Dec: "Room is a bit smaller than i thought it would be"),
+  // ties by the seed's order.
   const first = Math.floor(lakeHash(spec.seed, 1) * rooms.length);
-  for (let k = 0; k < rooms.length; k++) {
-    const room = rooms[(first + k) % rooms.length];
+  const area = (p: PieceInfo) => (p.inner.maxX - p.inner.minX) * (p.inner.maxZ - p.inner.minZ);
+  const order = rooms.map((_, k) => rooms[(first + k) % rooms.length]).sort((a, b) => area(b) - area(a));
+  for (const room of order) {
     const lake = placeLake(room, middle(room), spec.seed ^ Math.imul(room.id + 1, 0x85ebca6b));
     if (lake) return lake;
   }

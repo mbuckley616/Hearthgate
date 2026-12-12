@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-12: Session 501, the ember lake in the floor's largest room (Michael's 7 Dec `ember-lake`, its room half)
+
+**What changed**
+
+- The lake goes in the largest flat fight room that takes one (`emberLakeFor` tries its candidates biggest first, the seed's order breaking ties), not the first in the seed's order. 47 lakes in 60 Forge floors (24 pieces) as before; their rooms were 24 guard rooms, 13 pillared, 8 great halls and 2 caverns, a mean of 538 m², and are now 22 great halls, 14 pillared, 8 caverns and 3 guard rooms, a mean of 937 m².
+- What stopped it in Session 500 was the henchmen's lava routing, not the fight: `lavaWaypoint` walks round strips corner to corner, which costs the square of the corners in segment tests, and a great hall's lake is 84 to 108 row rects. A single tick ran for seconds. Past 12 rects (`CORNER_STRIPS`; D6's strip rooms keep the corners) it now walks a 0.5 m grid of the stone a body fits on (`gridWaypoint`): breadth first from the henchman's cell to the goal, or to the reachable cell nearest it when the goal is on an island (henchmen never hop), then the farthest cell on that walk in plain sight. The grid is built once per lake (a memo keyed on the level's lava array, pure of level data, so nothing a tick decides changes).
+- `emberLake.test.ts`: the lake is in the largest room that takes one, more than half of them great halls or 900 m²; a walker following `lavaWaypoint` from the middle to every doorway and from a doorway to every island never sets foot in lava; the bot-party clear (hero and three henchmen) now inside two minutes, not four; the door-to-middle walker steps round a brazier or pillar set just inside a great hall's doorway.
+
+**Learned**
+
+- Bot-party clears of the first four lakes, hero standing at the door in god mode: 36, 38, 23 and 32 s of game time, about 1 to 1.5 ms a tick for the whole host. The henchmen do reach the enemies across a big lake; they were only waiting on the router.
+- An island can be a hop off a pillar's collar rather than the causeway, so a walker on foot rests on the nearest shore it can walk to, sometimes 7 m off. That is the lake as designed (the hop is the hero's), not a router fault.
+
+**Next**
+
+- The ember lake item is built. The After E1 section has no builder item left without a (local), (Michael) or unanswered (design) mark: towns 6 waits on the Druid Ruins twist. jump: ember-lake (is the room big enough now, and does the party clear it?).
+
 ## 2026-12-12: Session 500, lava's burn felt: a sizzle, an orange glow and embers (Michael's 7 Dec `ember-lake`, its cue half)
 
 **What changed**
