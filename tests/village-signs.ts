@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import { village, STRONGBOX_HALF } from '@hearthgate/shared/level/village';
 import { mossford } from '@hearthgate/shared/level/mossford';
 import * as THREE from 'three';
-import { SKYLINE, Skyline, sealColour } from '../client/src/render/Skyline';
+import { CRAG, SKYLINE, Skyline, castleGeometry, sealColour } from '../client/src/render/Skyline';
 import { SEAL_COLOUR, SEAL_EMBER } from '@hearthgate/shared/game/seals';
 import { joinLoose } from '../client/src/render/merge';
-import { CROWD, beatAt, crowdGeometry, crowdIn, crowdMaterial } from '../client/src/render/crowd';
+import { CROWD, CROWD_EYES, beatAt, crowdGeometry, crowdIn, crowdMaterial } from '../client/src/render/crowd';
 import { FOUNTAIN, GATEHOUSE, ICON_COLOUR, SQUARE_FILL, SQUARE_PROPS, fillIn, propsIn, WALL_TIER, stoneWallUp, LAMP_RIM, daisBraziers, lampPosts, SIGN_EDGE, SIGN_SIZE, SIGN_STUD, STUD_ROW, signAt, signPixels, type SignIcon } from '../client/src/render/signs';
 
 const ICONS: SignIcon[] = ['sack', 'mug', 'chest', 'ring', 'flask'];
@@ -235,6 +235,36 @@ for (const town of [village, mossford]) {
   console.log(`ok    ${CROWD.length} villagers, one mesh and one material each, on beats clear of the square's furniture`);
 }
 
+// Villagers that look made (Michael, 7 Dec, `village-built`: "Villagers are pretty low-effort looking honestly"):
+// each trade a face with two eyes and its own headwear so no two trades share a head's outline, and still a cheap single mesh.
+{
+  const dresses = ['seller', 'drinker', 'hand', 'acolyte', 'child'] as const;
+  const heads = new Set<string>();
+  const eye = new THREE.Color(CROWD_EYES);
+  for (const dress of dresses) {
+    const geo = crowdGeometry(dress);
+    const pos = geo.getAttribute('position');
+    const col = geo.getAttribute('color');
+    geo.computeBoundingBox();
+    const tall = geo.boundingBox!.max.y;
+    assert.ok(pos.count < 4000, `${dress}: cheap (${pos.count} vertices)`);
+    // Eyes: their dark, on the face's front, high on the head, one each side.
+    const eyes = { left: 0, right: 0 };
+    for (let i = 0; i < pos.count; i++) {
+      if (Math.abs(col.getX(i) - eye.r) > 1e-4 || Math.abs(col.getY(i) - eye.g) > 1e-4 || Math.abs(col.getZ(i) - eye.b) > 1e-4) continue;
+      assert.ok(pos.getY(i) > tall * 0.85 && pos.getZ(i) > 0, `${dress}: eyes on the face`);
+      eyes[pos.getX(i) < 0 ? 'left' : 'right']++;
+    }
+    assert.ok(eyes.left > 0 && eyes.right > 0, `${dress}: two eyes`);
+    // The head's outline: the top fifth of the figure sampled on a coarse grid.
+    const cells = new Set<string>();
+    for (let i = 0; i < pos.count; i++) if (pos.getY(i) > tall * 0.86) cells.add(`${Math.round((pos.getX(i) / tall) * 40)},${Math.round((pos.getY(i) / tall) * 40)},${Math.round((pos.getZ(i) / tall) * 40)}`);
+    heads.add([...cells].sort().join(' '));
+  }
+  assert.equal(heads.size, dresses.length, 'every trade its own head');
+  console.log(`ok    ${dresses.length} villager trades, each with a face and its own headwear, under 4000 vertices`);
+}
+
 // The first dressing by the doors (towns 5): barrels, crates and the bench follow their own building, so in
 // Mossford none stands in the Alchemist (where Hearthwick's Storehouse is) or before a store that is not there.
 for (const town of [village, mossford]) {
@@ -320,6 +350,44 @@ for (const town of [village, mossford]) {
   assert.ok((castle.material as THREE.MeshBasicMaterial).color.r > dayLit, "the castle's windows light as the dark comes");
   assert.ok(moon.position.y > 0 && Math.hypot(moon.position.x, moon.position.z) > SKYLINE.farRadius, 'the moon behind the far hills, over the horizon');
   console.log(`ok    the skyline in ${meshes.length} draws, unshadowed, unfogged, past the wood; the moon by night`);
+}
+
+// The castle off the peak's apex (Michael, 7 Dec, `village-built`: "perched awkwardly on the very apex of a mountain
+// peak"): every wall stands on the shoulder's flat top, none of it overhanging, and the mountain's summit is
+// beside the castle, not under it, and rises past the tallest roof.
+{
+  const geo = castleGeometry();
+  const pos = geo.getAttribute('position');
+  const col = geo.getAttribute('color');
+  const rock = new THREE.Color(0x2a1f3a);
+  const wall = new THREE.Color(0x3a2f4e);
+  const is = (i: number, c: THREE.Color) => Math.abs(col.getX(i) - c.r) < 1e-4 && Math.abs(col.getY(i) - c.g) < 1e-4 && Math.abs(col.getZ(i) - c.b) < 1e-4;
+  let peak = { y: -Infinity, x: 0, z: 0 };
+  let roofTop = -Infinity;
+  let wallFoot = Infinity;
+  let reach = 0;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    if (is(i, rock)) {
+      if (y > peak.y) peak = { y, x, z };
+      continue;
+    }
+    roofTop = Math.max(roofTop, y);
+    // The gate and its lit windows hang on the keep's face; only the walls stand on the ground.
+    if (is(i, wall) && y < CRAG.top + 1) {
+      wallFoot = Math.min(wallFoot, y);
+      reach = Math.max(reach, Math.hypot(x, z));
+    }
+  }
+  assert.ok(Math.abs(wallFoot - CRAG.top) < 1e-3, `the walls stand on the shoulder's top (${wallFoot.toFixed(2)} at ${CRAG.top})`);
+  assert.ok(reach < CRAG.topRadius * Math.cos(Math.PI / 8), `no wall overhangs the flat top (${reach.toFixed(2)} m out of ${(CRAG.topRadius * Math.cos(Math.PI / 8)).toFixed(2)})`);
+  assert.ok(Math.hypot(peak.x, peak.z) > CRAG.topRadius, `the summit is beside the castle, not under it (${Math.hypot(peak.x, peak.z).toFixed(1)} m off)`);
+  assert.ok(peak.z < 0, 'the summit stands behind the castle, away from the square');
+  assert.ok(peak.y > roofTop, `the mountain rises past the tallest roof (${peak.y.toFixed(1)} over ${roofTop.toFixed(1)})`);
+  geo.dispose();
+  console.log(`ok    the castle on a shoulder's flat top ${CRAG.topRadius} m out, the summit ${Math.hypot(peak.x, peak.z).toFixed(0)} m behind it and ${(peak.y - roofTop).toFixed(1)} m over its roofs`);
 }
 
 // Towns 8: the castle is the Hearthgate, its four seals across the gate on the keep's face toward the square,

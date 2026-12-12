@@ -26,6 +26,18 @@ export const SKYLINE = {
   seals: { y: 18.2, spacing: 1.9, radius: 0.72, z: 3.8 },
 };
 
+/**
+ * The castle's mountain, in the castle's own frame (its foot 12 m under the group's origin): a shoulder with a flat
+ * top `topRadius` across at `top`, where the keep and towers stand, and a peak behind it toward the far hills
+ * whose summit rises past the tallest tower's roof.
+ */
+export const CRAG = {
+  top: 16.5,
+  topRadius: 9.8,
+  footRadius: 19,
+  peak: { x: -14, z: -13, radius: 15, top: 47 },
+};
+
 /** A dark seal: cut stone a shade under the gate's. */
 const SEAL_DARK = 0x1c1426;
 
@@ -52,7 +64,7 @@ function hillRing(radius: number, base: number, rise: number, seed: number): THR
 }
 
 /** The castle on its crag: rock, a keep, towers with roofs and lit windows, one geometry in vertex colours. */
-function castleGeometry(): THREE.BufferGeometry {
+export function castleGeometry(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   const part = (g: THREE.BufferGeometry, colour: number, x: number, y: number, z: number) => {
     const geo = (g.index ? g.toNonIndexed() : g).translate(x, y, z);
@@ -69,12 +81,17 @@ function castleGeometry(): THREE.BufferGeometry {
   const wall = 0x3a2f4e;
   const roof = 0x24182e;
   const lit = 0xffc070;
-  part(new THREE.ConeGeometry(16, 30, 7), rock, 0, 3, 0);
-  part(new THREE.ConeGeometry(9, 22, 6), rock, 9, 0, 4);
-  part(new THREE.BoxGeometry(9, 9, 7), wall, 0, 21, 0);
+  // The mountain first, so the castle draws over it (no depth is written): a peak behind and to the side that
+  // rises past the towers, and before it a flat-topped shoulder the castle stands on. On a cone's apex (until
+  // Michael's 7 Dec look) it read as balanced on a point.
+  const C = CRAG;
+  part(new THREE.ConeGeometry(C.peak.radius, C.peak.top + 12, 7), rock, C.peak.x, (C.peak.top - 12) / 2, C.peak.z);
+  part(new THREE.CylinderGeometry(C.topRadius, C.footRadius, C.top + 12, 8), rock, 0, (C.top - 12) / 2, 0);
+  part(new THREE.ConeGeometry(9, 22, 6), rock, 11, 0, 5);
+  part(new THREE.BoxGeometry(9, 9, 7), wall, 0, C.top + 4.5, 0);
   for (const [tx, tz, th] of [[-5, -3, 14], [5, -3, 12], [-5, 4, 11], [5, 4, 15], [0, 0, 19]] as const) {
-    part(new THREE.CylinderGeometry(1.6, 1.8, th, 8), wall, tx, 16.5 + th / 2, tz);
-    part(new THREE.ConeGeometry(2.2, 4, 8), roof, tx, 16.5 + th + 2, tz);
+    part(new THREE.CylinderGeometry(1.6, 1.8, th, 8), wall, tx, C.top + th / 2, tz);
+    part(new THREE.ConeGeometry(2.2, 4, 8), roof, tx, C.top + th + 2, tz);
   }
   // The Hearthgate itself: a dark sealed gate under the windows, its seals drawn over it apart.
   part(new THREE.BoxGeometry(8.6, 3.6, 0.3), 0x120c1a, 0, SKYLINE.seals.y, 3.6);

@@ -2,6 +2,22 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-12: Session 498, villagers that look made and the castle off the peak (Michael's 7 Dec `village-built`)
+
+**What changed**
+
+- The castle on the skyline (`Skyline.ts`, `CRAG`, `castleGeometry` exported): it stood on the apex of a 30 m cone, keep and towers balanced on the point. Now it stands on a flat-topped shoulder (9.8 m out from its middle, every wall on it, none overhanging) with the mountain's summit 19 m behind it and to the side, rising 7.5 m past the tallest roof, so the castle reads as built on a ledge of the mountain. Still one geometry, one draw; the seals and the gate face the square as before.
+- The villagers (`crowd.ts`): each trade's figure was a cylinder, boxes and a bare ball for a head. Now a turned tunic (narrow at the neck, full at the chest, in at a belt with a buckle, flared to a trimmed hem; the acolyte's a robe to the ground), sleeves that hang out from the body with trimmed cuffs and hands, boots, a neck, a head with eyes, nose, ears and hair down the back, and each trade's own headwear: the seller's headscarf over a bun, the drinker's beard, the hired hand's brimmed hat with its band, the acolyte's hood, the child's fringe. Colours shade from the feet up, a baked light. Still one mesh and one material each, 2,900 to 3,500 vertices, under 1.95 m.
+- `tests/village-signs.ts` (in check): the castle's walls on the shoulder's top, inside it, the summit beside and behind the castle and over its roofs; every trade with two eyes on its face, its own head outline and under 4,000 vertices.
+
+**Learned**
+
+- Headless on `village-built` at 1280x720: the castle shows against the dusk with the peak beside it; the Tavern's drinkers read as dressed people at play distance. No page error. The camera's own yaw and pitch can be set on `game.cam` for a shot.
+
+**Next**
+
+- The next After E1 item: the Warrens' caves look unlike the Crypt. jump: village-built (look past the shrine to the castle on the skyline, and at the drinkers by the Tavern).
+
 ## 2026-12-12: Session 497, rebindable controls, part two: the Controls list in the pause menu (Michael's 7 Dec)
 
 **What changed**
