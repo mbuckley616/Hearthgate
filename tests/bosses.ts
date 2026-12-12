@@ -476,11 +476,14 @@ process.argv.forEach((a, i) => {
 });
 const B = tuning.bosses;
 /** 1.2's health multiplier for a party (B1). */
-const predictHp = (heroes: number, henchmen: number) => 1 + Math.max(0, heroes + henchmen * B.henchmanWeight - 1) * B.extraPlayerHealth;
+const predictHp = (heroes: number, henchmen: number) => {
+  const party = heroes + henchmen * B.henchmanHealthWeight;
+  return 1 + Math.min(1, Math.max(0, party - 1)) * B.extraPlayerHealth + Math.max(0, party - 2) * B.partyHealthPastTwo;
+};
 const lastSpec = floorSpecFor(runPlan(), runPlan().floors);
 const boss = bossOf(lastSpec.story, lastSpec.type);
 console.log(`The boss bench: ${boss} in ${RANDOM ? `a random ${RANDOM} run` : story.name}'s last floor (difficulty ${story.run.difficulty}), heroes at level ${LEVEL}, ${SEEDS} seeds`);
-console.log(`boss health (B1): 1 + (heroes + henchmen x ${B.henchmanWeight} - 1) x ${B.extraPlayerHealth}; pace x${B.soloCooldownScale} solo, /${B.henchmanPace} with henchmen\n`);
+console.log(`boss health (B1): party = heroes + henchmen x ${B.henchmanHealthWeight}; 1 + ${B.extraPlayerHealth} for a second, ${B.partyHealthPastTwo} each past two; pace x${B.soloCooldownScale} solo, /${B.henchmanPace} with henchmen\n`);
 
 const rows: { party: string; players: number; predictedHp: number; results: Result[] }[] = [];
 for (const party of PARTIES) {

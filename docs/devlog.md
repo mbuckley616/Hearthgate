@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-12: Session 493, a boss lasts two minutes against a full party (Michael's stun-locked bosses, part two)
+
+**What changed**
+
+- A boss's party health (`healthScale` in `shared/src/sim/enemies.ts`): a second player still adds `bosses.extraPlayerHealth` (0.35, so a duo crushes), and each player past two now adds `bosses.partyHealthPastTwo` (1.8), a henchman counting `bosses.henchmanHealthWeight` (1) of one. A trio's boss, or a hero with two henchmen (the `grubnose` jump's company), has 3.15 times a solo hero's health (was 1.7); a hero with three henchmen 4.95 (was 1.525). Both on the panel; `bosses.henchmanWeight` (0.5) now weighs only the armour after a stagger. Every other enemy keeps `run.extraPlayerHealth`.
+- `tests/bosses.ts` predicts with the new curve. `bossScaling.test.ts` pins the curve and the old one through the panel values; `bossHalls.test.ts`'s cave-reach check (three level-1 henchmen fighting beside a god-mode hero who stands) keeps the old curve, since it tests the cave, not the fight's length.
+
+**Learned**
+
+- Bench, 3 seeds, before then after (Session 492's stagger change in both). Grubnose (level 8): trio 68 to 130 s, a hero and three henchmen 43 to 129 s. The Hollow King (level 16): trio 84 to 124 s, a hero and three henchmen 52 to 152 s. The Gravehand (Mossgate, level 6): trio 98 s, a hero and three henchmen 125 s. All inside 1.2's 2 to 3 minutes but the Gravehand's trio, just under. Solo and duo unchanged.
+- A henchman deals about a hero's damage to a boss on the bench (a hero and three henchmen did 106 a second against a trio's 75, the solo sword hero 18), so half weight undercounted them twice over.
+- The heroes' damage taken against a full party stays low (Grubnose 39, the King 57 against a trio's 131 and 353): the henchmen take the boss's attention. Longer fights alone do not make him threaten the hero; that would be the attention rule's (B2) share for henchmen if Michael still finds them easy.
+
+**Next**
+
+- Michael's look on the two jumps, then the Mason's stones. jump: grubnose (with two henchmen: does Grubnose last a couple of minutes and get his charges in?), jump: hollow-king.
+
 ## 2026-12-12: Session 492, a boss gets up from a stagger on time (Michael's stun-locked bosses, part one)
 
 **What changed**

@@ -2753,9 +2753,17 @@ export const tuning = {
    * meet a boss of four. Every other enemy keeps `run.extraPlayerHealth`.
    */
   bosses: {
-    /** A boss's extra health for each player past the first. */
+    /** A boss's extra health for the second player (a duo crushes: `docs/bosses.md` 1.2). */
     extraPlayerHealth: 0.35,
-    /** What a henchman counts as, of a player, for a boss's health. */
+    /**
+     * A boss's extra health for each player past the second, a henchman `henchmanHealthWeight` of one
+     * (Michael, 7 Dec: a full party killed Grubnose in 42 s and the Hollow King in 52; 1.2's trio bar is
+     * 2 to 3 minutes).
+     */
+    partyHealthPastTwo: 1.8,
+    /** What a henchman counts as, of a player, for a boss's health. On the bench one deals about a hero's damage. */
+    henchmanHealthWeight: 1,
+    /** What a henchman counts as, of a player, for a boss's armour after a stagger. */
     henchmanWeight: 0.5,
     /** With one hero standing and no henchman, a boss's recoveries and cooldowns are this much longer. */
     soloCooldownScale: 2,
@@ -4088,6 +4096,8 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'heal.regenPerS': [0, 0.05, 0.001],
   'heal.regenDelayS': [0, 30, 0.5],
   'bosses.extraPlayerHealth': [0, 1, 0.05],
+  'bosses.partyHealthPastTwo': [0, 4, 0.05],
+  'bosses.henchmanHealthWeight': [0, 1.5, 0.05],
   'bosses.henchmanWeight': [0, 1, 0.05],
   'bosses.soloCooldownScale': [0.5, 3, 0.05],
   'bosses.henchmanPace': [0.5, 3, 0.05],

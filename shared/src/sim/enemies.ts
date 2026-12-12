@@ -64,10 +64,13 @@ function armourHeld(e: EnemyState): boolean {
 function healthScale(state: SimState, kind: EnemyKind): number {
   const b = tuning.bosses;
   if (roleOf(kind) === 'boss') {
-    // docs/bosses.md 1.2: less a player, and a henchman counts a part of one.
+    // docs/bosses.md 1.2: less a player for a duo, so two crush what one fights. Past two, a party's
+    // damage outran the boss (Michael, 7 Dec: Grubnose and the King dogpiled in under a minute), so each
+    // body past the second, a henchman counting `henchmanHealthWeight` (they hit as hard as a hero on
+    // the bench), adds `partyHealthPastTwo` and a trio's fight lasts 1.2's two minutes.
     const henchmen = state.players.filter((p) => p.henchman).length;
-    const party = state.players.length - henchmen + henchmen * b.henchmanWeight;
-    return 1 + Math.max(0, party - 1) * b.extraPlayerHealth;
+    const party = state.players.length - henchmen + henchmen * b.henchmanHealthWeight;
+    return 1 + Math.min(1, Math.max(0, party - 1)) * b.extraPlayerHealth + Math.max(0, party - 2) * b.partyHealthPastTwo;
   }
   return 1 + Math.max(0, state.players.length - 1) * tuning.run.extraPlayerHealth;
 }
