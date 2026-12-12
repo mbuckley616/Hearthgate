@@ -2,6 +2,22 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-12: Session 497, rebindable controls, part two: the Controls list in the pause menu (Michael's 7 Dec)
+
+**What changed**
+
+- `ControlsList` (`client/src/ui/ControlsList.ts`) under the controls picture, in the pause card's Controls drawer and on the title's: each of the 16 play actions a row with its keyboard button and its pad button (48 px, rule 5), headed Keyboard and Pad, and Reset to defaults. F, Enter, a click or A on one waits for the next key, mouse button or pad button; Esc or Start keeps the old. The press is caught ahead of the game's listeners and `Game` empties its frame while a row waits, so it never also plays or closes the card. A refused input says why in the status line ("Esc can't be bound."), and a pad change that would leave Talk (A, which presses every menu, this list included) with no button is refused. A change is saved, written into the live tables, redraws the picture and the rows, and refreshes `GAME_KEYS` in place (`refreshGameKeys`, also after the stored overrides at load), re-locking full screen's keys so a newly bound letter is the game's there too.
+- `tests/controls-list.ts` (in check): the row words for the defaults on both pads, Michael's dodge onto Alt then onto F, the refusals, the pad's Talk rule, a fresh pad press only once the opening A is let go, and `GAME_KEYS` taking a new letter in place.
+
+**Learned**
+
+- Headless, `?play`, pause card, Controls: the dodge row's key clicked, Alt pressed: the row reads ALT, the status "Dodge is now Alt.", the save `{"keyboard":{"dodge":["AltLeft"]},"pad":{}}`, rows 52 px, no page error.
+- The pad's jump is its own `jump` action (Y), not `jumpOrUse`, which has no pad button; the row shows Y until the player gives Jump, or use one. Binding it then leaves Y jumping too.
+
+**Next**
+
+- The item is built. Then the next After E1 item: villagers that look made and the castle off the peak. jump: crypt-first-room (Esc, Controls, put dodge on Alt and run with Ctrl free).
+
 ## 2026-12-12: Session 496, rebindable controls, part one: the player's own bindings (Michael's 7 Dec)
 
 **What changed**

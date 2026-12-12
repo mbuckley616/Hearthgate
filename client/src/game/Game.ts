@@ -53,6 +53,7 @@ import { PartyUi } from '../ui/PartyUi';
 import { RunUi } from '../ui/RunUi';
 import { promptDevice } from '../ui/prompts';
 import { controlsPictureHtml } from '../ui/controlsPicture';
+import { ControlsList } from '../ui/ControlsList';
 import { emptyFall, type FallCost } from '../ui/fallCost';
 import { LoadingCard } from '../ui/LoadingCard';
 import { RunSummary, newTally, type RunTally } from '../ui/RunSummary';
@@ -121,6 +122,8 @@ export class Game {
   private readonly title: TitleScreen;
   /** The controls list, shown from the title screen or the pause menu. */
   private readonly controlsEl: HTMLElement;
+  /** The Controls list under the picture: the player's own keys and buttons (rebindable controls, part two). */
+  private controlsList!: ControlsList;
   private titleTime = 0;
   /** Button presses waiting for the next sim tick (a frame can run zero ticks). */
   private pending = Game.noPresses();
@@ -459,7 +462,7 @@ export class Game {
         location.href = `${location.origin}${location.pathname}`;
       },
     });
-    this.controlsEl = Game.buildControls();
+    this.controlsEl = this.buildControls();
     this.overlay = this.buildOverlay(container);
     this.sfx.onUnlock = (ctx, noise) => this.music.attach(ctx, noise);
     this.title = new TitleScreen(
@@ -1152,6 +1155,11 @@ export class Game {
     this.session.setPaused(this.paused || this.otherTab.visible);
 
     let actions = this.input.poll(realDt);
+    // A Controls row waiting for its new key or button: that press rebinds and nothing else acts on it.
+    if (this.controlsList.listening) {
+      this.controlsList.poll();
+      actions = emptyFrame();
+    }
     // A tab that has lost the save takes only Play here: F or a pad's A.
     if (this.otherTab.visible) {
       if (actions.pressed.has('interact')) takeOver();
@@ -1952,7 +1960,10 @@ export class Game {
     };
     this.resumeBtn = button('Resume', () => this.resume());
     button('Settings', () => toggle(this.settings.panel));
-    button('Controls', () => toggle(this.controlsEl));
+    button('Controls', () => {
+      this.controlsList.redraw();
+      toggle(this.controlsEl);
+    });
     // Full screen also locks the keys, so Ctrl (the dodge) with W never closes the tab.
     button('Full screen', () => {
       if (document.fullscreenElement) void document.exitFullscreen();
@@ -1972,11 +1983,20 @@ export class Game {
     return el;
   }
 
-  /** Every control, keyboard and pad, as a picture from the bindings (menus 10). */
-  private static buildControls(): HTMLElement {
+  /** Every control, keyboard and pad, as a picture from the bindings (menus 10), and the list that changes them. */
+  private buildControls(): HTMLElement {
     const el = document.createElement('div');
     el.className = 'controls-panel';
-    el.innerHTML = controlsPictureHtml(promptDevice() === 'playstation' ? 'playstation' : 'xbox');
+    const picture = document.createElement('div');
+    const draw = () => (picture.innerHTML = controlsPictureHtml(promptDevice() === 'playstation' ? 'playstation' : 'xbox'));
+    draw();
+    this.controlsList = new ControlsList(() => {
+      draw();
+      // Full screen's key lock follows a newly bound letter.
+      const kb = (navigator as Navigator & { keyboard?: { lock?: (codes: string[]) => Promise<void> } }).keyboard;
+      if (document.fullscreenElement) kb?.lock?.(GAME_KEYS).catch(() => {});
+    });
+    el.append(picture, this.controlsList.el);
     el.addEventListener('click', (e) => e.stopPropagation());
     return el;
   }
