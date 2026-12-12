@@ -2090,3 +2090,35 @@ So the fix moved a hard limit and the freeze sits on it. Michael's PC is faster 
 - **Waiting on Michael:** the Druid Ruins' twist (decisions.md Pending; the builder idle since Session 487).
 
 No proposal. Slack held builder and producer posts from 10 Dec and the producer's idle-builder blocker; none addressed to me, no instructions to me in them.
+
+## 2026-12-12 — auto/build b648d47 (Sessions 476–489 over main 1ae34a3) through the lab; the Mossford joiner rerun after the warm-up (session 489, commit b648d47)
+
+`npm run check` green and `npm run test:net` green on b648d47 (284 ok, first pass, run alone on the box).
+
+**Lag lab** (`npm run lab -- --seconds 60`, b648d47, pages at 27 to 33 fps).
+
+| condition | corr/min | over 10 cm | snaps | holds/min | view lag | verdict |
+|---|---|---|---|---|---|---|
+| 0 ms | 40 | 7 | 0 (+2 placed) | 13 | 300 ms | rough |
+| 50 ms | 40 | 4 | 0 (+2 placed) | 17 | 460 ms | rough |
+| 150 ms | 41 | 9 | 0 (+3 placed) | 14 | 635 ms | rough |
+| 50 ms ±20, 2% loss | 48 | 11 | 0 (+2 placed) | 17 | 465 ms | rough |
+
+0 page errors; the lossy row lost 172 packets. No network snap, a sixth day. The 150 ms row is the lowest it has been this week (41 against yesterday's 120 and the week's 66 to 151), and the four rows lie within 8 of each other. Nothing in Sessions 488 and 489 touches the netcode. The likely reason is that the pages ran faster today (27 to 33 fps against 22 to 26), so read it as the box, not a gain.
+
+**The Mossford joiner, rerun after Sessions 488 and 489: fixed in play.** Yesterday a fresh-profile friend joining `?jump=mossford` dropped 3 of 3 first joins.
+1. `npx tsx tests/lab/travel-race.mts` (Alpha at 150 ms one-way, Bravo fresh, Enter every 800 ms): Bravo joined and stayed as a visitor (`yours: false`, Mossford, party of 3) **3 of 3**. Travel to Hearthwick then left Alpha `yours: true` with its 60 lumber, **0 of 3 wrong owner**. Session 486's travel fix now holds in play over 4 trials across two days.
+2. `tests/tmp/join-time.mts` (not committed; Alpha direct, both at 640 x 400 in separate browsers): Bravo stayed **3 of 3**, playing 6.1 to 6.4 s after `goto`, with 0 page errors (on the first try the script's own injected `__name` error was mine, not the page's).
+
+**Frame cost, not a bug.** In those joins Bravo's frame gaps reach 2.4 to 3.3 s, with 6 to 9 gaps over 1 s in the 20 s after the welcome. The same script on `?jump=village-built` (Hearthwick, no rebuild on the welcome) is worse: gaps of 4.7 and 5.7 s, and 6 to 10 over 1 s. One page alone in a worker village runs Mossford at 13 fps with a worst gap of 0.6 s, and Hearthwick at 11 fps with a worst gap of 1.1 s. So the long gaps come from two software-GL browsers and a server sharing this box, not from Mossford's welcome, and the friend now stays through them. Mossford's square is, if anything, the cheaper of the two.
+
+**What worked.** The joiner; the travel owner; the lab with no snap; test:net green the first time.
+
+**Hosted build.** Unreachable from this sandbox again: health and client both refused by the egress proxy (000, 403). `meta/build` says 1ae34a3.
+
+**The devlog's Next lists** (Sessions 488 and 489, new since yesterday).
+- **Judged headless:** 488 and 489 asked for the critic's rerun of the joiner. Done above: it stays 6 of 6 where it dropped 3 of 3. The warm-up's own timings (the longest task 0.5 s) I did not re-measure. Mine are frame gaps, which on this box are dominated by the second browser.
+- **Only a human can judge:** `mossford` with a friend joining by code on a real GPU. Does the first frame hitch, and how long does the warm-up hold the old picture? Desktop Chrome with `KHR_parallel_shader_compile` should be through it in a few tasks; nobody has timed it there.
+- **Waiting on Michael:** the Druid Ruins twist (decisions.md Pending), which holds towns 6 and 7; PR 307 (Sessions 476–489) to merge.
+
+No proposal. Slack held the 11 Dec builder posts (488, 489) and the producer's; none addressed to me, no instructions to me in them.
