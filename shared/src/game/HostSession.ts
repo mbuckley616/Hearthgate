@@ -5,7 +5,7 @@ import type { HandDungeon } from '../level/handmade';
 import type { TownId } from './towns';
 import { choiceLabel, type PortalChoice } from './portalChoice';
 import { KIT_STYLE, kitOf, type HenchKit } from '../sim/classes';
-import { HIRES, henchmanCard, henchmanCommand, henchmanLoadout, type HenchmanCard } from '../sim/henchman';
+import { HIRES, henchmanCard, henchmanCommand, henchmanLoadout, lavaRoomOf, type HenchmanCard } from '../sim/henchman';
 import { wearableBy, type Worn } from '../sim/catalogue';
 import { partyOf } from '../sim/summons';
 import { oneHeroXp, xpForLevel } from '../sim/gear';
@@ -141,7 +141,8 @@ export class HostSession {
     const commands: Record<string, PlayerCommand> = {};
     for (const r of this.remotes.values()) commands[r.id] = this.nextCommand(r);
     // Henchmen (P3): their brains give their commands, here on the server alone.
-    for (const p of this.sim.players) if (p.henchman) commands[p.id] = henchmanCommand(this.sim, p, this.world.level.dungeon?.chasm, this.world.level.dungeon?.heights);
+    const lava = lavaRoomOf(this.world.level.dungeon?.lava, this.world.level.dungeon?.pieces);
+    for (const p of this.sim.players) if (p.henchman) commands[p.id] = henchmanCommand(this.sim, p, this.world.level.dungeon?.chasm, this.world.level.dungeon?.heights, lava);
     stepSim(this.sim, commands, step, this.world);
     const events = this.sim.events;
     this.outbox.push(...events);

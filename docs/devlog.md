@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-12: Session 491, henchmen walk round lava and burn in it (Michael's ember lake)
+
+**What changed**
+
+- `lavaWaypoint` (`shared/src/level/lava.ts`): a henchman's way to a goal past lava, by a corner of a strip in its way kept inside the room and off every strip, the one that leaves the shortest way on (by one more corner if need be). D6's zigzag of strips is walked corner to corner along its walkways.
+- `henchmanCommand` takes the floor's lava room (`lavaRoomOf`, from HostSession): `walkTo` rounds lava from inside the room, and a last word on every command (`offLava`) keeps the body a radius off lava: a move that would go nearer is tried along each axis alone, then dropped; a roll that would cross or land in it becomes a raised guard; a henchman standing in lava (knocked in) walks to the nearest stone.
+- `stepLava` burns henchmen as it burns heroes (it spared them while their brains could not see lava).
+- `henchmanLava.test.ts`: on six strip floors a henchman follows its hero from before the first strip to past the last in 30 s, never grounded in lava and never burned; one put in a strip burns and is out within a second; on the ember lake jump's floor it follows doorway to middle and back on the causeway, and holds at the edge, unburned, while its hero stands on each island. With the brain's lava sight switched off three of the five fail.
+
+**Learned**
+
+- The ember lake's causeway runs straight from each doorway to the middle, so a straight walk there already stayed on stone; the lake's trouble was a hero on an island, where a henchman walked straight in after them. Michael saw them unharmed because the burn skipped henchmen.
+- A henchman never hops (CLAUDE.md), so an island stays out of reach of a sword henchman; it waits at the edge, and a bow or staff shoots from there.
+
+**Next**
+
+- The other 7 Dec answers in After E1 (bosses against a full party, the Mason's stones, rebindable controls, the villagers, the Warrens' look, the ember lake's size and its burn cue). jump: ember-lake (do the henchmen keep off the lava now, and hold at the edge when you hop to an island?).
+
 ## 2026-12-12: Session 490, the chasm hall's start looks across the drop (Michael's chasm hall)
 
 **What changed**
