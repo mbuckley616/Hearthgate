@@ -2,6 +2,22 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-12: Session 495, the down timer never counts below zero (the runner's glide clip)
+
+**What changed**
+
+- `downLine` (`client/src/ui/PartyUi.ts`, beside `downWords`) is the HUD's down line, or none. Out of a fight it counts down to standing only while `downTime` is above zero. On a wiped floor (D10) the party stays down for the end card and `downTime` keeps falling, so the HUD read "Down — back up in -26" under the card on `?jump=glide`; now it shows no line there. In a fight it is unchanged (the bleed-out, "Out until the room is cleared", or nothing for the slice's plain down). `Hud.update` uses it.
+- `tests/party-down.ts` (in check): the countdown at 2.4 s, nothing at 0 and at -26, and the three in-fight lines.
+
+**Learned**
+
+- The sim never stands a down hero on a lost floor (`stepPlayer`'s `wiped`), and the HUD's countdown showed whenever the phase was outside a fight, so a negative count can only have come from a solo wipe. The party frames (`downWords`) already said "down" there.
+- The runner's other note, `card-choice` keeping its Level 2 card open the whole clip, is the jump as built: a level-4 hero with two cards waiting, and the card screen holds until one is picked (`offerCards`). Nothing to fix.
+
+**Next**
+
+- Rebindable controls in the pause menu. jump: glide (let the knight fall: the wipe card shows with no count under it).
+
 ## 2026-12-12: Session 494, the Mason's stones bound to it in light (Michael's Mason)
 
 **What changed**

@@ -9,6 +9,7 @@ import { canPayMagicka, magickaMax } from '@hearthgate/shared/sim/magicka';
 import { topLeftColumn } from './corner';
 import { ICONS, iconUrl } from './pixelArt';
 import { frameClass } from './classCrest';
+import { downLine } from './PartyUi';
 import { CLASS_NAMES, heroAbilities } from '@hearthgate/shared/sim/classes';
 import { abilityTitle, heroTitle } from '@hearthgate/shared/sim/specs';
 import type { PlayerState, SimEvent, SimState } from '@hearthgate/shared/sim/types';
@@ -354,16 +355,9 @@ export class Hud {
 
     // Out of a fight you get back up alone. In one, the slice's downs wait for a friend (the party UI
     // says so); Hearthgate's (T5) bleed out, and the clock is the thing to watch.
-    const bleeding = p.mode === 'down' && inRun && p.bleed !== undefined;
-    const showDown = p.mode === 'down' && (!inRun || bleeding);
-    this.down.style.display = showDown ? 'block' : 'none';
-    if (showDown) {
-      this.down.textContent = !inRun
-        ? `Down — back up in ${Math.ceil(p.downTime)}`
-        : p.bleed! > 0
-          ? `Down — bleeding out in ${Math.ceil(p.bleed!)}  ·  a friend can revive you`
-          : 'Out until the room is cleared';
-    }
+    const down = downLine(p, inRun);
+    this.down.style.display = down === null ? 'none' : 'block';
+    if (down !== null) this.down.textContent = down;
     this.draught.style.display = p.draughts === undefined ? 'none' : 'block';
     if (p.draughts !== undefined) this.draught.textContent = `Revive Draught ×${p.draughts}`;
     const chill = p.chill === undefined ? 0 : Math.ceil(p.chill);

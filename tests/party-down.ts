@@ -15,3 +15,15 @@ assert.equal(downWords(hero({ bleed: 12.2 }), true), ' · down 13s');
 assert.equal(downWords(hero({ bleed: 0 }), true), ' · out');
 assert.equal(downWords(hero({}), true), ' · down');
 console.log('ok    in a fight the frame keeps the bleed-out left, out, or the slice\'s plain down');
+import { downLine } from '../client/src/ui/PartyUi';
+// The HUD's own line: on a wiped floor (D10) the party stays down, `downTime` falls past zero and the
+// HUD read "back up in -26" over the end card (the desktop runner's `glide` clip, 12 Dec).
+assert.equal(downLine(hero({ downTime: 2.4 }), false), 'Down — back up in 3');
+assert.equal(downLine(hero({ downTime: 0 }), false), null);
+assert.equal(downLine(hero({ downTime: -26 }), false), null);
+assert.equal(downLine(hero({ mode: 'move' }), false), null);
+console.log('ok    the HUD never counts a down hero below zero: a wiped floor\'s party shows no countdown');
+assert.equal(downLine(hero({ bleed: 12.2 }), true), 'Down — bleeding out in 13  ·  a friend can revive you');
+assert.equal(downLine(hero({ bleed: 0 }), true), 'Out until the room is cleared');
+assert.equal(downLine(hero({}), true), null);
+console.log('ok    in a fight the HUD keeps the bleed-out, out, or nothing for the slice\'s plain down');
