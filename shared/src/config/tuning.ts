@@ -3858,6 +3858,8 @@ export const tuning = {
     squareLamps: true,
     /** The village's ring on a fieldstone dais with a step and a kerb, a brazier burning violet either side (look 4). Read when the village is built. */
     ringDais: true,
+    /** The Ossuary Mason's Bound drawn: a violet bond from each standing Wardstone to it and a ward round it, gone with the last stone (Michael, 7 Dec). Read each frame. */
+    masonBonds: true,
     /** The square's well as a fountain: a stone basin on its footprint, a column, a warden's statue with a sword held up, water falling into the basin (look 4). Read when the village is built. */
     fountain: true,
     /** Each telegraph colour its own edge as well as its colour, so a player who cannot tell orange from red still reads the floor: a strike solid, a heavy double, a projectile dashed, magic runed (menus 8). Read as a telegraph is made. */

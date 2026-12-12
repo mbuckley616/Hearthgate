@@ -2,6 +2,21 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-12: Session 494, the Mason's stones bound to it in light (Michael's Mason)
+
+**What changed**
+
+- `MasonBondView` (`client/src/render/MasonBondView.ts`, beside `RidgeView` in `Game`): while the Ossuary Mason is Bound, a violet bond of light (the telegraph language's magic colour, the stones' own gem) runs from each standing Wardstone's gem to the Mason's chest, and a faint violet ward turns round the Mason. A stone broken takes its bond; the last one takes the ward, which is when the Mason starts taking full damage. It reads only the snapshot's enemies (the rule stays `masonBound`'s), built once, stretched per frame with no allocation. `look.masonBonds` on the panel turns it off.
+- `tests/mason-bonds.ts` (in check): three stones draw three bonds and the ward, one from each gem; a broken stone takes its bond; the last takes the ward exactly when `masonBound` turns false; a fallen Mason and the switch off draw nothing.
+
+**Learned**
+
+- Headless, `?jump=mason&demo`, 25 s in: three bonds and the ward drawn, the bonds plain through the bloom; at 0.12 opacity the ward washed the Mason out under the bloom, so it sits at 0.06 to 0.09.
+
+**Next**
+
+- Rebindable controls in the pause menu. jump: mason (do the stones read as what keeps the Mason safe, and does the ward going tell you he is open?).
+
 ## 2026-12-12: Session 493, a boss lasts two minutes against a full party (Michael's stun-locked bosses, part two)
 
 **What changed**
