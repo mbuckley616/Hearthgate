@@ -15,6 +15,7 @@ import { dungeonLookKey, dungeonValue, lavaColour } from './look';
 import { freezeStatic } from './freeze';
 import { labelTexture } from './PortalView';
 import { floorTextures, pillarTextures, wallTextures } from './textures';
+import { TIMBER_COLOUR, caveColumnGeometry, caveTextures, caveWallGeometry, isCave, timberFrameGeometry } from './cave';
 
 const DEG = Math.PI / 180;
 /** Point lights are costly per material; a few follow the hero to the nearest fires instead of one per torch. */
@@ -90,8 +91,11 @@ export class FloorView {
     const stoneTint = new THREE.Color(dungeonValue(this.lookKey, 'floorColor', 0xffffff));
     const wallTint = dungeonValue(this.lookKey, 'wallColor', 0xffffff);
     const torchColor = dungeonValue(this.lookKey, 'torchColor', tuning.look.torchColor);
-    const floorTex = floorTextures(FLOOR_TILE);
-    const wallTex = wallTextures(WALL_TILE, WALL_TILE);
+    // The Warrens are a cave (Michael, 7 Dec): rock and trodden earth, not the Crypt's courses and flags.
+    const cave = isCave(layout.def.spec);
+    const floorTex = cave ? caveTextures('earth') : floorTextures(FLOOR_TILE);
+    const wallTex = cave ? caveTextures('rock') : wallTextures(WALL_TILE, WALL_TILE);
+    const timber = cave ? new THREE.MeshStandardMaterial({ color: TIMBER_COLOUR, roughness: 0.95 }) : null;
     // A road (towns 3): bare earth and rock under the sky, not dressed stone (their own textures are the look pass's).
     const outside = !!layout.def.spec.road;
     const floorMat = (tint: number) =>
@@ -135,8 +139,10 @@ export class FloorView {
       if (outside && c.id.startsWith('lintel-')) continue;
       const top = outside ? Math.min(c.max.y, c.min.y + ROAD_BANK_H) : c.max.y;
       const mat = wallMat();
-      const mesh = new THREE.Mesh(boxGeometry(c.max.x - c.min.x, top - c.min.y, c.max.z - c.min.z, WALL_TILE), mat);
-      mesh.position.set((c.min.x + c.max.x) / 2, (c.min.y + top) / 2, (c.min.z + c.max.z) / 2);
+      const centre = { x: (c.min.x + c.max.x) / 2, y: (c.min.y + top) / 2, z: (c.min.z + c.max.z) / 2 };
+      const geo = cave ? caveWallGeometry(c.max.x - c.min.x, top - c.min.y, c.max.z - c.min.z, centre) : boxGeometry(c.max.x - c.min.x, top - c.min.y, c.max.z - c.min.z, WALL_TILE);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(centre.x, centre.y, centre.z);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       this.group.add(mesh);
@@ -144,7 +150,15 @@ export class FloorView {
       // An arch round the doorway under a lintel (dungeon scale 2), fading with its lintel.
       const lintel = /^lintel-(\d+)-([nsew])-/.exec(c.id);
       const piece = lintel ? layout.pieces[Number(lintel[1])] : undefined;
-      const arch = piece ? buildDoorArch(c, lintel![2] as Side, piece) : null;
+      // In a cave every doorway is shored with timber instead (its own material, so it fades with its lintel).
+      if (timber && lintel) {
+        const wood = timber.clone();
+        const m = new THREE.Mesh(timberFrameGeometry(c, lintel[2] as Side), wood);
+        m.castShadow = true;
+        this.group.add(m);
+        materials.push(wood);
+      }
+      const arch = piece && !timber ? buildDoorArch(c, lintel![2] as Side, piece) : null;
       if (arch) {
         const archMat = new THREE.MeshStandardMaterial({ map: wallTex.map, roughness: 0.9, color: new THREE.Color(wallTint).multiplyScalar(0.85) });
         const m = new THREE.Mesh(arch, archMat);
@@ -168,7 +182,8 @@ export class FloorView {
     }
 
     // Portcullises in the fight rooms' doorways; on a road, a fallen tree or an overturned cart.
-    const iron = new THREE.MeshStandardMaterial({ color: 0x2c2a28, metalness: 0.7, roughness: 0.5 });
+    // A cave's gates are lashed timber, not iron.
+    const iron = timber ? new THREE.MeshStandardMaterial({ color: TIMBER_COLOUR, roughness: 0.95 }) : new THREE.MeshStandardMaterial({ color: 0x2c2a28, metalness: 0.7, roughness: 0.5 });
     // The Crypt's processional nave (dungeon scale 4): its far end's portcullis glows violet, `03`'s.
     const pro = layout.processional ?? null;
     const glowColor = tuning.dungeonLook.processionalGlowColor;
@@ -225,6 +240,16 @@ export class FloorView {
         }
         // In a room that rises, the pillars run up to its vault (dungeon scale 2).
         const h = Math.max(5.5, p.wallH);
+        // In a cave, a rock column grown floor to roof, in the walls' rock.
+        if (cave) {
+          const rockMat = new THREE.MeshStandardMaterial({ map: wallTex.map, bumpMap: wallTex.bump, bumpScale: 2, roughness: 0.95, color: wallTint });
+          const column = new THREE.Mesh(caveColumnGeometry(pl.radius, h, p.id * 7 + i), rockMat);
+          column.position.set(pl.x, p.y, pl.z);
+          column.castShadow = column.receiveShadow = true;
+          this.group.add(column);
+          this.faders.set(`pillar-${p.id}-${i}`, { materials: [rockMat], opacity: 1 });
+          return;
+        }
         const pt = pillarTextures(2 * Math.PI * pl.radius, h);
         const mat = new THREE.MeshStandardMaterial({ map: pt.map, bumpMap: pt.bump, bumpScale: 2, roughness: 0.9 });
         const pillar = new THREE.Group();
@@ -260,7 +285,8 @@ export class FloorView {
     // the camera is above its springing (zoomed out), so it never hangs between the camera and the hero.
     const vaultMat = new THREE.MeshStandardMaterial({ map: wallTex.map, roughness: 0.95, color: new THREE.Color(wallTint).multiplyScalar(0.75) });
     // Open sky over a road: no vault.
-    for (const p of outside ? [] : layout.pieces) {
+    // A cave has no vault: the rock runs up into the dark.
+    for (const p of outside || cave ? [] : layout.pieces) {
       const vault = buildVault(p);
       if (!vault) continue;
       const mesh = new THREE.Mesh(vault.geometry, vaultMat);

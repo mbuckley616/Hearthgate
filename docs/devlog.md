@@ -2,6 +2,22 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-12: Session 499, the Warrens drawn as a cave (Michael's 7 Dec `warrens-cave`)
+
+**What changed**
+
+- `client/src/render/cave.ts`: a Warrens floor (a random one or the Saltmarsh's; `isCave`, by dungeon type, never a road) is drawn as a cave instead of the Crypt's dressed stone tinted brown. Walls and lintels are rock: each block's faces broken into lumps along their normals by world position (`caveWallGeometry`, at most 0.2 m off the collider's face, flat within 0.35 m of every edge so blocks meet with no crack, the top heaved as broken rock), in a rock texture with no courses (broken faces, strata streaks, cracks) laid by the world. Pillars are rock columns flared into floor and roof, never thinner than the collider. Each doorway is shored with timber posts against the jambs and a beam under the lintel, in place of the arch, the 4 m opening untouched. Fight-room gates are lashed timber, not iron. The floor is trodden earth with stones half sunk in it. No vault ribs overhead: the rock runs up into the dark.
+- `tuning.dungeonLook.caves` (on; off puts the Warrens back in the Crypt's stone). Drawn only: no collider moved, the sim and the netcode untouched.
+- `tests/cave-look.ts` (in check): which floors are caves and the switch; a wall's lumps bounded, its edge vertices on the box, the same rock in every browser and other rock elsewhere; a column never under its radius with a flared foot; the shoring off the opening, on the room side, on all four sides.
+
+**Learned**
+
+- Headless on `warrens-cave` at 1280x720, before and after the same shot: before, brick courses and square flags in brown; after, lumpy rock walls and an earth floor. The red cast in both is this box's software light, not the change. No page error.
+
+**Next**
+
+- The next After E1 item: the ember lake, a bigger room and a burn cue. jump: warrens-cave (does it read as a cave now, beside `crypt-first-room`?).
+
 ## 2026-12-12: Session 498, villagers that look made and the castle off the peak (Michael's 7 Dec `village-built`)
 
 **What changed**

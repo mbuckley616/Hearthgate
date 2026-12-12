@@ -3984,6 +3984,8 @@ export const tuning = {
     enabled: true,
     /** Each dungeon's one dressing (dressing.ts): skulls, candles, moss, puddles, embers or crystals. */
     dressing: true,
+    /** The Warrens drawn as a cave (rock walls, rock columns, timber shoring, earth, no vault); off, the Crypt's stone in brown. */
+    caves: true,
     /** At most this many in each room: corners for the upright ones, open floor for the flat. */
     dressingPerRoom: 2,
     /** A random Haunted Crypt: the slice's violet dungeon, as it always was. */
