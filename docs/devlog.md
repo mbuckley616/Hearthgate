@@ -2,6 +2,22 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-12: Session 490, the chasm hall's start looks across the drop (Michael's chasm hall)
+
+**What changed**
+
+- `startSpot` (`shared/src/level/floor.ts`): the chasm hall's jump start prefers a doorway that looks across the drop, the one nearest a bridge's middle, after the rule that keeps the party out of another fight room. On `?jump=chasm-hall` the party now stands outside the west doorway, level with the bridge, facing it (spawn x -8.75, z 27, yaw 90) instead of outside the north doorway looking down the room's length with the drop 8 to 12 m off to the side.
+- `FloorView.buildShafts`: a pit's lip gives off a little of the wall's tint (`PIT_LIP_GLOW`, 0.45), so the drop's edges and the bridge's sides read away from a torch. The gallery's pit gets the same.
+- `jumps.test.ts`: the chasm jump faces across the band and starts within 4 m of a bridge's middle along it.
+
+**Learned**
+
+- The jump did reach the chasm room on main, drop and all (the jumps test already pinned the room; Session 445's real drop reached main 7 Dec at 19:04 UTC, maybe after Michael looked). What he met was the view: from the north doorway the band runs away from the camera at the room's far side, and its shaft, unlit, was the same black as the room's unlit floor. Headless at 1280 x 720, before: no edge visible from the door or 6 m in; after: the bridge straight ahead, both drops outlined.
+
+**Next**
+
+- Henchmen walk over lava (the other Found in play line). jump: chasm-hall (is the drop and its bridge plain from the start?).
+
 ## 2026-12-11: Session 489, a new level's first draws run a chunk at a time (the critic's Mossford freeze, part two)
 
 **What changed**

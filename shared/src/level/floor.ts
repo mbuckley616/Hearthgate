@@ -317,7 +317,7 @@ export function levelFromFloor(def: FloorDef): LevelDef {
     torches: [],
     braziers: [],
     banners: [],
-    spawn: startSpot(def, pieces, { nave: processional?.piece, chasm: chasm?.piece, lake: emberLake?.piece, heights: heights?.piece }) ?? { x: mid.x - ahead.x * 3, z: mid.z - ahead.z * 3, yawDeg: (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI },
+    spawn: startSpot(def, pieces, { nave: processional?.piece, chasm: chasm?.piece, lake: emberLake?.piece, heights: heights?.piece }, chasm) ?? { x: mid.x - ahead.x * 3, z: mid.z - ahead.z * 3, yawDeg: (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI },
     dungeon: { def, pieces, torches, bounds, props, lava, spikes, blades, crumble, crumbleWalls, sarcophagi, daises, secrets, treasure, smashable, processional, chasm, emberLake, lootHeap, heights },
   };
 }
@@ -326,8 +326,16 @@ export function levelFromFloor(def: FloorDef): LevelDef {
  * A jump's start (`FloorSpec.start`): three metres outside a doorway of the piece it names, facing in,
  * so the party walks into that room's fight. The doorway preferred is one whose far side is not a fight
  * room of its own (standing there would start that fight first), the one nearest the entrance on a tie.
+ * The chasm hall's start prefers a doorway that looks across the drop, the one nearest a bridge: from a
+ * doorway looking along the band the drop lay off to the side in the dark and read as unlit floor
+ * (Michael, 7 Dec: "I don't even see bridges / a chasm at all").
  */
-function startSpot(def: FloorDef, pieces: readonly PieceInfo[], sets: Partial<Record<'nave' | 'chasm' | 'lake' | 'heights', number>>): { x: number; z: number; yawDeg: number } | null {
+function startSpot(
+  def: FloorDef,
+  pieces: readonly PieceInfo[],
+  sets: Partial<Record<'nave' | 'chasm' | 'lake' | 'heights', number>>,
+  chasm: ChasmHall | null = null,
+): { x: number; z: number; yawDeg: number } | null {
   const start = def.spec.start;
   if (!start) return null;
   const area = (p: PieceInfo) => (p.inner.maxX - p.inner.minX) * (p.inner.maxZ - p.inner.minZ);
@@ -347,10 +355,26 @@ function startSpot(def: FloorDef, pieces: readonly PieceInfo[], sets: Partial<Re
   const from = pieces[def.entrance].inner;
   const ex = (from.minX + from.maxX) / 2;
   const ez = (from.minZ + from.maxZ) / 2;
+  // Facing across the band, then nearer a bridge's middle: a score to sort high first.
+  const acrossChasm =
+    start === 'chasm' && chasm && chasm.piece === target.id
+      ? (d: { x: number; z: number; side: Side }) => {
+          const across = chasm.alongX ? d.side === 'n' || d.side === 's' : d.side === 'e' || d.side === 'w';
+          if (!across) return 0;
+          const run = chasm.alongX ? d.x : d.z;
+          const near = Math.min(...chasm.bridges.map((br) => Math.abs(run - (br.from + br.to) / 2)));
+          return 1 + 1 / (1 + near);
+        }
+      : null;
   const doors = target.doors
     .map((d, i) => ({ d, next: def.pieces[target.id].sockets[i]?.link ?? -1 }))
     .filter(({ d, next }) => d.open && next >= 0)
-    .sort((a, b) => Number(pieces[a.next].fight) - Number(pieces[b.next].fight) || Math.hypot(a.d.x - ex, a.d.z - ez) - Math.hypot(b.d.x - ex, b.d.z - ez));
+    .sort(
+      (a, b) =>
+        Number(pieces[a.next].fight) - Number(pieces[b.next].fight) ||
+        (acrossChasm ? acrossChasm(b.d) - acrossChasm(a.d) : 0) ||
+        Math.hypot(a.d.x - ex, a.d.z - ez) - Math.hypot(b.d.x - ex, b.d.z - ez),
+    );
   const door = doors[0]?.d;
   if (!door) return null;
   const out = SIDE_DIR[door.side];

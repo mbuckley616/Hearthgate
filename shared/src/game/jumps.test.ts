@@ -164,6 +164,19 @@ describe('jump points', () => {
     }
   });
 
+  it('chasm-hall: the party starts at a doorway looking across the drop, at its bridge (Michael, 7 Dec)', () => {
+    const w = worldOf(floorRoom({ jump: 'chasm-hall' }).rules);
+    const c = w.level.dungeon!.chasm!;
+    const s = w.level.spawn;
+    const yaw = (s.yawDeg * Math.PI) / 180;
+    const facing = { x: Math.sin(yaw), z: Math.cos(yaw) };
+    // Looking across the band, not along it.
+    expect(Math.abs(c.alongX ? facing.z : facing.x)).toBeCloseTo(1, 5);
+    // And level with a bridge: the bridge is straight ahead, within its own width and a little.
+    const run = c.alongX ? s.x : s.z;
+    expect(Math.min(...c.bridges.map((br) => Math.abs(run - (br.from + br.to) / 2)))).toBeLessThan(4);
+  });
+
   it('gallery-hall: a Crypt floor that takes the gallery hall by its seed, no spec asking, the party outside its door', () => {
     const w = worldOf(floorRoom({ jump: 'gallery-hall' }).rules);
     const layout = w.level.dungeon!;

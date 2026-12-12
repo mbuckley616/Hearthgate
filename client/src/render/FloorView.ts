@@ -603,7 +603,9 @@ export class FloorView {
     // pit reads as a drop with nothing to land on. The sim's pit runs deeper than is drawn.
     const shaft = new THREE.MeshStandardMaterial({ map: wallMap, roughness: 0.95, color: new THREE.Color(wallTint).multiplyScalar(0.35), side: THREE.BackSide });
     const black = new THREE.MeshBasicMaterial({ color: 0x010102, side: THREE.BackSide });
-    const lip = new THREE.MeshStandardMaterial({ map: wallMap, roughness: 0.95, color: new THREE.Color(wallTint).multiplyScalar(1.2) });
+    // The lip glows a little of its own: lit only by the room, an edge away from a torch read as more
+    // dark floor and the drop beside a bridge was not seen at all (Michael, 7 Dec, the chasm hall).
+    const lip = new THREE.MeshStandardMaterial({ map: wallMap, roughness: 0.95, color: new THREE.Color(wallTint).multiplyScalar(1.2), emissive: new THREE.Color(wallTint).multiplyScalar(PIT_LIP_GLOW) });
     for (const p of pits) {
       const floorY = p.bottom + PIT_DEPTH;
       const mesh = new THREE.Mesh(boxGeometry(p.maxX - p.minX, PIT_DRAWN, p.maxZ - p.minZ, WALL_TILE), [shaft, shaft, shaft, black, shaft, shaft]);
@@ -762,6 +764,8 @@ function processionalGlow(side: Side, color: number, out: { x: number; z: number
 const PIT_DRAWN = 5;
 /** The pale lip round a pit (m). */
 const PIT_LIP = 0.35;
+/** How much of the wall's tint the pit's lip gives off unlit. */
+const PIT_LIP_GLOW = 0.45;
 
 /** A rect less another, as up to four rects round the hole. */
 export function withoutRect(r: Rect, hole: Rect): Rect[] {
