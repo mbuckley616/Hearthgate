@@ -39,6 +39,8 @@ export interface JumpPoint {
   floor: number;
   /** A village jump: the village it stands in (its tiers, stock and who is hired), at its gate. */
   village?: { tiers: VillageSave['tiers']; lumber: number; stone: number; hired: HenchKit[]; henchLevel: number; town?: TownId };
+  /** The story dungeons its hero has cleared (the browser's story progress, as `Profile.storyCleared`); none when absent. */
+  cleared?: string[];
   /** Where the party stands on that floor (`FloorSpec.start`); the entrance when absent. */
   start?: FloorSpec['start'];
   /** A room with height on that floor (`FloorSpec.heights`, dungeon scale 5): only a jump makes one until rooms with height ship. */
@@ -483,11 +485,27 @@ export const JUMPS: readonly JumpPoint[] = [
     name: 'Arriving in Mossford',
     question: 'Arriving past the gatehouse, does Mossford read as a second town, and does the gate-warden take you home and back at once?',
     // Towns 4: the town past the first road, half-ruined (Michael's A, 4 Dec: the shrine at I, the rest plots), its
-    // layout Hearthwick's until towns 5 builds its own; the gate-warden's road map lists Hearthwick.
+    // own square since towns 5 (Session 480: Shrine, Store, the Alchemist's ruin, a strongbox); the gate-warden's road map lists Hearthwick.
     run: {},
     floor: 0,
     village: { tiers: { shrine: 1, store: 0, storehouse: 0, tavern: 0 }, lumber: 60, stone: 40, hired: ['bow'], henchLevel: 6, town: 'mossford' },
+    // The road it walked waited on the Hollow Crown, so Hearthwick's seal is an ember on the skyline here too (towns 8).
+    cleared: ['old-cellar', 'mossgate', 'saltmarsh', 'emberhall', 'hollow-crown'],
     hero: KNIGHT(6, 'iron'),
+    henchmen: [],
+    demo: WALK_IN_AND_LOOK,
+  },
+  {
+    id: 'hearthgate',
+    name: 'The Hearthgate',
+    question: 'Look north-west over the shrine at dusk: do the four seals read on the castle gate, with Hearthwick\'s an ember now the Hollow Crown has fallen?',
+    // Towns 8: Hearthwick after the Hollow Crown, its Tavern at III, so its seal is an ember and the other three dark;
+    // at IV it would be full gold. The skyline is a village's, so this stands in the square.
+    run: {},
+    floor: 0,
+    village: { tiers: { shrine: 3, store: 3, storehouse: 3, tavern: 3 }, lumber: 200, stone: 200, hired: ['bow', 'staff'], henchLevel: 8 },
+    cleared: ['old-cellar', 'mossgate', 'saltmarsh', 'emberhall', 'hollow-crown'],
+    hero: KNIGHT(10, 'steel'),
     henchmen: [],
     demo: WALK_IN_AND_LOOK,
   },
@@ -549,7 +567,7 @@ export function jumpVillage(j: JumpPoint): VillageSave | null {
   const hench: Partial<Record<HenchKit, number>> = {};
   for (const k of v.hired) hench[k] = xp;
   const tiers = { ...v.tiers };
-  for (const b of Object.keys(tiers) as (keyof typeof tiers)[]) tiers[b] = Math.min(tuning.village.maxTier, tiers[b]);
+  for (const b of Object.keys(tiers) as (keyof typeof tiers)[]) tiers[b] = Math.min(tuning.village.maxTier, tiers[b] ?? 0);
   // A town past a road (towns 4) has had its road walked.
   const road = v.town ? roadTo(v.town) : null;
   // Its companions answer to Hearthwick's Tavern, a tier that hires the jump's own.

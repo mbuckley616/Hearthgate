@@ -22,9 +22,10 @@ import type { Loadout } from '@hearthgate/shared/sim/coop';
 import { bagRoomOf, materialSpaces, roomFor, type Materials } from '@hearthgate/shared/sim/bagRoom';
 import type { PlayerState } from '@hearthgate/shared/sim/types';
 import { jumpClass, jumpVillage, jumpWorn, jumpXp, type JumpPoint } from '@hearthgate/shared/game/jumps';
-import { emptyVillage, pocketSpaces, stashSpaces, type VillageSave } from '@hearthgate/shared/game/villageSave';
+import { BUILDING_TOWN, emptyVillage, pocketSpaces, stashSpaces, tierOf, type VillageSave } from '@hearthgate/shared/game/villageSave';
 import { emptyWorld, migrateVillage, openRoad, openTowns, readWorldSave, villageOf, withVillage, type WorldSave } from '@hearthgate/shared/game/worldSave';
 import type { RoadId, TownId } from '@hearthgate/shared/game/towns';
+import { sealLights } from '@hearthgate/shared/game/seals';
 import { championPointsEarned } from '@hearthgate/shared/sim/champion';
 
 const STORAGE_KEY = 'hearthgate.profile.v2';
@@ -246,7 +247,7 @@ export class Profile {
       return;
     }
     this.keys = { data: `hearthgate.jump.profile`, world: `hearthgate.jump.world` };
-    this.data = { ...fresh(), name: Profile.load().name, xp: oneHeroXp(jumpXp(jump)), worn: jumpWorn(jump), bag: emptyBag(), potions: jump.hero.potions, heroClass: jumpClass(jump), ...(jump.hero.cards ? { cards: [...jump.hero.cards] } : {}), ...(jump.hero.slotted ? { slotted: [...jump.hero.slotted] as [string, string] } : {}) };
+    this.data = { ...fresh(), name: Profile.load().name, xp: oneHeroXp(jumpXp(jump)), worn: jumpWorn(jump), bag: emptyBag(), potions: jump.hero.potions, heroClass: jumpClass(jump), ...(jump.hero.cards ? { cards: [...jump.hero.cards] } : {}), ...(jump.hero.slotted ? { slotted: [...jump.hero.slotted] as [string, string] } : {}), ...(jump.cleared ? { storyCleared: [...jump.cleared] } : {}) };
     this.village = jumpVillage(jump) ?? emptyVillage(`jump-${jump.id}`);
     this.world = withVillage(emptyWorld(this.village.id), this.village);
     // A jump into a town past a road (towns 4) has walked it, so the road map leads home and back.
@@ -369,6 +370,12 @@ export class Profile {
   /** The roads walked (towns 4). */
   get roads(): RoadId[] {
     return [...this.world.roads];
+  }
+
+  /** The Hearthgate's seals as this player's progress lights them (towns 8): the working town's tiers count. */
+  get seals(): ReturnType<typeof sealLights> {
+    const { stash: _stash, ...town } = this.village;
+    return sealLights(withVillage(this.world, town), this.data.storyCleared ?? []);
   }
 
   /**
@@ -856,8 +863,20 @@ export class Profile {
       look: lookOf(this.data.worn),
       ...(this.data.potions ? { potions: this.data.potions } : {}),
       ...(this.data.bluePotions ? { bluePotions: this.data.bluePotions } : {}),
+      ...(this.alchemy() ? { alchemy: this.alchemy() } : {}),
       bagRoom: bagRoomOf(this.emptyPastPocket(), this.materials()),
     };
+  }
+
+  /**
+   * Mossford's Alchemist tier in this world (towns 5), which lengthens the belt and strengthens potions
+   * wherever the hero goes: the town being played if it is Mossford (its tiers are fresher than the
+   * world's copy), else the world's.
+   */
+  alchemy(): number {
+    const town = BUILDING_TOWN.alchemist;
+    const tiers = (this.village.town ?? 'hearthwick') === town ? this.village.tiers : this.world.towns[town]?.tiers;
+    return tiers ? tierOf(tiers, 'alchemist') : 0;
   }
 
   /** Pull XP earned in the sim back into the profile. */

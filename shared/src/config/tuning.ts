@@ -2753,14 +2753,37 @@ export const tuning = {
    * meet a boss of four. Every other enemy keeps `run.extraPlayerHealth`.
    */
   bosses: {
-    /** A boss's extra health for each player past the first. */
+    /** A boss's extra health for the second player (a duo crushes: `docs/bosses.md` 1.2). */
     extraPlayerHealth: 0.35,
-    /** What a henchman counts as, of a player, for a boss's health. */
+    /**
+     * A boss's extra health for each player past the second, a henchman `henchmanHealthWeight` of one
+     * (Michael, 7 Dec: a full party killed Grubnose in 42 s and the Hollow King in 52; 1.2's trio bar is
+     * 2 to 3 minutes).
+     */
+    partyHealthPastTwo: 1.8,
+    /** What a henchman counts as, of a player, for a boss's health. On the bench one deals about a hero's damage. */
+    henchmanHealthWeight: 1,
+    /** What a henchman counts as, of a player, for a boss's armour after a stagger. */
     henchmanWeight: 0.5,
     /** With one hero standing and no henchman, a boss's recoveries and cooldowns are this much longer. */
     soloCooldownScale: 2,
     /** While a henchman stands, a boss recovers and attacks this much sooner (its health no longer counts them in full). */
     henchmanPace: 1.4,
+    /**
+     * Attacks a boss winds up and finishes, armoured, after getting up from a stagger, however long they
+     * take past `combat.postStaggerArmourMs` (Michael, 7 Dec: a full party stun-locked Grubnose and the
+     * Hollow King). 0 keeps the timer alone.
+     */
+    armourTells: 1,
+    /**
+     * A boss's armour after a stagger (`combat.postStaggerArmourMs`) grows by this for each player past
+     * the first, a henchman `henchmanWeight` of one, so a party cannot stun-lock it (Michael, 7 Dec).
+     */
+    extraPlayerArmour: 1,
+    /** A boss's stagger window runs in real time: hitstop does not pause it and a slow does not stretch it. */
+    staggerRealTime: true,
+    /** Seconds past the timer that armour may hold waiting for those attacks, for a boss that cannot reach anyone. */
+    armourHoldMaxS: 10,
     /** B2: a boss chooses its target from who hit it lately, not the nearest. Seconds a hit keeps a hero in a boss's mind. */
     attentionWindowS: 4,
     /** Attacks running on one hero before a boss turns to another who stands. */
@@ -2928,6 +2951,13 @@ export const tuning = {
     materialPrices: false,
     materialTierIII: 12,
     materialTierIV: 20,
+    /**
+     * Mossford's Alchemist (towns 5; towns.md: "its tiers make red and blue potions stronger and the
+     * belt longer, everywhere"): each tier a red potion heals and a blue one restores this share more
+     * of what it gives, and every alchemistBeltEvery tiers the belt holds one more of each colour.
+     */
+    alchemistPotencyPerTier: 0.1,
+    alchemistBeltEvery: 2,
     /** What a tier gives (P5, P9, P10 use these): the store's daily stock and the storehouse's stash. */
     stockBase: 4,
     stockPerTier: 2,
@@ -3828,6 +3858,8 @@ export const tuning = {
     squareLamps: true,
     /** The village's ring on a fieldstone dais with a step and a kerb, a brazier burning violet either side (look 4). Read when the village is built. */
     ringDais: true,
+    /** The Ossuary Mason's Bound drawn: a violet bond from each standing Wardstone to it and a ward round it, gone with the last stone (Michael, 7 Dec). Read each frame. */
+    masonBonds: true,
     /** The square's well as a fountain: a stone basin on its footprint, a column, a warden's statue with a sword held up, water falling into the basin (look 4). Read when the village is built. */
     fountain: true,
     /** Each telegraph colour its own edge as well as its colour, so a player who cannot tell orange from red still reads the floor: a strike solid, a heavy double, a projectile dashed, magic runed (menus 8). Read as a telegraph is made. */
@@ -4066,9 +4098,14 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'heal.regenPerS': [0, 0.05, 0.001],
   'heal.regenDelayS': [0, 30, 0.5],
   'bosses.extraPlayerHealth': [0, 1, 0.05],
+  'bosses.partyHealthPastTwo': [0, 4, 0.05],
+  'bosses.henchmanHealthWeight': [0, 1.5, 0.05],
   'bosses.henchmanWeight': [0, 1, 0.05],
   'bosses.soloCooldownScale': [0.5, 3, 0.05],
   'bosses.henchmanPace': [0.5, 3, 0.05],
+  'bosses.armourTells': [0, 4, 1],
+  'bosses.extraPlayerArmour': [0, 3, 0.05],
+  'bosses.armourHoldMaxS': [0, 30, 1],
   'bosses.attentionWindowS': [0.5, 15, 0.5],
   'bosses.attentionRun': [1, 10, 1],
   'bosses.armourTaken': [0, 1, 0.05],
@@ -5098,6 +5135,8 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'loop.graveSilverPerRoom': [0, 20, 1],
   'village.materialTierIII': [0, 100, 1],
   'village.materialTierIV': [0, 200, 1],
+  'village.alchemistPotencyPerTier': [0, 0.5, 0.01],
+  'village.alchemistBeltEvery': [1, 4, 1],
   'loop.bossGraveSilver': [0, 60, 1],
   'loop.bossDropsMax': [1, 5, 1],
   'loop.bossDropMinTier': [1, 5, 1],

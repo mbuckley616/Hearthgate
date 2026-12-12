@@ -2,9 +2,10 @@ import { applyTuningEdit, tuningEdits } from '../config/edits';
 import { STYLES, tuning } from '../config/tuning';
 import { groundHeight, type World } from '../level/arena';
 import type { HandDungeon } from '../level/handmade';
+import type { TownId } from './towns';
 import { choiceLabel, type PortalChoice } from './portalChoice';
 import { KIT_STYLE, kitOf, type HenchKit } from '../sim/classes';
-import { HIRES, henchmanCard, henchmanCommand, henchmanLoadout, type HenchmanCard } from '../sim/henchman';
+import { HIRES, henchmanCard, henchmanCommand, henchmanLoadout, lavaRoomOf, type HenchmanCard } from '../sim/henchman';
 import { wearableBy, type Worn } from '../sim/catalogue';
 import { partyOf } from '../sim/summons';
 import { oneHeroXp, xpForLevel } from '../sim/gear';
@@ -85,7 +86,7 @@ export class HostSession {
   choice: PortalChoice | null = null;
 
   constructor(
-    private readonly world: World,
+    private world: World,
     private readonly send: Send,
     /** Whether the cheat buttons work (a dev build; never in the village). */
     private readonly cheats = false,
@@ -95,6 +96,28 @@ export class HostSession {
     private readonly onHome: (peer: string) => void = () => {},
   ) {
     this.sim = createSimState(world.level, [], world);
+  }
+
+  /** The town whose square this room plays (towns 5), named in each welcome; undefined is Hearthwick's or no village. */
+  private town: TownId | undefined;
+
+  /**
+   * A village room plays its town's square (towns 5), which it learns after it is made: from its create
+   * options or the first hello's save. Only before anyone is in it, so no hero and no hire is standing on
+   * ground that goes away; after that the room keeps the square it has, and says so in its welcomes, so
+   * the page always builds the one the host steps.
+   */
+  playTown(town: TownId, world: World): boolean {
+    if (this.sim.players.length > 0 || this.remotes.size > 0) return false;
+    this.world = world;
+    this.sim = createSimState(world.level, [], world);
+    this.town = town;
+    return true;
+  }
+
+  /** The world this room steps (its town's square once `playTown` took it): for tests. */
+  get played(): World {
+    return this.world;
   }
 
   /** The hand-off failed (or was refused): the portal can be taken again. */
@@ -118,7 +141,8 @@ export class HostSession {
     const commands: Record<string, PlayerCommand> = {};
     for (const r of this.remotes.values()) commands[r.id] = this.nextCommand(r);
     // Henchmen (P3): their brains give their commands, here on the server alone.
-    for (const p of this.sim.players) if (p.henchman) commands[p.id] = henchmanCommand(this.sim, p, this.world.level.dungeon?.chasm, this.world.level.dungeon?.heights);
+    const lava = lavaRoomOf(this.world.level.dungeon?.lava, this.world.level.dungeon?.pieces);
+    for (const p of this.sim.players) if (p.henchman) commands[p.id] = henchmanCommand(this.sim, p, this.world.level.dungeon?.chasm, this.world.level.dungeon?.heights, lava);
     stepSim(this.sim, commands, step, this.world);
     const events = this.sim.events;
     this.outbox.push(...events);
@@ -156,7 +180,7 @@ export class HostSession {
         this.awaitedLeaders.delete(hid);
       }
       // A generated floor's browsers build it from its spec (T4); the layout never travels.
-      send({ k: 'welcome', id, floor: this.world.level.dungeon?.def.spec });
+      send({ k: 'welcome', id, floor: this.world.level.dungeon?.def.spec, ...(this.town ? { town: this.town } : {}) });
       send({ k: 'tuning', edits: tuningEdits() });
       this.sendSnapshot();
       return;

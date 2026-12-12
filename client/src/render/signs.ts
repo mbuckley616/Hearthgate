@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { village } from '@hearthgate/shared/level/village';
 
 /**
  * The square's hanging signs (the look note's item 4: "a sack for the store, a mug for the Tavern, a chest for
@@ -7,7 +8,7 @@ import * as THREE from 'three';
  * pixels, not a canvas, so the checks (`tests/village-signs.ts`) can read it in node.
  */
 export const SIGN_SIZE = 32;
-export type SignIcon = 'sack' | 'mug' | 'chest' | 'ring';
+export type SignIcon = 'sack' | 'mug' | 'chest' | 'ring' | 'flask';
 
 export const SIGN_WOOD = 0x3a2416;
 export const SIGN_EDGE = 0x1e120a;
@@ -16,7 +17,7 @@ export const SIGN_STUD = 0xe8c050;
 export const STUD_ROW = 27;
 
 /** Each icon's main colour, for the checks. */
-export const ICON_COLOUR: Record<SignIcon, number> = { sack: 0xc8a070, mug: 0xb07a40, chest: 0x8a5a32, ring: 0xa274ff };
+export const ICON_COLOUR: Record<SignIcon, number> = { sack: 0xc8a070, mug: 0xb07a40, chest: 0x8a5a32, ring: 0xa274ff, flask: 0x58c890 };
 
 export function signPixels(icon: SignIcon, tier: number): Uint8Array {
   const n = SIGN_SIZE;
@@ -74,6 +75,14 @@ export function signPixels(icon: SignIcon, tier: number): Uint8Array {
       rect(10, 9, 11, 23, 0x2a2a30);
       rect(20, 9, 21, 23, 0x2a2a30);
       rect(15, 12, 16, 16, SIGN_STUD);
+      break;
+    }
+    case 'flask': {
+      // The Alchemist's (towns 5): a round-bellied flask, its narrow neck stoppered, a pale shine on the glass.
+      disc(15.5, 17, 7, main);
+      rect(13, 6, 18, 10, main);
+      rect(12, 4, 19, 5, 0x8a5a32);
+      rect(12, 13, 13, 15, 0xd8ffe8);
       break;
     }
     case 'ring': {
@@ -202,3 +211,111 @@ export const SQUARE_FILL: readonly FillPiece[] = [
   { building: 'shrine', tier: 4, kind: 'violetLantern', x: -3.2, z: -3.0, yaw: Math.PI / 2, w: 0.5, d: 0.5 },
   { building: 'shrine', tier: 4, kind: 'violetLantern', x: 3.2, z: -3.0, yaw: -Math.PI / 2, w: 0.5, d: 0.5 },
 ];
+
+/** Barrels, crates and a bench by the doors (the square's first dressing, before look 5), by building. */
+export interface SquareProp {
+  building: 'store' | 'tavern' | 'storehouse';
+  kind: 'barrel' | 'crate' | 'bench';
+  x: number;
+  z: number;
+  /** A crate's size; the bench and barrels keep theirs. */
+  s: number;
+  yaw: number;
+}
+export const SQUARE_PROPS: readonly SquareProp[] = [
+  { building: 'store', kind: 'barrel', x: 10.4, z: -0.4, s: 0.95, yaw: 0 },
+  { building: 'store', kind: 'barrel', x: 10.6, z: 0.5, s: 0.95, yaw: 0 },
+  { building: 'store', kind: 'crate', x: 10.5, z: -8.2, s: 0.8, yaw: 0.3 },
+  { building: 'storehouse', kind: 'crate', x: -10.4, z: -0.6, s: 0.9, yaw: -0.2 },
+  { building: 'storehouse', kind: 'crate', x: -10.5, z: 0.4, s: 0.6, yaw: 0.5 },
+  { building: 'storehouse', kind: 'barrel', x: -10.4, z: -8.4, s: 0.95, yaw: 0 },
+  { building: 'tavern', kind: 'bench', x: -7.4, z: 9, s: 2.2, yaw: 0 },
+];
+
+type Placed = { id: string; door: { x: number; z: number; facingYawDeg: number } };
+/** A town's square as the dressing needs it: its buildings and the well its paths start from. */
+type Square = { buildings: readonly Placed[]; well: { x: number; z: number } };
+
+/**
+ * The square's dressing in another town (towns 5): `SQUARE_FILL`, `CROWD` and `SQUARE_PROPS` are placed
+ * round Hearthwick's buildings, so a town whose store stands elsewhere (Mossford's is south-east, its
+ * Alchemist where Hearthwick's Storehouse is) would show stalls before nothing and a barrel in a wall.
+ * Each piece keeps its place in its own building's door frame (so far out, so far to one side), turned
+ * with the door, and mirrored across the door's line when the path to the well leaves to the other side
+ * (Hearthwick's store path runs north-west to the well, Mossford's south-west), so pieces flank the path
+ * as they do at home rather than stand on it. A piece whose building the town lacks is dropped.
+ * Hearthwick's own come back unchanged.
+ */
+export function inTown<T extends { building: string }>(pieces: readonly T[], town: Square, at: (p: T) => { x: number; z: number }, put: (p: T, x: number, z: number, yaw: (y: number) => number) => T): T[] {
+  const homeSquare = village.village!;
+  const home = new Map<string, Placed['door']>(homeSquare.buildings.map((b) => [b.id, b.door]));
+  const here = new Map<string, Placed['door']>(town.buildings.map((b) => [b.id, b.door]));
+  const DEG = Math.PI / 180;
+  // The door's way out (+z turned by its yaw) and its right hand.
+  const frame = (d: Placed['door']) => {
+    const a = d.facingYawDeg * DEG;
+    return { a, fx: Math.sin(a), fz: Math.cos(a), rx: Math.cos(a), rz: -Math.sin(a) };
+  };
+  const side = (d: Placed['door'], well: { x: number; z: number }) => {
+    const f = frame(d);
+    return Math.sign((well.x - d.x) * f.rx + (well.z - d.z) * f.rz);
+  };
+  const out: T[] = [];
+  for (const p of pieces) {
+    const from = home.get(p.building);
+    const to = here.get(p.building);
+    if (!from || !to) continue;
+    if (from.x === to.x && from.z === to.z && from.facingYawDeg === to.facingYawDeg) {
+      out.push(p);
+      continue;
+    }
+    const F = frame(from);
+    const T = frame(to);
+    const flip = side(from, homeSquare.well) * side(to, town.well) < 0 ? -1 : 1;
+    const q = at(p);
+    const dx = q.x - from.x;
+    const dz = q.z - from.z;
+    const out_ = dx * F.fx + dz * F.fz;
+    const right = (dx * F.rx + dz * F.rz) * flip;
+    // A yaw is measured as the door's is; mirrored, its angle from the door's way out changes sign.
+    const yaw = (y: number) => T.a + (y - F.a) * flip;
+    out.push(put(p, to.x + out_ * T.fx + right * T.rx, to.z + out_ * T.fz + right * T.rz, yaw));
+  }
+  return out;
+}
+
+/**
+ * The square's paths as earth strips from the well (as `buildGround` lays them): to each door, 5 m wide to the
+ * shrine and 2.6 to a shop, and 3.2 down to the south gate.
+ */
+export function squarePaths(town: Square & { buildings: readonly (Placed & { id: string })[] }, h: number): { x1: number; z1: number; w: number }[] {
+  const paths = town.buildings.map((b) => {
+    const a = (b.door.facingYawDeg * Math.PI) / 180;
+    return { x1: b.door.x + Math.sin(a) * 1.5, z1: b.door.z + Math.cos(a) * 1.5, w: b.id === 'shrine' ? 5 : 2.6 };
+  });
+  paths.push({ x1: 0, z1: h - 1, w: 3.2 });
+  return paths;
+}
+
+/** Whether a piece of footprint radius r at (x, z) stands on one of the square's paths. */
+export function onPath(town: Square, h: number, x: number, z: number, r: number): boolean {
+  return squarePaths(town, h).some((q) => {
+    const dx = q.x1 - town.well.x;
+    const dz = q.z1 - town.well.z;
+    const t = Math.max(0, Math.min(1, ((x - town.well.x) * dx + (z - town.well.z) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(x - (town.well.x + dx * t), z - (town.well.z + dz * t)) <= q.w / 2 + r * 0.8;
+  });
+}
+
+/**
+ * `SQUARE_FILL` in this town, whose palisade is h from the middle. A piece the town's own paths cross is left
+ * out (Mossford's Alchemist path runs by the shrine's west lantern at IV); Hearthwick's all stand clear.
+ */
+export function fillIn(town: Square, h: number): FillPiece[] {
+  return inTown(SQUARE_FILL, town, (f) => f, (f, x, z, yaw) => ({ ...f, x, z, yaw: yaw(f.yaw) })).filter((f) => !onPath(town, h, f.x, f.z, Math.hypot(f.w, f.d) / 2));
+}
+
+/** `SQUARE_PROPS` in this town. */
+export function propsIn(town: Square): SquareProp[] {
+  return inTown(SQUARE_PROPS, town, (f) => f, (f, x, z, yaw) => ({ ...f, x, z, yaw: yaw(f.yaw) }));
+}

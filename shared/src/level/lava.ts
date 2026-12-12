@@ -1,6 +1,7 @@
 import type { FloorDef } from './generate';
 import type { PieceInfo, Rect } from './floor';
 import { KIT } from './kit';
+import { rectDistance } from './setPieces';
 
 /**
  * Rooms that need jumping (D6, Michael 30 Oct: A, lava only, on today's jump). From a run's second
@@ -89,4 +90,59 @@ function stripsFor(room: PieceInfo, flip: boolean): LavaStrip[] {
 export function lavaAt(lava: readonly LavaStrip[], x: number, y: number, z: number): LavaStrip | null {
   for (const s of lava) if (x >= s.minX && x <= s.maxX && z >= s.minZ && z <= s.maxZ && Math.abs(y - s.y) < 0.3) return s;
   return null;
+}
+
+type Pt = { x: number; z: number };
+
+/** Whether the segment a to b comes within `margin` of the rect (sampled every quarter metre). */
+function segNear(r: Rect, a: Pt, b: Pt, margin: number): boolean {
+  const n = Math.max(2, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.25));
+  for (let k = 0; k <= n; k++) if (rectDistance(r, a.x + ((b.x - a.x) * k) / n, a.z + ((b.z - a.z) * k) / n) < margin) return true;
+  return false;
+}
+
+/** On the lava's floor at (x, z), within `margin` of a strip (a body's radius, say), height aside. */
+export function nearLava(lava: readonly Rect[], x: number, z: number, margin = 0): boolean {
+  return lava.some((l) => rectDistance(l, x, z) < margin || (x >= l.minX && x <= l.maxX && z >= l.minZ && z <= l.maxZ));
+}
+
+/**
+ * Where a henchman walks to reach `goal` without setting foot in lava (Michael, 7 Dec: "They should
+ * actively avoid it"): null when the straight line is clear; else a corner of a strip in its way, kept
+ * inside the room (`inner`) and off every strip, the one that leaves the shortest way on. A zigzag of
+ * strips is walked corner to corner by its walkways; a henchman never hops, so an island it cannot reach
+ * on foot gives no corner and the caller holds at the edge. Pure, from level data alone.
+ */
+export function lavaWaypoint(lava: readonly Rect[], inner: Rect, from: Pt, goal: Pt, radius: number): Pt | null {
+  const clear = radius + 0.3;
+  // What stands nearer than `clear` already (pressed to an edge) is judged from where the body is.
+  const margin = (r: Rect) => Math.min(clear, rectDistance(r, from.x, from.z) - 0.05);
+  const blocked = (a: Pt, b: Pt, first: boolean) => lava.some((r) => segNear(r, a, b, first ? margin(r) : clear));
+  if (!blocked(from, goal, true)) return null;
+  const m = radius + 0.8;
+  const inside = (c: Pt) => c.x > inner.minX + radius && c.x < inner.maxX - radius && c.z > inner.minZ + radius && c.z < inner.maxZ - radius;
+  const corners: Pt[] = [];
+  for (const r of lava)
+    for (const c of [
+      { x: r.minX - m, z: r.minZ - m },
+      { x: r.maxX + m, z: r.minZ - m },
+      { x: r.minX - m, z: r.maxZ + m },
+      { x: r.maxX + m, z: r.maxZ + m },
+    ])
+      if (inside(c) && !nearLava(lava, c.x, c.z, clear)) corners.push(c);
+  const dist = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.z - b.z);
+  let best: Pt | null = null;
+  let bestLen = Infinity;
+  for (const c of corners) {
+    if (dist(c, from) < 0.4 || blocked(from, c, true)) continue;
+    // The way on: straight if clear, else by one more corner; else it is only progress, and costs more.
+    let on = blocked(c, goal, false) ? Infinity : dist(c, goal);
+    if (on === Infinity) for (const c2 of corners) if (c2 !== c && !blocked(c, c2, false) && !blocked(c2, goal, false)) on = Math.min(on, dist(c, c2) + dist(c2, goal));
+    const len = dist(from, c) + (on === Infinity ? dist(c, goal) + 1000 : on);
+    if (len < bestLen) {
+      bestLen = len;
+      best = c;
+    }
+  }
+  return best;
 }

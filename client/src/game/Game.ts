@@ -14,7 +14,7 @@ import { holdTheSave, takeOver } from './tabLock';
 import { GAME_KEYS } from '../input/bindings';
 import { nameOf } from '../ui/gearText';
 import type { World } from '@hearthgate/shared/level/arena';
-import { inDoor, TALK_RANGE, type Villager } from '@hearthgate/shared/level/village';
+import { inDoor, strongboxInReach, TALK_RANGE, type Villager } from '@hearthgate/shared/level/village';
 import { AmbientView } from '../render/AmbientView';
 import { DropView } from '../render/DropView';
 import { EnemiesView } from '../render/EnemyView';
@@ -25,6 +25,7 @@ import { TrapView } from '../render/TrapView';
 import { TrailView } from '../render/TrailView';
 import { SpectralBladesView } from '../render/SpectralBladesView';
 import { RidgeView } from '../render/RidgeView';
+import { MasonBondView } from '../render/MasonBondView';
 import { ConsecrateView } from '../render/ConsecrateView';
 import { ProjectileView } from '../render/ProjectileView';
 import { Palette } from '../render/props';
@@ -55,6 +56,7 @@ import { controlsPictureHtml } from '../ui/controlsPicture';
 import { emptyFall, type FallCost } from '../ui/fallCost';
 import { LoadingCard } from '../ui/LoadingCard';
 import { RunSummary, newTally, type RunTally } from '../ui/RunSummary';
+import { sealRowHtml } from '../ui/sealRow';
 import { KeeperCard, type KeeperChoice, type TierStep } from '../ui/KeeperCard';
 import { VillageMap, type VillageMapData } from '../ui/VillageMap';
 import { VillagePanel } from '../ui/VillagePanel';
@@ -69,7 +71,7 @@ import { HENCH_KITS, kitOf, type HenchKit } from '@hearthgate/shared/sim/classes
 import { STORY, choiceLabel } from '@hearthgate/shared/game/portalChoice';
 import { ROAD_DEFS, roadFrom, TOWN_NAMES, townsOpened, type TownId } from '@hearthgate/shared/game/towns';
 import { BUILDING_NAMES, capital, roman } from '../ui/villageWords';
-import { bankHenchmen, tierGives, upgradeProblem, villageUpgradeCost, type BuildingId } from '@hearthgate/shared/game/villageSave';
+import { bankHenchmen, tierGives, tierOf, upgradeProblem, villageUpgradeCost, type BuildingId } from '@hearthgate/shared/game/villageSave';
 import { amountsOf, type Amounts } from '../ui/costIcons';
 import { Settings } from '../ui/Settings';
 import { TitleScreen } from '../ui/TitleScreen';
@@ -211,6 +213,8 @@ export class Game {
   private groves = new ConsecrateView();
   /** The Ossuary Mason's bone ridges (M3). */
   private ridges = new RidgeView();
+  /** The Mason's Bound drawn: its Wardstones' bonds and its ward (Michael, 7 Dec). */
+  private masonBonds = new MasonBondView();
   /** A Spellblade's Blazing Charge trails. */
   private trails = new TrailView();
   /** A spinning Spellblade's spectral blades. */
@@ -331,6 +335,7 @@ export class Game {
       this.snares.group,
       this.groves.group,
       this.ridges.group,
+      this.masonBonds.group,
       this.trails.group,
       this.spectral.group,
       this.fx.group,
@@ -338,6 +343,7 @@ export class Game {
       this.lockOn.marker,
       ...this.portals.map((p) => p.group),
     );
+    this.gfx.warm(this.cam.camera);
 
     const canvas = this.gfx.renderer.domElement;
     this.kbm = new KeyboardMouseSource(canvas);
@@ -641,7 +647,11 @@ export class Game {
   }
 
   private buildRoomView(): RoomView | VillageView | FloorView {
-    if (this.world.level.village) return new VillageView(this.world, this.palette);
+    if (this.world.level.village) {
+      const v = new VillageView(this.world, this.palette);
+      v.setSeals(this.profile.seals);
+      return v;
+    }
     return this.world.level.dungeon ? new FloorView(this.world) : new RoomView(this.world);
   }
 
@@ -669,6 +679,8 @@ export class Game {
       this.gfx.setLevel(level.dungeon ? 26 : level.floorSize / 2);
       if (!level.dungeon) this.gfx.followShadow(0, 0);
       setLookMood(kind, level.dungeon?.def.spec);
+      // A new level's programs compile while the page keeps answering its room (a joiner's Mossford froze it 8 to 15 s).
+      this.gfx.warm(this.cam.camera);
     }
     this.minimap.setFloor(level.dungeon ?? null);
     this.runUi.setFloor(level.dungeon?.def.spec ?? null);
@@ -742,13 +754,28 @@ export class Game {
     if (near && pressed && (near.building || near.gate) && this.session.village) {
       this.keeperNote = '';
       this.keeperPath = false;
-      this.keeperCard.open(near.id, near.name, this.keeperLine(near), this.keeperChoices(near));
+      // The gate-warden's road map draws the Hearthgate with its seals over the towns (towns 8).
+      this.keeperCard.open(near.id, near.name, this.keeperLine(near), this.keeperChoices(near), near.gate ? sealRowHtml(this.profile.seals) : '');
       this.talk.clear();
       this.kbm.exitPointerLock();
       this.updateOverlay();
       return;
     }
-    this.talk.update(near, pressed, dt, this.doorInReach(this.me()));
+    // The strongbox (towns 5): a later town's one place to Marta's stash, opened as her storehouse is.
+    // A keeper in reach keeps the F; Mossford's square puts none near it.
+    const box = !near && this.strongboxNear(this.me());
+    if (box && pressed && this.session.village) {
+      if (this.session.village.yours) this.openBank();
+      else this.talk.say('Strongbox', 'It is locked. Your own things are kept in your own town’s strongbox.');
+      return;
+    }
+    this.talk.update(near, pressed, dt, box ? 'open the strongbox' : this.doorInReach(this.me()));
+  }
+
+  /** Whether the hero stands at their town's strongbox, on its square (not downed). */
+  private strongboxNear(me: PlayerState | null): boolean {
+    const v = this.world.level.village;
+    return !!v && !!me && me.mode !== 'down' && strongboxInReach(v, me.x, me.z);
   }
 
   /**
@@ -774,7 +801,7 @@ export class Game {
     if (this.keeperNote) return this.keeperNote;
     if (near.gate) return this.gateLine();
     const building = near.building!;
-    if (this.session.village!.view.tiers[building] < 1) return `The ${BUILDING_NAMES[building]} will stand here.`;
+    if (tierOf(this.session.village!.view.tiers, building) < 1) return `The ${BUILDING_NAMES[building]} will stand here.`;
     return near.line;
   }
 
@@ -797,7 +824,7 @@ export class Game {
               : { id: 'menu', icon: 'hire', label: 'Hire', blocked: 'From tier II' }
             : { id: 'menu', icon: 'stash', label: 'Stash', ...(v.yours ? {} : { blocked: 'In your own village' }) };
     const leave: KeeperChoice = { id: 'leave', icon: 'leave', label: 'Leave' };
-    const tier = v.view.tiers[building];
+    const tier = tierOf(v.view.tiers, building);
     if (tier < 1) return [{ id: 'path', icon: 'build', label: 'Build', cost: { need: amountsOf(villageUpgradeCost(v.view, 1)), have: this.villageHave() } }, leave];
     const top = tuning.village.maxTier;
     const build: KeeperChoice = { id: 'path', icon: 'build', label: 'Build', detail: tier >= top ? `Tier ${roman(tier)}, the top` : `Tier ${roman(tier)} of ${roman(top)}` };
@@ -807,7 +834,7 @@ export class Game {
   /** The tier path's buttons: build the next tier (greyed with why it cannot be), or back to the keeper. */
   private pathChoices(building: BuildingId): KeeperChoice[] {
     const v = this.session.village!;
-    const tier = v.view.tiers[building];
+    const tier = tierOf(v.view.tiers, building);
     const back: KeeperChoice = { id: 'back', icon: 'back', label: 'Back' };
     if (tier >= tuning.village.maxTier) return [{ id: 'confirm', icon: 'build', label: `Tier ${roman(tier)}`, blocked: 'The top, for now' }, back];
     const need = amountsOf(villageUpgradeCost(v.view, tier + 1));
@@ -828,7 +855,7 @@ export class Game {
     if (!this.keeperPath || !near.building) return undefined;
     const v = this.session.village!;
     const building = near.building;
-    const tier = v.view.tiers[building];
+    const tier = tierOf(v.view.tiers, building);
     const steps: TierStep[] = [];
     for (let t = 1; t <= tuning.village.maxTier; t++) {
       const c = t > 1 || tier < 1 ? villageUpgradeCost(v.view, t) : null;
@@ -865,7 +892,7 @@ export class Game {
     if (id === 'leave' || !near?.building || !v) return this.closeKeeper();
     if (id === 'path') this.turnKeeper(near, true);
     else if (id === 'back') this.turnKeeper(near, false);
-    else if (id === 'menu' && v.view.tiers[near.building] >= 1) {
+    else if (id === 'menu' && tierOf(v.view.tiers, near.building) >= 1) {
       this.keeperCard.close();
       this.openKeeperMenu(near);
       this.updateOverlay();
@@ -961,7 +988,7 @@ export class Game {
     const v = this.session.village;
     if (!v) return;
     if (near.building === 'shrine') {
-      this.portalMenu.open(this.profile.data.storyCleared ?? [], v.view.tiers.shrine, playableDungeons());
+      this.portalMenu.open(this.profile.data.storyCleared ?? [], v.view.tiers.shrine, playableDungeons(), this.profile.seals);
       this.talk.clear();
       this.kbm.exitPointerLock();
       this.updateOverlay();
@@ -1329,6 +1356,7 @@ export class Game {
     this.snares.update(world.snares, world.time);
     this.groves.update(world.groves, world.time);
     this.ridges.update(world.ridges, world.time);
+    this.masonBonds.update(view.prev.enemies, world.enemies, view.alpha, this.presentTime);
     this.trails.update(world.trails, world.time);
     this.spectral.update(world.players, world.time);
     this.syncVillage();
@@ -1663,6 +1691,7 @@ export class Game {
     // The room's count of lumber, stone and tiers; the stash is this browser's alone (P9).
     this.profile.village = { ...this.profile.village, lumber: v.view.lumber, stone: v.view.stone, tiers: { ...v.view.tiers }, ...(v.view.hench ? { hench: { ...v.view.hench } } : {}), hired: [...(v.view.hired ?? [])], materials: { ...v.view.materials } };
     this.profile.save();
+    if (this.room instanceof VillageView) this.room.setSeals(this.profile.seals);
     this.session.setVillageSave(this.profile.village);
   }
 
@@ -1741,7 +1770,7 @@ export class Game {
     if (this.paused || this.menuUp() || this.summary.visible || this.rite) return true;
     const me = this.me();
     if (!me || me.mode === 'down') return false;
-    if (this.villagerInReach(me) || this.doorInReach(me)) return true;
+    if (this.villagerInReach(me) || this.doorInReach(me) || this.strongboxNear(me)) return true;
     const world = this.session.view().curr;
     if (!this.world.level.village && (world.run.phase === 'won' || world.run.phase === 'lost')) return true;
     const r = tuning.coop.reviveRadius;

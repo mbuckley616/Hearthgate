@@ -164,6 +164,19 @@ describe('jump points', () => {
     }
   });
 
+  it('chasm-hall: the party starts at a doorway looking across the drop, at its bridge (Michael, 7 Dec)', () => {
+    const w = worldOf(floorRoom({ jump: 'chasm-hall' }).rules);
+    const c = w.level.dungeon!.chasm!;
+    const s = w.level.spawn;
+    const yaw = (s.yawDeg * Math.PI) / 180;
+    const facing = { x: Math.sin(yaw), z: Math.cos(yaw) };
+    // Looking across the band, not along it.
+    expect(Math.abs(c.alongX ? facing.z : facing.x)).toBeCloseTo(1, 5);
+    // And level with a bridge: the bridge is straight ahead, within its own width and a little.
+    const run = c.alongX ? s.x : s.z;
+    expect(Math.min(...c.bridges.map((br) => Math.abs(run - (br.from + br.to) / 2)))).toBeLessThan(4);
+  });
+
   it('gallery-hall: a Crypt floor that takes the gallery hall by its seed, no spec asking, the party outside its door', () => {
     const w = worldOf(floorRoom({ jump: 'gallery-hall' }).rules);
     const layout = w.level.dungeon!;
@@ -217,6 +230,34 @@ describe('jump points', () => {
     expect(own?.k === 'village' && own.yours).toBe(true);
     expect(jumpVillage(jumpById('village-new')!)!.tiers.tavern).toBe(0);
     expect(jumpVillage(jumpById('gravehand')!)).toBeNull();
+  });
+
+  it('a village jump: a friend joining by code keeps their own hero and village, a visitor; another jump page plays the table', () => {
+    const sent: { msg: ToPeer; peer?: string }[] = [];
+    const peers: string[] = [];
+    const link = { code: 'V', lobby: {} as Lobby<string>, cheats: false, send: (msg: ToPeer, peer?: string) => void sent.push({ msg, peer }), peers: () => peers, log: () => {}, error: () => {}, now: () => 0, random: () => 0.5, after: () => {}, keepOpen: () => {}, close: () => {} } as RoomLink<string>;
+    const v = new VillageRules(link);
+    const j = jumpById('village-built')!;
+    v.open({ jump: j.id });
+    const tiers = { shrine: 1, store: 1, storehouse: 1, tavern: 1 };
+    peers.push('alpha');
+    v.onMessage('alpha', { k: 'hello', version: PROTOCOL_VERSION, loadout: jumpLoadout(j, 'Alpha'), village: jumpVillage(j)! });
+    // Bravo: a fresh hero of its own, its own village save, joined by code.
+    peers.push('bravo');
+    const fresh = { name: 'Bravo', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100, heroClass: 'knight' as const };
+    v.onMessage('bravo', { k: 'hello', version: PROTOCOL_VERSION, loadout: fresh, village: { id: 'bravos', lumber: 1, stone: 1, tiers } });
+    const hero = (name: string) => v.host.sim.players.find((p) => !p.henchman && p.name === name)!;
+    expect(hero('Alpha').xp.sword).toBe(xpForLevel(10));
+    expect(hero('Bravo').xp).toEqual({ sword: 0, bow: 0, staff: 0 });
+    expect(v.village?.id).toBe('jump-village-built');
+    const toBravo = sent.filter((s) => s.msg.k === 'village' && (s.peer === 'bravo' || s.peer === undefined)).pop();
+    expect(toBravo?.msg.k === 'village' && toBravo.msg.yours).toBe(false);
+    // A loadout from Bravo stays Bravo's; another jump page (the table's village in its hello) gets the table's hero.
+    v.onMessage('bravo', { k: 'loadout', loadout: { ...fresh, xp: { sword: 50, bow: 0, staff: 0 } } });
+    expect(hero('Bravo').xp.sword).toBe(50);
+    peers.push('charlie');
+    v.onMessage('charlie', { k: 'hello', version: PROTOCOL_VERSION, loadout: fresh, village: jumpVillage(j)! });
+    expect(v.host.sim.players.filter((p) => !p.henchman && p.xp.sword === xpForLevel(10))).toHaveLength(2);
   });
 
   it("crypt-residents: its room's fight holds a ghoul, a cultist and a rat swarm", () => {

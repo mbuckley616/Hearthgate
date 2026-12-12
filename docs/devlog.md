@@ -2,6 +2,356 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-12: Session 494, the Mason's stones bound to it in light (Michael's Mason)
+
+**What changed**
+
+- `MasonBondView` (`client/src/render/MasonBondView.ts`, beside `RidgeView` in `Game`): while the Ossuary Mason is Bound, a violet bond of light (the telegraph language's magic colour, the stones' own gem) runs from each standing Wardstone's gem to the Mason's chest, and a faint violet ward turns round the Mason. A stone broken takes its bond; the last one takes the ward, which is when the Mason starts taking full damage. It reads only the snapshot's enemies (the rule stays `masonBound`'s), built once, stretched per frame with no allocation. `look.masonBonds` on the panel turns it off.
+- `tests/mason-bonds.ts` (in check): three stones draw three bonds and the ward, one from each gem; a broken stone takes its bond; the last takes the ward exactly when `masonBound` turns false; a fallen Mason and the switch off draw nothing.
+
+**Learned**
+
+- Headless, `?jump=mason&demo`, 25 s in: three bonds and the ward drawn, the bonds plain through the bloom; at 0.12 opacity the ward washed the Mason out under the bloom, so it sits at 0.06 to 0.09.
+
+**Next**
+
+- Rebindable controls in the pause menu. jump: mason (do the stones read as what keeps the Mason safe, and does the ward going tell you he is open?).
+
+## 2026-12-12: Session 493, a boss lasts two minutes against a full party (Michael's stun-locked bosses, part two)
+
+**What changed**
+
+- A boss's party health (`healthScale` in `shared/src/sim/enemies.ts`): a second player still adds `bosses.extraPlayerHealth` (0.35, so a duo crushes), and each player past two now adds `bosses.partyHealthPastTwo` (1.8), a henchman counting `bosses.henchmanHealthWeight` (1) of one. A trio's boss, or a hero with two henchmen (the `grubnose` jump's company), has 3.15 times a solo hero's health (was 1.7); a hero with three henchmen 4.95 (was 1.525). Both on the panel; `bosses.henchmanWeight` (0.5) now weighs only the armour after a stagger. Every other enemy keeps `run.extraPlayerHealth`.
+- `tests/bosses.ts` predicts with the new curve. `bossScaling.test.ts` pins the curve and the old one through the panel values; `bossHalls.test.ts`'s cave-reach check (three level-1 henchmen fighting beside a god-mode hero who stands) keeps the old curve, since it tests the cave, not the fight's length.
+
+**Learned**
+
+- Bench, 3 seeds, before then after (Session 492's stagger change in both). Grubnose (level 8): trio 68 to 130 s, a hero and three henchmen 43 to 129 s. The Hollow King (level 16): trio 84 to 124 s, a hero and three henchmen 52 to 152 s. The Gravehand (Mossgate, level 6): trio 98 s, a hero and three henchmen 125 s. All inside 1.2's 2 to 3 minutes but the Gravehand's trio, just under. Solo and duo unchanged.
+- A henchman deals about a hero's damage to a boss on the bench (a hero and three henchmen did 106 a second against a trio's 75, the solo sword hero 18), so half weight undercounted them twice over.
+- The heroes' damage taken against a full party stays low (Grubnose 39, the King 57 against a trio's 131 and 353): the henchmen take the boss's attention. Longer fights alone do not make him threaten the hero; that would be the attention rule's (B2) share for henchmen if Michael still finds them easy.
+
+**Next**
+
+- Michael's look on the two jumps, then the Mason's stones. jump: grubnose (with two henchmen: does Grubnose last a couple of minutes and get his charges in?), jump: hollow-king.
+
+## 2026-12-12: Session 492, a boss gets up from a stagger on time (Michael's stun-locked bosses, part one)
+
+**What changed**
+
+- `staggerClock` (`shared/src/sim/enemies.ts`, `bosses.staggerRealTime`): a boss's stagger window runs on the fight's clock. Every blow's hitstop paused it and a staff's slow, kept fresh by a party, stretched it, so the 1.5 s stagger lasted 5 to 6 s against a hero and three henchmen. Other enemies keep the old clock.
+- After a stagger a boss's armour lasts `combat.postStaggerArmourMs` times `1 + (party - 1) x bosses.extraPlayerArmour` (1; a henchman counts `henchmanWeight`), and it holds past the timer until the boss has wound up `bosses.armourTells` (1) attacks and the last is over, capped `armourHoldMaxS` (10 s) past it (`armourTells` on `EnemyState`, counted by `telegraphed`, which the 33 telegraph pushes now go through). Both on the panel.
+- `tests/bosses.ts` reports `stag%` (the share of the fight the boss stood staggered) and `atk/min` (its wind-ups a minute).
+- `staggerArmour.test.ts`: a boss's stagger ends on time under constant hitstop and a slow (a brute's, and a boss's with the switch off, run over half as long again); armour holds until a telegraphed attack is over, drops at the cap, and lasts longer with two heroes.
+
+**Learned**
+
+- Bench, 3 seeds, before then after. Grubnose (Saltmarsh, level 8), a hero and three henchmen: staggered 31% to 8% of the fight, attacks 4.2 to 7.6 a minute, the hero's damage taken 6 to 12. The Hollow King (level 16): 28% to 7%, 11.7 to 13.8 a minute, 41 to 61. A trio: Grubnose 31% to 10%, the King 22% to 7%.
+- Longer armour alone, and party-scaled poise (tried, taken out), moved stag% by 2 to 7 points: the boss was not broken often, each break just lasted four times as long.
+- The fights are still short: 42 s for Grubnose and 52 s for the King against a hero with three henchmen, 66 and 87 s for a trio, under 1.2's 2 to 3 minutes. Solo Grubnose on the bench wiped 3 of 3 (2 of 3 before; its scripted solo hero was already short of the bar).
+
+**Next**
+
+- Part two of the same item: the length of those fights against a full party (health, or the henchmen's share of it), measured on the bench, then the look on the two jumps. jump: grubnose (does he get his charges and slings in now, or can the party still pile on him?).
+
+## 2026-12-12: Session 491, henchmen walk round lava and burn in it (Michael's ember lake)
+
+**What changed**
+
+- `lavaWaypoint` (`shared/src/level/lava.ts`): a henchman's way to a goal past lava, by a corner of a strip in its way kept inside the room and off every strip, the one that leaves the shortest way on (by one more corner if need be). D6's zigzag of strips is walked corner to corner along its walkways.
+- `henchmanCommand` takes the floor's lava room (`lavaRoomOf`, from HostSession): `walkTo` rounds lava from inside the room, and a last word on every command (`offLava`) keeps the body a radius off lava: a move that would go nearer is tried along each axis alone, then dropped; a roll that would cross or land in it becomes a raised guard; a henchman standing in lava (knocked in) walks to the nearest stone.
+- `stepLava` burns henchmen as it burns heroes (it spared them while their brains could not see lava).
+- `henchmanLava.test.ts`: on six strip floors a henchman follows its hero from before the first strip to past the last in 30 s, never grounded in lava and never burned; one put in a strip burns and is out within a second; on the ember lake jump's floor it follows doorway to middle and back on the causeway, and holds at the edge, unburned, while its hero stands on each island. With the brain's lava sight switched off three of the five fail.
+
+**Learned**
+
+- The ember lake's causeway runs straight from each doorway to the middle, so a straight walk there already stayed on stone; the lake's trouble was a hero on an island, where a henchman walked straight in after them. Michael saw them unharmed because the burn skipped henchmen.
+- A henchman never hops (CLAUDE.md), so an island stays out of reach of a sword henchman; it waits at the edge, and a bow or staff shoots from there.
+
+**Next**
+
+- The other 7 Dec answers in After E1 (bosses against a full party, the Mason's stones, rebindable controls, the villagers, the Warrens' look, the ember lake's size and its burn cue). jump: ember-lake (do the henchmen keep off the lava now, and hold at the edge when you hop to an island?).
+
+## 2026-12-12: Session 490, the chasm hall's start looks across the drop (Michael's chasm hall)
+
+**What changed**
+
+- `startSpot` (`shared/src/level/floor.ts`): the chasm hall's jump start prefers a doorway that looks across the drop, the one nearest a bridge's middle, after the rule that keeps the party out of another fight room. On `?jump=chasm-hall` the party now stands outside the west doorway, level with the bridge, facing it (spawn x -8.75, z 27, yaw 90) instead of outside the north doorway looking down the room's length with the drop 8 to 12 m off to the side.
+- `FloorView.buildShafts`: a pit's lip gives off a little of the wall's tint (`PIT_LIP_GLOW`, 0.45), so the drop's edges and the bridge's sides read away from a torch. The gallery's pit gets the same.
+- `jumps.test.ts`: the chasm jump faces across the band and starts within 4 m of a bridge's middle along it.
+
+**Learned**
+
+- The jump did reach the chasm room on main, drop and all (the jumps test already pinned the room; Session 445's real drop reached main 7 Dec at 19:04 UTC, maybe after Michael looked). What he met was the view: from the north doorway the band runs away from the camera at the room's far side, and its shaft, unlit, was the same black as the room's unlit floor. Headless at 1280 x 720, before: no edge visible from the door or 6 m in; after: the bridge straight ahead, both drops outlined.
+
+**Next**
+
+- Henchmen walk over lava (the other Found in play line). jump: chasm-hall (is the drop and its bridge plain from the start?).
+
+## 2026-12-11: Session 489, a new level's first draws run a chunk at a time (the critic's Mossford freeze, part two)
+
+**What changed**
+
+- `SceneRenderer.warm`, after the programs link, now draws the new level a chunk of objects at a time before its first real frame (`prime`): each short task shows only its chunk (culling off, so what is behind the camera is drawn too) into the composer's buffer, then waits for the GPU to finish it by reading one pixel of a 1 x 1 byte target (`finishGpu`). The chunk doubles while a task takes under 40 ms and halves over 80 (`PRIME_TASK_MS`, at most 256 objects). Then each post pass (bloom, output, retro) is drawn once, a task each. Every task puts each object's visibility and culling back before it ends, so the views' updates between tasks are never overwritten. The canvas holds its picture until the last chunk is in, capped at 20 s (was 10).
+- `tests/warm-programs.e2e.ts` also checks that every drawn object went through the chunks (2064 on Mossford) and that no task over the first real frames runs 1 s or more: 144 ms with this change, 2904 ms without it (the test fails on main).
+
+**Learned**
+
+- Session 488 was right about where the time goes, wrong that the page cannot split it: the cost is SwiftShader's first draw of each program, and a draw's cost lands on whatever task next waits on the GPU. Reading pixels back after a chunk makes that task the one that pays.
+- Three's `readRenderTargetPixels` quietly reads nothing from the composer's buffers (half floats), so a read of those is no sync at all; a first try "primed" everything, waited on nothing, and the first frame still took 2.2 s. Hence the small byte target.
+- Headless, 640 x 400, `?jump=mossford`: longest task after the welcome 2.7 s before (three runs 2.7, 2.7, 2.9 s), 0.5 s after (two runs 0.54, 0.51 s, the chunks' own), and the gaps between frames 2.7 s against 0.5 s. The warm-up takes about 3.5 s on this box; a real GPU should be through it in a few tasks (not measured there).
+- The critic's `tests/lab/travel-race.mts` (3 trials, nothing else running): Bravo joined and stayed 3 of 3 (the critic had 3 of 3 dropped), 0 of 3 wrong owner. One run made while `npm run check` ran on the same box dropped Alpha, the slow-linked owner, on Bravo's join instead; a box that loaded can still starve a page of its pongs.
+
+**Next**
+
+- The critic's own rerun of the joiner on this build. Towns 6 still waits on the Druid Ruins twist. jump: mossford (a friend joining by code: does the first frame hitch?).
+
+## 2026-12-11: Session 488, a new level's programs compile between tasks (the critic's Mossford freeze)
+
+**What changed**
+
+- `SceneRenderer.warm`: when the page builds a level's views (at load, and in `Game.enterLevel` when the world changed), three's `compile` asks for every program in the scene against the composer's buffer (the RenderPass draws there; compiled for the screen, three keys them with tone mapping and makes 45 programs the frame never uses, 118 against 73). Each short task then waits on a few links (8 ms a slice) or, with `KHR_parallel_shader_compile`, only asks whether they are done; `render` draws nothing until all are, capped at 10 s. Before, the first frame compiled and linked every program of Mossford's square in one task, and every lit program again for the square's other count of lights.
+- `tests/warm-programs.e2e.ts`: on `?jump=mossford`, after the warm-up and 3 s of walking, the programs the frames add are only the shadow map's depth and the post passes (17); none of the square's own materials. With the render target taken out it fails (55, `MeshBasicMaterial` among them).
+
+**Learned**
+
+- The square is cheap to build: 0.1 ms for the sim's world, 0.3 s for `VillageView`. The welcome's cost was all GPU programs.
+- Headless Chromium on SwiftShader has no `KHR_parallel_shader_compile`. Timed with long tasks and a CPU profile for the critic's 640 x 400 joiner: the compile half now runs in many short tasks, but the square's first frames still block 3 to 4 s each (three of them) with no JS on the stack. SwiftShader JIT-compiles and rasterises at first draw in the GPU process, and the page waits for it at the frame's commit. So on this box the longest stall did not shrink (before 2.7 to 4.4 s, after 3.4 to 3.8 s); on a real GPU with the extension (desktop Chrome on Windows has it) the link waits leave the page entirely. Not measured there.
+- Every floor hand-off paid the same compile in one frame; it gets the same warm-up.
+
+**Next**
+
+- The critic's rerun of the joiner on this build. If software GL still drops it, the next step is drawing the square's parts over several frames, not the heartbeat. jump: mossford (a friend joining by code: does the first frame hitch?).
+
+## 2026-12-10: Session 487, a page that stalls stays in its room (the critic's Mossford joiner)
+
+**What changed**
+
+- `server/src/index.ts`: the WebSocket transport's heartbeat tolerates five missed pings 3 s apart (about 15 s) instead of Colyseus's default two (about 6 s). The critic's friend who could not join `?jump=mossford` was cut by that heartbeat (`colyseus:connection terminating unresponsive client`, then `left`; 1006 on the page, then a worker village of their own): the welcome names Mossford, the page builds its square, and on a slow machine that frame runs for seconds. A browser not running its page reads nothing from its socket, pong included. Hearthwick jumps never rebuild on the welcome, so they never stalled that long.
+- `tests/page-stall.ts` (test:net): a node `ClientSession` blocks its process 10 s (no pong, as a stalled tab) and is still in its room with snapshots arriving after. Before the fix it was cut and moved to a village of its own.
+- `tests/mossford-join.e2e.ts`: a friend joins a Mossford jump by code, pressing Enter through the class screen from the load, and stays a visitor.
+
+**Learned**
+
+- It was never the Enter or the class screen: it was how long Bravo's first Mossford frame took at the critic's 640 x 400 with two headless browsers on software GL. At 1280 x 720 in one Playwright browser it did not stall long enough (3 of 3 stayed).
+- Not the 4 KB message cap either, though `@colyseus/ws-transport` defaults `maxPayload` to 4 KB: a node client's 30-command `input` (5.7 KB packed) was taken and acked.
+- With Bravo joined, the critic's `tests/lab/travel-race.ts` runs on this branch: 0 of 2 wrong owner at 150 ms, so Session 486's travel fix holds in play. The script leaves its server and Vite running when it exits; kill them before a second run, or it talks to the first run's server.
+- A truly dead client (network gone, no close) now takes about 15 s to leave instead of 6; its slots stall after 300 ms as before, so the fight does not wait on it.
+
+**Next**
+
+- The Druid Ruins roster once Michael answers the twist. The first Mossford frame is still seconds long on a slow machine; worth a look if a person notices it. jump: mossford (a friend joining by code).
+
+## 2026-12-10: Session 486, travel keeps the town its owner's (the critic's travel race)
+
+**What changed**
+
+- `VillageRules`: a village room made with `owner` in its create options (a `VillageSave.id`, checked by shape) takes only that world's save as its own (`fits`). The gate-warden's travel passes the owner's save id; a won road's gatehouse passes the run's world (`runWorld`, the id `walked` already names). Before, the fresh room took the first hello whose save was of its town, so a friend whose hello landed first (their own Hearthwick, or their own empty Mossford past the gatehouse) owned the town and the owner arrived a visitor with the friend's lumber.
+- The first save to arrive is sent to everyone already in the room, not only its owner: a friend who got there first was otherwise never told the village.
+- `rooms.test.ts`: the travel test has the friend's Hearthwick hello land first (no save taken; the owner's is; the friend told, a visitor); the gatehouse test has the friend's own Mossford refused too.
+
+check green (919). test:net green (34 ok in road-towns).
+
+**Learned**
+
+- The critic's race script (`tests/lab/travel-race.ts` on `auto/critic`) cannot run on this branch's Mossford jump: Bravo never stays joined (the critic's second bug), so the race fix is proven at the rules level only until that is fixed. The script also needs `.mts` to run under tsx here (top-level await).
+- Not covered: an away hand-off (worker to server) still names only the town; a friend never rides one, since a party with a friend is on the server.
+
+**Next**
+
+- The critic's second bug: a friend joining `?jump=mossford` drops into a village of their own. Reproduced: it follows Enter on the class screen, which leaves the page on the pause card; a click on the class does not drop.
+
+## 2026-12-10: Session 485, the seals on the road map and the portal menu (Towns 8, part)
+
+**What changed**
+
+- `client/src/ui/sealRow.ts`: `sealRowHtml(lights)`, the Hearthgate's four seals as a row of marks: a disc a town in the skyline's colours (dark, the ember, the town's own when full), the town's name under each so nothing hangs on hover, the whole row said aloud as one image (`aria-label`). Read, never pressed: no buttons, so no 48 px target to keep.
+- The Keeper's portal menu shows it in its header under Wren's line (`PortalScreen.open` takes the seals); the gate-warden's road map shows it above the towns (`KeeperCard.open`'s new `banner`, the gate's alone). Both from `Profile.seals`, the player's own progress, in a friend's village too.
+- `theme.css`: `.seal-row` and its marks, wrapping at phone width.
+- Tests: `tests/seal-row.ts` (in check: four named seals, the colours, the spoken line, no hover or button); `tests/hearthgate-seals.e2e.ts` (`?jump=hearthgate`: the skyline paints Hearthwick's an ember and three dark in a real page, the portal menu's header the same, no page error; passed beside `mossford-square.e2e.ts`).
+
+check green (919). test:net not needed (client UI and Game only).
+
+**Learned**
+
+- Towns 8's builder part is now done but for Mossford's seal, which has no last boss until towns 7, and the gate's screenshot from both towns (local). The road map is still the keeper card's list, so "draws the gate" is the row of seals over it, not a picture of the gate; a drawn map would be a design ask of its own.
+
+**Next**
+
+- Towns 6 and 7 wait on the Ruins' twist (`decisions.md` Pending). Then Mossford's last boss lights its seal with no further code: `lastBossOf` reads it from a road out of Mossford.
+
+jump: hearthgate (F at Wren: the four seals under her line, Hearthwick's an ember; F at the gate-warden by the south gate: the same row over the road map)
+
+## 2026-12-10: Session 484, the Hearthgate's seals on the skyline (Towns 8, part)
+
+**What changed**
+
+- `shared/src/game/seals.ts`: the seal rule from `docs/towns.md` ("The Hearthgate") as one pure function, `sealLights(world, storyCleared)`: a town's seal is an ember once its last boss has fallen (the story dungeon its onward road waits on, `lastBossOf`: the Hollow Crown for Hearthwick, none yet for the others) and full once its own building (`TOWN_OWN_BUILDING`: the Tavern, the Alchemist) stands at IV, the ember first. A seal the save's `world.seals` already holds lit never goes dark. Town colours `SEAL_COLOUR` (gold, green, forge orange, ice blue) and the shared ember `SEAL_EMBER`. Worked out from the player's own save wherever shown, never sent: no room or protocol change.
+- `client/src/render/Skyline.ts`: the castle is the Hearthgate: a dark sealed gate on the keep's face toward the square and its four seals as one disc mesh in vertex colours (`setSeals`, repainted only when a light changes, untoned so a lit seal reads as light at dusk; an ember breathes). The skyline is six draws, was five.
+- `Profile.seals` (the working town folded in), `VillageView.setSeals`; `Game` lights them when a village view is built and after each village word that is ours.
+- `JumpPoint.cleared` (the browser's story progress, as `storyCleared`): `mossford` has cleared the five story dungeons (its road waited on the Hollow Crown); new jump `hearthgate`, Hearthwick at III with the Hollow Crown fallen.
+- Tests: `seals.test.ts` (7: dark, ember on the Crown only, full at a IV Tavern only after the ember, never darkened, the jumps' cleared ids real, both jumps an ember from both towns); `tests/village-signs.ts` the painted colours and the gate facing the square.
+
+check green (919). test:net green (jumps.ts touched).
+
+**Learned**
+
+- Item 8 hangs on item 7 only for its gate's second town: Hearthwick's own seal has everything it needs today (the Hollow Crown is its last boss, the Tavern its own building), so its ember shows from Hearthwick and Mossford now. Mossford's seal lights once towns 7 gives it a last boss (a road out of Mossford in `ROAD_DEFS`, or a town boss list if the Ruins' boss is not a road's).
+- Nothing writes `world.seals` yet; deriving the light makes that field only a floor under it. It earns its keep once a seal must outlast its cause (a later note's harder difficulties).
+
+**Next**
+
+- Towns 8's rest: the seals on the gate-warden's road map and in the header of each Keeper's portal menu (`towns.md`: "Everywhere it is shown"). Towns 6 and 7 still wait on the Ruins' twist (`decisions.md` Pending).
+
+jump: hearthgate (stand in the square at dusk and look north-west over the shrine: the castle's gate shows four seals, Hearthwick's an ember, three dark; `mossford` shows the same from the second town)
+
+## 2026-12-10: Session 483, Mossford's square dressing by its own doors (Towns 5, part)
+
+**What changed**
+
+- `client/src/render/signs.ts`: `inTown` places a piece of Hearthwick's square dressing in another town by its own building's door: so far out, so far to one side, turned with the door, and mirrored across the door's line when the path to the well leaves to the other side (Hearthwick's store path runs north-west, Mossford's south-west). A piece whose building the town lacks is dropped. `fillIn` (the tier furniture, `SQUARE_FILL`) also leaves out a piece the town's own paths cross (`onPath`, the same earth strips `buildGround` lays); `propsIn` does the barrels, crates and the Tavern's bench, now a table (`SQUARE_PROPS`) instead of fixed calls; `crowdIn` (`crowd.ts`) the villagers' beats, both ends.
+- `VillageView` builds the fill, the crowd and the props through them. Hearthwick's come back unchanged, field for field.
+- `tests/village-signs.ts`: the fill and crowd checks (clear of paths, buildings, the fountain, the ring, lamps, braziers, trees, the palisade, each other) now run on Mossford too, plus its strongbox; the props by their own doors and out of every building in both towns.
+
+check green. test:net not needed (views and a client test only).
+
+**Learned**
+
+- Before this, Mossford drew a barrel inside the Alchemist's wall (Hearthwick's Storehouse spot, -10.4, -8.4), the store's two barrels and crate and its stalls, cart and crates on bare ground where Hearthwick's store stands, and the store's three villagers with them. Now the store's 4 pieces and 3 people stand by its door at (10, 9.5), its 3 props too; the Storehouse's and Tavern's are gone. One piece left out: the shrine's west violet lantern at IV, which Mossford's Alchemist path brushes (1.44 m from its line against 1.58 needed).
+- A plain carry by the door put the store's stall on Mossford's path; the mirror was the test's catch, not a guess.
+
+**Next**
+
+- Towns 6 and 7 wait on Michael's answer to the Druid Ruins' twist (`decisions.md` Pending). Left of towns 5: the screenshot beside `08` (local).
+
+jump: mossford (walk east to the General Store: stalls and a villager by its door, nothing in the Alchemist's wall; the store's tier II and up shows the stalls)
+
+## 2026-12-10: Session 482, the Druid Ruins' roster asked (Towns 6, design)
+
+**What changed**
+
+- `decisions.md` Pending: the Druid Ruins' roster (eight dressings of today's roles, the same in every option) and its one twist: A Rooted (recommended), B Regrowth, C no hero state. No code.
+
+**Learned**
+
+- Towns 5's builder part is done but for its screenshot (local). "Mossford's own Wren menu" is really towns 7 (its story dungeons), which needs towns 6's roster, and the roster had no design beyond the design doc's "treants, boars, rooted cultists". E1i began the same way (Session 246).
+
+**Next**
+
+- On Michael's answer: the roster a kind a session from the Thornling, the twist with its kind, then the boss designed in `bosses.md` 2.6. Until then the builder has no open towns work.
+
+## 2026-12-10: Session 481, F at Mossford's strongbox opens the stash (Towns 5, part)
+
+**What changed**
+
+- `strongboxInReach` (`shared/src/level/village.ts`): a hero within talk range (3 m) of a square's strongbox's middle; a square with none (Hearthwick) never is.
+- The page: in a town with a strongbox, the hint reads "F Open the strongbox" and F (or A, or Space as the prompt rule allows) opens Marta's stash, the same `BankScreen` her storehouse opens, since the stash is one behind every town (`worldSave.ts`). A visitor's F says the box is locked and their things are in their own town's strongbox, as the storehouse says in a friend's village. A keeper in reach keeps the F; Mossford puts none near the box. The stash stays the browser's alone: nothing goes to the host.
+- `mossford.test.ts`: a hero walked into the strongbox from each of its four sides stops in reach with no villager within talk range; the spawn is out of reach; Hearthwick has none.
+
+check green (912). test:net not needed (the page's `Game` and level data only).
+
+**Learned**
+
+- The menu's camera shot asks `keeperShot('storehouse')`, which finds no keeper in Mossford and leaves the camera where it is, so the stash opens over the square without a set shot. Fine for now; a shot over the chest is a look question for the jump.
+
+**Next**
+
+- Mossford's own Wren menu (its story dungeons, not Hearthwick's). Then the screenshot beside `08` (local).
+- jump: mossford (walk from the gate to the strongbox by the shrine's east side and press F: does the stash open, and does it read as the same stash as Hearthwick's storehouse?).
+
+## 2026-12-09: Session 480, Mossford plays its own square (Towns 5, part)
+
+**What changed**
+
+- A village room plays its town's square: `VillageRules.nameTown` asks `townLevel` and, while nobody stands in the room yet, `HostSession.playTown` swaps in that world (a fresh sim on it). The town is named before anyone is placed in all three ways a room learns it: the create options of a hand-off (now read before `super.open` places the hires that came along), and the first hello's save (or a village jump's table), read in `VillageRules.onMessage` before the host welcomes its sender. Once anyone is in, the room keeps the square it has.
+- `welcome` names the town (`town?: TownId`, absent for Hearthwick and every other room), and the page builds that world (`townWorldFor`) so prediction walks the walls the host steps; `Game` rebuilds the views on the new world as it does at a portal.
+- The village view draws Mossford's strongbox (an iron-banded chest at the collider's size, `buildStrongbox`). Mossford's shrine and store insides reuse Hearthwick's furniture ids, since the view dresses those insides by id: with new ids the view threw on entering Mossford and kept Hearthwick's square on screen, which the browser test below caught.
+- Tests: `rooms.test.ts` (a handed-off room, a reloaded room and Hearthwick: the world played, the welcome's town, the spawn), `tests/mossford-square.e2e.ts` (`?jump=mossford` in Chromium: the page's world has the Alchemist, the strongbox and no Tavern, the strongbox is in the scene, no page error).
+
+check green (911), test:net green, the new e2e passes.
+
+**Learned**
+
+- The square's dressing (`SQUARE_FILL`, the crowd's beats, the lamp posts, the fountain) is placed for Hearthwick's square by fixed coordinates, so in Mossford some of it may stand where Hearthwick's buildings were. It needs an eye, not a test: that is the jump's question.
+
+**Next**
+
+- F at the strongbox opens Marta's stash (today only the Storehouse's keeper does). Mossford's Wren menu still lists Hearthwick's story dungeons. Then the screenshot beside `08` (local).
+- jump: mossford (does the square read as its own half-ruined town, and does anything of Hearthwick's dressing stand inside a building or on a path?).
+
+## 2026-12-09: Session 479, Mossford's own square as level data (Towns 5, part)
+
+**What changed**
+
+- `shared/src/level/mossford.ts`: town two's square, half-ruined as towns.md gives it. The frame is Hearthwick's (the palisade's size, the spawn by the south gate where the road's gatehouse lets a party in, the shrine to the north with the ring before it, the gate-warden), and round it stand only the town's core: the General Store to the south-east, the Alchemist to the west (a ruin with Mother Tansy outside it until its first build, through `plotSpot` as every plot's keeper), a strongbox beside the shrine for Marta's one stash, no Tavern or Storehouse. Nine trees inside the palisade for forest and marsh. Keepers Sedge, Bryn and Mother Tansy, Gate-warden Rook. The insides lie where Hearthwick's do (Tansy's still-room in the Storehouse's place), so the camera's snaps and set shots need nothing new.
+- `VillageDef.strongbox` (optional, absent in Hearthwick) and its solid box in `buildVillageWorld` (`STRONGBOX_HALF`).
+- `shared/src/level/townLevel.ts`: `townLevel(town)`, Mossford's square for Mossford, Hearthwick's for every other town.
+- `mossford.test.ts`: the buildings and the strongbox, nothing overlapping or outside the palisade, a hero from the gate reaching every door, the ring, the strongbox, the gate-warden and a ruin's keeper; each inside entered, its keeper in talk at the counter, and left; a ruin's door shut.
+
+check green (910). test:net not needed (level data only, nothing reads it yet).
+
+**Learned**
+
+- Nothing plays it yet: the room is built with its level in `RoomRules`' constructor, while a village room learns its town later (the create options in `open`, or the first hello's save on a reload in Mossford), and the page builds `worldFor('village')` before it knows either. Wiring it means the welcome naming the town, `HostSession` taking its world from it before anyone is placed, `ClientSession` building that world, and `Game` the views: room, protocol and page together, which CLAUDE.md's model split gives the deep-work lane if it grows past a contained change.
+
+**Next**
+
+- Wire `townLevel` in: the village room plays its town's square (named before the first welcome), `welcome` names the town, the page builds that world and the views draw the strongbox; F at the strongbox opens the stash. Then a jump for the eye (`mossford` already lands there) and the screenshot beside `08`. The producer may want this as a (Fable) card.
+
+## 2026-12-09: Session 478, the Alchemist as Mossford's building (Towns 5, part)
+
+**What changed**
+
+- `alchemist` is a building: a town's own, past Hearthwick's four (`TOWN_BUILDINGS`, `BUILDING_TOWN`), built only in Mossford (`buildsHere`, which `upgradeProblem` asks, so the room refuses it anywhere else). A save names its tier once raised and leaves it out while a plot (`Tiers`, `tierOf`); `readVillageSave` takes it within bounds. Its first build is a plot's price (10 lumber, 8 stone, a little coin), well inside what the road's gatehouse banks; tiers II to IV are every building's, Mossford's tier III and IV asking grave silver, then ember ore and rime crystal (towns 2's table).
+- The world keeps Mossford's tier with the town and sends it in Mossford's save, and the browser puts it on its loadout (`Profile.alchemy`, `Loadout.alchemy`), so Session 477's longer belt and stronger potions now reach the fight once the Alchemist stands.
+- What it gives in the keeper's words ("potions 20% stronger and a belt of 4 of each, wherever you go"), a flask on its hanging sign, a green roof and a stone floor for its inside, ready for the layout to place it.
+- Tests: `rooms.test.ts` (a Mossford room raises the Alchemist from a plot with the road's pay; Hearthwick's refuses), `alchemy.test.ts` (the save's bounds, Mossford only, the world's copy), `village-signs.ts` (five icons, five shapes).
+
+check green (903), test:net green.
+
+**Learned**
+
+- Hearthwick's four stay required in every save and the town's own building is optional, so no save from before needs a migration and every test fixture still types.
+
+**Next**
+
+- Towns 5, the rest: Mossford's own layout, half-ruined (the Shrine, the Store, the Alchemist with its keeper outside the ruin, a strongbox to Marta's stash; no Tavern or Storehouse), which puts the Alchemist where F reaches it; then its Wren menu. Nothing to judge by eye until the layout: no jump yet.
+
+## 2026-12-09: Session 477, the Alchemist's tiers in the fight (Towns 5, part)
+
+**What changed**
+
+- Mossford's Alchemist does what towns.md gives it, in the sim: its tier makes red and blue potions stronger and the belt longer, everywhere the hero goes. Each tier adds `village.alchemistPotencyPerTier` (0.1) to what a potion heals or restores (tier IV: a red potion 0.56 of max health, not 0.4), and every `village.alchemistBeltEvery` (2) tiers the belt holds one more of each colour (3, 4 at II, 5 at IV). Both on the panel. `sim/alchemy.ts` (`beltMax`, `potency`).
+- The tier is the player's own, as the hero is: `Loadout.alchemy` (0 to the top tier, checked for shape and bounds as the save is) and `PlayerState.alchemy`. `readLoadout` caps the belt the loadout brings at that tier's length, `addPlayer` and a potion picked up off the floor likewise, and `drinkPotion` and `drinkBluePotion` give the stronger draught. A friend's Alchemist never fills your belt. Absent is the belt as it always was, so nothing changes until the browser sends a tier.
+- `alchemy.test.ts`: the belt and potency by tier, the server's bounds, a hero joining with the longer belt and both colours healing more.
+
+check green (899), test:net green.
+
+**Learned**
+
+- Drinking runs in `stepPlayer`, so prediction drinks too; the tier rides on `PlayerState` as an optional field (no wire list to add to), so the page heals by the same amount the host does.
+
+**Next**
+
+- Towns 5, the rest: the Alchemist as Mossford's building (its tier in the town's save, its keeper's card, its first build from the road's pay), the browser sending its tier on the loadout; Mossford's own layout (half-ruined, Shrine, Store, strongbox); its Wren menu. Nothing to judge by eye yet: no jump.
+
+## 2026-12-09: Session 476, a friend joining a village jump keeps their own hero (Found in play)
+
+**What changed**
+
+- In a village jump room the table's hero and village now go only to the page that made it (the first hello, whatever it sent) and to any other jump page (a hello that brings the table's village, `jump-<id>`). A friend who joins by code keeps their own hero and their own village save, so they are a visitor there: `village.yours` false, no jump XP for their page to pull into its real `hearthgate.profile.v2`, and no "learn one" cards for the jump's level. Floor jumps are unchanged (everyone plays the table's hero). `RoomRules.isJumpPeer`, `jumpPeers`.
+- A unit test in `jumps.test.ts`: Alpha's jump page plays the table's level-10 hero; Bravo joining with a fresh hero and its own village keeps 0 XP, is told the village is not theirs, and a loadout it sends stays its own; a third jump page gets the table's hero.
+
+check green (896), test:net green.
+
+**Learned**
+
+- The leak was the room's hello replacement reaching every hello, while only the jump page plays on throwaway keys: the joiner's page saves whatever its `PlayerState` carries (`Profile.syncFrom`). The Esc that dropped Bravo out of the room was not traced; it was only seen on the owner's card screen in a jump room, and the critic found the same Esc stays in an ordinary village, which is what Bravo now meets. Worth the critic's rerun.
+
+**Next**
+
+- The critic's rerun of its steps (Alpha `?jump=village-built`, Bravo `?join=<code>`). Towns 5 (Mossford's own place) for the builder.
+- jump: village-built (with a second browser joining by its code: the friend arrives as their own hero, a visitor).
+
 ## 2026-12-09: Session 475, the lag lab on a road stretch (Towns 4, done)
 
 **What changed**

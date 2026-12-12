@@ -4,7 +4,7 @@ import { tuning } from '@hearthgate/shared/config/tuning';
 import { HIRES } from '@hearthgate/shared/sim/henchman';
 import { HENCH_KITS, KIT_CLASS, KIT_STYLE, type HenchKit } from '@hearthgate/shared/sim/classes';
 import type { World } from '@hearthgate/shared/level/arena';
-import { plotSpot, type Building, type InteriorDef, type Villager } from '@hearthgate/shared/level/village';
+import { plotSpot, STRONGBOX_HALF, type Building, type InteriorDef, type VillageDef, type Villager } from '@hearthgate/shared/level/village';
 import { buildingLook } from '@hearthgate/shared/game/villageSave';
 import { createPlayer } from '@hearthgate/shared/sim/player';
 import type { PlayerState } from '@hearthgate/shared/sim/types';
@@ -12,12 +12,12 @@ import { HeroView } from './HeroView';
 import { Nameplate } from './Nameplate';
 import { glowMaterial, type Palette } from './props';
 import type { Trade } from './outfits';
-import { FOUNTAIN, GATEHOUSE, SQUARE_FILL, daisBraziers, lampPosts, signTextureFor, stoneWallUp, type SignIcon } from './signs';
+import { FOUNTAIN, GATEHOUSE, daisBraziers, fillIn, propsIn, lampPosts, signTextureFor, stoneWallUp, type SignIcon } from './signs';
 import { capeTexture } from './faces';
 import { joinLoose, mergeRigidParts } from './merge';
 import { buildBrazier } from './decor';
 import { Skyline } from './Skyline';
-import { CROWD, beatAt, crowdGeometry, crowdMaterial, type CrowdBeat } from './crowd';
+import { beatAt, crowdIn, crowdGeometry, crowdMaterial, type CrowdBeat } from './crowd';
 import { BLOB_LIFT, blobGeometry, blobMaterial } from './EnemyView';
 import { earthTextures, fieldstoneTextures, grassTextures, plankTextures, roofTextures, timberTextures, type TexturePair } from './villageTextures';
 
@@ -73,7 +73,7 @@ interface TierMarks {
 }
 
 /** Each building's hanging sign (look 4). */
-const SIGN_ICONS: Record<Building['id'], SignIcon> = { store: 'sack', tavern: 'mug', storehouse: 'chest', shrine: 'ring' };
+const SIGN_ICONS: Record<Building['id'], SignIcon> = { store: 'sack', tavern: 'mug', storehouse: 'chest', shrine: 'ring', alchemist: 'flask' };
 
 /** The keepers dressed for their trades (look 3), by villager id; Wren is the seer. */
 const KEEPER_TRADES: Partial<Record<string, Trade>> = { storekeeper: 'merchant', innkeeper: 'innkeeper', warden: 'warden' };
@@ -84,6 +84,9 @@ export class VillageView {
   readonly fireSources: THREE.Vector3[] = [];
   private villagers: VillagerFigure[] = [];
   private buildings: readonly Building[] = [];
+  /** The well the square's paths start from, so a later town's dressing flanks its own paths (towns 5). */
+  private well = { x: 0, z: 0 };
+  private half = 0;
   /** The Tavern's hires standing by the hearth (P10), hidden while one is with the party. */
   private hires: { kit: HenchKit; view: HeroView; state: PlayerState }[] = [];
   /** Candle and hearth light in the interiors, wobbling a little each frame. */
@@ -132,11 +135,14 @@ export class VillageView {
     this.buildPalisade(h, level.wallHeight);
     if (tuning.look.villageFills) this.buildStoneWall(h);
     this.buildings = v.buildings;
+    this.well = v.well;
+    this.half = h;
     for (const b of v.buildings) this.buildBuilding(b);
     if (tuning.look.villageFills) this.buildFill();
     if (tuning.look.villageCrowd) this.buildCrowd();
     if (tuning.look.fountain) this.buildFountain(v.well.x, v.well.z, v.well.radius);
     else this.buildWell(v.well.x, v.well.z, v.well.radius);
+    if (v.strongbox) this.buildStrongbox(v.strongbox);
     if (tuning.look.squareLamps) this.buildLamps(h, v.buildings, v.well);
     if (tuning.look.ringDais) this.buildDais(v.portal);
     this.buildWood(h);
@@ -547,6 +553,7 @@ export class VillageView {
       store: [150, 70, 48],
       storehouse: [120, 92, 64],
       tavern: [140, 60, 42],
+      alchemist: [62, 104, 82],
     };
     const roof = new THREE.Mesh(roofGeo, standard(roofTextures(length, span, colour[b.id], b.id.length * 13 + 7), 1.6, 0.8));
     roof.position.set(cx, b.height, cz);
@@ -969,7 +976,7 @@ export class VillageView {
     const icon = SIGN_ICONS[b.id];
     // Along the face from the door: where each front has room (the Tavern's old stag board, the
     // Storehouse's coin, past the end of the store's awning, beside the shrine's arch).
-    const along = { store: 3.5, storehouse: 1.3, tavern: -doorW / 2 - 1.2, shrine: doorW / 2 + 1.1 }[b.id];
+    const along = { store: 3.5, storehouse: 1.3, tavern: -doorW / 2 - 1.2, shrine: doorW / 2 + 1.1, alchemist: 1.3 }[b.id];
     const y = doorH + (b.id === 'shrine' ? 0.6 : 0.55);
     const at = (o: number, dy: number) => new THREE.Vector3(b.door.x, y + dy, b.door.z).addScaledVector(side, along).addScaledVector(out, o);
     const arm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.3), IRON());
@@ -1139,7 +1146,12 @@ export class VillageView {
    * Show each building's tier (P4): its pennants and the numeral on its sign. A building whose ceremony
    * is still raising its scaffold keeps the tier it had until the reveal.
    */
-  setTiers(tiers: Record<Building['id'], number>): void {
+  /** The Hearthgate's seals on the skyline (towns 8), as the player's own save lights them. */
+  setSeals(lights: Parameters<Skyline['setSeals']>[0]): void {
+    this.skyline?.setSeals(lights);
+  }
+
+  setTiers(tiers: Partial<Record<Building['id'], number>>): void {
     for (const [id, m] of this.tierMarks) {
       m.wanted = tiers[id] ?? 1;
       const rite = this.rite;
@@ -1488,6 +1500,31 @@ export class VillageView {
     this.group.add(dais);
   }
 
+  /** A later town's strongbox (towns 5): an iron-bound chest at the collider's size, its lid gold-banded. */
+  private buildStrongbox(b: NonNullable<VillageDef['strongbox']>): void {
+    const box = new THREE.Group();
+    box.name = 'strongbox';
+    const wood = new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.9 });
+    const iron = new THREE.MeshStandardMaterial({ color: 0x3a3d42, metalness: 0.7, roughness: 0.5 });
+    const w = STRONGBOX_HALF.w * 2;
+    const d = STRONGBOX_HALF.d * 2;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(w, 0.6, d), wood);
+    body.position.y = 0.3;
+    const lid = new THREE.Mesh(new THREE.CylinderGeometry(d / 2, d / 2, w, 12, 1, false, 0, Math.PI), wood);
+    lid.rotation.set(0, 0, Math.PI / 2);
+    lid.position.y = 0.6;
+    box.add(body, lid);
+    for (const x of [-w / 2 + 0.12, w / 2 - 0.12]) {
+      const band = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.62, d + 0.04), iron);
+      band.position.set(x, 0.31, 0);
+      box.add(band);
+    }
+    for (const m of box.children) m.castShadow = m.receiveShadow = true;
+    box.position.set(b.x, 0, b.z);
+    box.rotation.y = b.yawDeg * DEG;
+    this.group.add(box);
+  }
+
   private buildWell(x: number, z: number, radius: number): void {
     const ring = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 1.05, 0.9, 20, 1, true), standard(fieldstoneTextures(radius * 6, 0.9), 2));
     ring.position.set(x, 0.45, z);
@@ -1588,7 +1625,7 @@ export class VillageView {
     // The shrine's lanterns light with the windows as the day darkens, in the portal's violet.
     const violet = new THREE.MeshStandardMaterial({ color: 0x2a2038, emissive: 0x9a6cff, emissiveIntensity: tuning.villageLook.windowGlow, roughness: 0.4 });
     this.windows.push(violet);
-    for (const f of SQUARE_FILL) {
+    for (const f of fillIn({ buildings: this.buildings, well: this.well }, this.half)) {
       const m = this.tierMarks.get(f.building);
       if (!m) continue;
       const g = new THREE.Group();
@@ -1684,7 +1721,7 @@ export class VillageView {
    * shared vertex-coloured material and a blob under it, shown from its building's tier up as the furniture is.
    */
   private buildCrowd(): void {
-    CROWD.forEach((beat, i) => {
+    crowdIn({ buildings: this.buildings, well: this.well }).forEach((beat, i) => {
       const m = this.tierMarks.get(beat.building);
       if (!m) return;
       const root = new THREE.Group();
@@ -1772,16 +1809,17 @@ export class VillageView {
       mesh.castShadow = true;
       this.group.add(mesh);
     };
-    barrel(10.4, -0.4);
-    barrel(10.6, 0.5);
-    crate(10.5, -8.2, 0.8, 0.3);
-    crate(-10.4, -0.6, 0.9, -0.2);
-    crate(-10.5, 0.4, 0.6, 0.5);
-    barrel(-10.4, -8.4);
-    const bench = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.45, 2.2), wood);
-    bench.position.set(-7.4, 0.225, 9);
-    bench.castShadow = true;
-    this.group.add(bench);
+    for (const p of propsIn({ buildings: this.buildings, well: this.well })) {
+      if (p.kind === 'barrel') barrel(p.x, p.z);
+      else if (p.kind === 'crate') crate(p.x, p.z, p.s, p.yaw);
+      else {
+        const bench = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.45, p.s), wood);
+        bench.position.set(p.x, 0.225, p.z);
+        bench.rotation.y = p.yaw;
+        bench.castShadow = true;
+        this.group.add(bench);
+      }
+    }
   }
 }
 
@@ -1796,6 +1834,7 @@ const INTERIOR_STYLE: Record<Building['id'], { floor: 'plank' | 'stone'; floorTi
   store: { floor: 'plank', floorTint: 0xb89a7a, walls: 'timber', wallTint: 0xe0d0b8 },
   storehouse: { floor: 'stone', floorTint: 0x8a8a90, walls: 'plank', wallTint: 0x8a7a68 },
   tavern: { floor: 'plank', floorTint: 0x9a7452, walls: 'timber', wallTint: 0xb89878 },
+  alchemist: { floor: 'stone', floorTint: 0x7a8a7e, walls: 'timber', wallTint: 0xc8d0b8 },
 };
 
 // Made once each the first time an interior asks: the materials its props share.

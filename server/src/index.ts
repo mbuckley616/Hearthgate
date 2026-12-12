@@ -14,8 +14,12 @@ app.get("/health", (_req, res) => {
 });
 
 const httpServer = http.createServer(app);
+// Colyseus cuts a client that misses two pings 3 s apart. A browser that is not running its page reads
+// nothing from its socket, pong included, so one long frame (a slow machine building Mossford's square on
+// the welcome, the critic's 10 Dec friend) was a disconnect and a village of their own. Five misses lets a
+// page stall about 15 s; a closed tab still says so at once, and only a vanished network waits that long.
 const gameServer = new Server({
-  transport: new WebSocketTransport({ server: httpServer })
+  transport: new WebSocketTransport({ server: httpServer, pingInterval: 3000, pingMaxRetries: 5 })
 });
 
 // Play makes a village (solo is a village of one) and a code joins any room by id. A village's ring starts a

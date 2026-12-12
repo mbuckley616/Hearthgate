@@ -127,7 +127,7 @@ describe('rooms that need jumping (D6, Michael 30 Oct: A)', () => {
       expect(p.hp).toBeCloseTo(100 - 100 * tuning.lava.burnFracPerS * 2, 6);
     });
 
-    it('spares a hero in the air, a henchman, and one who steps off', () => {
+    it('spares a hero in the air and one who steps off, and burns a henchman (Michael, 7 Dec)', () => {
       const { s, p } = standing();
       p.grounded = false;
       p.y = strip.y + 0.8;
@@ -138,8 +138,10 @@ describe('rooms that need jumping (D6, Michael 30 Oct: A)', () => {
       p.grounded = true;
       p.y = strip.y;
       stepLava(s, world, DT);
-      expect(p.hp).toBe(100);
+      expect(p.hp).toBeLessThan(100);
       p.henchman = undefined;
+      p.hp = 100;
+      delete p.burn;
       stepLava(s, world, DT);
       expect(p.hp).toBeLessThan(100);
       expect(p.burn).toBeGreaterThan(0);
