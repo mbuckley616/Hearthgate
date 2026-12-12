@@ -2,6 +2,21 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-12: Session 496, rebindable controls, part one: the player's own bindings (Michael's 7 Dec)
+
+**What changed**
+
+- `client/src/input/rebind.ts`: a player's control changes as overrides of the play actions only (`REBINDABLE`: attack, block, dodge, sprint, Space's jump-or-use, interact, the three abilities, both potions, lock-on, bag, hero screen, next weapon, map), per device, kept under `hearthgate.controls.v1` and written into `keyboardBindings` and `gamepadBindings` in place by `applyOverrides`, so the two sources, the prompts and the controls picture read them unchanged. `rebind` makes an action just the new key or button and takes it off any other play action that had it; Escape, the walk and look keys, Start and the menus' own actions can never be bound, so a rebind cannot lose the way out of a menu, and the pad's shared menu buttons are untouched. `readOverrides` checks a stored copy for shape and drops what is wrong. `main.ts` applies the stored overrides before the game starts.
+- `tests/rebind.ts` (in check): dodge off Ctrl onto Alt (Michael's case), one key one play action, the forbidden inputs, the pad's A taken from interact with B still backing out, defaults restored, and a stored copy checked.
+
+**Learned**
+
+- The tables are live objects every reader already shares, so writing overrides into them in place is the whole wiring; only `GAME_KEYS` (full screen's key lock) is computed once at load and will not see a newly bound letter until the next load.
+
+**Next**
+
+- Part two: the Controls list in the pause menu (each play action, its key and pad button, Enter or A to press a new one, a reset), keyboard and pad first, 48 px rows, then `GAME_KEYS` recomputed on a change. No jump until the menu exists.
+
 ## 2026-12-12: Session 495, the down timer never counts below zero (the runner's glide clip)
 
 **What changed**
