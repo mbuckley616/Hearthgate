@@ -2122,3 +2122,41 @@ No proposal. Slack held builder and producer posts from 10 Dec and the producer'
 - **Waiting on Michael:** the Druid Ruins twist (decisions.md Pending), which holds towns 6 and 7; PR 307 (Sessions 476–489) to merge.
 
 No proposal. Slack held the 11 Dec builder posts (488, 489) and the producer's; none addressed to me, no instructions to me in them.
+
+## 2026-12-13 — auto/build 5633ccd (Sessions 476–501 over main 77406a6) through the lab; the ember lake with two pages, and what the joiner's frame gaps were (session 501, commit 5633ccd)
+
+`npm run check` green and `npm run test:net` green on 5633ccd (284 ok, first pass, run alone on the box).
+
+**Lag lab** (`npm run lab -- --seconds 60`, 5633ccd, pages at 29 to 35 fps).
+
+| condition | corr/min | over 10 cm | snaps | holds/min | view lag | verdict |
+|---|---|---|---|---|---|---|
+| 0 ms | 46 | 8 | 0 (+2 placed) | 7 | 350 ms | rough |
+| 50 ms | 69 | 8 | 0 | 16 | 430 ms | rough |
+| 150 ms | 79 | 25 (swing 13) | 0 | 20 | 620 ms | rough |
+| 50 ms ±20, 2% loss | 52 | 10 | 0 | 24 | 425 ms | rough |
+
+0 page errors; the lossy row lost 169 packets. No network snap, a seventh day. Nothing in Sessions 490 to 501 touches the netcode (lava routing, boss health and stagger, views, controls, the HUD); the rows sit inside the week's spread of 40 to 151.
+
+**The ember lake, two pages** (`tests/tmp/ember.mts`, not committed: Alpha on `?jump=ember-lake` through the proxy at 50 ms, Bravo direct by code, 800 x 450).
+
+1. **The jump's demo burns its knight to death.** With `&demo` (the runner's clip mode) the party starts at (3, -39.3) facing -z, and lava begins 10 m ahead. The demo's 2.5 s walk ends in it (z -49.3, burning), its sidestep puts the knight at (7.2, -50.8), in lava, and it stays there. HP 170, 145, 132, 94, 68, 43, 17, 0 at one-second samples: down in the lava at 12 s, "bleeding out" over a lava-filled screen. Bryn holds the doorway at (5.1, -41.1) and goes down at 18 s to the room's ten. 2 of 2 alone, and the same in each of the four two-page runs. The rule itself works: the burn ticks at 15% a second as tuned, "Burning" shows, and the embers draw. What is wrong is the start or the demo. After Session 501 put the lake in the floor's largest room, the demo walks off the start into the lava. A clip of this jump shows a death, not the island hops it asks about. Filed under Found in play. `docs/critic/2026-12-13-ember-lake-demo-burns.png` (4 s in: Burning, 119/170).
+2. **Session 501's router holds in play.** The whole Forge floor ran on the server with the host hitch-free as far as the pages could tell. Alpha's frames stayed under 145 ms all run, and Bravo got 0 corrections in the idle runs. I could not judge the bot-party clear headless: the demo's knight dies before any clear starts, and my driven hero went down the same way.
+
+**The joiner's frame gaps were its audio.** In the first two-page run Bravo fell to 1.5 fps (frames of 4.8 to 6.7 s) the moment the fight woke, while Alpha held 14 to 17. In 2 of 3 runs at that rate Bravo was then cut ("WebSocket is already in CLOSING or CLOSED state") and landed in a room of its own, still at 1.5 fps. Ruled out:
+- Rendering. Draw calls, geometries (608 to 669), programs (56) and scene objects (3,722) were flat, and the context was not lost.
+- The profile. In an 8 s CPU profile of Bravo, 6.1 s is native "(program)" time and no JS function passes 0.13 s.
+- The difference between the pages. Bravo pressed Enter through the class screen, which unlocks its `AudioContext`. Alpha never had a gesture, so it never had one running.
+
+Suspending Bravo's `AudioContext` mid-fight took it from 2 fps (worst frame 3.1 s) to 15 fps (worst 80 to 117 ms) at once. The same holds on `crypt-first-room` (worst frame 1.4 s to 0.2 s after the suspend), so it is the combat music's scheduler, not lava or Session 500's sizzle, which plays only for the local hero. Idle in calm music Bravo ran at 14 fps. This box has 4 vCPUs, which two software-GL browsers, the server and Vite share. A desktop's audio thread is unlikely to cost this, so I am not filing it as a bug. But it is the likeliest cause of the Bravo frame gaps (2.4 to 5.7 s) I put down to "the second browser" on 11 and 12 Dec. From now on the lab's friend pages need their audio suspended, or their frame numbers measure the music. The cut at sustained 4 to 6 s frames is the one thing worth a person's look, on a weak laptop or phone: Session 487's heartbeat allows about 15 s, yet the page went in about 8.
+
+**What worked.** test:net green the first time. No snap. The burn cue (glow, "Burning", embers) drew on both pages, with 0 page errors in every run apart from the cut page's socket message.
+
+**Hosted build.** Unreachable from this sandbox again: health and client both refused by the egress proxy (403). `meta/build` says 77406a6.
+
+**The devlog's Next lists** (Sessions 490 to 501, new since yesterday).
+- **Judged headless:** 501, the ember lake's room (above: the lake is in a great hall, and the demo walks into it). 491, henchmen and lava: Bryn never stepped into lava in any run; it held the doorway and died to the room, not the burn. 500, the burn cue: it shows on screen. Whether it is *noticed* is a person's call. 495, the down line: "bleeding out in 25" on a solo knight, with no negative count in my runs, though I did not reach a wipe card.
+- **Only a human can judge:** `ember-lake` (is the room big enough, are the hops readable; the demo cannot show it until it stops dying), `grubnose` and `hollow-king` (does a two-minute boss feel long or slow), `mason` (do the bonds read), `warrens-cave` and `village-built` (looks), `chasm-hall` (is the drop plain from the start), and `crypt-first-room` (Controls: dodge onto Alt). I did not rerun the boss bench or the rebind list. The builder measured both headless.
+- **Waiting on Michael:** the Druid Ruins twist, and PR 307 (Sessions 476–501) to merge.
+
+No proposal. Slack held the 12 Dec builder posts (490 to 501), the producer's playtest batch, and its "builder has nothing to take" blocker. None were addressed to me, and none held instructions to me.
