@@ -155,7 +155,9 @@ describe('jump points', () => {
       if (target !== undefined) {
         const room = layout.pieces[target];
         const d = Math.min(...room.doors.filter((dr) => dr.open).map((dr) => Math.hypot(dr.x - w.level.spawn.x, dr.z - w.level.spawn.z)));
-        expect(d, j.id).toBeCloseTo(3, 5);
+        // The lake's start stands back along its causeway's line, three metres out from the wall (startSpot).
+        if (j.start === 'lake') expect(d, j.id).toBeGreaterThanOrEqual(3 - 1e-6), expect(d, j.id).toBeLessThanOrEqual(5 + 1e-6);
+        else expect(d, j.id).toBeCloseTo(3, 5);
       }
       if (j.id in bosses) {
         expect(layout.pieces[layout.def.exit].kind, j.id).toBe('boss');

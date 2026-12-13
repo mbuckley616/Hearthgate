@@ -378,6 +378,18 @@ function startSpot(
   const door = doors[0]?.d;
   if (!door) return null;
   const out = SIDE_DIR[door.side];
+  if (start === 'lake' && set === target.id) {
+    // The ember lake's causeway runs from the doorway to the room's middle (`placeLake`), seldom straight
+    // in: a party facing square through the door walked off its side into the lava within a few metres
+    // (the critic, 13 Dec, the jump's demo). Stand on the causeway's line, behind the doorway, facing along it.
+    const mid = openMiddle(target);
+    const len = Math.hypot(mid.x - door.x, mid.z - door.z) || 1;
+    const dx = (mid.x - door.x) / len;
+    const dz = (mid.z - door.z) / len;
+    // Back along the line until three metres out from the wall, no further than five along it.
+    const back = Math.min(5, 3 / Math.max(0.6, -(dx * out.x + dz * out.z)));
+    return { x: door.x - dx * back, z: door.z - dz * back, yawDeg: (Math.atan2(dx, dz) * 180) / Math.PI };
+  }
   return { x: door.x + out.x * 3, z: door.z + out.z * 3, yawDeg: (Math.atan2(-out.x, -out.z) * 180) / Math.PI };
 }
 

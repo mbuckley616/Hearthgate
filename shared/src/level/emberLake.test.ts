@@ -14,6 +14,8 @@ import { EMBER_HOP, placeLake, type EmberLake } from './emberLake';
 import { EMBER_LAKE_TITLE, floorLevel, openMiddle, type PieceInfo, type Rect } from './floor';
 import type { FloorSpec } from './generate';
 import { lavaAt, lavaWaypoint } from './lava';
+import { jumpById, jumpFloorOptions } from '../game/jumps';
+import { floorSpecFor, readRunPlan } from '../game/runPlan';
 import { KIT } from './kit';
 
 // Dungeon scale 4's ember lake (`docs/dungeon-scale.md`, Michael, 4 Dec, A): the Forge-Depths' fight
@@ -213,5 +215,43 @@ describe('the ember lake (dungeon scale 4)', () => {
       expect(host.sim.floor!.cleared, `room ${room.id}`).toContain(room.id);
     }
     expect(cleared).toBe(4);
+  });
+});
+
+describe('the ember-lake jump (the critic, 13 Dec: its demo walked the knight into the lava)', () => {
+  it('starts on the causeway line facing along it, and its demo keeps to the stone', () => {
+    const j = jumpById('ember-lake')!;
+    const plan = readRunPlan(jumpFloorOptions(j));
+    plan.type = j.run.type;
+    const level = floorLevel({ ...floorSpecFor(plan, j.floor), start: j.start });
+    const lake = level.dungeon!.emberLake!;
+    const room = level.dungeon!.pieces[lake.piece];
+    const world = buildWorld(level);
+    const state: SimState = createSimState(level, [], world);
+    const hero = createPlayer('p1', level.spawn.x, level.spawn.z, 0);
+    hero.y = groundHeight(world, hero.x, hero.z);
+    hero.maxHp = hero.hp = 100;
+    state.players.push(hero);
+    // The camera starts at the spawn's heading (Game), so the stick's forward is the way the spawn faces.
+    const yaw = (level.spawn.yawDeg * Math.PI) / 180;
+    const f = { x: Math.sin(yaw), z: Math.cos(yaw) };
+    const r = { x: -f.z, z: f.x };
+    let t = 0;
+    let wasDown = false;
+    for (const d of j.demo) {
+      for (let k = 0; k < Math.round(d.s / DT); k++, t++) {
+        const [mx, my] = d.move ?? [0, 0];
+        const cmd = { ...idleCommand(), moveX: f.x * my + r.x * mx, moveZ: f.z * my + r.z * mx, aimX: f.x, aimZ: f.z, attack: !!d.attack && t % 30 === 0, attackHeld: !!d.attack, block: !!d.block, dodge: !!d.dodge && k === 0 };
+        stepPlayer(hero, cmd, DT, world, state);
+        stepLava(state, world, DT);
+        if (lavaAt(lake.lava, hero.x, hero.y, hero.z)) wasDown = true;
+      }
+    }
+    expect(wasDown, `in lava at (${hero.x.toFixed(1)}, ${hero.z.toFixed(1)})`).toBe(false);
+    expect(hero.hp).toBe(100);
+    // It reached the lake: on the stone round the middle, or most of the way along the causeway to it.
+    const mid = openMiddle(room);
+    const door = { x: level.spawn.x, z: level.spawn.z };
+    expect(Math.hypot(hero.x - mid.x, hero.z - mid.z)).toBeLessThan(Math.hypot(door.x - mid.x, door.z - mid.z) * 0.35);
   });
 });

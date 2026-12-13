@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-13: Session 502, the ember-lake jump starts on its causeway (the critic, 13 Dec)
+
+**What changed**
+
+- `?jump=ember-lake` now starts on the causeway's line. The causeway runs from the doorway to the lake's middle (`placeLake`), at an angle. The start used to stand three metres out from the doorway, facing square through it, so a forward walk left the causeway within about 8 m and ran into lava. Since Session 501 moved the lake to the great hall, that is what the demo did: the knight burned from 170 to 0 in 12 s. `startSpot` now handles the lake differently: it stands behind the doorway on the line from the doorway to the middle (three metres out from the wall, never more than five along the line) and faces along that line. On the jump's floor that is (4.8, -39.3), facing towards the middle at (-5, -57).
+- The jump has its own demo, `CAUSEWAY_AND_FIGHT`. It walks 2.5 s down the causeway, alternates attacks and blocks on the stone round the middle, steps back 0.8 s, and attacks again. There is no sidestep: on a causeway 3.5 m wide, a sidestep lands in lava.
+- `emberLake.test.ts` plays the jump's demo as a player's stick would, from the spawn's heading. The hero never touches lava, keeps 100 of 100 hp, and ends within a third of the start's distance from the middle. On the old start the same test is in lava at (3.0, -50.8), the critic's spot. `jumps.test.ts`: the lake's start is 3 to 5 m from its doorway.
+
+**Learned**
+
+- With nothing to stop it, a light string carries the hero about 3 m forward over 1.5 s. Two strings and a 3.5 s walk took the knight off the far side of the plaza into the lake. The demo walks 2.5 s and backs up before its last string.
+- Not fixed here: Bryn, the henchman, holds the doorway and goes down to the room's ten (the critic's 18 s). That is the fight's size against a level 8 pair, not the lava.
+
+**Next**
+
+- The After E1 section has no builder item left without a (local), (Michael) or unanswered (design) mark. Towns 6 waits on the Druid Ruins twist. jump: ember-lake (with `&demo`, the knight should reach the middle and fight there, not burn).
+
 ## 2026-12-12: Session 501, the ember lake in the floor's largest room (Michael's 7 Dec `ember-lake`, its room half)
 
 **What changed**

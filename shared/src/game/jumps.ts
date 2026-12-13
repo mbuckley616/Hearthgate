@@ -100,6 +100,22 @@ const PARTY = (level: number): JumpPoint['henchmen'] => [
   { style: 'staff', level },
 ];
 
+/**
+ * Along the ember lake's causeway to the stone in its middle and fight there: no sidestep, which on a
+ * causeway 3.5 m wide is a step into the lava (the critic, 13 Dec: WALK_IN_AND_FIGHT burned its knight).
+ */
+const CAUSEWAY_AND_FIGHT: DemoStep[] = [
+  { s: 1 },
+  { s: 2.5, move: [0, 1] },
+  { s: 1.5, attack: true },
+  { s: 1, block: true },
+  { s: 1.5, attack: true },
+  { s: 1, block: true },
+  // A light string steps forward with nothing to stop it: back up the causeway rather than off the plaza.
+  { s: 0.8, move: [0, -1] },
+  { s: 1.5, attack: true },
+];
+
 /** Walk in and look round: for a room with no fight in it. */
 const WALK_IN_AND_LOOK: DemoStep[] = [{ s: 1 }, { s: 3, move: [0, 1] }, { s: 2, move: [0.6, 0.4] }, { s: 2, move: [-0.6, 0.4] }, { s: 1 }];
 
@@ -377,7 +393,7 @@ export const JUMPS: readonly JumpPoint[] = [
     start: 'lake',
     hero: KNIGHT(8, 'iron'),
     henchmen: [{ style: 'bow', level: 8 }],
-    demo: WALK_IN_AND_FIGHT,
+    demo: CAUSEWAY_AND_FIGHT,
   },
   {
     id: 'height-gallery',
