@@ -370,6 +370,10 @@ export interface EnemyState {
   rallyUntil?: number;
   /** The Briar Heart's bark (towns 6) stands open until this sim time, after a Thorn lash string: hits land at `briarHeart.barkOpenTaken`. */
   barkOpenUntil?: number;
+  /** The Briar Heart may roll its next Root ring from this sim time (towns 6). Absent: `ringFirstMs` into the fight. */
+  ringAt?: number;
+  /** Heroes its rolling Root ring has already reached (judged once each); absent outside one. */
+  ringHit?: string[];
   /** A Goblin Chieftain (E1i) may cry its war cry again from this sim time. Absent: whenever a goblin is in reach. */
   cryAt?: number;
   /** A Scout's mark (the builds pass): party hits on it deal more and fill the Scout's Flow until `until`. */

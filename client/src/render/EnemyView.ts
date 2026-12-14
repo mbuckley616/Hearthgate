@@ -2007,6 +2007,11 @@ export class EnemyView {
           }
           case 'slash1':
             return into(P.raise, P.smash, t / (b.lashActiveMs / 1000), easeOut);
+          // The Root ring: arms up as the circle grows under it, down into the floor as it rolls.
+          case 'chant':
+            return into(this.from, P.raise, t / ((b.ringTelegraphMs / 1000) * 0.8));
+          case 'slam':
+            return into(P.raise, P.smash, t / 0.2, easeOut);
         }
         break;
       }
@@ -2095,6 +2100,7 @@ export function windupProgress(e: EnemyState): number {
   }
   if (e.kind === 'briarHeart') {
     const b = tuning.briarHeart;
+    if (e.ai === 'chant') return clamp01(t / (b.ringTelegraphMs / 1000));
     return e.ai === 'windup' ? clamp01(t / ((e.chain ? b.lashNextMs : b.lashTelegraphMs) / 1000)) : 0;
   }
   if (e.kind === 'mason') {

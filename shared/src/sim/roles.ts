@@ -139,7 +139,7 @@ export function telegraphColour(e: { kind: EnemyKind; attack: string; armour?: n
   if (e.kind === 'grubnose') return e.attack === 'sling' ? 'projectile' : e.attack === 'rush3' ? 'heavy' : 'strike';
   if (e.kind === 'mason') return e.attack === 'hod' ? 'heavy' : e.attack === 'grout' ? 'magic' : 'strike';
   // The Briar Heart (towns 6): its Thorn lash a strike, blockable, no rim.
-  if (e.kind === 'briarHeart') return 'strike';
+  if (e.kind === 'briarHeart') return e.attack === 'roots' ? 'magic' : 'strike';
   if (role === 'boss') return e.attack === 'sweep' ? 'strike' : 'heavy';
   return ROLES[role].tell;
 }
@@ -155,6 +155,7 @@ export function lowTelegraph(e: { kind: EnemyKind; attack: string; ai: string; t
   if (e.kind === 'warden') return e.ai === 'sweepWindup' || e.ai === 'slamWindup';
   if (e.kind === 'gravehand') return e.attack === 'knuckles' || e.attack === 'sweep';
   if (e.kind === 'mason') return e.attack === 'string' && e.tele.shape === 'circle';
+  if (e.kind === 'briarHeart') return e.attack === 'roots';
   if (e.kind === 'wardstone' || e.kind === 'lootPile') return false;
   return roleOf(e.kind) === 'heavy' && e.ai === 'slamWindup';
 }
@@ -171,7 +172,6 @@ export function attackType(e: { kind: EnemyKind; attack: string }): DamageType {
     case 'wolf':
     case 'bandit':
     case 'thornling':
-    case 'briarHeart':
     case 'cutter':
     case 'ghoul':
       return 'edge';
@@ -205,6 +205,8 @@ export function attackType(e: { kind: EnemyKind; attack: string }): DamageType {
       return e.attack === 'sling' ? 'pierce' : e.attack === 'string' ? 'edge' : 'blunt';
     case 'mason':
       return e.attack === 'grout' ? 'magic' : 'blunt';
+    case 'briarHeart':
+      return e.attack === 'roots' ? 'magic' : 'edge';
     case 'wardstone':
     case 'lootPile':
     case 'mortarGuard':

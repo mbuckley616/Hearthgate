@@ -2,6 +2,21 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-14: Session 515, the Briar Heart's Root ring (towns 6, the Ruins' boss, part two)
+
+**What changed**
+
+- The Root ring, the Ruins' twist as the Heart's main weapon (`bosses.md` 2.6): 4 s into its fight and every 9 s after, with a hero on its floor within 10 m, it raises its arms over a violet circle at its feet (900 ms, magic, the jump icon: `lowTelegraph`), then a wave rolls out along the floor at 6 m/s to 10 m, the drawn circle growing with it. A hero the front reaches on the ground takes 8 magic and is Rooted 1.5 s (`rootHero`); one in the air over it clears it. Each hero is judged once, as the front a lag grace behind the drawn one reaches them (`ringHit`, as the King's circles land after the grace), and only within 1 m of the front (`ringBand`), so a hero who lands behind it or walks in after it has passed is spared. On the panel: radius, speed, wind-up, damage, the time between.
+- Gate: `briarHeart.test.ts`, three more: the first ring no sooner than `ringFirstMs`, a grounded hero 7 m off Rooted and hurt no sooner than the circle, the wave's travel and the grace; a hero leaping as the circle shows is neither Rooted nor hurt; a hero stood at 3 m after the front has passed is not caught.
+
+**Learned**
+
+- A hero already in the air (over `LEVEL_GAP`) when the ring would start does not start one: the Heart means a hero on its floor, as every enemy's level check does. Judging the airborne with that same check would have skipped them and then caught them on landing, which is what the band is for.
+
+**Next**
+
+- The Briar Heart, part three: phase 1's seed volleys at the two farthest heroes, and a hall to stand it in with a jump; then the stones and adds, uprooted, the drops.
+
 ## 2026-12-14: Session 514, the Briar Heart's root, bark and Thorn lash (towns 6, the Ruins' boss, part one)
 
 **What changed**

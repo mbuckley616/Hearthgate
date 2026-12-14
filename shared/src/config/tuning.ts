@@ -2739,6 +2739,21 @@ export const tuning = {
     lashDamage: 16,
     lashPush: 1.5,
     lashRecoveryMs: 900,
+    /**
+     * The Root ring: a violet circle at its feet for `ringTelegraphMs`, then a wave rolling out along
+     * the floor at `ringSpeed` to `ringRadius`; low, so a jump clears it, and a hero it reaches on the
+     * ground is Rooted (`rootHero`) and takes `ringDamage`. The first `ringFirstMs` into the fight, then
+     * every `ringEveryMs`.
+     */
+    ringRadius: 10,
+    ringSpeed: 6,
+    /** How deep the rolling front is: a hero this far behind it has been passed. */
+    ringBand: 1,
+    ringTelegraphMs: 900,
+    ringDamage: 8,
+    ringFirstMs: 4000,
+    ringEveryMs: 9000,
+    ringRecoveryMs: 600,
     /** Between one string and the next (its cooldown). */
     cooldownMs: 2200,
     spawnMs: 1200,
@@ -5158,6 +5173,11 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'briarHeart.lashDamage': [0, 80, 1],
   'briarHeart.lashArcDeg': [20, 200, 5],
   'briarHeart.cooldownMs': [500, 10000, 100],
+  'briarHeart.ringRadius': [2, 25, 0.5],
+  'briarHeart.ringSpeed': [1, 20, 0.25],
+  'briarHeart.ringTelegraphMs': [200, 3000, 50],
+  'briarHeart.ringDamage': [0, 60, 1],
+  'briarHeart.ringEveryMs': [1000, 30000, 250],
   'mason.wardstones': [0, 6, 1],
   'mason.stringTelegraphMs': [300, 3000, 50],
   'mason.stringNextMs': [100, 2000, 50],

@@ -2429,10 +2429,21 @@ function heartBrain(state: SimState, world: World, e: EnemyState, target: Player
   if (!target) return still;
   const toTarget = Math.atan2(target.x - e.x, target.z - e.z);
   const dist = Math.hypot(target.x - e.x, target.z - e.z);
+  // The first ring comes `ringFirstMs` after it first has a hero to mean.
+  if (e.ringAt === undefined) e.ringAt = state.time + b.ringFirstMs / 1000;
   switch (e.ai) {
     case 'chase': {
       e.yaw = turnToward(e.yaw, toTarget, b.turnRateDeg * DEG * edt);
       if (e.cooldown > 0 || Math.abs(target.y - e.y) >= LEVEL_GAP) break;
+      const inRing = state.players.some((p) => p.mode !== 'down' && Math.hypot(p.x - e.x, p.z - e.z) <= b.ringRadius && Math.abs(p.y - e.y) < LEVEL_GAP);
+      if (state.time >= e.ringAt && inRing) {
+        e.attack = 'roots';
+        delete e.chain;
+        setAi(e, 'chant');
+        e.tele = { shape: 'circle', x: e.x, z: e.z, radius: b.ringRadius, yaw: 0, arcDeg: 360 };
+        telegraphed(state, e);
+        break;
+      }
       const facing = Math.abs(wrapAngle(toTarget - e.yaw)) < 40 * DEG;
       if (facing && dist <= b.lashRange + b.radius) {
         e.attack = 'lash';
@@ -2479,6 +2490,41 @@ function heartBrain(state: SimState, world: World, e: EnemyState, target: Player
         e.recoverTime = b.lashRecoveryMs / 1000;
       }
       break;
+    case 'chant':
+      // The circle at its feet, then the ring rolls: `slam` while it spreads.
+      if (e.aiTime >= b.ringTelegraphMs / 1000) {
+        setAi(e, 'slam');
+        e.ringHit = [];
+        e.tele = { shape: 'circle', x: e.x, z: e.z, radius: 0, yaw: 0, arcDeg: 360 };
+        state.events.push({ kind: 'enemySlam', enemyId: e.id, x: e.x, z: e.z, radius: b.ringRadius, boss: true });
+      }
+      break;
+    case 'slam': {
+      // The front drawn where it is; a hero is judged once the front a lag grace behind it reaches them,
+      // as the King's circles land after the grace, so a jump on time on their screen clears it.
+      e.tele.radius = Math.min(b.ringRadius, b.ringSpeed * e.aiTime);
+      const judged = Math.min(b.ringRadius, b.ringSpeed * (e.aiTime - tuning.coop.lagGraceMs / 1000));
+      const hit = e.ringHit ?? (e.ringHit = []);
+      for (const p of state.players) {
+        // A hero on a ledge is out of its reach; one in the air over the floor is judged (and clears it).
+        if (hit.includes(p.id) || p.mode === 'down' || (p.grounded && Math.abs(p.y - e.y) >= LEVEL_GAP)) continue;
+        // Only the front: a hero who landed behind it, or walks in after, is past the wave.
+        const d = Math.hypot(p.x - e.x, p.z - e.z) - tuning.movement.radius;
+        if (d > judged || d < judged - b.ringBand) continue;
+        hit.push(p.id);
+        if (tuning.debug.passiveEnemies || heroInvulnerable(p) || clearsLow(p, e.y)) continue;
+        hurtHero(state, p, { damage: hitDamage(e, b.ringDamage), fromX: e.x, fromZ: e.z, enemyId: e.id, late: true, ...typed('magic') });
+        rootHero(state, p);
+      }
+      if (judged >= b.ringRadius) {
+        delete e.ringHit;
+        e.tele.shape = 'none';
+        e.ringAt = state.time + b.ringEveryMs / 1000;
+        setAi(e, 'recover');
+        e.recoverTime = b.ringRecoveryMs / 1000;
+      }
+      break;
+    }
   }
   return still;
 }
