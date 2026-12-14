@@ -70,6 +70,8 @@ export class Hud {
   /** Focus (B7): a line under the belt while a run's floors have been one style's. */
   /** Chilled (E1d): a line under the bars while it lasts, with the seconds left. */
   private chill = document.createElement('div');
+  private rooted = document.createElement('div');
+  private shownRooted = -1;
   private shownChill = -1;
   /** Held in the Gravehand's grip (H2): how to get out, and the presses on the beat so far. */
   private held = document.createElement('div');
@@ -114,6 +116,7 @@ export class Hud {
     bars.className = 'hud-bars';
     this.draught.className = 'hud-draught';
     this.chill.className = 'hud-chill';
+    this.rooted.className = 'hud-rooted';
     this.held.className = 'hud-held';
     this.level.className = 'hud-level';
     this.levelXp.className = 'hud-level-xp';
@@ -125,7 +128,7 @@ export class Hud {
     const face = document.createElement('div');
     face.className = 'hud-portrait-wrap';
     face.append(this.portrait, this.crest, this.levelBadge, xpTrack);
-    bars.append(this.level, hp, this.magicka, this.pips, this.draught, this.chill, this.held);
+    bars.append(this.level, hp, this.magicka, this.pips, this.draught, this.chill, this.rooted, this.held);
     this.root.append(face, bars);
     // Top left, first in the corner's column: the party's frames go under it (`corner.ts`).
     topLeftColumn().prepend(this.root);
@@ -379,6 +382,13 @@ export class Hud {
       this.shownChill = chill;
       this.chill.style.display = chill > 0 ? 'block' : 'none';
       this.chill.textContent = `❄ Chilled  ·  slowed, no sprint  ·  ${chill}`;
+    }
+    // Rooted (towns 6): tenths, since it is short and the answer (a jump) is wanted now.
+    const rooted = p.rooted === undefined ? 0 : Math.ceil(p.rooted * 10) / 10;
+    if (rooted !== this.shownRooted) {
+      this.shownRooted = rooted;
+      this.rooted.style.display = rooted > 0 ? 'block' : 'none';
+      this.rooted.textContent = `Rooted  ·  jump to tear free  ·  ${rooted.toFixed(1)}`;
     }
     const potions = p.potions ?? 0;
     if (potions !== this.shownPotions) {

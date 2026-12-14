@@ -254,6 +254,11 @@ export class Sfx {
           // Caught in it: a brittle crack for the Chilled hero, quieter for a teammate.
           this.crackle(ev.playerId === localId ? 0.35 : 0.12);
           break;
+        case 'rooted':
+          // Held by the vines: a low creak of wood, quieter for a teammate.
+          this.tone('sawtooth', 140, 90, 0.3, ev.playerId === localId ? 0.08 : 0.03);
+          this.noiseBurst('lowpass', 600, 300, 0.7, 0.25, ev.playerId === localId ? 0.12 : 0.04);
+          break;
         case 'freeze':
           if (hits++ < 3) this.crackle(0.25);
           break;

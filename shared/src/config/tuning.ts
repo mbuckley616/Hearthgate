@@ -1052,6 +1052,15 @@ export const tuning = {
    * their health a second, paid in pulses; one in the air does not. The server's alone, as hits are.
    */
   /** Chill on a hero (E1d, Michael's A, 4 Nov): a Wraith's circle slows, nothing more. */
+  /**
+   * Rooted (towns 6, the Druid Ruins' twist; Michael's A, 14 Dec): a Rooted Cultist's vine circle holds
+   * a hero's feet. No walking and no rolling; swings, blocks, abilities and potions still work, and a
+   * jump tears free at once. A second root restarts the clock.
+   */
+  rooted: {
+    durationS: 1.5,
+  },
+
   chill: {
     /** The share of speed it takes. */
     slow: 0.35,
@@ -4583,6 +4592,7 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'launch.arcSeconds': [0.1, 1.5, 0.05],
   'chill.slow': [0, 0.9, 0.01],
   'chill.durationS': [0, 10, 0.1],
+  'rooted.durationS': [0, 6, 0.1],
   'traps.spikeCycleS': [1.5, 8, 0.1],
   'traps.spikeWarnS': [0.3, 3, 0.05],
   'traps.spikeUpS': [0.2, 3, 0.05],

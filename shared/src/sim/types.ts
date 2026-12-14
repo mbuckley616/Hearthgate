@@ -128,6 +128,12 @@ export interface PlayerState {
    */
   chill?: number;
   /**
+   * Rooted (towns 6, Michael's A, 14 Dec): seconds left. No walking or rolling; a jump tears free.
+   * Set by the server (a Rooted Cultist's vine circle), counted down and torn in stepPlayer, so
+   * prediction agrees to the tick. Absent when free.
+   */
+  rooted?: number;
+  /**
    * Held in the Gravehand's grip (H2): which hand, seconds left, dodge presses on the beat so far and
    * seconds since the last. Stepped in stepPlayer (no move, no swing), so prediction agrees; set and
    * cleared by the hand on the server. Absent when free.
@@ -492,6 +498,7 @@ export type SimEvent =
   | { kind: 'crownCaught'; playerId: string; enemyId: number }
   /** A hero was Chilled (E1d): the frost tint and the corner's icon start from the state, this is for the sound. */
   | { kind: 'chilled'; playerId: string; x: number; z: number }
+  | { kind: 'rooted'; playerId: string; x: number; z: number }
   | { kind: 'rooted'; playerId: string; enemyId: number; x: number; z: number }
   | { kind: 'scoutMarked'; playerId: string; enemyId: number; x: number; z: number }
   | { kind: 'bloom'; playerId: string; healedId: string; x: number; y: number; z: number; healed: number }

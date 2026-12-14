@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-14: Session 507, Rooted, the Druid Ruins' twist on the hero (towns 6, part five)
+
+**What changed**
+
+- Rooted, Michael's A (14 Dec), on the hero's side: `PlayerState.rooted` (seconds left), set by the server's `rootHero` (`sim/rooted.ts`), counted down in `stepPlayer` so prediction agrees to the tick. A rooted hero stops where they stand (a run does not slide on through it), cannot walk (`moveSpeedMult` 0) or roll (nor take Gale Step's free roll) for 1.5 s (`tuning.rooted.durationS`, on the panel); swings, blocks, abilities and potions still work, and a jump tears free at once. A second root restarts the clock. The vines grip the ground: a hero in the air, held in the Gravehand's grip or down is not rooted.
+- The HUD says so under the belt, where Chilled is, in vine green: "Rooted · jump to tear free · 1.2", in tenths. A low wooden creak plays as the root lands, quieter for a teammate (`rooted` event).
+- Nothing roots a hero yet: the Rooted Cultist's vine circle is next.
+- Gate: `rooted.test.ts`: a running hero stops dead and stays put for the root's time, then walks on; a roll is refused, a block and a swing are not; a jump tears free and leaves the ground the same tick; no root in the air or when down; a second root restarts; a JSON copy of a rooted hero steps the same.
+
+**Learned**
+
+- `steer` decelerates towards the target speed, so a speed of 0 alone lets a running hero slide about half a metre; `rootHero` zeroes the velocity as the root lands.
+
+**Next**
+
+- The Rooted Cultist (caster), the Wraith's brain with a vine circle that roots instead of chilling; then the Mossback Treant, the Grove Speaker, the Thorn Warden, the boss. jump: druid-ruins once the Cultist is in.
+
 ## 2026-12-14: Session 506, the Tusked Boar, the Druid Ruins' charger (towns 6, part four)
 
 **What changed**
