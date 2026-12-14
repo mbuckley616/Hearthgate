@@ -1757,6 +1757,33 @@ export const tuning = {
   },
 
   /**
+   * A Rooted Cultist (towns 6, the Druid Ruins' caster; Michael's A, 14 Dec, Rooted): a dressing of the
+   * caster role on the Wraith's brain. It keeps its distance and channels a vine circle at a hero's
+   * feet as the Wraith does; as the circle lands whoever stands in it is Rooted (`rooted.durationS`)
+   * instead of Chilled. A root is short and a jump tears it, so its channel is a little quicker than
+   * the Wraith's and it casts a little more often. It walks. A Druid Ruins room's Wraiths are Rooted
+   * Cultists (`ROOM_KINDS`).
+   */
+  rootedCultist: {
+    maxHp: 46,
+    maxPoise: 3,
+    radius: 0.4,
+    height: 1.7,
+    moveSpeed: 2.6,
+    turnRateDeg: 290,
+    keepDistance: 8.5,
+    castRange: 13,
+    circleRadius: 1.9,
+    /** The channel, from the circle appearing to its landing (the lag grace is added on top). */
+    channelMs: 1300,
+    cooldownMs: 3200,
+    recoveryMs: 700,
+    spawnMs: 700,
+    deathMs: 1500,
+    knockbackTaken: 1.2,
+  },
+
+  /**
    * A bandit hornblower (towns 3, the road's leader; Michael's B, 7 Dec): a leader of its own, not a
    * raise, since nothing on a road is bones. It keeps behind its band as the Priest does, and with one
    * of them in reach draws breath (a ring at its feet, `rallyRange` wide) and blows: every bandit,
@@ -5152,6 +5179,10 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'hedgeWitch.circleDamage': [0, 60, 1],
   'hedgeWitch.circleRadius': [0.5, 5, 0.1],
   'hedgeWitch.cooldownMs': [500, 15000, 100],
+  'rootedCultist.maxHp': [10, 500, 2],
+  'rootedCultist.channelMs': [200, 5000, 50],
+  'rootedCultist.circleRadius': [0.5, 5, 0.1],
+  'rootedCultist.cooldownMs': [500, 15000, 100],
   'hornblower.maxHp': [10, 500, 2],
   'hornblower.rallyRange': [2, 30, 0.5],
   'hornblower.hornMs': [100, 4000, 50],
@@ -5737,7 +5768,7 @@ export function abilityTiming(kind: AbilityKind): { windup: number; active: numb
   return { windup: ms('WindupMs'), active, recovery: ms('RecoveryMs'), cooldown: ms('CooldownMs') };
 }
 
-export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher' | 'banditGuard' | 'banditCaptain' | 'hedgeWitch' | 'hornblower' | 'thornling' | 'briarSpitter' | 'barkshield' | 'tuskedBoar';
+export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher' | 'banditGuard' | 'banditCaptain' | 'hedgeWitch' | 'hornblower' | 'thornling' | 'briarSpitter' | 'barkshield' | 'tuskedBoar' | 'rootedCultist';
 
 /** Stats every enemy kind has, read from its tuning section. */
 export interface EnemyStats {

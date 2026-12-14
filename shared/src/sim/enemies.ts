@@ -9,6 +9,7 @@ import { heightWaypoint, pitWaypoint, type HeightRoom } from '../level/heights';
 const BRAZIER_RADIUS = 0.45;
 import { clearsLow, damageEnemy, killEnemy, heroInvulnerable, hurtHero, isTargetable, nextRandom, stepLaunched, typed } from './combat';
 import { chillHero } from './chill';
+import { rootHero } from './rooted';
 import { masonBinds, raiseRidge } from './mason';
 import { gravehandLift, handAloft, letGo, releaseGrip, restSeconds } from './gravehand';
 import type { DamageType, EnemyAi, EnemyState, PlayerState, SimState } from './types';
@@ -2477,7 +2478,8 @@ function casterBrain(state: SimState, world: World, e: EnemyState, target: Playe
   // The Goblin Shaman (E1i) is a Wraith in its numbers, its circle a hex that bursts instead of Chilling.
   // A road's Hedge Witch (towns 3) is one too, her own numbers, her circle a burst of thorns.
   const burst = e.kind === 'shaman' ? tuning.shaman : e.kind === 'hedgeWitch' ? tuning.hedgeWitch : null;
-  const w = burst ?? tuning.wraith;
+  // The Druid Ruins' Rooted Cultist (towns 6) is one too, its circle a ring of vines that roots.
+  const w = burst ?? (e.kind === 'rootedCultist' ? tuning.rootedCultist : tuning.wraith);
   const want: Intent = { x: 0, z: 0 };
   if (!target) return want;
   const dx = target.x - e.x;
@@ -2517,6 +2519,7 @@ function casterBrain(state: SimState, world: World, e: EnemyState, target: Playe
           if (clearsLow(p, e.y)) continue;
           // The lag grace is already waited out above, so the burst lands now.
           if (burst) hurtHero(state, p, { damage: hitDamage(e, burst.circleDamage), fromX: e.tele.x, fromZ: e.tele.z, enemyId: e.id, late: true, ...typed('magic') });
+          else if (e.kind === 'rootedCultist') rootHero(state, p);
           else chillHero(state, p);
           caught++;
         }
@@ -2633,6 +2636,8 @@ function attackCooldown(e: EnemyState): number {
       return tuning.shaman.cooldownMs / 1000;
     case 'hedgeWitch':
       return tuning.hedgeWitch.cooldownMs / 1000;
+    case 'rootedCultist':
+      return tuning.rootedCultist.cooldownMs / 1000;
     case 'warden':
       return wardenPace(e).cooldownMs / 1000;
     case 'king':

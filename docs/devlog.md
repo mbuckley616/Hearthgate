@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-14: Session 508, the Rooted Cultist, the Druid Ruins' caster (towns 6, part six)
+
+**What changed**
+
+- The Rooted Cultist is the Ruins' caster: the Wraith's brain with its own numbers (`tuning.rootedCultist`), its vine circle rooting (`rootHero`, Session 507) whoever stands in it as it lands, instead of Chilling. A root is short and a jump tears it, so its channel is 1300 ms (the Wraith's 1600) and it casts every 3.2 s (3.5); circle 1.9 m, 46 health, keeps 8.5 m off. A hero who jumps as the circle lands is over it, by the jump's rule, and is not rooted. On the panel: health, channel, circle, cooldown.
+- A Ruins room spawns a Rooted Cultist wherever the composer puts a Wraith (`ROOM_KINDS.druidRuins`). It is in `RUIN_FOLK`. The Druid Ruins' twist is now in play.
+- Its look: the Priest's robe and staff on a living cultist, bark brown over moss, a crown of antler-twigs, roots trailing from the hem, a knot of root round the staff's violet light. It walks. In the colourful set, with a portrait.
+- Gate: `druidCultist.test.ts`: role, brain, magic, name, no raise, its channel under the Wraith's; in a Ruins fight its circle lands on a hero standing still and roots them for the full time, no Chill; a hero who jumps just before it lands is not rooted. `enemy-draws` and `enemy-portraits` take the kind.
+
+**Learned**
+
+- The Wraith's brain needed two lines: which numbers, and what the landing does. The caster's circle, telegraph, lag grace and jump rule all carried over.
+
+**Next**
+
+- Towns 6: the Mossback Treant (heavy, a low slam a jump clears), the Grove Speaker (leader), the Thorn Warden (elite); then the boss. jump: druid-ruins (does the root read, and does a jump feel like the way out?).
+
 ## 2026-12-14: Session 507, Rooted, the Druid Ruins' twist on the hero (towns 6, part five)
 
 **What changed**

@@ -22,6 +22,7 @@ assert.notEqual(enemyPortrait('thornling', 'druidRuins'), enemyPortrait('grunt',
 assert.notEqual(enemyPortrait('briarSpitter', 'druidRuins'), enemyPortrait('archer', 'hauntedCrypt'), 'a briar spitter is not bone');
 assert.notEqual(enemyPortrait('barkshield', 'druidRuins'), enemyPortrait('shieldbearer', 'hauntedCrypt'), 'a barkshield is not bone');
 assert.notEqual(enemyPortrait('tuskedBoar', 'druidRuins'), enemyPortrait('hound', 'hauntedCrypt'), 'a tusked boar is not bone');
+assert.notEqual(enemyPortrait('rootedCultist', 'druidRuins'), enemyPortrait('wraith', 'hauntedCrypt'), 'a rooted cultist is not bone');
 assert.notEqual(enemyPortrait('banditArcher'), enemyPortrait('archer'), 'a bandit archer is not bone');
 assert.notEqual(enemyPortrait('banditGuard'), enemyPortrait('shieldbearer'), 'a bandit shieldman is not bone');
 assert.notEqual(enemyPortrait('banditCaptain'), enemyPortrait('knight'), 'a bandit captain is not bone');

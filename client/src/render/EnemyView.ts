@@ -40,7 +40,7 @@ const DIMS: Dims = {
 };
 
 /** Model scale per kind: the rig is goblin-sized, so heights match the sim's body heights. */
-const SCALE: Record<EnemyKind, number> = { grunt: 1, archer: 1, brute: 1.45, warden: 1.95, shieldbearer: 1.05, hound: 1, priest: 1.05, knight: 1.2, wraith: 1.05, king: 1.6, gravehand: 1.5, ironRing: 1, silverRing: 1, boneRing: 1, mason: 2.15, wardstone: 1, mortarGuard: 1.15, chanter: 1.05, crownbearer: 1.05, cantor: 1.1, skirmisher: 0.95, cutter: 0.78, slinger: 0.78, potlid: 0.82, warPig: 1.15, shaman: 0.8, ogre: 1.6, packLeader: 0.86, chieftain: 1, grubnose: 1.7, nestSlinger: 0.78, potlidCrew: 0.82, lootPile: 1, ghoul: 0.98, cultist: 1, rats: 1, wolf: 1, bandit: 1.02, banditArcher: 1.02, banditGuard: 1.08, banditCaptain: 1.12, hedgeWitch: 1, hornblower: 1.02, thornling: 0.85, briarSpitter: 0.9, barkshield: 1.08, tuskedBoar: 1.08 };
+const SCALE: Record<EnemyKind, number> = { grunt: 1, archer: 1, brute: 1.45, warden: 1.95, shieldbearer: 1.05, hound: 1, priest: 1.05, knight: 1.2, wraith: 1.05, king: 1.6, gravehand: 1.5, ironRing: 1, silverRing: 1, boneRing: 1, mason: 2.15, wardstone: 1, mortarGuard: 1.15, chanter: 1.05, crownbearer: 1.05, cantor: 1.1, skirmisher: 0.95, cutter: 0.78, slinger: 0.78, potlid: 0.82, warPig: 1.15, shaman: 0.8, ogre: 1.6, packLeader: 0.86, chieftain: 1, grubnose: 1.7, nestSlinger: 0.78, potlidCrew: 0.82, lootPile: 1, ghoul: 0.98, cultist: 1, rats: 1, wolf: 1, bandit: 1.02, banditArcher: 1.02, banditGuard: 1.08, banditCaptain: 1.12, hedgeWitch: 1, hornblower: 1.02, thornling: 0.85, briarSpitter: 0.9, barkshield: 1.08, tuskedBoar: 1.08, rootedCultist: 1.02 };
 
 const BASE: UpperPose = {
   handYaw: -35,
@@ -207,6 +207,8 @@ const POSES: Record<EnemyKind, Record<string, UpperPose>> = {
   barkshield: {},
   // And a hedge witch channels as a Wraith does.
   hedgeWitch: {},
+  // And a Rooted Cultist channels as a Wraith does.
+  rootedCultist: {},
   // And a hornblower lifts its horn as a Bone Priest lifts its staff.
   hornblower: {},
   // A Crypt Cultist aims and hurls as a Skeleton Archer looses; filled in below.
@@ -222,6 +224,7 @@ POSES.thornling = POSES.grunt;
 POSES.briarSpitter = POSES.archer;
 POSES.barkshield = POSES.shieldbearer;
 POSES.hedgeWitch = POSES.wraith;
+POSES.rootedCultist = POSES.wraith;
 POSES.hornblower = POSES.priest;
 POSES.cultist = POSES.archer;
 POSES.slinger = POSES.archer;
@@ -337,8 +340,9 @@ export class EnemyView {
     if (kind === 'wardstone') this.buildWardstone(mat, mesh);
     if (kind === 'lootPile') this.buildLootPile(mat, mesh);
     if (kind === 'ironRing' || kind === 'silverRing' || kind === 'boneRing') this.buildRing(kind, mat, mesh);
-    if (kind === 'priest' || kind === 'wraith' || kind === 'chanter' || kind === 'crownbearer' || kind === 'cantor' || kind === 'hedgeWitch') this.dressPriest(mat, mesh);
+    if (kind === 'priest' || kind === 'wraith' || kind === 'chanter' || kind === 'crownbearer' || kind === 'cantor' || kind === 'hedgeWitch' || kind === 'rootedCultist') this.dressPriest(mat, mesh);
     if (kind === 'hedgeWitch') this.dressWitch(mat, mesh);
+    if (kind === 'rootedCultist') this.dressRootCultist(mat, mesh);
     if (kind === 'hornblower') {
       this.dressBandit(mat, mesh);
       this.dressHorn(mat, mesh);
@@ -926,6 +930,39 @@ export class EnemyView {
       sprig.rotation.set(Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6);
       this.weapon.add(sprig);
     }
+  }
+
+  /**
+   * A Rooted Cultist (towns 6, the Druid Ruins' caster): the Priest's robe and staff on a living
+   * cultist, the robe bark brown over moss, a crown of bare antler-twigs, roots trailing from the hem
+   * to the floor, and its staff a gnarled root; the violet light kept, since its tell is violet.
+   */
+  private dressRootCultist(mat: (c: number, p?: THREE.MeshStandardMaterialParameters) => THREE.MeshStandardMaterial, mesh: Mesh): void {
+    const to: Record<number, number> = { 0xd6c9a8: 0xb89a78, 0x8f8266: 0x6a4e3a, 0x5a2620: 0x2a1a14, 0x2a1e30: 0x4a3a22, 0x3a2a1e: 0x2e3a1a };
+    for (const m of this.materials) {
+      const c = to[m.color.getHex()];
+      if (c !== undefined) m.color.setHex(c);
+    }
+    const twig = mat(0x5a4632, { roughness: 1 });
+    for (const side of [-1, 1]) {
+      const a = mesh(new THREE.CylinderGeometry(0.01, 0.018, 0.24, 5), twig, side * 0.09, 0.2, -0.02);
+      a.rotation.z = -side * 0.5;
+      this.head.add(a);
+      const b = mesh(new THREE.CylinderGeometry(0.008, 0.012, 0.12, 5), twig, side * 0.17, 0.27, 0.02);
+      b.rotation.z = side * 0.4;
+      this.head.add(b);
+    }
+    const root = mat(0x3e2e1e, { roughness: 1 });
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const r = mesh(new THREE.CylinderGeometry(0.012, 0.025, 0.36, 5), root, Math.cos(a) * 0.26, -0.82, Math.sin(a) * 0.26);
+      r.rotation.set(Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5);
+      this.pelvis.add(r);
+    }
+    const moss = mat(0x6e9a32, { roughness: 1, side: THREE.DoubleSide });
+    this.chest.add(mesh(new THREE.TorusGeometry(0.16, 0.035, 6, 14).rotateX(Math.PI / 2), moss, 0, 0.38, 0));
+    // The staff's knot of root at the head, round the violet light.
+    this.weapon.add(mesh(new THREE.TorusGeometry(0.06, 0.018, 6, 10), root, 0, 1.04, 0));
   }
 
   /**
@@ -1716,6 +1753,7 @@ export class EnemyView {
       case 'wraith':
       case 'shaman':
       case 'hedgeWitch':
+      case 'rootedCultist':
       case 'chanter':
       case 'crownbearer':
         if (e.ai === 'chant') return into(this.from, P.chant, t / 0.4);
@@ -1925,6 +1963,7 @@ export function windupProgress(e: EnemyState): number {
       if (e.kind === 'cantor') return clamp01(t / (tuning.cantor.chantMs / 1000));
       if (e.kind === 'shaman') return clamp01(t / (tuning.shaman.channelMs / 1000));
       if (e.kind === 'hedgeWitch') return clamp01(t / (tuning.hedgeWitch.channelMs / 1000));
+      if (e.kind === 'rootedCultist') return clamp01(t / (tuning.rootedCultist.channelMs / 1000));
       if (e.kind === 'packLeader') return clamp01(t / (tuning.packLeader.cryMs / 1000));
       if (e.kind === 'hornblower') return clamp01(t / (tuning.hornblower.hornMs / 1000));
       if (e.kind === 'chieftain') return clamp01(t / (tuning.chieftain.cryMs / 1000));
