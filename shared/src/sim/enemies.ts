@@ -3185,8 +3185,8 @@ export function separateBodies(e: EnemyState, p: PlayerState, world?: World): vo
   const d = Math.hypot(dx, dz);
   const min = s.radius + tuning.movement.radius;
   if (d < min && d > 1e-4) {
-    // Big enemies shove the hero more than they get shoved.
-    const share = roleOf(e.kind) === 'fodder' || roleOf(e.kind) === 'archer' ? 0.7 : 0.15;
+    // Big enemies shove the hero more than they get shoved; the Briar Heart, rooted in the floor, not at all.
+    const share = e.kind === 'briarHeart' ? 0 : roleOf(e.kind) === 'fodder' || roleOf(e.kind) === 'archer' ? 0.7 : 0.15;
     const overlap = min - d;
     if (e.kind === 'gravehand') {
       // It comes down on top of its hero (a slam, a grab), a whole body's overlap at once: by a wall,

@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-14: Session 517, the Briar Heart's hall and its jump (towns 6, the Ruins' boss, part four)
+
+**What changed**
+
+- A random Druid Ruins run's last floor now ends on the Briar Heart (`bossOf`, as a random Warrens run ends on Grubnose), until Mossford's story dungeon (towns 7) takes it; the Ruins have no runs but jumps' yet, so nothing else meets it.
+- New jump `briar-heart`: the last of three Ruins floors (seed 1001), the party at the hall's door, a level 8 knight with a bow and a staff henchman.
+- The Heart gives no ground to a body brushing it (`separateBodies`: its share of the push is 0, the hero takes it all, on the host and in prediction alike). Wardstones and loot piles keep their 0.15.
+- Gate: `jumps.test.ts`: the jump's hall is a boss hall and `bossOf` gives the Heart (the jump table's boss check), and a 30 s fight there with a hero 6 m off sees it roll a Root ring and lash or lob, and never leave its root by so much as a millimetre.
+
+**Learned**
+
+- In a real fight a henchman brushing the Heart moved it 9 cm: the body push between a hero and an enemy gives a big enemy 0.15 of the overlap. A rooted boss has to opt out of it, as the Gravehand does of its own.
+
+**Next**
+
+- The Briar Heart, part five: phase 2 at 60%, the three standing stones lit and the Stone-singer, Bark Elder and Thornling knot by weakness, the mend while a singer channels, the bramble walls; then uprooted at 30%, the drops. jump: briar-heart (does it read as a tree you fight from where you stand: the lash to block, the bark opening, the ring to jump, the pods to step out of?).
+
 ## 2026-12-14: Session 516, the Briar Heart's seed volley (towns 6, the Ruins' boss, part three)
 
 **What changed**

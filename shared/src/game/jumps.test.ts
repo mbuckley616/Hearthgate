@@ -138,7 +138,7 @@ describe('jump points', () => {
   });
 
   it('every jump builds, and each start finds its room (not the entrance it falls back to)', () => {
-    const bosses: Record<string, string> = { gravehand: 'gravehand', grubnose: 'grubnose', warden: 'warden', mason: 'mason', 'hollow-king': 'king' };
+    const bosses: Record<string, string> = { gravehand: 'gravehand', grubnose: 'grubnose', warden: 'warden', mason: 'mason', 'hollow-king': 'king', 'briar-heart': 'briarHeart' };
     for (const j of JUMPS.filter((jp) => !jp.village)) {
       const w = worldOf(floorRoom({ jump: j.id }).rules);
       const layout = w.level.dungeon!;
@@ -300,6 +300,38 @@ describe('jump points', () => {
     expect([...seen]).toEqual(expect.arrayContaining(['rootedCultist', 'thornWarden']));
     expect(seen.has('priest')).toBe(false);
     expect(rooted).toBeGreaterThan(0);
+  });
+
+  it('briar-heart: the hall ends on the Briar Heart, which stays on its root and lashes, rings and lobs', () => {
+    const { rules, join } = floorRoom({ jump: 'briar-heart' });
+    join('a');
+    const layout = worldOf(rules).level.dungeon!;
+    const hall = layout.pieces[layout.def.exit];
+    const door = hall.doors.find((d) => d.open)!;
+    const attacks = new Set<string>();
+    let heart: { x: number; z: number } | undefined;
+    let moved = 0;
+    for (let t = 0; t < 60 * 30; t++) {
+      const me = rules.host.sim.players.find((p) => !p.henchman)!;
+      if (heart) {
+        // Once it stands, 6 m from it toward the door: inside its ring, past its lash.
+        const d = Math.hypot(door.x - heart.x, door.z - heart.z);
+        Object.assign(me, { x: heart.x + ((door.x - heart.x) / d) * 6, z: heart.z + ((door.z - heart.z) / d) * 6 });
+      } else if (!insidePiece(hall, me.x, me.z)) Object.assign(me, { x: door.x - SIDE_DIR[door.side].x * 2, z: door.z - SIDE_DIR[door.side].z * 2 });
+      for (const p of rules.host.sim.players) p.hp = p.maxHp;
+      rules.host.tick();
+      const h = rules.host.sim.enemies.find((e) => e.kind === 'briarHeart' && e.ai !== 'dead');
+      if (!h) continue;
+      if (h.ai !== 'spawn') {
+        heart ??= { x: h.x, z: h.z };
+        moved = Math.max(moved, Math.hypot(h.x - heart.x, h.z - heart.z));
+      }
+      if (h.ai === 'windup' || h.ai === 'chant' || h.ai === 'aim') attacks.add(h.attack);
+    }
+    expect(heart).toBeDefined();
+    expect(moved).toBeLessThan(1e-6);
+    expect([...attacks]).toEqual(expect.arrayContaining(['roots']));
+    expect(attacks.has('lash') || attacks.has('seeds')).toBe(true);
   });
 
   it('grove-speaker: its room fields a Grove Speaker that mends a wounded ally', () => {

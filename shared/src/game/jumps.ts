@@ -148,6 +148,19 @@ export const JUMPS: readonly JumpPoint[] = [
     demo: WALK_IN_AND_FIGHT,
   },
   {
+    id: 'briar-heart',
+    name: "The Briar Heart's hall",
+    question: 'Does the Briar Heart read as a tree you fight from where you stand: the lash to block, the bark opening, the ring to jump, the pods to step out of?',
+    // Towns 6: the Ruins' boss, phase 1 so far (lash, bark, Root ring, seed volley); its stones, adds and
+    // uprooting come next. A random Ruins run's hall ends on it until towns 7's story dungeon does.
+    run: { seed: 1001, floors: 3, size: 'medium', difficulty: 1, type: 'druidRuins', level: 8 },
+    floor: 3,
+    start: 'exit',
+    hero: KNIGHT(8, 'iron'),
+    henchmen: [{ style: 'bow', level: 8 }, { style: 'staff', level: 8 }],
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
     id: 'warden',
     name: "The Warden's hall",
     question: "Does the Warden's fight still read well beside the newer bosses?",

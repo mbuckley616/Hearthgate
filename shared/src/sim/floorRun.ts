@@ -432,6 +432,8 @@ export function bossOf(story: string | undefined, type?: DungeonType): EnemyKind
   if (story === 'hollow-crown' && tuning.king.hollowCrown) return 'king';
   // A story dungeon keeps the boss written for it: only a random run takes its type's.
   if (story === undefined && type === 'goblinWarrens' && tuning.grubnose.enabled) return 'grubnose';
+  // The Ruins' (towns 6): its random runs end on the Briar Heart until Mossford's story dungeons (towns 7) do.
+  if (story === undefined && type === 'druidRuins') return 'briarHeart';
   return 'warden';
 }
 
