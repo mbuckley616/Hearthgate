@@ -7,6 +7,12 @@ answer here. Answered entries override the backlog.
 
 ## Pending
 
+### 2026-12-14: Towns 6, what the Grove Speaker does (builder, Session 509)
+Five of the Ruins' eight kinds are built (Sessions 503 to 509: Thornling, Briar Spitter, Barkshield, Tusked Boar, Rooted Cultist with Rooted, Mossback Treant). The Grove Speaker is the Ruins' leader, "in place of the Priest's raise" (your A, 14 Dec), but nothing says what it does instead, and nothing in the Ruins is bones. As the road's hornblower rallies (7 Dec), it needs one effect of its own. Each is about one session, a channel any hit breaks, so it stays the one to reach first:
+- **A.** **Mend.** It channels over the most wounded Ruins kind within 8 m and, unless struck, heals it 35% of its health in a green glow. *(recommended: the Priest's job, keeping its band in the fight, in a form that fits growing things, and it rewards killing it first without a new rule to learn)*
+- **B.** **Barkskin.** Like the hornblower's horn: every Ruins kind in its ring takes 30% less damage for 6 s. Simpler, but close to what the hornblower already does on the road.
+- **C.** **Regrow.** The Priest's raise in green: a fallen Thornling sprouts again at half health. Closest to the Priest, but it is the regrowth you passed over as the twist (B, 14 Dec).
+
 ## Answered
 
 ### 2026-12-10: Towns 6, the Druid Ruins' roster and its twist (builder, Session 482)
