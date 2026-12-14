@@ -752,7 +752,7 @@ function bruteBrain(state: SimState, world: World, e: EnemyState, target: Player
  */
 /** A shield's numbers: the Knight's, a Pot-lid Goblin's (E1i), or the Shieldbearer's. */
 export function shieldNumbers(e: { kind: EnemyKind }): typeof tuning.shieldbearer {
-  return e.kind === 'knight' || e.kind === 'banditCaptain' ? eliteNumbers(e) : e.kind === 'chieftain' ? tuning.chieftain : e.kind === 'potlid' ? tuning.potlid : e.kind === 'potlidCrew' ? tuning.potlidCrew : e.kind === 'banditGuard' ? tuning.banditGuard : e.kind === 'barkshield' ? tuning.barkshield : tuning.shieldbearer;
+  return e.kind === 'knight' || e.kind === 'banditCaptain' || e.kind === 'thornWarden' ? eliteNumbers(e) : e.kind === 'chieftain' ? tuning.chieftain : e.kind === 'potlid' ? tuning.potlid : e.kind === 'potlidCrew' ? tuning.potlidCrew : e.kind === 'banditGuard' ? tuning.banditGuard : e.kind === 'barkshield' ? tuning.barkshield : tuning.shieldbearer;
 }
 
 function shieldBrain(state: SimState, world: World, e: EnemyState, target: PlayerState | null, edt: number): Intent {
@@ -822,7 +822,7 @@ function rushOf(e: EnemyState) {
   if (e.kind === 'tuskedBoar') return tuning.tuskedBoar;
   if (e.kind === 'grubnose') return tuning.grubnose;
   if (e.kind === 'ironRing') return { ...tuning.hound, ...tuning.ironRing };
-  return e.kind === 'knight' || e.kind === 'banditCaptain' ? { ...k, telegraphMs: k.chargeTelegraphMs } : tuning.hound;
+  return e.kind === 'knight' || e.kind === 'banditCaptain' || e.kind === 'thornWarden' ? { ...k, telegraphMs: k.chargeTelegraphMs } : tuning.hound;
 }
 
 /** A rush's wind-up: the turn between Grubnose's remounted charges (G3b) is shorter than the first. */
@@ -2632,6 +2632,8 @@ function attackCooldown(e: EnemyState): number {
       return tuning.knight.attackCooldownMs / 1000;
     case 'banditCaptain':
       return tuning.banditCaptain.attackCooldownMs / 1000;
+    case 'thornWarden':
+      return tuning.thornWarden.attackCooldownMs / 1000;
     case 'wraith':
       return tuning.wraith.cooldownMs / 1000;
     case 'shaman':

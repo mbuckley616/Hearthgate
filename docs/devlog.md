@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-14: Session 510, the Thorn Warden, the Druid Ruins' elite (towns 6, part eight)
+
+**What changed**
+
+- The Thorn Warden is the Ruins' elite: the Barrow Knight's brain with its own numbers (`tuning.thornWarden`, through `eliteNumbers`). It rushes behind its shield from afar and guards and bashes close in, as the Knight does; wood, not plate, so it is heavier and slower to start: 180 health (160), 2.5 m/s (2.8), a 980 ms rush wind-up (900) over 13 m, a 140° guard (130), a 17 bash and a 20 rush, knockback taken 0.3 (0.4). On the panel: health, wind-ups, bash, rush, guard arc.
+- A Ruins room spawns a Thorn Warden wherever the composer puts a Barrow Knight (`ROOM_KINDS.druidRuins`), a Ruins mini-boss included, which now takes a Ruins name (`MINIBOSS_NAMES.druidRuins`: Old Hollowheart, the Briar Knight, Mother Thistle, Gnarlwood the Elder, Sir Bramblecoat, the Green Reeve; six, as the Crypt's, so a seed draws the same place). It is in `RUIN_FOLK`.
+- Its look: a Barkshield grown tall (the slab of bark, vines and briar), a bark helm with a crest of long thorns, and a ring of white flowers at the brow in place of the Knight's pale fire. In the colourful set, with a portrait.
+- Session 509's question: what the Grove Speaker does in place of the raise, in `decisions.md` Pending (A, Mend, recommended).
+- Gate: `druidWarden.test.ts`: role, brain, its numbers against the Knight's, blunt, no raise; a Ruins mini-boss name list as long as the Crypt's and sharing none; its shield turns a blow from the front and not one in the back. `enemy-draws` and `enemy-portraits` take the kind.
+
+**Learned**
+
+- With the Warden in, a Druid Ruins room has its own kind in every role but the leader: the Bone Priest still stands in until the Grove Speaker is answered.
+
+**Next**
+
+- Towns 6: the Grove Speaker once Michael answers; then the boss, designed in `bosses.md` 2.6 first (a builder design item). jump: druid-ruins (do the Ruins' eight read apart, green against the stone?).
+
 ## 2026-12-14: Session 509, the Mossback Treant, the Druid Ruins' heavy (towns 6, part seven)
 
 **What changed**

@@ -40,7 +40,7 @@ const DIMS: Dims = {
 };
 
 /** Model scale per kind: the rig is goblin-sized, so heights match the sim's body heights. */
-const SCALE: Record<EnemyKind, number> = { grunt: 1, archer: 1, brute: 1.45, warden: 1.95, shieldbearer: 1.05, hound: 1, priest: 1.05, knight: 1.2, wraith: 1.05, king: 1.6, gravehand: 1.5, ironRing: 1, silverRing: 1, boneRing: 1, mason: 2.15, wardstone: 1, mortarGuard: 1.15, chanter: 1.05, crownbearer: 1.05, cantor: 1.1, skirmisher: 0.95, cutter: 0.78, slinger: 0.78, potlid: 0.82, warPig: 1.15, shaman: 0.8, ogre: 1.6, packLeader: 0.86, chieftain: 1, grubnose: 1.7, nestSlinger: 0.78, potlidCrew: 0.82, lootPile: 1, ghoul: 0.98, cultist: 1, rats: 1, wolf: 1, bandit: 1.02, banditArcher: 1.02, banditGuard: 1.08, banditCaptain: 1.12, hedgeWitch: 1, hornblower: 1.02, thornling: 0.85, briarSpitter: 0.9, barkshield: 1.08, tuskedBoar: 1.08, rootedCultist: 1.02, mossbackTreant: 1.65 };
+const SCALE: Record<EnemyKind, number> = { grunt: 1, archer: 1, brute: 1.45, warden: 1.95, shieldbearer: 1.05, hound: 1, priest: 1.05, knight: 1.2, wraith: 1.05, king: 1.6, gravehand: 1.5, ironRing: 1, silverRing: 1, boneRing: 1, mason: 2.15, wardstone: 1, mortarGuard: 1.15, chanter: 1.05, crownbearer: 1.05, cantor: 1.1, skirmisher: 0.95, cutter: 0.78, slinger: 0.78, potlid: 0.82, warPig: 1.15, shaman: 0.8, ogre: 1.6, packLeader: 0.86, chieftain: 1, grubnose: 1.7, nestSlinger: 0.78, potlidCrew: 0.82, lootPile: 1, ghoul: 0.98, cultist: 1, rats: 1, wolf: 1, bandit: 1.02, banditArcher: 1.02, banditGuard: 1.08, banditCaptain: 1.12, hedgeWitch: 1, hornblower: 1.02, thornling: 0.85, briarSpitter: 0.9, barkshield: 1.08, tuskedBoar: 1.08, rootedCultist: 1.02, mossbackTreant: 1.65, thornWarden: 1.22 };
 
 const BASE: UpperPose = {
   handYaw: -35,
@@ -201,6 +201,8 @@ const POSES: Record<EnemyKind, Record<string, UpperPose>> = {
   banditGuard: {},
   // And a bandit captain rushes and bashes as a Barrow Knight does.
   banditCaptain: {},
+  // A Thorn Warden (towns 6) rushes, guards and bashes as the Knight does.
+  thornWarden: {},
   // A Thornling (towns 6) lashes as a Skeleton Warrior swings.
   thornling: {},
   // And a Briar Spitter aims and lobs as a Skeleton Archer draws.
@@ -222,6 +224,7 @@ POSES.bandit = POSES.grunt;
 POSES.banditArcher = POSES.archer;
 POSES.banditGuard = POSES.shieldbearer;
 POSES.banditCaptain = POSES.knight;
+POSES.thornWarden = POSES.knight;
 POSES.thornling = POSES.grunt;
 POSES.briarSpitter = POSES.archer;
 POSES.barkshield = POSES.shieldbearer;
@@ -353,7 +356,8 @@ export class EnemyView {
     }
     if (kind === 'cutter' || kind === 'slinger' || kind === 'nestSlinger' || kind === 'potlid' || kind === 'potlidCrew' || kind === 'shaman' || kind === 'packLeader' || kind === 'chieftain') this.dressGoblin(mat, mesh, kind === 'slinger' || kind === 'nestSlinger', kind === 'shaman');
     if (kind === 'ghoul') this.dressGhoul(mat, mesh);
-    if (kind === 'thornling' || kind === 'briarSpitter' || kind === 'barkshield') this.dressThornling(mat, mesh, kind === 'briarSpitter', kind === 'barkshield');
+    if (kind === 'thornling' || kind === 'briarSpitter' || kind === 'barkshield' || kind === 'thornWarden') this.dressThornling(mat, mesh, kind === 'briarSpitter', kind === 'barkshield' || kind === 'thornWarden');
+    if (kind === 'thornWarden') this.dressThornWarden(mat, mesh);
     if (kind === 'cultist') this.dressCultist(mat, mesh);
     if (kind === 'bandit' || kind === 'banditArcher' || kind === 'banditGuard' || kind === 'banditCaptain') this.dressBandit(mat, mesh, kind === 'banditGuard' || kind === 'banditCaptain', kind === 'banditCaptain');
     if (kind === 'packLeader') {
@@ -1436,6 +1440,27 @@ export class EnemyView {
   }
 
   /**
+   * A Thorn Warden (towns 6, the Druid Ruins' elite): a Barkshield grown tall (the slab of bark, the
+   * vines and briar), a helm of bark with a crest of long thorns, and a ring of white flowers at its
+   * brow, the Ruins' answer to the Knight's crown of pale fire, so the elite is found in a room.
+   */
+  private dressThornWarden(mat: (c: number, p?: THREE.MeshStandardMaterialParameters) => THREE.MeshStandardMaterial, mesh: Mesh): void {
+    const barkHelm = mat(0x3e2c1a, { roughness: 1 });
+    this.head.add(mesh(new THREE.SphereGeometry(0.15, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), barkHelm, 0, 0.03, 0));
+    const thorn = mat(0x2a1e12, { roughness: 0.8 });
+    for (let i = 0; i < 5; i++) {
+      const t = mesh(new THREE.ConeGeometry(0.02, 0.16, 4), thorn, 0, 0.16 + (i === 2 ? 0.02 : 0), -0.1 + i * 0.05);
+      t.rotation.x = -0.3 + i * 0.15;
+      this.head.add(t);
+    }
+    const bloom = new THREE.MeshBasicMaterial({ color: 0xf4f0e0, toneMapped: false });
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      this.head.add(mesh(new THREE.SphereGeometry(0.025, 6, 4), bloom, Math.cos(a) * 0.14, 0.06, Math.sin(a) * 0.14));
+    }
+  }
+
+  /**
    * A Mossback Treant (towns 6, the Druid Ruins' heavy): the Brute's body turned to bark, a mantle of
    * moss over its shoulders and back, branches growing from its shoulders, amber knot-hole eyes, and
    * its club a log in leaf.
@@ -1824,6 +1849,7 @@ export class EnemyView {
       case 'banditGuard':
       case 'barkshield':
       case 'banditCaptain':
+      case 'thornWarden':
       case 'chieftain':
       case 'knight': {
         const sb = shieldNumbers(e);
@@ -1984,14 +2010,14 @@ export function windupProgress(e: EnemyState): number {
   switch (e.ai) {
     case 'windup':
       if (e.kind === 'king') return clamp01(t / (((e.chain ? tuning.king.stringNextMs : tuning.king.stringTelegraphMs) * kingPace(e).teleScale) / 1000));
-      return clamp01(t / ((e.kind === 'shieldbearer' || e.kind === 'mortarGuard' || e.kind === 'potlid' || e.kind === 'potlidCrew' || e.kind === 'banditGuard' || e.kind === 'barkshield' || e.kind === 'chieftain' || e.kind === 'banditCaptain' ? shieldNumbers(e).telegraphMs : e.kind === 'knight' ? tuning.knight.telegraphMs : e.kind === 'cutter' ? tuning.cutter.telegraphMs : e.kind === 'ghoul' ? tuning.ghoul.telegraphMs : e.kind === 'bandit' ? tuning.bandit.telegraphMs : e.kind === 'thornling' ? tuning.thornling.telegraphMs : tuning.grunt.telegraphMs) / 1000));
+      return clamp01(t / ((e.kind === 'shieldbearer' || e.kind === 'mortarGuard' || e.kind === 'potlid' || e.kind === 'potlidCrew' || e.kind === 'banditGuard' || e.kind === 'barkshield' || e.kind === 'chieftain' || e.kind === 'banditCaptain' || e.kind === 'thornWarden' ? shieldNumbers(e).telegraphMs : e.kind === 'knight' ? tuning.knight.telegraphMs : e.kind === 'cutter' ? tuning.cutter.telegraphMs : e.kind === 'ghoul' ? tuning.ghoul.telegraphMs : e.kind === 'bandit' ? tuning.bandit.telegraphMs : e.kind === 'thornling' ? tuning.thornling.telegraphMs : tuning.grunt.telegraphMs) / 1000));
     case 'aim':
       return clamp01(t / ((e.kind === 'skirmisher' ? tuning.skirmisher.aimMs : e.kind === 'slinger' ? tuning.slinger.aimMs : e.kind === 'nestSlinger' ? tuning.nestSlinger.aimMs : e.kind === 'cultist' ? tuning.cultist.aimMs : e.kind === 'banditArcher' ? tuning.banditArcher.aimMs : e.kind === 'briarSpitter' ? tuning.briarSpitter.aimMs : e.kind === 'grubnose' ? tuning.grubnose.aimMs : tuning.archer.aimMs) / 1000));
     case 'slamWindup':
       return e.kind === 'brute' || e.kind === 'ogre' || e.kind === 'mossbackTreant' ? clamp01(t / (heavyNumbers(e).telegraphMs / 1000)) : clamp01(t / ((tuning.warden.slamTelegraphMs / 1000) * wardenScale(e)));
     case 'chargeWindup':
       if (e.kind === 'king') return clamp01(t / ((tuning.king.crownTelegraphMs * kingPace(e).teleScale) / 1000));
-      return clamp01(t / ((e.kind === 'knight' ? tuning.knight.chargeTelegraphMs : e.kind === 'banditCaptain' ? tuning.banditCaptain.chargeTelegraphMs : e.kind === 'warPig' ? tuning.warPig.telegraphMs : e.kind === 'rats' ? tuning.rats.telegraphMs : e.kind === 'wolf' ? tuning.wolf.telegraphMs : e.kind === 'tuskedBoar' ? tuning.tuskedBoar.telegraphMs : e.kind === 'grubnose' ? chargeWindupMs(e) : tuning.hound.telegraphMs) / 1000));
+      return clamp01(t / ((e.kind === 'knight' ? tuning.knight.chargeTelegraphMs : e.kind === 'banditCaptain' ? tuning.banditCaptain.chargeTelegraphMs : e.kind === 'thornWarden' ? tuning.thornWarden.chargeTelegraphMs : e.kind === 'warPig' ? tuning.warPig.telegraphMs : e.kind === 'rats' ? tuning.rats.telegraphMs : e.kind === 'wolf' ? tuning.wolf.telegraphMs : e.kind === 'tuskedBoar' ? tuning.tuskedBoar.telegraphMs : e.kind === 'grubnose' ? chargeWindupMs(e) : tuning.hound.telegraphMs) / 1000));
     case 'chant':
       if (e.kind === 'king') return clamp01(t / (tuning.king.circlesChannelMs / 1000));
       if (e.kind === 'chanter') return clamp01(t / (tuning.chanter.rebuildMs / 1000));

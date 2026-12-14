@@ -1757,6 +1757,47 @@ export const tuning = {
   },
 
   /**
+   * A Thorn Warden (towns 6, the Druid Ruins' elite; Michael's A, 14 Dec): a dressing of the elite role
+   * on the Barrow Knight's brain. A knight of living wood behind a shield of bark and thorn: it rushes
+   * behind it from afar and guards and bashes close in, as the Knight does, heavier and slower to start
+   * than the Knight (wood, not plate), its guard a little wider, its rush a little longer, and it is
+   * hard to shift. A Druid Ruins room's Knights are Thorn Wardens (`ROOM_KINDS`), and a Ruins mini-boss
+   * is a named one.
+   */
+  thornWarden: {
+    maxHp: 180,
+    maxPoise: 20,
+    radius: 0.52,
+    height: 1.9,
+    moveSpeed: 2.5,
+    turnRateDeg: 120,
+    windupTurnRateDeg: 40,
+    attackRange: 2.0,
+    telegraphMs: 800,
+    bashReach: 2.8,
+    bashArcDeg: 48,
+    bashDamage: 17,
+    bashPush: 2.8,
+    bashActiveMs: 180,
+    recoveryMs: 950,
+    attackCooldownMs: 1900,
+    guardArcDeg: 140,
+    guardBreakMs: 2400,
+    chargeRange: 11,
+    chargeMinRange: 4,
+    chargeTelegraphMs: 980,
+    trackFrac: 0.55,
+    chargeSpeed: 10.5,
+    chargeLength: 13,
+    chargeDamage: 20,
+    chargePush: 4,
+    wallStunMs: 2800,
+    spawnMs: 850,
+    deathMs: 1900,
+    knockbackTaken: 0.3,
+  },
+
+  /**
    * A hedge witch (towns 3, the road's caster; Michael's B, 7 Dec): a dressing of the caster role on
    * the Wraith's brain, for the road. She keeps her distance and channels a circle at a hero's feet as
    * the Wraith does, but a living woman's curse is no grave-cold: as it lands it bursts in thorns for
@@ -5208,6 +5249,12 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'banditCaptain.chargeTelegraphMs': [100, 2500, 10],
   'banditCaptain.chargeDamage': [0, 80, 1],
   'banditCaptain.guardArcDeg': [30, 220, 5],
+  'thornWarden.maxHp': [20, 1000, 5],
+  'thornWarden.telegraphMs': [100, 2000, 10],
+  'thornWarden.bashDamage': [0, 60, 1],
+  'thornWarden.chargeTelegraphMs': [100, 2500, 10],
+  'thornWarden.chargeDamage': [0, 80, 1],
+  'thornWarden.guardArcDeg': [30, 220, 5],
   'hedgeWitch.maxHp': [10, 500, 2],
   'hedgeWitch.channelMs': [200, 5000, 50],
   'hedgeWitch.circleDamage': [0, 60, 1],
@@ -5802,7 +5849,7 @@ export function abilityTiming(kind: AbilityKind): { windup: number; active: numb
   return { windup: ms('WindupMs'), active, recovery: ms('RecoveryMs'), cooldown: ms('CooldownMs') };
 }
 
-export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher' | 'banditGuard' | 'banditCaptain' | 'hedgeWitch' | 'hornblower' | 'thornling' | 'briarSpitter' | 'barkshield' | 'tuskedBoar' | 'rootedCultist' | 'mossbackTreant';
+export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher' | 'banditGuard' | 'banditCaptain' | 'hedgeWitch' | 'hornblower' | 'thornling' | 'briarSpitter' | 'barkshield' | 'tuskedBoar' | 'rootedCultist' | 'mossbackTreant' | 'thornWarden';
 
 /** Stats every enemy kind has, read from its tuning section. */
 export interface EnemyStats {

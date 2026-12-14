@@ -95,6 +95,8 @@ export const KIND_ROLE: Record<EnemyKind, EnemyRole> = {
   rootedCultist: 'caster',
   // And a Mossback Treant on the Brute's, a slow low slam.
   mossbackTreant: 'heavy',
+  // And a Thorn Warden on the Barrow Knight's, behind a shield of bark and thorn.
+  thornWarden: 'elite',
   // And a bandit archer on the Skeleton Archer's.
   banditArcher: 'archer',
   // And a bandit shieldman on the Shieldbearer's.
@@ -107,9 +109,9 @@ export const KIND_ROLE: Record<EnemyKind, EnemyRole> = {
   hornblower: 'leader',
 };
 
-/** An elite's numbers on the Knight's brain: a road's bandit captain's (towns 3), else the Barrow Knight's. */
+/** An elite's numbers on the Knight's brain: a road's bandit captain's (towns 3), a Thorn Warden's (towns 6), else the Barrow Knight's. */
 export function eliteNumbers(e: { kind: EnemyKind }): typeof tuning.knight {
-  return e.kind === 'banditCaptain' ? tuning.banditCaptain : tuning.knight;
+  return e.kind === 'banditCaptain' ? tuning.banditCaptain : e.kind === 'thornWarden' ? tuning.thornWarden : tuning.knight;
 }
 
 export const roleOf = (kind: EnemyKind): EnemyRole => KIND_ROLE[kind];
@@ -178,6 +180,7 @@ export function attackType(e: { kind: EnemyKind; attack: string }): DamageType {
     case 'shieldbearer':
     case 'knight':
     case 'banditCaptain':
+    case 'thornWarden':
       return 'blunt';
     case 'warden':
       return e.attack === 'sweep' ? 'edge' : 'blunt';
@@ -318,6 +321,7 @@ const CRYPT_NAMES: Record<EnemyKind, Dressing> = {
   tuskedBoar: { name: 'Tusked Boar', plural: 'Tusked Boars' },
   rootedCultist: { name: 'Rooted Cultist', plural: 'Rooted Cultists' },
   mossbackTreant: { name: 'Mossback Treant', plural: 'Mossback Treants' },
+  thornWarden: { name: 'Thorn Warden', plural: 'Thorn Wardens' },
 };
 
 /**
@@ -338,14 +342,14 @@ export const ROSTERS: Partial<Record<DungeonType, Record<EnemyKind, Dressing>>> 
 export const ROOM_KINDS: Partial<Record<DungeonType, Partial<Record<EnemyKind, EnemyKind>>>> = {
   goblinWarrens: { grunt: 'cutter', archer: 'slinger', shieldbearer: 'potlid', hound: 'warPig', wraith: 'shaman', brute: 'ogre', priest: 'packLeader', knight: 'chieftain' },
   // The Druid Ruins (towns 6, Michael's A on its twist, 14 Dec), a kind a session: the rest stay the Crypt's until built.
-  druidRuins: { grunt: 'thornling', archer: 'briarSpitter', shieldbearer: 'barkshield', hound: 'tuskedBoar', wraith: 'rootedCultist', brute: 'mossbackTreant' },
+  druidRuins: { grunt: 'thornling', archer: 'briarSpitter', shieldbearer: 'barkshield', hound: 'tuskedBoar', wraith: 'rootedCultist', brute: 'mossbackTreant', knight: 'thornWarden' },
 };
 
 /** The Warrens' goblins and their pig (E1i): not bones, so no Bone Priest raises one. */
 export const GOBLINS: ReadonlySet<EnemyKind> = new Set<EnemyKind>(['cutter', 'slinger', 'potlid', 'warPig', 'shaman', 'ogre', 'packLeader', 'chieftain', 'nestSlinger', 'potlidCrew']);
 
 /** The Druid Ruins' growing things and their folk (towns 6): not bones, so no Bone Priest raises one. */
-export const RUIN_FOLK: ReadonlySet<EnemyKind> = new Set<EnemyKind>(['thornling', 'briarSpitter', 'barkshield', 'tuskedBoar', 'rootedCultist', 'mossbackTreant']);
+export const RUIN_FOLK: ReadonlySet<EnemyKind> = new Set<EnemyKind>(['thornling', 'briarSpitter', 'barkshield', 'tuskedBoar', 'rootedCultist', 'mossbackTreant', 'thornWarden']);
 
 /**
  * The road's band (towns 3: "Wolves, an ogre, bandits"): an ambush clearing's composer kinds swapped
@@ -401,6 +405,8 @@ export function dressing(kind: EnemyKind, type: DungeonType = DEFAULT_DUNGEON_TY
  */
 export const MINIBOSS_NAMES: Partial<Record<DungeonType, readonly string[]>> = {
   hauntedCrypt: ['Sir Aldous the Hollow', 'Lady Merrow of the Barrows', 'The Ashen Steward', 'Old Grevil, Bone-Crowned', 'Captain Hesk', 'The Pale Reeve'],
+  // The Ruins' named Thorn Wardens (towns 6): as many as the Crypt's, so a seed draws the same place.
+  druidRuins: ['Old Hollowheart', 'The Briar Knight', 'Mother Thistle', 'Gnarlwood the Elder', 'Sir Bramblecoat', 'The Green Reeve'],
 };
 
 /** A road's mini-boss is a bandit captain with a road name; as many as the Crypt's, so a seed draws the same place in the list. */
