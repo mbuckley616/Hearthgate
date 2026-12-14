@@ -1648,6 +1648,37 @@ export const tuning = {
   },
 
   /**
+   * A Barkshield (towns 6, the Druid Ruins' shield; Michael's A, 14 Dec): a sapling warrior behind a
+   * slab of bark, on the Shieldbearer's brain. The slab is broader than a tower shield, so its guard
+   * covers more of the front, but it is a living thing rooted to the ground: slower on its feet and
+   * slower to turn than the skeleton, so a hero who circles it finds the bark's edge sooner, and a heavy
+   * that splits the slab leaves it open a little longer while the bark knits. Hard to shove off its spot.
+   */
+  barkshield: {
+    maxHp: 90,
+    maxPoise: 11,
+    radius: 0.48,
+    height: 1.6,
+    moveSpeed: 2.2,
+    turnRateDeg: 115,
+    windupTurnRateDeg: 40,
+    attackRange: 1.9,
+    telegraphMs: 760,
+    bashReach: 2.6,
+    bashArcDeg: 44,
+    bashDamage: 13,
+    bashPush: 2.4,
+    bashActiveMs: 160,
+    recoveryMs: 950,
+    attackCooldownMs: 1600,
+    guardArcDeg: 150,
+    guardBreakMs: 3000,
+    spawnMs: 700,
+    deathMs: 1600,
+    knockbackTaken: 0.45,
+  },
+
+  /**
    * A bandit captain (towns 3, the road's elite; Michael's B, 7 Dec): a dressing of the elite role on
    * the Barrow Knight's brain, for the road. From afar it rushes behind its shield and close in it
    * guards and bashes, as the Knight does, on lighter numbers: a man in a leather coat is quicker to
@@ -5056,6 +5087,13 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'banditGuard.bashDamage': [0, 60, 1],
   'banditGuard.guardArcDeg': [30, 220, 5],
   'banditGuard.attackCooldownMs': [200, 8000, 50],
+  'barkshield.maxHp': [10, 500, 2],
+  'barkshield.moveSpeed': [0.5, 8, 0.1],
+  'barkshield.turnRateDeg': [20, 720, 10],
+  'barkshield.telegraphMs': [100, 2000, 10],
+  'barkshield.bashDamage': [0, 60, 1],
+  'barkshield.guardArcDeg': [0, 360, 5],
+  'barkshield.guardBreakMs': [0, 8000, 100],
   'banditCaptain.maxHp': [20, 1000, 5],
   'banditCaptain.telegraphMs': [100, 2000, 10],
   'banditCaptain.bashDamage': [0, 60, 1],
@@ -5652,7 +5690,7 @@ export function abilityTiming(kind: AbilityKind): { windup: number; active: numb
   return { windup: ms('WindupMs'), active, recovery: ms('RecoveryMs'), cooldown: ms('CooldownMs') };
 }
 
-export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher' | 'banditGuard' | 'banditCaptain' | 'hedgeWitch' | 'hornblower' | 'thornling' | 'briarSpitter';
+export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher' | 'banditGuard' | 'banditCaptain' | 'hedgeWitch' | 'hornblower' | 'thornling' | 'briarSpitter' | 'barkshield';
 
 /** Stats every enemy kind has, read from its tuning section. */
 export interface EnemyStats {

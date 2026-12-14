@@ -751,7 +751,7 @@ function bruteBrain(state: SimState, world: World, e: EnemyState, target: Player
  */
 /** A shield's numbers: the Knight's, a Pot-lid Goblin's (E1i), or the Shieldbearer's. */
 export function shieldNumbers(e: { kind: EnemyKind }): typeof tuning.shieldbearer {
-  return e.kind === 'knight' || e.kind === 'banditCaptain' ? eliteNumbers(e) : e.kind === 'chieftain' ? tuning.chieftain : e.kind === 'potlid' ? tuning.potlid : e.kind === 'potlidCrew' ? tuning.potlidCrew : e.kind === 'banditGuard' ? tuning.banditGuard : tuning.shieldbearer;
+  return e.kind === 'knight' || e.kind === 'banditCaptain' ? eliteNumbers(e) : e.kind === 'chieftain' ? tuning.chieftain : e.kind === 'potlid' ? tuning.potlid : e.kind === 'potlidCrew' ? tuning.potlidCrew : e.kind === 'banditGuard' ? tuning.banditGuard : e.kind === 'barkshield' ? tuning.barkshield : tuning.shieldbearer;
 }
 
 function shieldBrain(state: SimState, world: World, e: EnemyState, target: PlayerState | null, edt: number): Intent {
@@ -2600,6 +2600,8 @@ function attackCooldown(e: EnemyState): number {
       return tuning.shieldbearer.attackCooldownMs / 1000;
     case 'banditGuard':
       return tuning.banditGuard.attackCooldownMs / 1000;
+    case 'barkshield':
+      return tuning.barkshield.attackCooldownMs / 1000;
     case 'hound':
       return tuning.hound.cooldownMs / 1000;
     case 'rats':

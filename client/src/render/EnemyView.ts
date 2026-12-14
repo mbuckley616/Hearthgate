@@ -40,7 +40,7 @@ const DIMS: Dims = {
 };
 
 /** Model scale per kind: the rig is goblin-sized, so heights match the sim's body heights. */
-const SCALE: Record<EnemyKind, number> = { grunt: 1, archer: 1, brute: 1.45, warden: 1.95, shieldbearer: 1.05, hound: 1, priest: 1.05, knight: 1.2, wraith: 1.05, king: 1.6, gravehand: 1.5, ironRing: 1, silverRing: 1, boneRing: 1, mason: 2.15, wardstone: 1, mortarGuard: 1.15, chanter: 1.05, crownbearer: 1.05, cantor: 1.1, skirmisher: 0.95, cutter: 0.78, slinger: 0.78, potlid: 0.82, warPig: 1.15, shaman: 0.8, ogre: 1.6, packLeader: 0.86, chieftain: 1, grubnose: 1.7, nestSlinger: 0.78, potlidCrew: 0.82, lootPile: 1, ghoul: 0.98, cultist: 1, rats: 1, wolf: 1, bandit: 1.02, banditArcher: 1.02, banditGuard: 1.08, banditCaptain: 1.12, hedgeWitch: 1, hornblower: 1.02, thornling: 0.85, briarSpitter: 0.9 };
+const SCALE: Record<EnemyKind, number> = { grunt: 1, archer: 1, brute: 1.45, warden: 1.95, shieldbearer: 1.05, hound: 1, priest: 1.05, knight: 1.2, wraith: 1.05, king: 1.6, gravehand: 1.5, ironRing: 1, silverRing: 1, boneRing: 1, mason: 2.15, wardstone: 1, mortarGuard: 1.15, chanter: 1.05, crownbearer: 1.05, cantor: 1.1, skirmisher: 0.95, cutter: 0.78, slinger: 0.78, potlid: 0.82, warPig: 1.15, shaman: 0.8, ogre: 1.6, packLeader: 0.86, chieftain: 1, grubnose: 1.7, nestSlinger: 0.78, potlidCrew: 0.82, lootPile: 1, ghoul: 0.98, cultist: 1, rats: 1, wolf: 1, bandit: 1.02, banditArcher: 1.02, banditGuard: 1.08, banditCaptain: 1.12, hedgeWitch: 1, hornblower: 1.02, thornling: 0.85, briarSpitter: 0.9, barkshield: 1.08 };
 
 const BASE: UpperPose = {
   handYaw: -35,
@@ -202,6 +202,8 @@ const POSES: Record<EnemyKind, Record<string, UpperPose>> = {
   thornling: {},
   // And a Briar Spitter aims and lobs as a Skeleton Archer draws.
   briarSpitter: {},
+  // And a Barkshield braces and bashes as a Shieldbearer does.
+  barkshield: {},
   // And a hedge witch channels as a Wraith does.
   hedgeWitch: {},
   // And a hornblower lifts its horn as a Bone Priest lifts its staff.
@@ -217,6 +219,7 @@ POSES.banditGuard = POSES.shieldbearer;
 POSES.banditCaptain = POSES.knight;
 POSES.thornling = POSES.grunt;
 POSES.briarSpitter = POSES.archer;
+POSES.barkshield = POSES.shieldbearer;
 POSES.hedgeWitch = POSES.wraith;
 POSES.hornblower = POSES.priest;
 POSES.cultist = POSES.archer;
@@ -341,7 +344,7 @@ export class EnemyView {
     }
     if (kind === 'cutter' || kind === 'slinger' || kind === 'nestSlinger' || kind === 'potlid' || kind === 'potlidCrew' || kind === 'shaman' || kind === 'packLeader' || kind === 'chieftain') this.dressGoblin(mat, mesh, kind === 'slinger' || kind === 'nestSlinger', kind === 'shaman');
     if (kind === 'ghoul') this.dressGhoul(mat, mesh);
-    if (kind === 'thornling' || kind === 'briarSpitter') this.dressThornling(mat, mesh, kind === 'briarSpitter');
+    if (kind === 'thornling' || kind === 'briarSpitter' || kind === 'barkshield') this.dressThornling(mat, mesh, kind === 'briarSpitter', kind === 'barkshield');
     if (kind === 'cultist') this.dressCultist(mat, mesh);
     if (kind === 'bandit' || kind === 'banditArcher' || kind === 'banditGuard' || kind === 'banditCaptain') this.dressBandit(mat, mesh, kind === 'banditGuard' || kind === 'banditCaptain', kind === 'banditCaptain');
     if (kind === 'packLeader') {
@@ -770,15 +773,32 @@ export class EnemyView {
    * of vines, bone turned bark-brown and moss-green, coils of vine round its chest and hips, a crown of
    * leaves and thorns for a skull, amber eyes, and a thorned briar for its sword; no shield. Green and
    * bark against the Ruins' grey stone, as Michael asked of every new roster (4 Dec). A Briar Spitter
-   * is the same growth with a flower's open mouth for a face and a spiked seed pod in its fist.
+   * is the same growth with a flower's open mouth for a face and a spiked seed pod in its fist. A
+   * Barkshield is a sapling of it behind a tall slab of bark, shin to brow as the Shieldbearer's tower
+   * shield, ridged, with moss along its top and a shelf fungus on its face: read as "not from the front".
    */
-  private dressThornling(mat: (c: number, p?: THREE.MeshStandardMaterialParameters) => THREE.MeshStandardMaterial, mesh: Mesh, spitter = false): void {
+  private dressThornling(mat: (c: number, p?: THREE.MeshStandardMaterialParameters) => THREE.MeshStandardMaterial, mesh: Mesh, spitter = false, barkshield = false): void {
     const bark: Record<number, number> = { 0xd6c9a8: 0x5e7a2e, 0x8f8266: 0x4a3a22, 0x5a2620: 0xe0a030 };
     for (const m of this.materials) {
       const to = bark[m.color.getHex()];
       if (to !== undefined) m.color.setHex(to);
     }
-    if (this.shield) this.shield.visible = false;
+    if (this.shield && !barkshield) this.shield.visible = false;
+    if (this.shield && barkshield) {
+      this.shield.visible = true;
+      this.shield.scale.set(1.6, 2.5, 1.4);
+      const slab = mat(0x5a4028, { roughness: 1 });
+      this.shield.traverse((o) => {
+        if (o instanceof THREE.Mesh) o.material = slab;
+      });
+      // Ridges of bark down its face, moss along its top and a shelf fungus: a living slab, not planks.
+      const ridge = mat(0x3e2c1a, { roughness: 1 });
+      for (const x of [-0.12, -0.04, 0.05, 0.13]) this.shield.add(mesh(new THREE.BoxGeometry(0.025, 0.34, 0.02), ridge, x, 0, 0.022));
+      this.shield.add(mesh(new THREE.BoxGeometry(0.34, 0.05, 0.05), mat(0x6e9a32, { roughness: 1 }), 0, 0.18, 0.005));
+      const fungus = mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.02, 10, 1, false, 0, Math.PI), mat(0xc8a040, { roughness: 0.8 }), 0.06, -0.06, 0.03);
+      fungus.rotation.y = -Math.PI / 2;
+      this.shield.add(fungus);
+    }
     const vine = mat(0x3e5a1e, { roughness: 0.95 });
     const leaf = mat(0x6e9a32, { roughness: 0.9, side: THREE.DoubleSide });
     const thorn = mat(0x2a1e12, { roughness: 0.8 });
@@ -1692,6 +1712,7 @@ export class EnemyView {
       case 'potlid':
       case 'potlidCrew':
       case 'banditGuard':
+      case 'barkshield':
       case 'banditCaptain':
       case 'chieftain':
       case 'knight': {
@@ -1852,7 +1873,7 @@ export function windupProgress(e: EnemyState): number {
   switch (e.ai) {
     case 'windup':
       if (e.kind === 'king') return clamp01(t / (((e.chain ? tuning.king.stringNextMs : tuning.king.stringTelegraphMs) * kingPace(e).teleScale) / 1000));
-      return clamp01(t / ((e.kind === 'shieldbearer' || e.kind === 'mortarGuard' || e.kind === 'potlid' || e.kind === 'potlidCrew' || e.kind === 'banditGuard' || e.kind === 'chieftain' || e.kind === 'banditCaptain' ? shieldNumbers(e).telegraphMs : e.kind === 'knight' ? tuning.knight.telegraphMs : e.kind === 'cutter' ? tuning.cutter.telegraphMs : e.kind === 'ghoul' ? tuning.ghoul.telegraphMs : e.kind === 'bandit' ? tuning.bandit.telegraphMs : e.kind === 'thornling' ? tuning.thornling.telegraphMs : tuning.grunt.telegraphMs) / 1000));
+      return clamp01(t / ((e.kind === 'shieldbearer' || e.kind === 'mortarGuard' || e.kind === 'potlid' || e.kind === 'potlidCrew' || e.kind === 'banditGuard' || e.kind === 'barkshield' || e.kind === 'chieftain' || e.kind === 'banditCaptain' ? shieldNumbers(e).telegraphMs : e.kind === 'knight' ? tuning.knight.telegraphMs : e.kind === 'cutter' ? tuning.cutter.telegraphMs : e.kind === 'ghoul' ? tuning.ghoul.telegraphMs : e.kind === 'bandit' ? tuning.bandit.telegraphMs : e.kind === 'thornling' ? tuning.thornling.telegraphMs : tuning.grunt.telegraphMs) / 1000));
     case 'aim':
       return clamp01(t / ((e.kind === 'skirmisher' ? tuning.skirmisher.aimMs : e.kind === 'slinger' ? tuning.slinger.aimMs : e.kind === 'nestSlinger' ? tuning.nestSlinger.aimMs : e.kind === 'cultist' ? tuning.cultist.aimMs : e.kind === 'banditArcher' ? tuning.banditArcher.aimMs : e.kind === 'briarSpitter' ? tuning.briarSpitter.aimMs : e.kind === 'grubnose' ? tuning.grubnose.aimMs : tuning.archer.aimMs) / 1000));
     case 'slamWindup':

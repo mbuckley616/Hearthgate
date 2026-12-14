@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-14: Session 505, the Barkshield, the Druid Ruins' shield (towns 6, part three)
+
+**What changed**
+
+- The Barkshield is the Ruins' shield: a sapling warrior behind a slab of bark on the Shieldbearer's brain and block, with its own numbers (`tuning.barkshield`). The slab is broader than the tower shield (a 150° guard, the skeleton's 130°), but it is rooted: it turns at 115°/s (140) and walks 2.2 m/s (2.6), so circling it still opens its side, a little sooner. A heavy that splits the slab leaves it open 3 s (2.5). It has 90 health and 11 poise, bashes for 13 blunt after a 760 ms wind-up, and shoves off its spot at 0.45 (0.6). On the panel: health, speed, turn, wind-up, bash, guard arc, guard break.
+- A Ruins room spawns a Barkshield wherever the composer puts a Skeleton Shieldbearer (`ROOM_KINDS.druidRuins`). It is in `RUIN_FOLK`, so no Bone Priest raises it.
+- Its look: the Thornling's vines behind the Shieldbearer's tall shield made a slab of bark (ridges down its face, moss along its top, a shelf fungus), keeping the briar. In the colourful set, with a portrait.
+- Gate: `druidBarkshield.test.ts`: role, brain, blunt, name, no raise, its numbers against the Shieldbearer's; a blow 70° off its front is turned where a tower shield lets it through, and one from its side lands; it turns towards a hero at its side slower than a Shieldbearer; six seeds' Ruins rooms put a Barkshield on every Shieldbearer's spot. `enemy-draws` and `enemy-portraits` take the kind.
+
+**Learned**
+
+- A shield kind still needs `shieldNumbers` and `shieldTakes`' own pick in `combat.ts` (two copies of the same ternary). They should be one; left as is, since the next shield kind is the boss's guard, if any.
+
+**Next**
+
+- Towns 6: the Tusked Boar (charger), the Rooted Cultist with Rooted, the Mossback Treant, the Grove Speaker, the Thorn Warden; then the boss. jump: druid-ruins (does the slab read as bark, and is the wider guard still beaten by walking round it?).
+
 ## 2026-12-14: Session 504, the Briar Spitter, the Druid Ruins' archer (towns 6, part two)
 
 **What changed**

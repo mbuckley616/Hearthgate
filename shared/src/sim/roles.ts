@@ -87,6 +87,8 @@ export const KIND_ROLE: Record<EnemyKind, EnemyRole> = {
   thornling: 'fodder',
   // And a Briar Spitter on the Skeleton Archer's, lobbing a seed pod as the Goblin Slinger lobs its stone.
   briarSpitter: 'archer',
+  // And a Barkshield on the Shieldbearer's, a sapling warrior behind a slab of bark.
+  barkshield: 'shield',
   // And a bandit archer on the Skeleton Archer's.
   banditArcher: 'archer',
   // And a bandit shieldman on the Shieldbearer's.
@@ -194,6 +196,7 @@ export function attackType(e: { kind: EnemyKind; attack: string }): DamageType {
     case 'potlid':
     case 'potlidCrew':
     case 'banditGuard':
+    case 'barkshield':
     case 'warPig':
       return 'blunt';
     case 'chanter':
@@ -302,6 +305,7 @@ const CRYPT_NAMES: Record<EnemyKind, Dressing> = {
   hornblower: { name: 'Bandit Hornblower', plural: 'Bandit Hornblowers' },
   thornling: { name: 'Thornling', plural: 'Thornlings' },
   briarSpitter: { name: 'Briar Spitter', plural: 'Briar Spitters' },
+  barkshield: { name: 'Barkshield', plural: 'Barkshields' },
 };
 
 /**
@@ -322,14 +326,14 @@ export const ROSTERS: Partial<Record<DungeonType, Record<EnemyKind, Dressing>>> 
 export const ROOM_KINDS: Partial<Record<DungeonType, Partial<Record<EnemyKind, EnemyKind>>>> = {
   goblinWarrens: { grunt: 'cutter', archer: 'slinger', shieldbearer: 'potlid', hound: 'warPig', wraith: 'shaman', brute: 'ogre', priest: 'packLeader', knight: 'chieftain' },
   // The Druid Ruins (towns 6, Michael's A on its twist, 14 Dec), a kind a session: the rest stay the Crypt's until built.
-  druidRuins: { grunt: 'thornling', archer: 'briarSpitter' },
+  druidRuins: { grunt: 'thornling', archer: 'briarSpitter', shieldbearer: 'barkshield' },
 };
 
 /** The Warrens' goblins and their pig (E1i): not bones, so no Bone Priest raises one. */
 export const GOBLINS: ReadonlySet<EnemyKind> = new Set<EnemyKind>(['cutter', 'slinger', 'potlid', 'warPig', 'shaman', 'ogre', 'packLeader', 'chieftain', 'nestSlinger', 'potlidCrew']);
 
 /** The Druid Ruins' growing things and their folk (towns 6): not bones, so no Bone Priest raises one. */
-export const RUIN_FOLK: ReadonlySet<EnemyKind> = new Set<EnemyKind>(['thornling', 'briarSpitter']);
+export const RUIN_FOLK: ReadonlySet<EnemyKind> = new Set<EnemyKind>(['thornling', 'briarSpitter', 'barkshield']);
 
 /**
  * The road's band (towns 3: "Wolves, an ogre, bandits"): an ambush clearing's composer kinds swapped
