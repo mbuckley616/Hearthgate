@@ -1,3 +1,4 @@
+import { burnGlow, hurtCue } from './hurtCue';
 import { COMBO_NAMES as COMBO_WORDS } from '@hearthgate/shared/sim/comboNames';
 import { heldLine } from '@hearthgate/shared/sim/gravehand';
 import { ABILITY_NAMES, OFFHAND_ABILITY, STRING_MOVES, abilityTiming, tuning, type Style } from '@hearthgate/shared/config/tuning';
@@ -9,6 +10,7 @@ import { canPayMagicka, magickaMax } from '@hearthgate/shared/sim/magicka';
 import { topLeftColumn } from './corner';
 import { ICONS, iconUrl } from './pixelArt';
 import { frameClass } from './classCrest';
+import { downLine } from './PartyUi';
 import { CLASS_NAMES, heroAbilities } from '@hearthgate/shared/sim/classes';
 import { abilityTitle, heroTitle } from '@hearthgate/shared/sim/specs';
 import type { PlayerState, SimEvent, SimState } from '@hearthgate/shared/sim/types';
@@ -75,6 +77,10 @@ export class Hud {
   private hits = 0;
   private sinceHit = Infinity;
   private hurtFlash = 0;
+  /** Lava's orange glow at the screen's edge (Michael, 7 Dec), and whether a burn landed since the last frame. */
+  private burn = 0;
+  private burnPulse = false;
+  private burnVignette = document.createElement('div');
   private shownPips = -1;
   private shownOut = false;
   private staminaFill = document.createElement('div');
@@ -173,9 +179,10 @@ export class Hud {
     document.body.appendChild(this.abilityRoot);
 
     this.vignette.className = 'hud-vignette';
+    this.burnVignette.className = 'hud-vignette burn';
     this.down.className = 'hud-down';
     this.toasts.className = 'hud-toasts';
-    document.body.append(this.combo, this.vignette, this.down, this.toasts, this.guardText, this.comboText);
+    document.body.append(this.combo, this.vignette, this.burnVignette, this.down, this.toasts, this.guardText, this.comboText);
   }
 
   handle(events: SimEvent[], localId: string, sim: SimState): void {
@@ -207,7 +214,9 @@ export class Hud {
         void this.comboCount.offsetWidth;
         this.comboCount.classList.add('pop');
       }
-      if (ev.kind === 'heroHurt' && ev.playerId === localId) this.hurtFlash = 1;
+      const cue = hurtCue(ev, localId);
+      if (cue === 'hurt') this.hurtFlash = 1;
+      if (cue === 'burn') this.burnPulse = true;
       if (ev.kind === 'parry' && ev.playerId === localId) this.guardPop('Parry', 'parry');
       // The Crown-catcher Buckler (K1): it follows its parry in the same batch, so it takes the line.
       if (ev.kind === 'crownCaught' && ev.playerId === localId) this.guardPop('Crown sent back', 'parry');
@@ -299,6 +308,12 @@ export class Hud {
 
     this.hurtFlash *= Math.exp(-5 * dt);
     this.vignette.style.opacity = String(this.hurtFlash * 0.8);
+    // Standing in lava keeps the glow lit (a pulse every half second); stepping in says so once.
+    const burn = burnGlow(this.burn, this.burnPulse, dt);
+    this.burn = burn.glow;
+    this.burnPulse = false;
+    if (burn.words) this.guardPop('Burning', 'burn');
+    this.burnVignette.style.opacity = String(this.burn * 0.85);
 
     // Ability cooldowns for the active hero: a dark sweep that empties as it recharges.
     heroAbilities(p).forEach((kind, i) => {
@@ -354,16 +369,9 @@ export class Hud {
 
     // Out of a fight you get back up alone. In one, the slice's downs wait for a friend (the party UI
     // says so); Hearthgate's (T5) bleed out, and the clock is the thing to watch.
-    const bleeding = p.mode === 'down' && inRun && p.bleed !== undefined;
-    const showDown = p.mode === 'down' && (!inRun || bleeding);
-    this.down.style.display = showDown ? 'block' : 'none';
-    if (showDown) {
-      this.down.textContent = !inRun
-        ? `Down — back up in ${Math.ceil(p.downTime)}`
-        : p.bleed! > 0
-          ? `Down — bleeding out in ${Math.ceil(p.bleed!)}  ·  a friend can revive you`
-          : 'Out until the room is cleared';
-    }
+    const down = downLine(p, inRun);
+    this.down.style.display = down === null ? 'none' : 'block';
+    if (down !== null) this.down.textContent = down;
     this.draught.style.display = p.draughts === undefined ? 'none' : 'block';
     if (p.draughts !== undefined) this.draught.textContent = `Revive Draught ×${p.draughts}`;
     const chill = p.chill === undefined ? 0 : Math.ceil(p.chill);

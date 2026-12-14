@@ -40,6 +40,19 @@ export function downWords(p: PlayerState, inRun: boolean): string {
   return p.bleed > 0 ? ` · down ${Math.ceil(p.bleed)}s` : ' · out';
 }
 
+/**
+ * The HUD's own line for a down hero, or null for none. Out of a fight a down hero stands once
+ * `downTime` runs out, except on a wiped floor (D10), where the party stays down and the end card takes
+ * each home: there `downTime` keeps falling, and the HUD read "back up in -26" over the card (the
+ * desktop runner's `glide` clip, 12 Dec). Nothing to count down to, so no line.
+ */
+export function downLine(p: PlayerState, inRun: boolean): string | null {
+  if (p.mode !== 'down') return null;
+  if (!inRun) return p.downTime > 0 ? `Down — back up in ${Math.ceil(p.downTime)}` : null;
+  if (p.bleed === undefined) return null;
+  return p.bleed > 0 ? `Down — bleeding out in ${Math.ceil(p.bleed)}  ·  a friend can revive you` : 'Out until the room is cleared';
+}
+
 export interface PartyActions {
   /** Host: open a room and return its code. */
   invite: () => Promise<string>;

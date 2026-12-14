@@ -375,6 +375,54 @@ body.on-title .run-banner {
   max-width: min(760px, calc(100 * var(--vw) - 32px));
 }
 
+/* Rebindable controls: each play action's key and pad button, 48 px rows (rule 5), under the picture. */
+.controls-list {
+  margin-top: 16px;
+}
+
+.controls-list h2 {
+  font-size: 1rem;
+  margin: 0 0 4px;
+}
+
+.controls-status {
+  margin: 0 0 8px;
+  min-height: 1.4em;
+  opacity: 0.85;
+}
+
+.controls-rows {
+  display: grid;
+  grid-template-columns: minmax(8em, 1fr) minmax(7em, 1fr) minmax(5em, 0.7fr);
+  gap: 4px 8px;
+  align-items: center;
+}
+
+.controls-row {
+  display: contents;
+}
+
+.controls-head {
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+
+.controls-bind {
+  min-height: 48px;
+  margin: 0;
+  width: 100%;
+}
+
+.controls-bind.waiting {
+  outline: 2px solid currentColor;
+  font-style: italic;
+}
+
+.controls-reset {
+  margin-top: 10px;
+  min-height: 48px;
+}
+
 /* Menus 10: the keyboard and the pad as pictures, an icon on each key the game uses. */
 .ctl-picture {
   display: flex;
@@ -1995,6 +2043,62 @@ body.on-title .run-banner {
   margin: 4px 0 0;
   font: italic 14px/1.4 Georgia, serif;
   color: #e8dcc8;
+}
+
+.seal-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.seal-title {
+  margin-right: 4px;
+  font: 700 12px/1.2 Georgia, serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #bfa6e0;
+}
+
+.seal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 52px;
+}
+
+.seal i {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid #4a3a5e;
+  background: #1c1426;
+}
+
+.seal-ember i,
+.seal-full i {
+  border-color: var(--seal);
+  background: var(--seal);
+  box-shadow: 0 0 10px var(--seal);
+}
+
+.seal-ember i {
+  background: radial-gradient(circle, var(--seal) 30%, #3a1a10 100%);
+}
+
+.seal small {
+  font: 11px/1.2 Georgia, serif;
+  color: #c9bcd8;
+}
+
+.seal-dark small {
+  color: #7d6f8e;
+}
+
+.keeper-banner {
+  margin: 6px 0;
 }
 
 .portal-tabs {

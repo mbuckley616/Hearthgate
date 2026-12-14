@@ -2,6 +2,9 @@ import { enemyStats, tuning, type Style } from '../config/tuning';
 import { readHenchWorn } from '../net/validate';
 import { chasmWaypoint, type ChasmHall } from '../level/chasm';
 import { heightWaypoint, ledgeAt, pitWaypoint, type Heights } from '../level/heights';
+import { lavaAt, lavaWaypoint, type LavaStrip } from '../level/lava';
+import type { Rect } from '../level/floor';
+import { rectDistance } from '../level/setPieces';
 import { abilityReady } from './abilities';
 import { staminaReady } from './stamina';
 import { lookOf, wornMods, type GearItem, type Worn } from './catalogue';
@@ -186,8 +189,89 @@ export function unstickHenchmen(state: SimState, commands: Record<string, Player
   }
 }
 
+/** A floor's lava room, for a henchman's brain: its strips and the room's floor they lie in. */
+export interface LavaRoom {
+  strips: readonly LavaStrip[];
+  inner: Rect;
+}
+
+/** The floor's lava room, or null: what HostSession hands the brain. */
+export function lavaRoomOf(lava: readonly LavaStrip[] | undefined, pieces: readonly { inner: Rect }[] | undefined): LavaRoom | null {
+  if (!lava?.length || !pieces) return null;
+  const room = pieces[lava[0].piece];
+  return room ? { strips: lava, inner: room.inner } : null;
+}
+
 /** The command a henchman gives itself this tick. */
-export function henchmanCommand(state: SimState, h: PlayerState, chasm?: ChasmHall | null, heights?: Heights | null): PlayerCommand {
+export function henchmanCommand(state: SimState, h: PlayerState, chasm?: ChasmHall | null, heights?: Heights | null, lava?: LavaRoom | null): PlayerCommand {
+  const cmd = brainCommand(state, h, chasm, heights, lava);
+  if (lava && h.mode !== 'down') offLava(cmd, h, lava);
+  return cmd;
+}
+
+/** How far a henchman's body is from the nearest lava (0 inside a strip). */
+function lavaDistance(lava: LavaRoom, x: number, z: number): number {
+  return Math.min(...lava.strips.map((l) => rectDistance(l, x, z)));
+}
+
+/**
+ * The last word on a henchman's feet near lava (Michael, 7 Dec: henchmen "should actively avoid it,
+ * and take damage if they touch it"): one standing in it walks to the nearest stone; otherwise no step,
+ * back-step or roll takes its body nearer the lava than a radius (or nearer than it stands, pressed to
+ * an edge). A move that would is tried along each axis alone, then dropped; a roll that would becomes
+ * a raised guard.
+ */
+function offLava(cmd: PlayerCommand, h: PlayerState, lava: LavaRoom): void {
+  const r = tuning.movement.radius;
+  if (h.grounded && lavaAt(lava.strips, h.x, h.y, h.z)) {
+    // Out by the shortest way: the nearest point on a ring round it that is clear stone in the room.
+    let best: { x: number; z: number } | null = null;
+    for (let ring = 1; ring <= 8 && !best; ring++)
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * Math.PI * 2;
+        const x = h.x + Math.cos(a) * ring * 0.5;
+        const z = h.z + Math.sin(a) * ring * 0.5;
+        if (lavaDistance(lava, x, z) > r) {
+          best = { x, z };
+          break;
+        }
+      }
+    if (best) {
+      const d = Math.hypot(best.x - h.x, best.z - h.z) || 1;
+      cmd.moveX = (best.x - h.x) / d;
+      cmd.moveZ = (best.z - h.z) / d;
+      cmd.dodge = false;
+    }
+    return;
+  }
+  if (Math.abs(h.y - lava.strips[0].y) > 0.3) return;
+  const now = lavaDistance(lava, h.x, h.z);
+  const keep = Math.min(r, now - 0.02);
+  const safe = (mx: number, mz: number, ahead: number) => {
+    const d = Math.hypot(mx, mz);
+    if (d < 1e-6) return true;
+    // Sampled along the way, so a roll cannot pass over a strip either.
+    for (let t = 0.25; t <= ahead + 1e-9; t += 0.25) if (lavaDistance(lava, h.x + (mx / d) * t, h.z + (mz / d) * t) < keep) return false;
+    return true;
+  };
+  if (cmd.dodge && !safe(cmd.moveX, cmd.moveZ, tuning.dodge.distance)) {
+    cmd.dodge = false;
+    cmd.block = true;
+    cmd.moveX = 0;
+    cmd.moveZ = 0;
+    return;
+  }
+  if (safe(cmd.moveX, cmd.moveZ, 0.75)) return;
+  if (Math.abs(cmd.moveX) > 1e-6 && safe(cmd.moveX, 0, 0.75)) cmd.moveZ = 0;
+  else if (Math.abs(cmd.moveZ) > 1e-6 && safe(0, cmd.moveZ, 0.75)) cmd.moveX = 0;
+  else {
+    cmd.moveX = 0;
+    cmd.moveZ = 0;
+  }
+  cmd.sprint = false;
+}
+
+function brainCommand(state: SimState, h: PlayerState, chasm?: ChasmHall | null, heights?: Heights | null, lava?: LavaRoom | null): PlayerCommand {
   const cmd = idleCommand();
   if (h.mode === 'down') return cmd;
   const c = tuning.hirelings;
@@ -207,6 +291,14 @@ export function henchmanCommand(state: SimState, h: PlayerState, chasm?: ChasmHa
       const goal = heightWaypoint(heights, h, { x, z }) ?? { x, z };
       const round = pitWaypoint(heights.pits, h, goal, tuning.movement.radius);
       return round ? toward(round.x, round.z) : toward(goal.x, goal.z);
+    }
+    // The lava room (D6, the ember lake): round the strips by their corners, never across, from inside the room.
+    if (lava) {
+      const i = lava.inner;
+      if (h.x > i.minX - 0.5 && h.x < i.maxX + 0.5 && h.z > i.minZ - 0.5 && h.z < i.maxZ + 0.5) {
+        const by = lavaWaypoint(lava.strips, i, h, { x, z }, tuning.movement.radius);
+        if (by) return toward(by.x, by.z);
+      }
     }
     return toward(x, z);
   };

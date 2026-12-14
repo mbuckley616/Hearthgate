@@ -92,7 +92,9 @@ export class Sfx {
           this.tone('square', ev.broke ? 220 : 520, ev.broke ? 140 : 480, 0.12, 0.06, 0.002);
           break;
         case 'heroHurt':
-          if (ev.playerId === localId) {
+          // Lava's pulse (Michael, 7 Dec) sizzles; a blow thuds.
+          if (ev.playerId === localId && ev.burn) this.sizzle();
+          else if (ev.playerId === localId) {
             this.hurt();
             if (ev.heavy) this.rumble(0.4);
           }
@@ -552,6 +554,13 @@ export class Sfx {
   private warble(): void {
     this.tone('square', 900, 500, 0.25, 0.06);
     this.tone('square', 700, 1100, 0.25, 0.05);
+  }
+
+  /** Lava on skin: a hiss that falls away, a crackle in it and a low grunt under. */
+  private sizzle(): void {
+    this.noiseBurst('highpass', 5200, 2400, 0.8, 0.42, 0.42);
+    this.noiseBurst('bandpass', 1800, 900, 4, 0.18, 0.3);
+    this.tone('sine', 140, 80, 0.16, 0.4);
   }
 
   private hurt(): void {

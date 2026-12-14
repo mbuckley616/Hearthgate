@@ -5,6 +5,8 @@ import type { Loadout } from '../../sim/coop';
 import type { Purse } from '../../sim/floorRun';
 import { emptyMods } from '../../sim/gear';
 import type { SimEvent } from '../../sim/types';
+import { mossford } from '../../level/mossford';
+import { village as hearthwick } from '../../level/village';
 import { upgradeCost, type VillageSave } from '../villageSave';
 import { FloorRules } from './FloorRules';
 import type { Lobby, RoomKind, RoomLink, RoomRules } from './RoomRules';
@@ -117,6 +119,46 @@ describe('the village rules (P2, P4, P5, P10)', () => {
     expect(last(to(v, 'b', 'village')).village.tiers.store).toBe(2);
     say(v, 'a', { k: 'upgrade', building: 'store', coin: 1e6 });
     expect(village(v).tiers.store).toBe(2);
+  });
+
+  it("plays the town's own square and names it in the welcome, however the room learns the town (towns 5)", () => {
+    const moss = { town: 'mossford' as const, roads: ['hearthwick-mossford' as const], tiers: { shrine: 1, store: 0, storehouse: 0, tavern: 0 } };
+    // Made by a hand-off naming the town.
+    const handed = make('village', { town: 'mossford' });
+    join(handed, 'a', save(moss));
+    expect(handed.rules.host.played.level).toBe(mossford);
+    expect(to(handed, 'a', 'welcome')[0]).toMatchObject({ town: 'mossford' });
+    // A reload in Mossford: a fresh room, the first hello's save names it, before the welcome.
+    const reloaded = make('village');
+    join(reloaded, 'a', save(moss));
+    expect(reloaded.rules.host.played.level).toBe(mossford);
+    expect(to(reloaded, 'a', 'welcome')[0]).toMatchObject({ town: 'mossford' });
+    expect(reloaded.rules.host.sim.players[0].x).toBeCloseTo(mossford.spawn.x);
+    // Hearthwick keeps its square, and its welcome names no town (the page's default).
+    const home = make('village');
+    join(home, 'a', save());
+    expect(home.rules.host.played.level).toBe(hearthwick);
+    expect(to(home, 'a', 'welcome')[0]).not.toHaveProperty('town');
+  });
+
+  it("raises Mossford's Alchemist from a plot with what the road paid, and only in Mossford (towns 5)", () => {
+    // The gatehouse's bank: about a hundred lumber and some stone (road-towns), the first build's few.
+    const paid = { lumber: 100, stone: 40 };
+    const first = upgradeCost(1);
+    const moss = make('village', { town: 'mossford' });
+    join(moss, 'a', save({ town: 'mossford', roads: ['hearthwick-mossford'], ...paid, tiers: { shrine: 1, store: 0, storehouse: 0, tavern: 0 } }));
+    expect(village(moss).tiers.alchemist).toBeUndefined();
+    say(moss, 'a', { k: 'upgrade', building: 'alchemist', coin: first.coin });
+    expect(village(moss).tiers.alchemist).toBe(1);
+    expect(village(moss).lumber).toBe(paid.lumber - first.lumber);
+    expect(to(moss, 'a', 'upgraded')).toEqual([{ k: 'upgraded', building: 'alchemist', tier: 1, coin: first.coin }]);
+    expect(last(to(moss, 'a', 'village')).village.tiers.alchemist).toBe(1);
+    // Hearthwick has no Alchemist to raise.
+    const home = make('village');
+    join(home, 'a', save(paid));
+    say(home, 'a', { k: 'upgrade', building: 'alchemist', coin: first.coin });
+    expect(village(home).tiers.alchemist).toBeUndefined();
+    expect(to(home, 'a', 'upgraded')).toHaveLength(0);
   });
 
   it('sells today\'s shelves once each, for the coin asked, and buys from any bag', () => {
@@ -498,9 +540,12 @@ describe('roads as runs and towns as rooms (towns 4)', () => {
       expect(String(h.reservation)).toMatch(new RegExp(`^seat:${moss.code}:`));
     }
     expect(henchmen(moss).map((h) => h.style)).toEqual(['bow']);
-    // A friend's Hearthwick is not Mossford's save; the owner's Mossford is.
+    // A friend's Hearthwick is not Mossford's save, nor is the friend's own Mossford (the room is the owner's world's); the owner's Mossford is.
     join(moss, 'b2', save({ id: 'friend', tiers: tiers(4) }));
     expect((moss.rules as VillageRules<string>).village).toBeNull();
+    join(moss, 'b3', save({ id: 'friend', town: 'mossford', roads: walked, tiers: tiers(4) }));
+    expect((moss.rules as VillageRules<string>).village).toBeNull();
+    expect(last(to(moss, 'b3', 'village'))?.yours ?? false).toBe(false);
     join(moss, 'a2', save({ id: 'mine', town: 'mossford', roads: walked, tiers: { shrine: 1, store: 0, storehouse: 0, tavern: 0 } }));
     expect(village(moss)).toMatchObject({ id: 'mine', town: 'mossford' });
     expect(last(to(moss, 'a2', 'village'))).toMatchObject({ yours: true, village: { town: 'mossford' } });
@@ -540,8 +585,14 @@ describe('roads as runs and towns as rooms (towns 4)', () => {
     expect(last(to(moss, 'b', 'handoff'))).toMatchObject({ level: 'village', town: 'hearthwick' });
     expect(henchmen(home).map((h) => h.style)).toEqual(['bow']);
     expect(henchmen(moss)).toHaveLength(0);
+    // The friend's hello landing first (their own Hearthwick) never owns the owner's town (the critic, 10 Dec).
+    join(home, 'b3', save({ id: 'v-2', roads: walked, tiers: tiers(4) }));
+    expect((home.rules as VillageRules<string>).village).toBeNull();
     // And back: Hearthwick's room knows Mossford is open from the owner's save.
     join(home, 'a3', save({ roads: walked, tiers: tiers(1) }));
+    expect(village(home).id).toBe('v-1');
+    // Told once the owner's save came, a visitor.
+    expect(home.sent.filter((x) => x.msg.k === 'village' && (x.peer === 'b3' || !x.peer)).map((x) => x.msg).pop()).toMatchObject({ yours: false });
     say(home, 'a3', { k: 'travel', town: 'mossford' });
     await settle();
     expect(last(to(home, 'a3', 'handoff')).town).toBe('mossford');

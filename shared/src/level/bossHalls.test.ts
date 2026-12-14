@@ -20,10 +20,11 @@ import { rectDistance, sarcRect } from './setPieces';
 
 const DT = 1 / 60;
 const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
-const kept = { halls: tuning.dungeon.bossHalls, god: tuning.debug.godMode };
+const kept = { halls: tuning.dungeon.bossHalls, god: tuning.debug.godMode, bosses: { ...tuning.bosses } };
 afterEach(() => {
   tuning.dungeon.bossHalls = kept.halls;
   tuning.debug.godMode = kept.god;
+  Object.assign(tuning.bosses, kept.bosses);
 });
 
 /** The last floor of a run, where the boss's hall is. */
@@ -204,6 +205,9 @@ describe("Grubnose's hall: a cave round a loot heap (dungeon scale 4)", () => {
 
   it('is cleared by a bot party: Grubnose falls in his cave to a hero and three henchmen', () => {
     tuning.debug.godMode = true;
+    // The cave's reach, not the fight's length: three level-1 henchmen fight here while their hero
+    // stands, so the boss keeps the health a duo would meet rather than a full party's (Session 493).
+    Object.assign(tuning.bosses, { henchmanHealthWeight: 0.5, partyHealthPastTwo: tuning.bosses.extraPlayerHealth });
     for (const seed of [1, 2]) {
       const level = floorLevel(spec(seed, 'goblinWarrens'));
       const room = bossOf(level);

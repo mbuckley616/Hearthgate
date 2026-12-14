@@ -160,7 +160,8 @@ export abstract class RoomRules<Seat = unknown> {
     }
     if (msg.k === 'hello' && !this.host.hasPeer(peer)) this.takeCarry(peer);
     const j = this.jump;
-    if (j && (msg.k === 'hello' || msg.k === 'loadout')) {
+    if (j && msg.k === 'hello' && this.isJumpPeer(j, peer, msg.village?.id)) this.jumpPeers.add(peer);
+    if (j && (msg.k === 'hello' || msg.k === 'loadout') && this.jumpPeers.has(peer)) {
       // A jump's hero is the table's, whatever the browser sent (rule 1); its company comes with the first.
       msg = { ...msg, loadout: jumpLoadout(j, msg.loadout.name) };
       // A village jump's village is the table's too: the room keeps it and its hires come back with it.
@@ -179,11 +180,26 @@ export abstract class RoomRules<Seat = unknown> {
     this.onPeerMessage(peer, msg);
   }
   private jumpCompany = false;
+  /** The players this room's jump gives the table's hero (and village): see `isJumpPeer`. */
+  private readonly jumpPeers = new Set<string>();
+
+  /**
+   * Who plays the table's hero. On a floor jump, everyone. In a village jump, the page that made it (the
+   * first hello, whatever it sent) and any other jump page (its hello brings the table's village); a friend
+   * who joins by code keeps their own hero and village, a visitor, since their page saves to their real
+   * profile and a jump never touches the real save (docs/jump-ins.md; the critic, 9 Dec).
+   */
+  private isJumpPeer(j: JumpPoint, peer: string, villageId: string | undefined): boolean {
+    if (this.jumpPeers.has(peer)) return true;
+    if (this.kind !== 'village') return true;
+    return !this.jumpCompany || villageId === jumpVillage(j)?.id;
+  }
 
   onLeave(peer: string): void {
     this.host.onPeerLeft(peer);
     this.leaving.delete(peer);
     this.soloPeers.delete(peer);
+    this.jumpPeers.delete(peer);
   }
 
   /**

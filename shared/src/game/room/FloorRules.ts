@@ -112,7 +112,7 @@ export class FloorRules<Seat = unknown> extends RoomRules<Seat> {
     if (!to) return false;
     const world = this.runWorld();
     if (world) this.link.send({ k: 'walked', road: this.plan.road!, world });
-    void this.handOff('village', 'village', null, { town: to });
+    void this.handOff('village', 'village', null, { town: to, ...(world ? { owner: world } : {}) });
     return true;
   }
 

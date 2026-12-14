@@ -1,7 +1,7 @@
 import type { HenchKit } from '../sim/classes';
 import { CATALOGUE, type GearItem, type Worn } from '../sim/catalogue';
 import { readHenchGear } from '../net/validate';
-import { emptyVillage, MATERIALS, readVillageSave, type BuildingId, type Material, type Materials, type VillageSave } from './villageSave';
+import { emptyVillage, MATERIALS, readVillageSave, type Material, type Materials, type Tiers, type VillageSave } from './villageSave';
 import { isTown, ROAD_DEFS, ROADS, TOWNS, townsOpened, type RoadId, type TownId } from './towns';
 
 /**
@@ -30,9 +30,9 @@ export type Purse = { lumber: number; stone: number } & Record<Material, number>
 /** A seal on the Hearthgate (towns.md): an ember when the town's last boss falls, full when its own building is tier IV. */
 export type SealLight = 'ember' | 'full';
 
-/** One town: its buildings' tiers. Today every town names the village's four; town two's own buildings are towns 5's. */
+/** One town: its buildings' tiers. Every town names the village's four; a town's own building (towns 5: Mossford's Alchemist) once raised. */
 export interface TownSave {
-  tiers: Record<BuildingId, number>;
+  tiers: Tiers;
 }
 
 export interface WorldSave {

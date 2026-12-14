@@ -10,6 +10,9 @@ import type { HandDungeon } from '@hearthgate/shared/level/handmade';
 import type { ActionFrame } from '../input/actions';
 import { gearIconUrl } from './gearIcons';
 import { roman } from './villageWords';
+import { sealRowHtml } from './sealRow';
+import type { TownId } from '@hearthgate/shared/game/towns';
+import type { SealLight } from '@hearthgate/shared/game/worldSave';
 
 type Tab = 'story' | 'random';
 /** A padlock, drawn in the card's ink: a locked dungeon and the locked Random tab. */
@@ -58,6 +61,8 @@ export class PortalScreen {
   private own: HandDungeon[] = [];
   /** The one main action, kept at the card's foot (menus 6: pinned in view on a phone). */
   private foot = document.createElement('div');
+  /** The Hearthgate's four seals in the header (towns 8). */
+  private seals = document.createElement('div');
   visible = false;
   /** Back on the prompt strip (a click or a tap): Game closes the screen as Esc would. */
   onBack: () => void = () => {};
@@ -72,6 +77,7 @@ export class PortalScreen {
     const keeper = document.createElement('div');
     keeper.className = 'portal-keeper';
     keeper.innerHTML = '<h2>The Portal Keeper</h2><p>“Every gate leads somewhere. Tell me where you seek to go.”</p>';
+    keeper.append(this.seals);
     // The prompt strip (menus 1) in place of the tabs' sentence of keys; the tab keys sit on the tabs (menus 6)
     // and Open's on the Open button, so the strip keeps only what has no button of its own.
     const strip = new PromptStrip([
@@ -89,8 +95,9 @@ export class PortalScreen {
     this.setVisible(false);
   }
 
-  /** Open with what the player has cleared, the shrine's tier, and their own hand-built dungeons. */
-  open(cleared: readonly string[], shrineTier: number, own: readonly HandDungeon[]): void {
+  /** Open with what the player has cleared, the shrine's tier, their own hand-built dungeons and the Hearthgate's seals. */
+  open(cleared: readonly string[], shrineTier: number, own: readonly HandDungeon[], seals: Partial<Record<TownId, SealLight | null>> = {}): void {
+    this.seals.innerHTML = sealRowHtml(seals);
     this.cleared = new Set(cleared);
     this.shrineTier = shrineTier;
     this.own = own.filter((d) => !STORY.some((s) => 'hand' in s.run && s.run.hand.name === d.name));

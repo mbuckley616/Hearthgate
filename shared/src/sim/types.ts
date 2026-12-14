@@ -109,6 +109,8 @@ export interface PlayerState {
   potions?: number;
   /** Blue potions on the belt (`docs/progression.md`, "The three bars"): each gives back half the Magicka bar; up to loop.potionMax. */
   bluePotions?: number;
+  /** Mossford's Alchemist tier in this hero's own world (towns 5, `sim/alchemy.ts`): a longer belt, stronger potions. Absent is none. */
+  alchemy?: number;
   /** Room in the browser's bag for lumber, stone and finds (Michael, 31 Oct, A: sim/bagRoom.ts), from the loadout; absent in the slice. */
   bagRoom?: BagRoom;
   /** Seconds until another potion can be drunk (D4). */
@@ -339,6 +341,11 @@ export interface EnemyState {
    * still hurt but neither build poise nor interrupt. Brutes and bosses only; absent otherwise.
    */
   armour?: number;
+  /**
+   * A boss's attacks still to wind up before its armour after a stagger may lift (`bosses.armourTells`);
+   * the armour then holds past its timer until that attack is over. Absent when not armoured so.
+   */
+  armourTells?: number;
   /** The remains a Bone Priest is chanting over (E1e). Leader role only, while it chants. */
   raiseId?: number;
   /** A Shieldbearer's guard is down until this sim time (E1b): a heavy broke it. Shield role only. */
@@ -473,7 +480,8 @@ export interface RunState {
 export type SimEvent =
   | { kind: 'hit'; x: number; y: number; z: number; enemyId: number; attackerId: string; damage: number; heavy: boolean; bonus: boolean; crit: boolean; killed: boolean; dirX: number; dirZ: number; local: boolean }
   | { kind: 'stagger'; enemyId: number; x: number; z: number }
-  | { kind: 'heroHurt'; playerId: string; damage: number; x: number; z: number; heavy: boolean; type?: DamageType }
+  /** `burn`: lava's pulse (sim/lava.ts), so the browser plays the burn's sizzle and glow, not a blow's. */
+  | { kind: 'heroHurt'; playerId: string; damage: number; x: number; z: number; heavy: boolean; type?: DamageType; burn?: true }
   | { kind: 'heroDown'; playerId: string }
   /** Through a village door (the server's alone): the sound of it opening, where the hero came out. */
   | { kind: 'door'; playerId: string; x: number; z: number }

@@ -121,13 +121,13 @@ describe('rooms that need jumping (D6, Michael 30 Oct: A)', () => {
       const { s, p } = standing();
       stepSim(s, {}, DT, world);
       expect(p.hp).toBeCloseTo(100 - 100 * tuning.lava.burnFracPerS * tuning.lava.tickS, 6);
-      expect(s.events).toContainEqual(expect.objectContaining({ kind: 'heroHurt', playerId: 'p1' }));
+      expect(s.events).toContainEqual(expect.objectContaining({ kind: 'heroHurt', playerId: 'p1', burn: true }));
       for (let i = 1; i < 120; i++) stepSim(s, {}, DT, world);
       // Two seconds: four pulses, 30% of a hundred.
       expect(p.hp).toBeCloseTo(100 - 100 * tuning.lava.burnFracPerS * 2, 6);
     });
 
-    it('spares a hero in the air, a henchman, and one who steps off', () => {
+    it('spares a hero in the air and one who steps off, and burns a henchman (Michael, 7 Dec)', () => {
       const { s, p } = standing();
       p.grounded = false;
       p.y = strip.y + 0.8;
@@ -138,8 +138,10 @@ describe('rooms that need jumping (D6, Michael 30 Oct: A)', () => {
       p.grounded = true;
       p.y = strip.y;
       stepLava(s, world, DT);
-      expect(p.hp).toBe(100);
+      expect(p.hp).toBeLessThan(100);
       p.henchman = undefined;
+      p.hp = 100;
+      delete p.burn;
       stepLava(s, world, DT);
       expect(p.hp).toBeLessThan(100);
       expect(p.burn).toBeGreaterThan(0);

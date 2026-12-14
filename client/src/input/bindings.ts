@@ -117,13 +117,20 @@ export const gamepadAxes = { moveX: 0, moveY: 1, lookX: 2, lookY: 3 };
  * letter or digit the game binds, so Ctrl+W, Ctrl+T and the rest reach the game while Ctrl dodges.
  * Escape is left to the browser, so it still lets go of the pointer and of full screen.
  */
-export const GAME_KEYS: string[] = [
-  ...new Set([
-    // Ctrl+N and Ctrl+T as well as Ctrl+W: a dodge must never open a window or a tab either.
-    'KeyN',
-    ...Object.values(keyboardMove).flat(),
-    ...Object.values(keyboardBindings)
-      .flat()
-      .filter((c) => /^(Key|Digit)/.test(c) || c === 'Tab'),
-  ]),
-];
+export const GAME_KEYS: string[] = [];
+
+/** `GAME_KEYS` again from the live tables, in place: a rebind (`ControlsList`) can bring a new letter in. */
+export function refreshGameKeys(): void {
+  const keys = [
+    ...new Set([
+      // Ctrl+N and Ctrl+T as well as Ctrl+W: a dodge must never open a window or a tab either.
+      'KeyN',
+      ...Object.values(keyboardMove).flat(),
+      ...Object.values(keyboardBindings)
+        .flat()
+        .filter((c) => /^(Key|Digit)/.test(c) || c === 'Tab'),
+    ]),
+  ];
+  GAME_KEYS.splice(0, GAME_KEYS.length, ...keys);
+}
+refreshGameKeys();

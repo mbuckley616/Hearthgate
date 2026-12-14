@@ -6,6 +6,7 @@ import { arena, buildWorld, type World } from '@hearthgate/shared/level/arena';
 import { floorLevel } from '@hearthgate/shared/level/floor';
 import type { FloorSpec } from '@hearthgate/shared/level/generate';
 import { village } from '@hearthgate/shared/level/village';
+import { townLevel } from '@hearthgate/shared/level/townLevel';
 import { fromWire, type ToPeerWire } from '@hearthgate/shared/net/pack';
 import { PROTOCOL_VERSION, type LevelKind, type SeqCommand, type ToHost, type ToPeer } from '@hearthgate/shared/net/protocol';
 import type { Loadout } from '@hearthgate/shared/sim/coop';
@@ -83,6 +84,14 @@ function clockConfig(): ClockConfig {
 const worlds: Partial<Record<LevelKind, World>> = {};
 export function worldFor(kind: Exclude<LevelKind, 'floor'>): World {
   return (worlds[kind] ??= buildWorld(kind === 'village' ? village : arena));
+}
+
+/** A town's square (towns 5): Hearthwick's is the village's own world, each other town's built once. */
+const townWorlds: Partial<Record<TownId, World>> = {};
+export function townWorldFor(town: TownId): World {
+  const level = townLevel(town);
+  if (level === village) return worldFor('village');
+  return (townWorlds[town] ??= buildWorld(level));
 }
 
 /** A generated floor's world, from the spec its room sent (T4); the same spec is the same floor, so the last one is kept. */
@@ -581,6 +590,11 @@ export class ClientSession implements Session {
       this.state = 'playing';
       this.fallback = null;
       if (msg.floor) this.enterWorld('floor', floorWorldFor(msg.floor));
+      // A town with its own square (towns 5): the host steps that one, so prediction must walk it too.
+      else if (this.kind === 'village') {
+        const world = townWorldFor(msg.town ?? 'hearthwick');
+        if (world !== this.world) this.enterWorld('village', world);
+      }
     } else if (msg.k === 'refused') {
       this.state = 'refused';
       this.message = msg.reason;

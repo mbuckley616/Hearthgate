@@ -8,7 +8,8 @@ import type { SimState } from './types';
 import { createSimState } from './world';
 
 // B1, party scaling for bosses (docs/bosses.md 1.2; Michael's A on the document, 16 Nov): a boss grows
-// 0.35 a player rather than 0.6, a henchman counts half a player, and its recoveries run longer against
+// 0.35 for a second player rather than 0.6, and 1.8 for each past two (Michael, 7 Dec: a full party
+// dogpiled Grubnose and the Hollow King), a henchman counting a player there, and its recoveries run longer against
 // one hero alone and shorter while a henchman stands. Every other enemy is as it was.
 
 const world = buildWorld(arena);
@@ -31,12 +32,22 @@ function party(heroes: number, henchmen: number): SimState {
 const hpOf = (s: SimState, kind: 'warden' | 'king' | 'grunt') => createEnemy(s, world, kind, 0, -6, 0).maxHp;
 
 describe('boss party scaling (B1)', () => {
-  it('grows a boss 0.35 a player, a henchman counting half', () => {
+  it('grows a boss 0.35 for a duo and 1.8 a player past two, a henchman counting one', () => {
     const solo = hpOf(party(1, 0), 'warden');
     expect(hpOf(party(2, 0), 'warden') / solo).toBeCloseTo(1.35, 5);
+    expect(hpOf(party(1, 1), 'warden') / solo).toBeCloseTo(1.35, 5);
+    expect(hpOf(party(3, 0), 'warden') / solo).toBeCloseTo(3.15, 5);
+    expect(hpOf(party(1, 2), 'warden') / solo).toBeCloseTo(3.15, 5);
+    expect(hpOf(party(1, 3), 'warden') / solo).toBeCloseTo(4.95, 5);
+    expect(hpOf(party(2, 0), 'king') / hpOf(party(1, 0), 'king')).toBeCloseTo(1.35, 5);
+    expect(hpOf(party(1, 3), 'king') / hpOf(party(1, 0), 'king')).toBeCloseTo(4.95, 5);
+  });
+
+  it('keeps 1.2\'s old half-weight henchmen and flat 0.35 when the panel asks for it', () => {
+    Object.assign(tuning.bosses, { henchmanHealthWeight: 0.5, partyHealthPastTwo: 0.35 });
+    const solo = hpOf(party(1, 0), 'warden');
     expect(hpOf(party(3, 0), 'warden') / solo).toBeCloseTo(1.7, 5);
     expect(hpOf(party(1, 3), 'warden') / solo).toBeCloseTo(1.525, 5);
-    expect(hpOf(party(2, 0), 'king') / hpOf(party(1, 0), 'king')).toBeCloseTo(1.35, 5);
   });
 
   it('leaves every other enemy at 0.6 a player in full', () => {

@@ -1,3 +1,4 @@
+import { beltMax } from './alchemy';
 import { magickaMax } from './magicka';
 import { staminaMax } from './stamina';
 import { tuning, type Style } from '../config/tuning';
@@ -28,6 +29,8 @@ export interface Loadout {
   potions?: number;
   /** Blue (Magicka) potions on the belt, the same way. */
   bluePotions?: number;
+  /** Mossford's Alchemist tier in the player's world (towns 5): the belt's length and the potions' strength. */
+  alchemy?: number;
   /** The bag's room for lumber, stone and finds (Michael, 31 Oct, A); absent, the hero is not limited. */
   bagRoom?: BagRoom;
   /** The hero's class (the progression cut's classes item); absent on a save from before the class screen. */
@@ -64,6 +67,8 @@ export function applyLoadout(p: PlayerState, l: Loadout, refill: boolean): void 
   else delete p.attunement;
   if (l.heroClass && l.cards?.length) p.cards = [...l.cards];
   else delete p.cards;
+  if (l.alchemy) p.alchemy = l.alchemy;
+  else delete p.alchemy;
   if (l.bagRoom) p.bagRoom = { ...l.bagRoom };
   else delete p.bagRoom;
   p.hp = refill ? p.maxHp : Math.min(p.hp, p.maxHp);
@@ -97,8 +102,8 @@ export function addPlayer(state: SimState, world: World, id: string, loadout: Lo
   p.lagGrace = remote ? tuning.coop.lagGraceMs / 1000 : 0;
   p.draughts = Math.round(tuning.coop.draughtsPerFloor);
   // The belt comes with the hero into each room; later loadouts (gear changes) leave it as the fight has it.
-  if (loadout.potions) p.potions = Math.min(tuning.loop.potionMax, loadout.potions);
-  if (loadout.bluePotions) p.bluePotions = Math.min(tuning.loop.potionMax, loadout.bluePotions);
+  if (loadout.potions) p.potions = Math.min(beltMax(p), loadout.potions);
+  if (loadout.bluePotions) p.bluePotions = Math.min(beltMax(p), loadout.bluePotions);
   state.players.push(p);
   state.events.push({ kind: 'playerJoined', playerId: id, name: p.name });
   return p;
