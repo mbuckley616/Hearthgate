@@ -22,6 +22,7 @@
  * Verdict: "snaps" if any network snap, "rough" over 30 corrections or 20 holds a minute, else "ok".
  *
  * Run: npm run lab [-- --seconds 60 --only "150 ms" --warmup 10 --cpu-throttle 4]. Writes tests/tmp/lab-result.json.
+ * Bravo's audio is held suspended unless --audio (critic, 14 Dec).
  *
  * A hosted build instead of a local one: `--server wss://host --client https://host` boots nothing
  * and puts no proxy in the way, so the two browsers reach the real server over the real network
@@ -152,6 +153,16 @@ async function launch(): Promise<Browser> {
   }
 }
 
+/** Keeps every AudioContext the page makes suspended: created, then suspended, and resume() does nothing. */
+const MUTE_AUDIO = `(() => {
+  for (const k of ['AudioContext', 'webkitAudioContext']) {
+    const C = window[k];
+    if (!C) continue;
+    C.prototype.resume = function () { return Promise.resolve(); };
+    window[k] = class extends C { constructor(...a) { super(...a); C.prototype.suspend.call(this); } };
+  }
+})()`;
+
 // In-page probes, as strings: tsx's keepNames would inject a __name helper the page lacks.
 const PROBE = `(() => {
   const g = window.game, s = g.session;
@@ -280,6 +291,9 @@ async function runCondition(ba: Browser, bb: Browser, c: Condition, port: number
   const ctxB = await bb.newContext({ viewport: LAB_VIEWPORT });
   const a = await ctxA.newPage();
   const b = await ctxB.newPage();
+  // Bravo is the friend page: with its combat music running, this 4-vCPU box drops it to 2 fps and its
+  // frame numbers measure the audio thread, not the netcode (critic, 13 Dec). --audio keeps it.
+  if (!args.includes("--audio")) await b.addInitScript(MUTE_AUDIO);
   if (CPU_THROTTLE > 1) {
     const cdp = await ctxA.newCDPSession(a);
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: CPU_THROTTLE });
