@@ -1533,6 +1533,40 @@ export const tuning = {
   },
 
   /**
+   * A Thornling (towns 6, the Druid Ruins' fodder; Michael's A, 14 Dec): a knot of vines on the
+   * Skeleton Warrior's brain, the Ruins' dressing of fodder. Quick and light, as the decision has it:
+   * the least health and poise of the fodder, a short wind-up and a light lash of thorns, in bigger
+   * knots than skeletons, thrown farther by a blow. A Druid Ruins room's Skeleton Warriors are
+   * Thornlings (`ROOM_KINDS`).
+   */
+  thornling: {
+    maxHp: 34,
+    maxPoise: 3,
+    radius: 0.36,
+    height: 1.25,
+    moveSpeed: 4.4,
+    turnRateDeg: 500,
+    windupTurnRateDeg: 140,
+    holdDistance: 3.6,
+    attackRange: 1.5,
+    maxAttackers: 2,
+    telegraphMs: 460,
+    slashActiveMs: 120,
+    betweenSlashesMs: 250,
+    recoveryMs: 580,
+    attackCooldownMs: 780,
+    damage: 6,
+    reach: 1.8,
+    arcDeg: 110,
+    spawnMs: 650,
+    deathMs: 1300,
+    groupMin: 3,
+    groupMax: 6,
+    respawnDelayMs: 2500,
+    knockbackTaken: 1.35,
+  },
+
+  /**
    * A bandit archer (towns 3, the road's band): a dressing of the archer role on the Skeleton Archer's
    * brain, for the road. A living bowman draws a little quicker than bones and keeps a little farther
    * off, for a touch more. On a road a room's Skeleton Archers are bandit archers (`ROAD_KINDS`).
@@ -4977,6 +5011,11 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'bandit.telegraphMs': [100, 2000, 10],
   'bandit.damage': [0, 60, 1],
   'bandit.attackCooldownMs': [200, 8000, 50],
+  'thornling.maxHp': [10, 500, 2],
+  'thornling.moveSpeed': [1, 10, 0.1],
+  'thornling.telegraphMs': [100, 2000, 10],
+  'thornling.damage': [0, 60, 1],
+  'thornling.attackCooldownMs': [200, 8000, 50],
   'banditArcher.maxHp': [10, 500, 2],
   'banditArcher.aimMs': [100, 3000, 10],
   'banditArcher.arrowSpeed': [4, 40, 0.5],
@@ -5583,7 +5622,7 @@ export function abilityTiming(kind: AbilityKind): { windup: number; active: numb
   return { windup: ms('WindupMs'), active, recovery: ms('RecoveryMs'), cooldown: ms('CooldownMs') };
 }
 
-export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher' | 'banditGuard' | 'banditCaptain' | 'hedgeWitch' | 'hornblower';
+export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher' | 'banditGuard' | 'banditCaptain' | 'hedgeWitch' | 'hornblower' | 'thornling';
 
 /** Stats every enemy kind has, read from its tuning section. */
 export interface EnemyStats {

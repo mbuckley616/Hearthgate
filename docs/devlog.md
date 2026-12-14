@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-14: Session 503, the Thornling, the Druid Ruins' fodder (towns 6, part one)
+
+**What changed**
+
+- Towns 6 starts on Michael's A (14 Dec, Rooted). The Thornling is the Ruins' fodder: a knot of vines on the Skeleton Warrior's brain with its own numbers (`tuning.thornling`): 34 health and 3 poise (the cutter's 40 and 4), 4.4 m/s, a 460 ms wind-up (the skeleton's is longer), a lash of 6, knots of 3 to 6, thrown 1.35 times as far by a blow. On the panel: health, speed, wind-up, damage, cooldown.
+- A Druid Ruins room spawns a Thornling wherever the composer puts a Skeleton Warrior (`ROOM_KINDS.druidRuins`), from the same draws, so a seed's room keeps its shape and spots. The Ruins' other roles stay the Crypt's until each is built, and the type stays shut on Wren's tab. `RUIN_FOLK` (not bones): no Bone Priest raises a Thornling. It flinches as light fodder does, and its lash is edge.
+- Its look (`dressThornling`): the warrior's frame in moss green and bark brown, vines coiled round chest and hips, a crown of leaves and thorns, amber eyes, a thorned briar for a sword, no shield; in the colourful set (Michael, 4 Dec) and a green portrait.
+- Jump `druid-ruins`: a level-5 knight and a bow henchman outside the biggest fight room of a Ruins floor (a jump may make a run of a closed type, as `ember-lake` does).
+- Gate: `druidThornling.test.ts`: role, name, damage type, no raise, its numbers against the skeleton and the cutter; three seeds' guard rooms the Crypt's to the spot with every warrior a Thornling; its wind-up and lash measured in a fight; the jump's floor spawns Thornlings and no Skeleton Warrior. `enemy-draws` and `enemy-portraits` take the kind.
+
+**Learned**
+
+- The Warrens' path (a kind a session, `ROOM_KINDS` swapping the composer's kinds) carries over unchanged: nothing in the composer or the floor code needed touching.
+
+**Next**
+
+- Towns 6, the rest of the roster a kind a session: the Briar Spitter (archer), the Barkshield, the Tusked Boar, the Rooted Cultist with the Rooted twist, the Mossback Treant, the Grove Speaker, the Thorn Warden; then the boss, designed in `bosses.md` 2.6 first. jump: druid-ruins (do the Thornlings read as vines, green against the stone?).
+
 ## 2026-12-13: Session 502, the ember-lake jump starts on its causeway (the critic, 13 Dec)
 
 **What changed**

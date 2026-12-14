@@ -373,6 +373,19 @@ export const JUMPS: readonly JumpPoint[] = [
     demo: WALK_IN_AND_FIGHT,
   },
   {
+    id: 'druid-ruins',
+    name: 'The Druid Ruins, a crowded room',
+    question: 'Do the Thornlings read as knots of vines, green against the stone, and as quick, light fodder?',
+    // The Ruins have no runs of their own until their roster stands (towns 6); a jump may make one (FloorRules).
+    // Until their dressing comes their rooms are the Crypt's; Thornlings stand wherever a Skeleton Warrior would.
+    run: { seed: 1011, floors: 3, size: 'medium', difficulty: 1, type: 'druidRuins', level: 5 },
+    floor: 1,
+    start: 'big',
+    hero: KNIGHT(5, 'iron'),
+    henchmen: [{ style: 'bow', level: 5 }],
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
     id: 'chasm-hall',
     name: 'The chasm hall',
     question: 'Is it clear where the bridges are, and does fighting across the drop work?',

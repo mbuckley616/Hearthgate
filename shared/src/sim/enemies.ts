@@ -12,7 +12,7 @@ import { chillHero } from './chill';
 import { masonBinds, raiseRidge } from './mason';
 import { gravehandLift, handAloft, letGo, releaseGrip, restSeconds } from './gravehand';
 import type { DamageType, EnemyAi, EnemyState, PlayerState, SimState } from './types';
-import { GOBLINS, NOT_BONES, ROAD_BAND, eliteNumbers, roleOf, type EnemyRole } from './roles';
+import { GOBLINS, NOT_BONES, ROAD_BAND, RUIN_FOLK, eliteNumbers, roleOf, type EnemyRole } from './roles';
 import { isHidden, isRooted, stepVenom, tauntedBy } from './specs';
 import { bossAttackDone, bossTarget } from './attention';
 import { difficultyMult } from '../game/portalChoice';
@@ -413,7 +413,7 @@ export function gruntNumbers(e: EnemyState): typeof tuning.grunt {
       attackRange: g.stringRange,
     };
   }
-  return e.kind === 'cutter' ? tuning.cutter : e.kind === 'ghoul' ? tuning.ghoul : e.kind === 'bandit' ? tuning.bandit : tuning.grunt;
+  return e.kind === 'cutter' ? tuning.cutter : e.kind === 'ghoul' ? tuning.ghoul : e.kind === 'bandit' ? tuning.bandit : e.kind === 'thornling' ? tuning.thornling : tuning.grunt;
 }
 
 /** Grunt slash: light, in front. */
@@ -2572,6 +2572,8 @@ function attackCooldown(e: EnemyState): number {
       return tuning.ghoul.attackCooldownMs / 1000;
     case 'bandit':
       return tuning.bandit.attackCooldownMs / 1000;
+    case 'thornling':
+      return tuning.thornling.attackCooldownMs / 1000;
     case 'cultist':
       return tuning.cultist.cooldownMs / 1000;
     case 'banditArcher':
@@ -2660,7 +2662,7 @@ export function raisable(state: SimState, e: EnemyState): boolean {
   const role = roleOf(e.kind);
   if (role !== 'fodder' && role !== 'archer' && role !== 'shield') return false;
   // A Bone Priest raises bones: a goblin (E1i) or the Crypt's flesh stays down.
-  if (GOBLINS.has(e.kind) || NOT_BONES.has(e.kind)) return false;
+  if (GOBLINS.has(e.kind) || NOT_BONES.has(e.kind) || RUIN_FOLK.has(e.kind)) return false;
   return state.enemies.some((o) => roleOf(o.kind) === 'leader' && o.ai !== 'dead');
 }
 

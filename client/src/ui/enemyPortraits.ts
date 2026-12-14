@@ -39,6 +39,7 @@ const KIND_FLESH: Partial<Record<EnemyKind, Flesh>> = {
   rats: { A: '#7a665a', B: '#4a3a32', C: '#ff4a3a', D: '#b08a80' },
   wolf: { A: '#8a8478', B: '#4e4a44', C: '#ffd84a', D: '#c8c0b0' },
   bandit: { A: '#c9a07e', B: '#5a3e28', C: '#2a1a14', D: '#3e5a32' },
+  thornling: { A: '#5e7a2e', B: '#4a3a22', C: '#e0a030', D: '#6e9a32' },
   banditArcher: { A: '#c9a07e', B: '#5a3e28', C: '#2a1a14', D: '#3e5a32' },
   banditGuard: { A: '#c9a07e', B: '#5a3e28', C: '#2a1a14', D: '#3e5a32' },
   banditCaptain: { A: '#c9a07e', B: '#1e1a18', C: '#2a1a14', D: '#9a2a22' },
