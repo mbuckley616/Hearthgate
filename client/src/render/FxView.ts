@@ -195,6 +195,12 @@ export class FxView {
           }
           break;
         }
+        case 'barkOpened': {
+          // The Briar Heart's bark parts after its lash string (towns 6): red embers from its heart, the punish window.
+          const h = sim.enemies.find((e) => e.id === ev.enemyId);
+          this.spawnSparks(new THREE.Vector3(ev.x, (h?.y ?? 0) + 2.4, ev.z), new THREE.Vector3(0, 1.2, 0), 16, new THREE.Color(0xff5a3a));
+          break;
+        }
         case 'mended': {
           // A Grove Speaker's mend (towns 6): a green ring round the one it healed and leaves of light rising off it.
           const t = sim.enemies.find((e) => e.id === ev.targetId);

@@ -99,6 +99,8 @@ export const KIND_ROLE: Record<EnemyKind, EnemyRole> = {
   thornWarden: 'elite',
   // And a Grove Speaker leads it, a brain of its own (it mends; it raises nothing).
   groveSpeaker: 'leader',
+  // The Ruins' boss (towns 6, Michael's A, 14 Dec): the Briar Heart, rooted at its hall's centre.
+  briarHeart: 'boss',
   // And a bandit archer on the Skeleton Archer's.
   banditArcher: 'archer',
   // And a bandit shieldman on the Shieldbearer's.
@@ -136,6 +138,8 @@ export function telegraphColour(e: { kind: EnemyKind; attack: string; armour?: n
   // Remounted (G3b), the third charge of a run has the orange rim: no guard stops it.
   if (e.kind === 'grubnose') return e.attack === 'sling' ? 'projectile' : e.attack === 'rush3' ? 'heavy' : 'strike';
   if (e.kind === 'mason') return e.attack === 'hod' ? 'heavy' : e.attack === 'grout' ? 'magic' : 'strike';
+  // The Briar Heart (towns 6): its Thorn lash a strike, blockable, no rim.
+  if (e.kind === 'briarHeart') return 'strike';
   if (role === 'boss') return e.attack === 'sweep' ? 'strike' : 'heavy';
   return ROLES[role].tell;
 }
@@ -167,6 +171,7 @@ export function attackType(e: { kind: EnemyKind; attack: string }): DamageType {
     case 'wolf':
     case 'bandit':
     case 'thornling':
+    case 'briarHeart':
     case 'cutter':
     case 'ghoul':
       return 'edge';
@@ -326,6 +331,7 @@ const CRYPT_NAMES: Record<EnemyKind, Dressing> = {
   mossbackTreant: { name: 'Mossback Treant', plural: 'Mossback Treants' },
   thornWarden: { name: 'Thorn Warden', plural: 'Thorn Wardens' },
   groveSpeaker: { name: 'Grove Speaker', plural: 'Grove Speakers' },
+  briarHeart: { name: 'The Briar Heart', plural: 'The Briar Heart' },
 };
 
 /**

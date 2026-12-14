@@ -368,6 +368,8 @@ export interface EnemyState {
   quickUntil?: number;
   /** A hornblower's rally (towns 3) until this sim time: its hits deal `hornblower.rallyDamageMult`. Cleared when it runs out. */
   rallyUntil?: number;
+  /** The Briar Heart's bark (towns 6) stands open until this sim time, after a Thorn lash string: hits land at `briarHeart.barkOpenTaken`. */
+  barkOpenUntil?: number;
   /** A Goblin Chieftain (E1i) may cry its war cry again from this sim time. Absent: whenever a goblin is in reach. */
   cryAt?: number;
   /** A Scout's mark (the builds pass): party hits on it deal more and fill the Scout's Flow until `until`. */
@@ -522,6 +524,8 @@ export type SimEvent =
   /** A Pack Leader's war cry (E1i): `quickened` enemies within `radius` of it, itself included. */
   | { kind: 'warCry'; enemyId: number; x: number; z: number; radius: number; quickened: number }
   | { kind: 'rally'; enemyId: number; x: number; z: number; radius: number; rallied: number }
+  /** The Briar Heart's bark opens after a Thorn lash string (towns 6): the punish window. */
+  | { kind: 'barkOpened'; enemyId: number; x: number; z: number }
   /** A Grove Speaker's mend (towns 6): `amount` health given back to `targetId`, standing at x, z. */
   | { kind: 'mended'; enemyId: number; targetId: number; x: number; z: number; amount: number }
   | { kind: 'ridgeRaised'; enemyId: number; x: number; z: number }

@@ -1,6 +1,7 @@
 import { noteBossHit } from './attention';
 import { handAloft, hitOnGrip, palmResting, releaseGrip } from './gravehand';
 import { boundMult } from './mason';
+import { barkMult } from './briarHeart';
 import { abilityTiming, enemyStats, STYLES, tuning, type Style, type WeaponFamily } from '../config/tuning';
 import { heroLevel, heroXp, levelFor, xpForLevel } from './gear';
 import { damageTakenMult, familyOf, focused } from './talents';
@@ -253,7 +254,8 @@ export function damageEnemy(state: SimState, e: EnemyState, hit: HitSpec): boole
   // Its palm resting on the floor after a slam is the punish window (H1).
   const resting = palmResting(e) ? tuning.gravehand.restDamageTaken : 1;
   // The Ossuary Mason (M1) is Bound while a Wardstone stands: the party's damage belongs on the stones.
-  const bound = boundMult(state, e);
+  // The Briar Heart's bark (towns 6) rides on the Mason's Bound rule's slot: a boss tanky by rule.
+  const bound = boundMult(state, e) * barkMult(state, e);
   // A Silver Ring's ward on the hand (H2) halves what reaches it.
   const warded = e.kind === 'gravehand' && state.enemies.some((o) => o.kind === 'silverRing' && o.ai === 'chant') ? tuning.gravehand.wardTaken : 1;
   const damage = bound * warded * resting * baneMult(state, hero, e) * bracerMult(hero, e, hit) * weakness * focus * riposte * backstab * hexed * marked * shadow * hit.damage * (1 + bonus) * (staggered ? 1 + c.staggerDamageBonus : 1) * (shatter ? 1 + cb.shatterDamageBonus : 1) * (uproot ? 1 + cb.rootedAreaBonus : 1);

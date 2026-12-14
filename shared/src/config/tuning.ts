@@ -2710,6 +2710,43 @@ export const tuning = {
   },
 
   /**
+   * The Briar Heart (towns 6, the Druid Ruins' boss; Michael's A, 14 Dec, `docs/bosses.md` 2.6): the
+   * heart of the grove's oldest oak, rooted at its hall's centre, never moving until its last phase.
+   * Its bark is closed and takes `barkTaken` of every hit, except for `barkOpenMs` after the third of a
+   * Thorn lash string, when it takes `barkOpenTaken`: melee stands in front to punish the opening.
+   * The lash: `lashSteps` edge cones at the hero in front, blockable, no rim (the tank's string).
+   */
+  briarHeart: {
+    maxHp: 2400,
+    maxPoise: 60,
+    radius: 1.1,
+    height: 3.6,
+    moveSpeed: 0,
+    turnRateDeg: 70,
+    /** Its turn while a lash winds up: slow, so a step round it is a way out. */
+    windupTurnRateDeg: 30,
+    barkTaken: 0.4,
+    barkOpenTaken: 1.5,
+    barkOpenMs: 1500,
+    /** The Thorn lash: `lashSteps` cones, the first wound up `lashTelegraphMs`, each next after `lashNextMs`. */
+    lashRange: 4.2,
+    lashReach: 4.6,
+    lashArcDeg: 80,
+    lashSteps: 3,
+    lashTelegraphMs: 850,
+    lashNextMs: 500,
+    lashActiveMs: 180,
+    lashDamage: 16,
+    lashPush: 1.5,
+    lashRecoveryMs: 900,
+    /** Between one string and the next (its cooldown). */
+    cooldownMs: 2200,
+    spawnMs: 1200,
+    deathMs: 2600,
+    knockbackTaken: 0,
+  },
+
+  /**
    * The Ossuary Mason (M1; `docs/bosses.md` 2.2): a hulking skeleton with a maul that ends Emberhall.
    * Tanky by rule, not by health: while any of its `wardstones` stand it is Bound and takes
    * `boundTaken` of every hit, so the party's damage goes into the stones first. Phase 1: the maul
@@ -5112,6 +5149,15 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'gravehand.cooldownMs': [0, 5000, 50],
   'mason.maxHp': [100, 10000, 50],
   'mason.boundTaken': [0, 1, 0.05],
+  'briarHeart.maxHp': [200, 8000, 50],
+  'briarHeart.barkTaken': [0, 1, 0.05],
+  'briarHeart.barkOpenTaken': [1, 3, 0.05],
+  'briarHeart.barkOpenMs': [0, 5000, 50],
+  'briarHeart.lashTelegraphMs': [200, 2500, 10],
+  'briarHeart.lashNextMs': [100, 1500, 10],
+  'briarHeart.lashDamage': [0, 80, 1],
+  'briarHeart.lashArcDeg': [20, 200, 5],
+  'briarHeart.cooldownMs': [500, 10000, 100],
   'mason.wardstones': [0, 6, 1],
   'mason.stringTelegraphMs': [300, 3000, 50],
   'mason.stringNextMs': [100, 2000, 50],
@@ -5886,7 +5932,7 @@ export function abilityTiming(kind: AbilityKind): { windup: number; active: numb
   return { windup: ms('WindupMs'), active, recovery: ms('RecoveryMs'), cooldown: ms('CooldownMs') };
 }
 
-export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher' | 'banditGuard' | 'banditCaptain' | 'hedgeWitch' | 'hornblower' | 'thornling' | 'briarSpitter' | 'barkshield' | 'tuskedBoar' | 'rootedCultist' | 'mossbackTreant' | 'thornWarden' | 'groveSpeaker';
+export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher' | 'banditGuard' | 'banditCaptain' | 'hedgeWitch' | 'hornblower' | 'thornling' | 'briarSpitter' | 'barkshield' | 'tuskedBoar' | 'rootedCultist' | 'mossbackTreant' | 'thornWarden' | 'groveSpeaker' | 'briarHeart';
 
 /** Stats every enemy kind has, read from its tuning section. */
 export interface EnemyStats {

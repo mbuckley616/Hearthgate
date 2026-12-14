@@ -2409,6 +2409,80 @@ function masonBrain(state: SimState, world: World, e: EnemyState, target: Player
   return want;
 }
 
+/** The Briar Heart's lash cone (towns 6): from it, where it faces, a step of its string. */
+function setLashTele(e: EnemyState): void {
+  const b = tuning.briarHeart;
+  e.tele = { shape: 'cone', x: e.x, z: e.z, radius: b.lashReach, yaw: e.yaw, arcDeg: b.lashArcDeg };
+}
+
+/**
+ * The Briar Heart (towns 6, the Druid Ruins' boss; Michael's A, 14 Dec, `docs/bosses.md` 2.6), phase 1's
+ * lash: rooted where it grew, it never moves, only turns (slowly) to the hero it means. With one in
+ * reach in front it lashes a string of `lashSteps` edge cones, blockable, and after the last its bark
+ * stands open `barkOpenMs` (`barkMult`): the punish window. The Root rings, seed volleys and its later
+ * phases come in the next sessions.
+ */
+function heartBrain(state: SimState, world: World, e: EnemyState, target: PlayerState | null, edt: number): Intent {
+  void world;
+  const b = tuning.briarHeart;
+  const still: Intent = { x: 0, z: 0 };
+  if (!target) return still;
+  const toTarget = Math.atan2(target.x - e.x, target.z - e.z);
+  const dist = Math.hypot(target.x - e.x, target.z - e.z);
+  switch (e.ai) {
+    case 'chase': {
+      e.yaw = turnToward(e.yaw, toTarget, b.turnRateDeg * DEG * edt);
+      if (e.cooldown > 0 || Math.abs(target.y - e.y) >= LEVEL_GAP) break;
+      const facing = Math.abs(wrapAngle(toTarget - e.yaw)) < 40 * DEG;
+      if (facing && dist <= b.lashRange + b.radius) {
+        e.attack = 'lash';
+        e.chain = 0;
+        setAi(e, 'windup');
+        setLashTele(e);
+        telegraphed(state, e);
+      }
+      break;
+    }
+    case 'windup': {
+      const ms = e.chain ? b.lashNextMs : b.lashTelegraphMs;
+      // It tracks for the first half of each wind-up, then the lash is committed.
+      if (e.aiTime < (ms / 1000) * 0.5) {
+        e.yaw = turnToward(e.yaw, toTarget, b.windupTurnRateDeg * DEG * edt);
+        setLashTele(e);
+      }
+      if (e.aiTime >= ms / 1000) {
+        setAi(e, 'slash1');
+        state.events.push({ kind: 'enemySwing', enemyId: e.id });
+        if (!tuning.debug.passiveEnemies) {
+          for (const p of heroesInCone(state, e.x, e.z, e.yaw, b.lashReach, b.lashArcDeg, e.y)) {
+            hurtHero(state, p, { damage: hitDamage(e, b.lashDamage), push: b.lashPush, fromX: e.x, fromZ: e.z, enemyId: e.id, ...typed('edge') });
+          }
+        }
+      }
+      break;
+    }
+    case 'slash1':
+      if (e.aiTime >= b.lashActiveMs / 1000) {
+        if ((e.chain ?? 0) + 1 < Math.round(b.lashSteps)) {
+          e.chain = (e.chain ?? 0) + 1;
+          setAi(e, 'windup');
+          setLashTele(e);
+          telegraphed(state, e);
+          break;
+        }
+        // The string spent, the bark parts: the punish window.
+        delete e.chain;
+        e.tele.shape = 'none';
+        e.barkOpenUntil = state.time + b.barkOpenMs / 1000;
+        state.events.push({ kind: 'barkOpened', enemyId: e.id, x: e.x, z: e.z });
+        setAi(e, 'recover');
+        e.recoverTime = b.lashRecoveryMs / 1000;
+      }
+      break;
+  }
+  return still;
+}
+
 /** How many of an add the Mason raises (M2): up to `n`, one fewer than the heroes standing, `least` at least. */
 export function masonAdds(state: SimState, n: number, least = 1): number {
   const want = Math.round(n);
@@ -2643,6 +2717,7 @@ export function brainFor(kind: EnemyKind): Brain | undefined {
   if (kind === 'gravehand') return gravehandBrain;
   if (kind === 'mason') return masonBrain;
   if (kind === 'grubnose') return grubnoseBrain;
+  if (kind === 'briarHeart') return heartBrain;
   return ROLE_BRAINS[roleOf(kind)];
 }
 
@@ -2744,6 +2819,8 @@ function attackCooldown(e: EnemyState): number {
       return tuning.grunt.attackCooldownMs / 1000;
     case 'mason':
       return tuning.mason.cooldownMs / 1000;
+    case 'briarHeart':
+      return tuning.briarHeart.cooldownMs / 1000;
     case 'mortarGuard':
       return tuning.shieldbearer.attackCooldownMs / 1000;
     case 'chanter':

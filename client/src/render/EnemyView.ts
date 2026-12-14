@@ -40,7 +40,7 @@ const DIMS: Dims = {
 };
 
 /** Model scale per kind: the rig is goblin-sized, so heights match the sim's body heights. */
-const SCALE: Record<EnemyKind, number> = { grunt: 1, archer: 1, brute: 1.45, warden: 1.95, shieldbearer: 1.05, hound: 1, priest: 1.05, knight: 1.2, wraith: 1.05, king: 1.6, gravehand: 1.5, ironRing: 1, silverRing: 1, boneRing: 1, mason: 2.15, wardstone: 1, mortarGuard: 1.15, chanter: 1.05, crownbearer: 1.05, cantor: 1.1, skirmisher: 0.95, cutter: 0.78, slinger: 0.78, potlid: 0.82, warPig: 1.15, shaman: 0.8, ogre: 1.6, packLeader: 0.86, chieftain: 1, grubnose: 1.7, nestSlinger: 0.78, potlidCrew: 0.82, lootPile: 1, ghoul: 0.98, cultist: 1, rats: 1, wolf: 1, bandit: 1.02, banditArcher: 1.02, banditGuard: 1.08, banditCaptain: 1.12, hedgeWitch: 1, hornblower: 1.02, thornling: 0.85, briarSpitter: 0.9, barkshield: 1.08, tuskedBoar: 1.08, rootedCultist: 1.02, mossbackTreant: 1.65, thornWarden: 1.22, groveSpeaker: 1.06 };
+const SCALE: Record<EnemyKind, number> = { grunt: 1, archer: 1, brute: 1.45, warden: 1.95, shieldbearer: 1.05, hound: 1, priest: 1.05, knight: 1.2, wraith: 1.05, king: 1.6, gravehand: 1.5, ironRing: 1, silverRing: 1, boneRing: 1, mason: 2.15, wardstone: 1, mortarGuard: 1.15, chanter: 1.05, crownbearer: 1.05, cantor: 1.1, skirmisher: 0.95, cutter: 0.78, slinger: 0.78, potlid: 0.82, warPig: 1.15, shaman: 0.8, ogre: 1.6, packLeader: 0.86, chieftain: 1, grubnose: 1.7, nestSlinger: 0.78, potlidCrew: 0.82, lootPile: 1, ghoul: 0.98, cultist: 1, rats: 1, wolf: 1, bandit: 1.02, banditArcher: 1.02, banditGuard: 1.08, banditCaptain: 1.12, hedgeWitch: 1, hornblower: 1.02, thornling: 0.85, briarSpitter: 0.9, barkshield: 1.08, tuskedBoar: 1.08, rootedCultist: 1.02, mossbackTreant: 1.65, thornWarden: 1.22, groveSpeaker: 1.06, briarHeart: 2.4 };
 
 const BASE: UpperPose = {
   handYaw: -35,
@@ -205,6 +205,8 @@ const POSES: Record<EnemyKind, Record<string, UpperPose>> = {
   thornWarden: {},
   // A Grove Speaker (towns 6) lifts its staff over the wounded as a Bone Priest over the remains.
   groveSpeaker: {},
+  // The Briar Heart (towns 6) lashes as the Mason swings its maul; set below.
+  briarHeart: {},
   // A Thornling (towns 6) lashes as a Skeleton Warrior swings.
   thornling: {},
   // And a Briar Spitter aims and lobs as a Skeleton Archer draws.
@@ -228,6 +230,7 @@ POSES.banditGuard = POSES.shieldbearer;
 POSES.banditCaptain = POSES.knight;
 POSES.thornWarden = POSES.knight;
 POSES.groveSpeaker = POSES.priest;
+POSES.briarHeart = POSES.mason;
 POSES.thornling = POSES.grunt;
 POSES.briarSpitter = POSES.archer;
 POSES.barkshield = POSES.shieldbearer;
@@ -339,8 +342,9 @@ export class EnemyView {
     this.body.scale.setScalar(SCALE[kind]);
 
     if (kind === 'warden') this.buildWarden(mat, mesh);
-    else if (kind === 'brute' || kind === 'mason' || kind === 'ogre' || kind === 'mossbackTreant') this.buildBrute(mat, mesh, kind === 'ogre');
-    if (kind === 'mossbackTreant') this.dressTreant(mat, mesh);
+    else if (kind === 'brute' || kind === 'mason' || kind === 'ogre' || kind === 'mossbackTreant' || kind === 'briarHeart') this.buildBrute(mat, mesh, kind === 'ogre');
+    if (kind === 'mossbackTreant' || kind === 'briarHeart') this.dressTreant(mat, mesh);
+    if (kind === 'briarHeart') this.dressHeart(mat, mesh);
     else if (kind === 'hound' || kind === 'warPig' || kind === 'grubnose' || kind === 'tuskedBoar') this.buildHound(mat, mesh);
     else if (kind === 'rats') this.buildRats(mat, mesh);
     else if (kind === 'wolf') this.buildWolf(mat, mesh);
@@ -435,7 +439,7 @@ export class EnemyView {
       const a = (i / 5) * Math.PI * 2;
       this.crown.add(mesh(new THREE.ConeGeometry(0.03, 0.1, 4), gold, Math.cos(a) * 0.14, 0.07, Math.sin(a) * 0.14));
     }
-    this.crown.position.y = kind === 'brute' || kind === 'ogre' || kind === 'mossbackTreant' ? 0.12 : 0.22;
+    this.crown.position.y = kind === 'brute' || kind === 'ogre' || kind === 'mossbackTreant' || kind === 'briarHeart' ? 0.12 : 0.22;
     this.crown.visible = false;
     this.head.add(this.crown);
     if (kind === 'king') {
@@ -1536,6 +1540,34 @@ export class EnemyView {
     }
   }
 
+  /**
+   * The Briar Heart (towns 6, the Druid Ruins' boss), until its own figure: a Treant grown to twice a
+   * hero's height, a crown of long thorns, a red heart-light glowing through its chest's bark, roots
+   * spread round its feet into the floor, and its club a lash of briar.
+   */
+  private dressHeart(mat: (c: number, p?: THREE.MeshStandardMaterialParameters) => THREE.MeshStandardMaterial, mesh: Mesh): void {
+    const thorn = mat(0x2a1e12, { roughness: 0.8 });
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2;
+      const t = mesh(new THREE.ConeGeometry(0.025, 0.22, 4), thorn, Math.cos(a) * 0.12, 0.16, Math.sin(a) * 0.12);
+      t.rotation.set(Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5);
+      this.head.add(t);
+    }
+    this.chest.add(mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff3a2a, toneMapped: false }), 0, 0.3, 0.17));
+    const root = mat(0x3e2e1e, { roughness: 1 });
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const r = mesh(new THREE.CylinderGeometry(0.02, 0.05, 0.5, 5), root, Math.cos(a) * 0.3, -0.75, Math.sin(a) * 0.3);
+      r.rotation.set(Math.sin(a) * 1.1, 0, -Math.cos(a) * 1.1);
+      this.pelvis.add(r);
+    }
+    for (let i = 0; i < 5; i++) {
+      const b = mesh(new THREE.ConeGeometry(0.015, 0.08, 4), thorn, 0, 0.2 + i * 0.1, 0.04);
+      b.rotation.x = Math.PI / 2;
+      this.weapon.add(b);
+    }
+  }
+
   /** The Warden: an armoured giant with a horned helm and a greataxe. */
   private buildWarden(mat: (c: number, p?: THREE.MeshStandardMaterialParameters) => THREE.MeshStandardMaterial, mesh: Mesh): void {
     const plate = mat(0x5a5f6a, { metalness: 0.6, roughness: 0.45 });
@@ -1656,7 +1688,8 @@ export class EnemyView {
       this.lastAi = curr.ai;
     }
     const speed = Math.hypot(curr.vx, curr.vz);
-    const run = Math.min(1, speed / stats.moveSpeed);
+    // A rooted boss (the Briar Heart) has no speed of its own: it never runs.
+    const run = stats.moveSpeed > 0 ? Math.min(1, speed / stats.moveSpeed) : 0;
     const target = this.targetPose(curr, run);
     const snappy = !['chase', 'spawn', 'recover', 'stagger', 'dead'].includes(curr.ai);
     if (frozen) {
@@ -1963,6 +1996,20 @@ export class EnemyView {
         }
         break;
       }
+      case 'briarHeart': {
+        const b = tuning.briarHeart;
+        switch (e.ai) {
+          case 'windup': {
+            const ms = e.chain ? b.lashNextMs : b.lashTelegraphMs;
+            into(this.from, P.raise, t / ((ms / 1000) * 0.6));
+            out.handHeight += Math.sin(this.time * 35) * 0.01;
+            return out;
+          }
+          case 'slash1':
+            return into(P.raise, P.smash, t / (b.lashActiveMs / 1000), easeOut);
+        }
+        break;
+      }
       case 'warden': {
         const w = tuning.warden;
         const scale = e.phase >= 2 ? w.phase2TelegraphScale : 1;
@@ -2045,6 +2092,10 @@ export function windupProgress(e: EnemyState): number {
     if (e.ai === 'aim') return clamp01(t / (g.flickTelegraphMs / 1000));
     if (e.ai === 'chargeWindup') return clamp01(t / (g.grabTelegraphMs / 1000));
     return 0;
+  }
+  if (e.kind === 'briarHeart') {
+    const b = tuning.briarHeart;
+    return e.ai === 'windup' ? clamp01(t / ((e.chain ? b.lashNextMs : b.lashTelegraphMs) / 1000)) : 0;
   }
   if (e.kind === 'mason') {
     const m = tuning.mason;

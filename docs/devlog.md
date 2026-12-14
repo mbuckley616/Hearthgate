@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-14: Session 514, the Briar Heart's root, bark and Thorn lash (towns 6, the Ruins' boss, part one)
+
+**What changed**
+
+- The Briar Heart, the Druid Ruins' boss, on Michael's A (14 Dec, `bosses.md` 2.6), its first part: a new `EnemyKind` (`briarHeart`, a boss with a brain of its own, `heartBrain`) and `tuning.briarHeart`. It never moves (`moveSpeed` 0, no knockback taken), only turns at 70°/s to the hero it means.
+- Its bark (`sim/briarHeart.ts`, `barkMult`, in `damageEnemy` beside the Mason's Bound rule): every hit lands at 0.4 while closed, and at 1.5x for 1.5 s after a Thorn lash string (`EnemyState.barkOpenUntil`, a `barkOpened` event with red embers from its heart).
+- The Thorn lash: with a hero within 4.2 m in front, three edge cones (4.6 m, 80°), the first wound up 850 ms and each next 500 ms, tracking for the first half of each, 16 damage, blockable, no rim; a red cone (`telegraphColour` strike). On the panel: health, bark taken, open taken, the window, the lash's wind-ups, damage and arc, the cooldown.
+- Its figure until its own: a Treant grown to 2.4 times the rig, a crown of thorns, a red heart-light glowing through its chest, roots spread into the floor, a lash of briar for a club; the Mason's maul poses.
+- Gate: `briarHeart.test.ts`: a boss on its own brain, its lash an edge strike in red; it stays on its root for 3 s with a hero out of reach and after a blow with knockback; three swings at a hero in front, the hero hurt, then the bark open and shut again after its window; 0.4 of a hit closed, 1.5x open, nothing else touched. `enemy-draws` takes the kind (a rooted enemy's run pose no longer divides by its speed of 0).
+
+**Learned**
+
+- The arena's middle has no room for a body of 1.1 m, so `createEnemy` puts the Heart 9 m south; the test places the hero by where it stood, not by where it was asked for.
+- Nothing places the Heart yet: Mossford's story dungeons (towns 7) are where it ends a run, so it has no jump until a floor ends on it.
+
+**Next**
+
+- The Briar Heart, part two: phase 1's Root rings (rolling out along the floor, low, rooting what they touch) and seed volleys at the two farthest heroes, a hall to stand it in and a jump; then the stones and adds, uprooted, and the drops.
+
 ## 2026-12-14: Session 513, the Grove Speaker, the Druid Ruins' leader (towns 6, part nine)
 
 **What changed**
