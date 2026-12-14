@@ -32,6 +32,7 @@ export class ProjectileView {
 
   private stoneGeo = new THREE.DodecahedronGeometry(0.09);
   private stoneMat = new THREE.MeshStandardMaterial({ color: 0x7a756c, roughness: 0.95 });
+  private podMat = new THREE.MeshStandardMaterial({ color: 0x7aa83a, roughness: 0.7 });
 
   constructor(private palette: Palette) {}
 
@@ -43,7 +44,7 @@ export class ProjectileView {
       alive.add(pr.id);
       let v = this.visuals.get(pr.id);
       if (!v) {
-        v = this.create(pr);
+        v = this.create(pr, curr);
         this.visuals.set(pr.id, v);
         this.group.add(v.obj);
       }
@@ -103,12 +104,13 @@ export class ProjectileView {
     this.puffs = this.puffs.filter((p) => p.age < PUFF_LIFE);
   }
 
-  private create(pr: ProjectileState): Visual {
+  private create(pr: ProjectileState, curr: SimState): Visual {
     const base = { kind: pr.kind, history: [], last: new THREE.Vector3(pr.x, pr.y, pr.z), stuck: pr.stuck };
     if (pr.kind === 'arrow' && pr.stone) {
-      // A Goblin Slinger's stone (E1i): a grey lump, no streak.
+      // A Goblin Slinger's stone (E1i): a grey lump, no streak. A Briar Spitter's seed pod (towns 6) is green.
       const obj = new THREE.Group();
-      obj.add(new THREE.Mesh(this.stoneGeo, this.stoneMat));
+      const pod = curr.enemies.some((e) => e.kind === 'briarSpitter' && `e${e.id}` === pr.owner);
+      obj.add(new THREE.Mesh(this.stoneGeo, pod ? this.podMat : this.stoneMat));
       return { ...base, obj };
     }
     if (pr.kind === 'arrow') {

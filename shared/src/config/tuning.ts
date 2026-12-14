@@ -1217,6 +1217,32 @@ export const tuning = {
   },
 
   /**
+   * A Briar Spitter (towns 6, the Druid Ruins' archer; Michael's A, 14 Dec): a Skeleton Archer's brain
+   * lobbing a seed pod as a Goblin Slinger lobs its stone, aimed to come down where the aim locked, so
+   * it arcs over a front line and a late side-step beats it. A plant rooted where it stands: a longer
+   * aim and slower on its feet than the slinger, a slower pod that hits a little harder. Blunt.
+   */
+  briarSpitter: {
+    maxHp: 38,
+    maxPoise: 3,
+    radius: 0.38,
+    height: 1.3,
+    moveSpeed: 2.4,
+    turnRateDeg: 360,
+    aimMs: 1000,
+    aimTrackFrac: 0.7,
+    shootRecoverMs: 500,
+    cooldownMs: 2600,
+    arrowSpeed: 11,
+    damage: 10,
+    fleeDistance: 4.5,
+    floorRange: 14,
+    spawnMs: 700,
+    deathMs: 1400,
+    knockbackTaken: 1.2,
+  },
+
+  /**
    * A Pot-lid Goblin (E1i, the Warrens' shield): a Skeleton Shieldbearer's brain with a goblin's
    * numbers. Its pot-lid covers less than a tower shield and dents for longer under a heavy, but it
    * turns quicker, so its side is harder to reach and quicker to open.
@@ -4982,6 +5008,10 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'slinger.arrowSpeed': [4, 40, 0.5],
   'slinger.lobGravity': [0, 40, 0.5],
   'slinger.damage': [0, 60, 1],
+  'briarSpitter.maxHp': [10, 500, 2],
+  'briarSpitter.aimMs': [200, 3000, 10],
+  'briarSpitter.arrowSpeed': [4, 40, 0.5],
+  'briarSpitter.damage': [0, 60, 1],
   'pilfer.share': [0, 1, 0.05],
   'cutter.moveSpeed': [0, 8, 0.1],
   'cutter.telegraphMs': [100, 1500, 10],
@@ -5622,7 +5652,7 @@ export function abilityTiming(kind: AbilityKind): { windup: number; active: numb
   return { windup: ms('WindupMs'), active, recovery: ms('RecoveryMs'), cooldown: ms('CooldownMs') };
 }
 
-export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher' | 'banditGuard' | 'banditCaptain' | 'hedgeWitch' | 'hornblower' | 'thornling';
+export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher' | 'banditGuard' | 'banditCaptain' | 'hedgeWitch' | 'hornblower' | 'thornling' | 'briarSpitter';
 
 /** Stats every enemy kind has, read from its tuning section. */
 export interface EnemyStats {

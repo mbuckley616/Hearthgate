@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-14: Session 504, the Briar Spitter, the Druid Ruins' archer (towns 6, part two)
+
+**What changed**
+
+- The Briar Spitter is the Ruins' archer: the Skeleton Archer's brain lobbing a seed pod as the Goblin Slinger lobs its stone, thrown up to come down where the aim locked, landing blunt (`tuning.briarSpitter`). It is rooted where it stands, so its aim is 1000 ms (the slinger's 900), it moves 2.4 m/s (3), its pod flies 11 m/s across the ground (13) and hits for 10 (9). It has 38 health. On the panel: health, aim, pod speed, damage.
+- A Ruins room spawns a Briar Spitter wherever the composer puts a Skeleton Archer (`ROOM_KINDS.druidRuins`). It is in `RUIN_FOLK`, so no Bone Priest raises it, and it flinches as light archers do.
+- Its look: the Thornling's vines with a flower's open mouth for a face (five red petals round a dark throat) and a spiked green pod in its fist. Its pod in flight is green, not the slinger's grey (`ProjectileView` looks up the shooter's kind). It is in the colourful set and has a portrait.
+- Gate: `druidSpitter.test.ts`: role, name, blunt, no raise, its numbers against the slinger's; four seeds' rooms put a Spitter wherever the Crypt has an archer; in a fight its pod is launched upward after at least its own aim and lands blunt for its damage. `enemy-draws` and `enemy-portraits` take the kind.
+
+**Learned**
+
+- The lob's gravity is still `slinger.lobGravity`, shared by stone and pod. One extra fall rate keeps every lobbed shot reading alike. If Michael wants the pod to fall differently it gets its own number.
+
+**Next**
+
+- Towns 6: the Barkshield (shield), the Tusked Boar (charger), the Rooted Cultist with Rooted, the Mossback Treant, the Grove Speaker, the Thorn Warden; then the boss. jump: druid-ruins (do the Spitters' pods read as lobbed, and can you step out from under one?).
+
 ## 2026-12-14: Session 503, the Thornling, the Druid Ruins' fodder (towns 6, part one)
 
 **What changed**

@@ -534,6 +534,7 @@ function archerNumbers(e: EnemyState): typeof tuning.archer {
   }
   if (e.kind === 'cultist') return tuning.cultist;
   if (e.kind === 'banditArcher') return tuning.banditArcher;
+  if (e.kind === 'briarSpitter') return tuning.briarSpitter;
   return e.kind === 'skirmisher' ? tuning.skirmisher : e.kind === 'slinger' ? tuning.slinger : e.kind === 'nestSlinger' ? tuning.nestSlinger : tuning.archer;
 }
 
@@ -635,7 +636,8 @@ function fireEnemyArrow(state: SimState, e: EnemyState, target: PlayerState): vo
   let life = 2;
   // A Goblin Slinger's stone (E1i) is lobbed: `arrowSpeed` across the ground, and thrown up enough to
   // come down where the aim locked under the arrows' gravity and its own.
-  const stone = e.kind === 'slinger' || e.kind === 'nestSlinger';
+  // A Briar Spitter's seed pod (towns 6) is lobbed the same way.
+  const stone = e.kind === 'slinger' || e.kind === 'nestSlinger' || e.kind === 'briarSpitter';
   if (stone) {
     const ground = Math.hypot(dx, dz) || 1;
     const t = ground / a.arrowSpeed;
@@ -2580,6 +2582,8 @@ function attackCooldown(e: EnemyState): number {
       return tuning.banditArcher.cooldownMs / 1000;
     case 'slinger':
       return tuning.slinger.cooldownMs / 1000;
+    case 'briarSpitter':
+      return tuning.briarSpitter.cooldownMs / 1000;
     case 'potlid':
       return tuning.potlid.attackCooldownMs / 1000;
     case 'nestSlinger':
