@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-14: Session 509, the Mossback Treant, the Druid Ruins' heavy (towns 6, part seven)
+
+**What changed**
+
+- The Mossback Treant is the Ruins' heavy: the Bone Brute's brain with its own numbers (`tuning.mossbackTreant`), the slowest and widest of the heavies. It raises its arms for 1300 ms (Brute 1000, Ogre 1150) and walks 1.9 m/s (2.7, 2.4); its slam lands 2 m ahead in a 3 m circle (2.2, 2.7) for 30 blunt, low along the ground as every heavy's is (M1), so a jump clears it as well as a roll; it stands 1.9 s after, 400 health, 30 poise, and barely shifts (0.15). On the panel: health, speed, wind-up, slam radius, damage, recovery.
+- A Ruins room spawns a treant wherever the composer puts a Bone Brute (`ROOM_KINDS.druidRuins`). It is in `RUIN_FOLK`.
+- Its look: the Brute's body turned to bark, a mantle of moss over the shoulders, a branch in leaf from each shoulder, amber eyes, its club a log in leaf. In the colourful set, with a portrait.
+- Gate: `druidTreant.test.ts`: role, brain, its numbers against the Brute's and the Ogre's, blunt, no raise; in a Ruins fight it winds up for its own telegraph and slams a hero standing still for its damage; a jump timed to the landing is `cleared` and takes nothing. `enemy-draws` and `enemy-portraits` take the kind.
+
+**Learned**
+
+- The low slam came free: `shove` marks every heavy's slam `low`, so the decision's "a jump clears it" needed only the test that proves it.
+
+**Next**
+
+- Towns 6: the Grove Speaker (leader, in place of the Priest's raise; needs its own effect, as the hornblower's rally was) and the Thorn Warden (elite); then the boss, designed in `bosses.md` 2.6 first. jump: druid-ruins.
+
 ## 2026-12-14: Session 508, the Rooted Cultist, the Druid Ruins' caster (towns 6, part six)
 
 **What changed**

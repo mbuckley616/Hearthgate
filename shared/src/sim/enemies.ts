@@ -684,9 +684,9 @@ function fireEnemyArrow(state: SimState, e: EnemyState, target: PlayerState): vo
   });
 }
 
-/** A heavy's numbers: the Cave Ogre's (E1i) or the Bone Brute's. */
+/** A heavy's numbers: the Cave Ogre's (E1i), the Mossback Treant's (towns 6) or the Bone Brute's. */
 export function heavyNumbers(e: { kind: EnemyKind }): typeof tuning.brute {
-  return e.kind === 'ogre' ? tuning.ogre : tuning.brute;
+  return e.kind === 'ogre' ? tuning.ogre : e.kind === 'mossbackTreant' ? tuning.mossbackTreant : tuning.brute;
 }
 
 function bruteBrain(state: SimState, world: World, e: EnemyState, target: PlayerState | null, edt: number): Intent {
@@ -2600,6 +2600,8 @@ function attackCooldown(e: EnemyState): number {
       return tuning.brute.cooldownMs / 1000;
     case 'ogre':
       return tuning.ogre.cooldownMs / 1000;
+    case 'mossbackTreant':
+      return tuning.mossbackTreant.cooldownMs / 1000;
     case 'shieldbearer':
       return tuning.shieldbearer.attackCooldownMs / 1000;
     case 'banditGuard':

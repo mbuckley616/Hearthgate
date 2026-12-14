@@ -1401,6 +1401,34 @@ export const tuning = {
   },
 
   /**
+   * A Mossback Treant (towns 6, the Druid Ruins' heavy; Michael's A, 14 Dec): the Bone Brute's brain
+   * with a treant's numbers. Slowest of the heavies to raise its arms and to walk, and its slam lands
+   * wide, low along the ground (M1), so a jump clears it as well as a roll does; it is the hardest to
+   * shift and stands longest after. A Druid Ruins room's Brutes are treants (`ROOM_KINDS`).
+   */
+  mossbackTreant: {
+    maxHp: 400,
+    maxPoise: 30,
+    radius: 0.85,
+    height: 2.7,
+    moveSpeed: 1.9,
+    turnRateDeg: 140,
+    slamRange: 3.1,
+    slamOffset: 2,
+    slamRadius: 3,
+    telegraphMs: 1300,
+    trackFrac: 0.35,
+    slamActiveMs: 200,
+    recoveryMs: 1900,
+    cooldownMs: 1900,
+    damage: 30,
+    knockbackDealt: 2.6,
+    spawnMs: 1100,
+    deathMs: 2400,
+    knockbackTaken: 0.15,
+  },
+
+  /**
    * The Goblin Shaman (E1i, the Warrens' caster): the Wraith's brain and violet circle with a goblin's
    * numbers. Its circle is a hex that bursts for damage rather than Chill (the Crypt's twist; the
    * Warrens' is Pilfer), on a shorter channel, so it asks for a quicker step out. Any hit breaks it.
@@ -5090,6 +5118,12 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'ogre.slamRadius': [0.5, 6, 0.1],
   'ogre.damage': [0, 100, 1],
   'ogre.recoveryMs': [0, 4000, 50],
+  'mossbackTreant.maxHp': [20, 1500, 10],
+  'mossbackTreant.moveSpeed': [0.5, 6, 0.1],
+  'mossbackTreant.telegraphMs': [200, 3000, 25],
+  'mossbackTreant.slamRadius': [0.5, 6, 0.1],
+  'mossbackTreant.damage': [0, 100, 1],
+  'mossbackTreant.recoveryMs': [0, 4000, 50],
   'shaman.maxHp': [5, 500, 2],
   'shaman.channelMs': [200, 5000, 50],
   'shaman.circleRadius': [0.5, 5, 0.1],
@@ -5768,7 +5802,7 @@ export function abilityTiming(kind: AbilityKind): { windup: number; active: numb
   return { windup: ms('WindupMs'), active, recovery: ms('RecoveryMs'), cooldown: ms('CooldownMs') };
 }
 
-export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher' | 'banditGuard' | 'banditCaptain' | 'hedgeWitch' | 'hornblower' | 'thornling' | 'briarSpitter' | 'barkshield' | 'tuskedBoar' | 'rootedCultist';
+export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher' | 'banditGuard' | 'banditCaptain' | 'hedgeWitch' | 'hornblower' | 'thornling' | 'briarSpitter' | 'barkshield' | 'tuskedBoar' | 'rootedCultist' | 'mossbackTreant';
 
 /** Stats every enemy kind has, read from its tuning section. */
 export interface EnemyStats {

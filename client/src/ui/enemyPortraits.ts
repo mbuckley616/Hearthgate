@@ -44,6 +44,7 @@ const KIND_FLESH: Partial<Record<EnemyKind, Flesh>> = {
   barkshield: { A: '#5e7a2e', B: '#5a4028', C: '#e0a030', D: '#3e2c1a' },
   tuskedBoar: { A: '#3a2c22', B: '#2a1e16', C: '#ffb040', D: '#eee4cc' },
   rootedCultist: { A: '#b89a78', B: '#4a3a22', C: '#b070ff', D: '#6e9a32' },
+  mossbackTreant: { A: '#5a4632', B: '#3e2e1e', C: '#ffb040', D: '#6e9a32' },
   banditArcher: { A: '#c9a07e', B: '#5a3e28', C: '#2a1a14', D: '#3e5a32' },
   banditGuard: { A: '#c9a07e', B: '#5a3e28', C: '#2a1a14', D: '#3e5a32' },
   banditCaptain: { A: '#c9a07e', B: '#1e1a18', C: '#2a1a14', D: '#9a2a22' },
