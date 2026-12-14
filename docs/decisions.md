@@ -7,19 +7,21 @@ answer here. Answered entries override the backlog.
 
 ## Pending
 
+## Answered
+
 ### 2026-12-14: Towns 6, the Druid Ruins' boss (builder, Session 511)
 Seven of the Ruins' eight kinds are built (Sessions 503 to 510) and the Grove Speaker waits on the question below. Towns 6 ends with the Ruins' boss, "designed after the twist, in `bosses.md` 2.6, as Grubnose was" (Session 482). Your twist is Rooted (14 Dec, A). `bosses.md` 2.6 now holds a full proposal, the Briar Heart: the heart of the grove's oldest oak, rooted at the hall's centre and still until its last phase; its Root rings (jump them or be Rooted) are the twist as its main weapon; its bark takes 40% of a hit and opens for 1.5× after its three-lash tank string; at 60% three standing stones wake with a Stone-singer (weak to ranged) mending it, a Bark Elder (weak to magic) and a Thornling knot (weak to melee); at 30% it tears free and walks, stomping. Drops: a shield against edge, boots that halve Rooted, a bane bow. About four sessions each way:
 - **A.** **The Briar Heart as written in `bosses.md` 2.6.** *(recommended: a boss that stands still is new after the Warden, the King, Grubnose and the Hand, and it makes Rooted and the jump the fight's centre, so the Ruins' one rule is what the boss tests)*
 - **B.** **An Archdruid who changes shape:** a robed caster (vine circles that root, thorn bolts) to 60%, then a great bear (a heavy string for the tank, charges), then both by turns. More variety, two figures, about a session more.
 - **C.** **Old Tusk, a giant boar:** charges, gores and a stampede of Tusked Boars. The cheapest (the charger's brain grown), but close to Grubnose's Pig.
+Michael: **A. The Briar Heart, as written in bosses.md 2.6** (control room). (2026-12-14)
 
 ### 2026-12-14: Towns 6, what the Grove Speaker does (builder, Session 509)
 Five of the Ruins' eight kinds are built (Sessions 503 to 509: Thornling, Briar Spitter, Barkshield, Tusked Boar, Rooted Cultist with Rooted, Mossback Treant). The Grove Speaker is the Ruins' leader, "in place of the Priest's raise" (your A, 14 Dec), but nothing says what it does instead, and nothing in the Ruins is bones. As the road's hornblower rallies (7 Dec), it needs one effect of its own. Each is about one session, a channel any hit breaks, so it stays the one to reach first:
 - **A.** **Mend.** It channels over the most wounded Ruins kind within 8 m and, unless struck, heals it 35% of its health in a green glow. *(recommended: the Priest's job, keeping its band in the fight, in a form that fits growing things, and it rewards killing it first without a new rule to learn)*
 - **B.** **Barkskin.** Like the hornblower's horn: every Ruins kind in its ring takes 30% less damage for 6 s. Simpler, but close to what the hornblower already does on the road.
 - **C.** **Regrow.** The Priest's raise in green: a fallen Thornling sprouts again at half health. Closest to the Priest, but it is the regrowth you passed over as the twist (B, 14 Dec).
-
-## Answered
+Michael: **A. Mend: heals the most wounded ally 35%** (control room). (2026-12-14)
 
 ### 2026-12-10: Towns 6, the Druid Ruins' roster and its twist (builder, Session 482)
 Towns 5's builder part is done but for the screenshot (local) and Mossford's Wren menu, which waits on its story dungeons (towns 7), which wait on this roster (towns 6). The design doc gives the Ruins "vines, standing stones" and "treants, boars, rooted cultists", nothing more, so as with E1i (17 Nov) the roster is a dressing of each role on today's brains, the same in every option (names are yours to change): **Thornling** (fodder, a knot of vines, quick and light), **Briar Spitter** (archer, a seed pod lobbed to land where it aimed), **Barkshield** (shield, a sapling warrior behind a slab of bark), **Tusked Boar** (charger), **Rooted Cultist** (caster), **Mossback Treant** (heavy, a slow slam that is low, so a jump clears it), **Grove Speaker** (leader, in place of the Priest's raise) and a **Thorn Warden** (elite). Greens and bark browns with the telegraph colours unchanged (`telegraphColour`), Crypt rooms untouched, about one session a kind; the boss is designed after the twist, in `bosses.md` 2.6, as Grubnose was. What is open is the Ruins' one twist, as the Crypt's is Chill and the Warrens' Pilfer:
