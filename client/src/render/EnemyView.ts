@@ -2101,6 +2101,7 @@ export function windupProgress(e: EnemyState): number {
   if (e.kind === 'briarHeart') {
     const b = tuning.briarHeart;
     if (e.ai === 'chant') return clamp01(t / (b.ringTelegraphMs / 1000));
+    if (e.ai === 'aim') return clamp01(t / (b.seedAimMs / 1000));
     return e.ai === 'windup' ? clamp01(t / ((e.chain ? b.lashNextMs : b.lashTelegraphMs) / 1000)) : 0;
   }
   if (e.kind === 'mason') {

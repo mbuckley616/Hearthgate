@@ -2416,6 +2416,33 @@ function setLashTele(e: EnemyState): void {
 }
 
 /**
+ * Where the Briar Heart's three seed pods land (towns 6): on the two heroes farthest from it (at least
+ * `seedMinRange`, within `seedRange`, on its floor, in its sight), the farthest first and round again,
+ * a hero's second and third pods `seedSpread` either side of the first across the line from the Heart.
+ */
+function seedPods(state: SimState, world: World, e: EnemyState): { x: number; z: number }[] {
+  const b = tuning.briarHeart;
+  const far = state.players
+    .filter((p) => p.mode !== 'down' && Math.abs(p.y - e.y) < LEVEL_GAP && lineOfSight(world, e, p))
+    .map((p) => ({ p, d: Math.hypot(p.x - e.x, p.z - e.z) }))
+    .filter(({ d }) => d >= b.seedMinRange && d <= b.seedRange)
+    .sort((a, c) => c.d - a.d || (a.p.id < c.p.id ? -1 : 1))
+    .slice(0, 2);
+  if (far.length === 0) return [];
+  const pods: { x: number; z: number }[] = [];
+  for (let i = 0; i < 3; i++) {
+    const { p, d } = far[i % far.length];
+    const nth = Math.floor(i / far.length);
+    const side = nth === 0 ? 0 : nth === 1 ? 1 : -1;
+    // Across the line from the Heart: (dz, -dx) normalised.
+    const ax = (p.z - e.z) / d;
+    const az = -(p.x - e.x) / d;
+    pods.push({ x: p.x + ax * side * b.seedSpread, z: p.z + az * side * b.seedSpread });
+  }
+  return pods;
+}
+
+/**
  * The Briar Heart (towns 6, the Druid Ruins' boss; Michael's A, 14 Dec, `docs/bosses.md` 2.6), phase 1's
  * lash: rooted where it grew, it never moves, only turns (slowly) to the hero it means. With one in
  * reach in front it lashes a string of `lashSteps` edge cones, blockable, and after the last its bark
@@ -2423,7 +2450,6 @@ function setLashTele(e: EnemyState): void {
  * phases come in the next sessions.
  */
 function heartBrain(state: SimState, world: World, e: EnemyState, target: PlayerState | null, edt: number): Intent {
-  void world;
   const b = tuning.briarHeart;
   const still: Intent = { x: 0, z: 0 };
   if (!target) return still;
@@ -2431,6 +2457,9 @@ function heartBrain(state: SimState, world: World, e: EnemyState, target: Player
   const dist = Math.hypot(target.x - e.x, target.z - e.z);
   // The first ring comes `ringFirstMs` after it first has a hero to mean.
   if (e.ringAt === undefined) e.ringAt = state.time + b.ringFirstMs / 1000;
+  // A stagger can cut a volley or a ring short: what it left must not linger into the next attack.
+  if (e.circles && e.ai !== 'aim') delete e.circles;
+  if (e.ringHit && e.ai !== 'slam') delete e.ringHit;
   switch (e.ai) {
     case 'chase': {
       e.yaw = turnToward(e.yaw, toTarget, b.turnRateDeg * DEG * edt);
@@ -2451,9 +2480,39 @@ function heartBrain(state: SimState, world: World, e: EnemyState, target: Player
         setAi(e, 'windup');
         setLashTele(e);
         telegraphed(state, e);
+        break;
+      }
+      const pods = state.time >= (e.seedAt ?? 0) ? seedPods(state, world, e) : [];
+      if (pods.length > 0) {
+        e.attack = 'seeds';
+        delete e.chain;
+        e.circles = pods;
+        setAi(e, 'aim');
+        e.tele = { shape: 'circle', x: pods[0].x, z: pods[0].z, radius: b.seedRadius, yaw: 0, arcDeg: 360 };
+        telegraphed(state, e);
       }
       break;
     }
+    case 'aim':
+      // The pods land after the aim and the lag grace, as the King's circles do; from above, so no jump clears them.
+      if (e.aiTime >= b.seedAimMs / 1000 + tuning.coop.lagGraceMs / 1000) {
+        for (const c of e.circles ?? []) {
+          let caught = 0;
+          for (const p of state.players) {
+            if (tuning.debug.passiveEnemies || p.mode === 'down' || heroInvulnerable(p)) continue;
+            if (Math.hypot(p.x - c.x, p.z - c.z) > b.seedRadius + tuning.movement.radius || Math.abs(p.y - e.y) >= REACH_HEIGHT * 2) continue;
+            hurtHero(state, p, { damage: hitDamage(e, b.seedDamage), fromX: c.x, fromZ: c.z, enemyId: e.id, late: true, ...typed('pierce') });
+            caught++;
+          }
+          state.events.push({ kind: 'circleLanded', enemyId: e.id, x: c.x, z: c.z, caught });
+        }
+        delete e.circles;
+        e.tele.shape = 'none';
+        e.seedAt = state.time + b.seedEveryMs / 1000;
+        setAi(e, 'recover');
+        e.recoverTime = b.seedRecoveryMs / 1000;
+      }
+      break;
     case 'windup': {
       const ms = e.chain ? b.lashNextMs : b.lashTelegraphMs;
       // It tracks for the first half of each wind-up, then the lash is committed.

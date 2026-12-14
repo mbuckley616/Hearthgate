@@ -2,6 +2,22 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-14: Session 516, the Briar Heart's seed volley (towns 6, the Ruins' boss, part three)
+
+**What changed**
+
+- The seed volley, so the edge of the Heart's hall is not safe (`bosses.md` 2.6): with no hero in front to lash and the volley ready (every 5 s at most), it lobs three pods at the two heroes farthest from it (6 to 22 m, on its floor, in sight): the farthest first and round again, a hero's second and third pods 2.4 m either side across the line from the Heart. Yellow circles of 1.4 m (`telegraphColour` projectile, the King's `circles` drawn), 1000 ms, landing after the lag grace for 12 pierce; from above, so a jump does not clear them and the way out is along the line, since the spread leaves no gap across it.
+- A stagger that cuts a volley or a ring short leaves nothing behind for the next attack (`circles`, `ringHit`).
+- Gate: `briarHeart.test.ts`, three more: a lone hero 12 m off gets one pod on them and two at the spread, only the one on them lands, after the aim and the grace; with two heroes the farthest takes the first and third and the other the second; a hero who steps 2.5 m back along the line once the circles show is spared.
+
+**Learned**
+
+- A new hero's spawn i-frames hid the volley from the ring tests' hero (7 m off, in its range), so the ring tests passed for a second reason; each test now holds the attack it is not about. The arena's middle pillar stands between the Heart's spot and a hero straight in front of it, so the volley tests stand the hero 3 m to the side.
+
+**Next**
+
+- The Briar Heart, part four: a hall to stand it in and a jump (the last of Mossford's story dungeons is towns 7, so a jump floor that ends on it first), then the stones and adds at 60%, uprooted at 30%, the drops.
+
 ## 2026-12-14: Session 515, the Briar Heart's Root ring (towns 6, the Ruins' boss, part two)
 
 **What changed**

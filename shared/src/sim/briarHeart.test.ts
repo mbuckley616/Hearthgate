@@ -21,18 +21,20 @@ afterEach(() => {
   tuning.debug.godMode = god;
 });
 
-/** The Heart where the arena has room for it, the hero `heroAt` in front of it; the arena's waves kept away. */
-function scene(heroAt: number) {
+/** The Heart where the arena has room for it, the hero `heroAt` in front of it (`across` to the side, past the arena's middle pillar); the arena's waves kept away. */
+function scene(heroAt: number, across = 0) {
   tuning.debug.godMode = false;
   const s = createSimState(arena, [], world);
   const p = addPlayer(s, world, 'p1', loadout, false);
+  // Past a new hero's spawn i-frames: the volley comes at once.
+  p.invulnTime = 0;
   s.enemies = [];
   const h = createEnemy(s, world, 'briarHeart', 0, 0, 0);
   const root = { x: h.x, z: h.z };
   Object.assign(h, { ai: 'chase', aiTime: 0, cooldown: 0, yaw: 0 });
   const air = { on: false };
   const place = () => {
-    Object.assign(p, { x: root.x, z: root.z + heroAt, y: h.y + (air.on ? tuning.jump.clearHeight + 0.6 : 0) });
+    Object.assign(p, { x: root.x + across, z: root.z + heroAt, y: h.y + (air.on ? tuning.jump.clearHeight + 0.6 : 0) });
     if (air.on) Object.assign(p, { grounded: false, vy: 0 });
   };
   place();
@@ -111,6 +113,8 @@ describe('the Briar Heart (towns 6), phase 1’s lash and bark', () => {
   /** Runs until the first Root ring has rolled past, a hero 7 m off (out of the lash's reach). */
   function ring(inAir: boolean) {
     const { s, p, h, step, air } = scene(7);
+    // The ring alone: no volley at a hero 7 m off.
+    h.seedAt = Number.MAX_SAFE_INTEGER;
     const hp0 = p.hp;
     let circleAt = -1;
     let rootedAt = -1;
@@ -149,6 +153,7 @@ describe('the Briar Heart (towns 6), phase 1’s lash and bark', () => {
 
   it('a hero who walks in behind the front, once it has passed, is not caught', () => {
     const { s, p, h, step } = scene(9.5);
+    h.seedAt = Number.MAX_SAFE_INTEGER;
     let rolling = -1;
     for (let i = 0; i < 60 * 12 && rolling < 0; i++) {
       step(1);
@@ -164,5 +169,67 @@ describe('the Briar Heart (towns 6), phase 1’s lash and bark', () => {
       if (s.events.some((e) => e.kind === 'rooted')) rooted = true;
     }
     expect(rooted).toBe(false);
+  });
+
+  it('lobs three seed pods at a lone hero out of reach: one on them, two a spread either side; the one on them lands', () => {
+    const b = tuning.briarHeart;
+    const { s, p, h, step } = scene(12, -3);
+    const hp0 = p.hp;
+    let aimAt = -1;
+    let pods: { x: number; z: number }[] = [];
+    const landed: number[] = [];
+    for (let i = 0; i < 60 * 8 && landed.length < 3; i++) {
+      step(1);
+      if (h.ai === 'aim' && aimAt < 0) {
+        aimAt = s.time;
+        pods = [...(h.circles ?? [])];
+      }
+      for (const e of s.events) if (e.kind === 'circleLanded' && e.enemyId === h.id) landed.push(e.caught);
+      if (landed.length === 3) expect(s.time - aimAt).toBeGreaterThanOrEqual((b.seedAimMs + tuning.coop.lagGraceMs) / 1000 - 2 / 60);
+    }
+    expect(telegraphColour({ kind: 'briarHeart', attack: 'seeds' })).toBe('projectile');
+    expect(attackType({ kind: 'briarHeart', attack: 'seeds' })).toBe('pierce');
+    expect(pods.length).toBe(3);
+    expect(Math.hypot(pods[0].x - p.x, pods[0].z - p.z)).toBeLessThan(1e-6);
+    for (const q of pods.slice(1)) expect(Math.hypot(q.x - p.x, q.z - p.z)).toBeCloseTo(b.seedSpread, 6);
+    expect(landed).toEqual([1, 0, 0]);
+    expect(p.hp).toBeLessThan(hp0);
+    expect(h.circles).toBeUndefined();
+  });
+
+  it('with two heroes far off, the farthest takes two pods and the next one', () => {
+    const { s, p, h, root, step } = scene(14, -3);
+    const q = addPlayer(s, world, 'p2', { ...loadout, name: 'q' }, false);
+    let pods: { x: number; z: number }[] = [];
+    for (let i = 0; i < 60 * 8 && pods.length === 0; i++) {
+      Object.assign(q, { x: root.x + 8, z: root.z + 4, y: h.y, hp: Math.max(q.hp, 1) });
+      step(1);
+      if (h.ai === 'aim') pods = [...(h.circles ?? [])];
+    }
+    const near = (a: { x: number; z: number }, who: { x: number; z: number }) => Math.hypot(a.x - who.x, a.z - who.z) < 1e-6;
+    expect(pods.length).toBe(3);
+    expect(near(pods[0], p)).toBe(true);
+    expect(near(pods[1], q)).toBe(true);
+    expect(Math.hypot(pods[2].x - p.x, pods[2].z - p.z)).toBeCloseTo(tuning.briarHeart.seedSpread, 6);
+  });
+
+  it('a hero who steps out of the yellow circle before it lands is spared', () => {
+    const { s, p, h, root } = scene(12, -3);
+    const hp0 = p.hp;
+    let back = 0;
+    let landed = 0;
+    // The pods lie across the line from the Heart, closer together than two circles' reach: the way out
+    // is along the line, 2.5 m back toward the Heart.
+    const ux = -3 / Math.hypot(3, 12);
+    const uz = 12 / Math.hypot(3, 12);
+    for (let i = 0; i < 60 * 8 && landed < 3; i++) {
+      if (h.ai === 'aim') back = 2.5;
+      Object.assign(p, { x: root.x - 3 - ux * back, z: root.z + 12 - uz * back, y: h.y });
+      s.enemies = s.enemies.filter((e) => e === h);
+      stepSim(s, { p1: idleCommand() }, 1 / 60, world);
+      landed += s.events.filter((e) => e.kind === 'circleLanded' && e.enemyId === h.id).length;
+    }
+    expect(landed).toBe(3);
+    expect(p.hp).toBe(hp0);
   });
 });

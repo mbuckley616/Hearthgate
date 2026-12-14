@@ -2754,6 +2754,20 @@ export const tuning = {
     ringFirstMs: 4000,
     ringEveryMs: 9000,
     ringRecoveryMs: 600,
+    /**
+     * The seed volley (the Briar Spitter's lob, grown): three pods at the two heroes farthest from it,
+     * at least `seedMinRange` off, yellow circles of `seedRadius` for `seedAimMs` that land (pierce,
+     * from above: a dodge out, not a jump) after the lag grace. A lone hero takes all three, a spread
+     * `seedSpread` apart across the line from the Heart. At most every `seedEveryMs`.
+     */
+    seedMinRange: 6,
+    seedRange: 22,
+    seedRadius: 1.4,
+    seedSpread: 2.4,
+    seedAimMs: 1000,
+    seedDamage: 12,
+    seedEveryMs: 5000,
+    seedRecoveryMs: 700,
     /** Between one string and the next (its cooldown). */
     cooldownMs: 2200,
     spawnMs: 1200,
@@ -5178,6 +5192,10 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'briarHeart.ringTelegraphMs': [200, 3000, 50],
   'briarHeart.ringDamage': [0, 60, 1],
   'briarHeart.ringEveryMs': [1000, 30000, 250],
+  'briarHeart.seedRadius': [0.5, 4, 0.1],
+  'briarHeart.seedAimMs': [200, 3000, 50],
+  'briarHeart.seedDamage': [0, 60, 1],
+  'briarHeart.seedEveryMs': [1000, 30000, 250],
   'mason.wardstones': [0, 6, 1],
   'mason.stringTelegraphMs': [300, 3000, 50],
   'mason.stringNextMs': [100, 2000, 50],

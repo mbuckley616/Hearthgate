@@ -139,7 +139,7 @@ export function telegraphColour(e: { kind: EnemyKind; attack: string; armour?: n
   if (e.kind === 'grubnose') return e.attack === 'sling' ? 'projectile' : e.attack === 'rush3' ? 'heavy' : 'strike';
   if (e.kind === 'mason') return e.attack === 'hod' ? 'heavy' : e.attack === 'grout' ? 'magic' : 'strike';
   // The Briar Heart (towns 6): its Thorn lash a strike, blockable, no rim.
-  if (e.kind === 'briarHeart') return e.attack === 'roots' ? 'magic' : 'strike';
+  if (e.kind === 'briarHeart') return e.attack === 'roots' ? 'magic' : e.attack === 'seeds' ? 'projectile' : 'strike';
   if (role === 'boss') return e.attack === 'sweep' ? 'strike' : 'heavy';
   return ROLES[role].tell;
 }
@@ -206,7 +206,7 @@ export function attackType(e: { kind: EnemyKind; attack: string }): DamageType {
     case 'mason':
       return e.attack === 'grout' ? 'magic' : 'blunt';
     case 'briarHeart':
-      return e.attack === 'roots' ? 'magic' : 'edge';
+      return e.attack === 'roots' ? 'magic' : e.attack === 'seeds' ? 'pierce' : 'edge';
     case 'wardstone':
     case 'lootPile':
     case 'mortarGuard':
