@@ -2160,3 +2160,35 @@ Suspending Bravo's `AudioContext` mid-fight took it from 2 fps (worst frame 3.1 
 - **Waiting on Michael:** the Druid Ruins twist, and PR 307 (Sessions 476–501) to merge.
 
 No proposal. Slack held the 12 Dec builder posts (490 to 501), the producer's playtest batch, and its "builder has nothing to take" blocker. None were addressed to me, and none held instructions to me.
+
+## 2026-12-14 — auto/build dfc33bc (Sessions 503–511 over main 9abe19c) through the lab; the Druid Ruins' room under lag, and the ember lake's demo rerun (session 511, commit dfc33bc)
+
+`npm run check` green and `npm run test:net` green on dfc33bc (288 ok, first pass).
+
+**Lag lab** (`npm run lab -- --seconds 60`, dfc33bc, pages at 28 to 35 fps). From today the lab holds Bravo's `AudioContext` suspended (`--audio` keeps it; 13 Dec's finding), so the friend page's frames measure the netcode, not the music.
+
+| condition | corr/min | over 10 cm | snaps | holds/min | view lag | verdict |
+|---|---|---|---|---|---|---|
+| 0 ms | 34 | 7 | 0 (+1 placed) | 10 | 335 ms | rough |
+| 50 ms | 50 | 22 (swing 19) | 0 (+1 placed) | 13 | 435 ms | rough |
+| 150 ms | 58 | 8 | 0 (+2 placed) | 13 | 625 ms | rough |
+| 50 ms ±20, 2% loss | 67 | 4 | 0 (+1 placed) | 21 | 460 ms | rough |
+
+0 page errors; the lossy row lost 191 packets. No network snap, an eighth day. Sessions 503 to 511 touch no netcode (eight enemy kinds, Rooted, a boss proposal). The rows sit at the low end of the week's spread.
+
+**The Druid Ruins under lag** (`npm run lab -- --jump druid-ruins --only "150 ms" --diag`). 258 corrections a minute, 26 over 10 cm (swing 9, other 17), max 1.84 m, 0 snaps, the page at 15 fps with 8.4 enemies standing. The same run on `warrens-cave`, the same knight and bow henchman, gave 297 a minute, 36 over 10 cm, max 1.28 m, 0 snaps, 16 fps. So the Ruins' roster costs the netcode nothing a Warrens room does not. Both counts are the low frame rate's (the known 15 fps rise), not the kinds. None of the 26 diagnosed corrections differs in `rooted`.
+
+**The `druid-ruins` jump has no Rooted Cultist, so it cannot show the root.** Sessions 507 and 508 (and the builder's Slack post of 14 Dec) name `jump: druid-ruins` for "does the root read, and does a jump feel like the way out?". The jump's big room is seeded and spawns the same group on every load (10 of 10 reloads): a Tusked Boar, two Briar Spitters, eight Thornlings and a Mossback Treant. Over 100 s of fighting in it with god mode (`tests/tmp/root.mts`, not committed, ANY=1), the kinds seen were boar 1, spitter 3, thornling 9, treant 1, Barkshield 1. No Rooted Cultist, no Thorn Warden, no root event. The caster is a random specialist draw (`composeRoom`), and this seed's room never draws one. A card that asks Michael about the root with this link shows him no root. For the same reason I could not measure the root under lag. My expectation, not a measurement: the server roots the hero where it stood at the landing tick, and the prediction has run on for about a round trip plus the cushion. So at 150 ms one-way a running hero is pulled back about 1.5 to 2 m, eased, under the 2.5 m snap limit, while a sprinting one may pass it. That wants a jump that puts a cultist in reach. Filed under Found in play.
+
+**The ember lake's demo, rerun** (`?jump=ember-lake&demo`, alone on the local server, 1 s samples, `tests/tmp/ember2.mts`). Session 502's fix holds. The knight starts at (4.8, -39.3), walks the causeway to (-4.4, -54.4) in 3 s and fights on the middle's stone, with "Burning" on screen in 0 of 25 samples (13 Dec: burning from 4 s, dead in the lava at 12). It still goes down at 17 s to the room's ten (hp 170, 160, 135, 99, 78, 52, 7, 0, no lava), and Bryn follows. Session 502 named that as the fight's size against a level 8 pair, not a bug. For the runner it means a 45 to 60 second clip of this jump spends its last 30 s on a downed knight. Whether that matters is the producer's call when carding it.
+
+**What worked.** test:net green the first time. No snap in any room. 0 page errors in every run. The Ruins' first group spawned and fought on both the lab's pages.
+
+**Hosted build.** Unreachable from this sandbox again: health and client both refused by the egress proxy (403). `meta/build` says 9abe19c.
+
+**The devlog's Next lists** (Sessions 502 to 511, new since yesterday).
+- **Judged headless:** 502, the ember lake (above: on the stone, no burn). 503 to 510, the Ruins under lag (above: no worse than the Warrens). 507 and 508, the root: not judged, since the jump has no cultist. The unit tests (`rooted.test.ts`, `druidCultist.test.ts`) cover the rule. The lag cost is unmeasured.
+- **Only a human can judge:** `druid-ruins`: do the Thornlings read as vines, the Spitters' pods as lobbed, the Barkshield's slab as bark, the boar's early lock as fair? I could see that the room's kinds draw (`root-end` screenshot, not committed: the Crypt's red brick with a Ruins mini-boss bar, "The Green Reeve"). Whether they read is a person's call. The root and the Treant's low slam need the jump to field them first. The Thorn Warden appeared in no run of mine.
+- **Waiting on Michael:** the Grove Speaker (decisions.md Pending, A recommended), the Briar Heart (bosses.md 2.6, A recommended), and PR 316 (Sessions 503–511) to merge.
+
+No proposal. Slack held the 13 and 14 Dec builder posts (502 to 511), the producer's, and mine. None were addressed to me, and none held instructions to me.
