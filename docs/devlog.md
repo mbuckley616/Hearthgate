@@ -2,6 +2,22 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-14: Session 511, the Druid Ruins' boss proposed (towns 6, design)
+
+**What changed**
+
+- `docs/bosses.md` 2.6, marked proposed and not approved: **the Briar Heart**, the Ruins' boss for the last of Mossford's story dungeons (Hard, trio pressure). A rooted oak's heart at the hall's centre that does not move until 30%; bark that takes 0.4 of a hit and opens for 1.5x after its three-lash tank string (edge, blockable); Root rings (magic, low) that a jump clears and that root a hero 1.5 s, the twist as the boss's main weapon; seed volleys at the far heroes. At 60% three standing stones wake with a Stone-singer (warded, weak to ranged) mending the Heart 1% a second, a Bark Elder (armoured, weak to magic) and a Thornling knot (skirmisher, weak to melee), and the rings leave bramble walls. At 30% it tears free and walks on the Treant's brain, stomping low. Drops: Heartwood Tower (20% less edge), Rootbreaker Boots (Rooted half as long), Pruning Bow (the bane); heartwood in its chest.
+- Asked in `decisions.md` Pending: A, the Briar Heart as written (recommended); B, a shape-changing Archdruid; C, Old Tusk, a giant boar.
+- No code: the Grove Speaker (asked in Session 509) and the boss both wait on Michael, and nothing else in After E1 is the builder's (the rest is (local) desktop work or his playtests).
+
+**Learned**
+
+- Every boss mechanic the proposal leans on is built already: `rootHero`, `weakTo` on a kind, the low flag a jump clears, the Treant's heavy brain, signature drops' `resist` and `bane`. Only Rooted's duration on gear (the boots) is a new property.
+
+**Next**
+
+- Towns 6: the Grove Speaker and the Ruins' boss, each on Michael's answer. With neither answered the builder has nothing to take.
+
 ## 2026-12-14: Session 510, the Thorn Warden, the Druid Ruins' elite (towns 6, part eight)
 
 **What changed**

@@ -164,6 +164,32 @@ E1i is the Warrens' roster, its boss designed first. **Chief Grubnose and his Pi
 - **Signature drops:** **Pot-lid Shield** (20% less blunt: the Pig's charges), **Slingshot Bracer** (gloves: arrows 1.25× against goblins, the bane for the type), **Grubnose's Horn** (a consumable slot item: a hero's next three charges against them are taken without a stagger).
 - The Saltmarsh Warrens is Normal: the solo bar applies.
 
+### 2.6 The Druid Ruins' boss, for towns 6 (proposed; not approved)
+
+Proposed by the builder (Session 511), asked in `decisions.md` Pending; nothing here is a spec until Michael answers. Towns 6 is the Ruins' roster and its boss (`docs/towns.md` 6), the twist is Rooted (Michael, 14 Dec, A), and the boss ends the last of Mossford's four story dungeons (towns 7). That dungeon is Hard: trio pressure, and a solo hero wins with time, as against the Mason; the solo bar of 1.2 does not apply.
+
+**The Briar Heart** (working name): the heart of the grove's oldest oak, a knot of bark and thorn as tall as two heroes, rooted at the hall's centre with vines running out across the floor to three standing stones at its edge. Every boss so far walks (the Warden, the King, Grubnose's Pig) or floats (the Gravehand); this one does not move until its last phase, so the party fights it by where they stand, and the Ruins' twist is its main weapon. Its weakness: its bark is closed and it takes `ruinsBoss.barkTaken` (about 0.4) of every hit, except for 1.5 s after each Thorn lash, when it opens and takes 1.5×. Melee stands in front to punish the opening; ranged and magic chip it from the edge.
+
+**Phase 1 (100% to 60%): the grove.**
+- **Thorn lash** (edge, a red cone, three lashes at the hero in front, blockable, no rim): the tank's string (1.6). After the third the bark opens.
+- **Root ring** (magic, a violet ring rolling out from the heart along the floor, low): a jump clears it (M1); a hero it touches is **Rooted** 1.5 s (the twist, `rootHero`), and a jump tears free as anywhere in the Ruins.
+- **Seed volley** (pierce, three yellow circles where pods land, the Briar Spitter's lob): at the two heroes farthest from it, so the edge is not safe.
+
+**Phase 2 (60% to 30%): the stones wake.** The three standing stones light green, and the adds come, one of each weakness (1.3) at trio size (a solo hero gets one, a duo two), dressings of the roster:
+- **Stone-singer** (warded, weak to ranged; the Grove Speaker's figure): stands at a lit stone and channels; while any channels, the Heart **mends** 1% of its health a second and its bark does not open. An arrow breaks the channel and does 1.5×; a spell is turned aside. The archer's job.
+- **Bark Elder** (armoured, weak to magic; a Barkshield grown old, plated in bark): walks at the mage. The mage's job.
+- **Thornling knot** (skirmisher, weak to melee): three quick Thornlings that run at the archer. The melee hero's catch.
+- And **Bramble wall**: each Root ring now leaves a ring of thorns standing 4 s behind it (blunt on contact, a short wall in the collapsing tile's rule), so a hero who jumped the ring must still pick a gap.
+
+**Phase 3 (30% to 0): uprooted.** It tears itself out of the floor and walks on its roots (the Treant's heavy brain, slower): the stones go dark and the Stone-singers flee. **Root stomp** (blunt, a red circle, low: jump it) on its way; the Thorn lash's third lash gains an orange rim (dodge, do not block); and every 12 s a **Root ring** from wherever it stands. Its bark stays open after a stomp too, so the punish windows double and the fight ends quickly once the party has the rhythm.
+
+**Signature drops** (one a player, by job, 1.4 and 1.7), with a handful of heartwood in its chest (`docs/towns.md`, Mossford's material):
+- **Heartwood Tower** (shield, heartwood): 20% less edge damage (the lashes). The tank's.
+- **Rootbreaker Boots** (boots, leather): a hero is Rooted half as long (the twist's own answer, as the Grave-cloth Wraps are the grab's). The hero who was rooted most, or the mage's.
+- **Pruning Bow** (shortbow, heartwood): 1.25× against the Heart and every Ruins kind (its bane). The archer's.
+
+**Build:** about four builder sessions, as Grubnose's G1b to G3b went: the Heart and phase 1 with its figure and a jump; the stones and the three adds; uprooted; the drops. Each with a unit test of its tells and weakness and a bot party's clear.
+
 Each boss above is its own figure, telegraphs in the colours of 1.5, a sound per type, a unit test of its tells and its weakness, and a bench run (B0) against the bar.
 
 ## 3. The build cut
