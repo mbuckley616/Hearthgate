@@ -40,7 +40,7 @@ const DIMS: Dims = {
 };
 
 /** Model scale per kind: the rig is goblin-sized, so heights match the sim's body heights. */
-const SCALE: Record<EnemyKind, number> = { grunt: 1, archer: 1, brute: 1.45, warden: 1.95, shieldbearer: 1.05, hound: 1, priest: 1.05, knight: 1.2, wraith: 1.05, king: 1.6, gravehand: 1.5, ironRing: 1, silverRing: 1, boneRing: 1, mason: 2.15, wardstone: 1, mortarGuard: 1.15, chanter: 1.05, crownbearer: 1.05, cantor: 1.1, skirmisher: 0.95, cutter: 0.78, slinger: 0.78, potlid: 0.82, warPig: 1.15, shaman: 0.8, ogre: 1.6, packLeader: 0.86, chieftain: 1, grubnose: 1.7, nestSlinger: 0.78, potlidCrew: 0.82, lootPile: 1, ghoul: 0.98, cultist: 1, rats: 1, wolf: 1, bandit: 1.02, banditArcher: 1.02, banditGuard: 1.08, banditCaptain: 1.12, hedgeWitch: 1, hornblower: 1.02, thornling: 0.85, briarSpitter: 0.9, barkshield: 1.08 };
+const SCALE: Record<EnemyKind, number> = { grunt: 1, archer: 1, brute: 1.45, warden: 1.95, shieldbearer: 1.05, hound: 1, priest: 1.05, knight: 1.2, wraith: 1.05, king: 1.6, gravehand: 1.5, ironRing: 1, silverRing: 1, boneRing: 1, mason: 2.15, wardstone: 1, mortarGuard: 1.15, chanter: 1.05, crownbearer: 1.05, cantor: 1.1, skirmisher: 0.95, cutter: 0.78, slinger: 0.78, potlid: 0.82, warPig: 1.15, shaman: 0.8, ogre: 1.6, packLeader: 0.86, chieftain: 1, grubnose: 1.7, nestSlinger: 0.78, potlidCrew: 0.82, lootPile: 1, ghoul: 0.98, cultist: 1, rats: 1, wolf: 1, bandit: 1.02, banditArcher: 1.02, banditGuard: 1.08, banditCaptain: 1.12, hedgeWitch: 1, hornblower: 1.02, thornling: 0.85, briarSpitter: 0.9, barkshield: 1.08, tuskedBoar: 1.08 };
 
 const BASE: UpperPose = {
   handYaw: -35,
@@ -106,6 +106,7 @@ const POSES: Record<EnemyKind, Record<string, UpperPose>> = {
   warPig: { guard: BASE },
   rats: { guard: BASE },
   wolf: { guard: BASE },
+  tuskedBoar: { guard: BASE },
   // Chief Grubnose on his Pig (G1b): the Pig's frame, the rider built on its back.
   grubnose: { guard: BASE },
   // The Wraith (E1d) channels with the Priest's raised hands.
@@ -327,7 +328,7 @@ export class EnemyView {
 
     if (kind === 'warden') this.buildWarden(mat, mesh);
     else if (kind === 'brute' || kind === 'mason' || kind === 'ogre') this.buildBrute(mat, mesh, kind === 'ogre');
-    else if (kind === 'hound' || kind === 'warPig' || kind === 'grubnose') this.buildHound(mat, mesh);
+    else if (kind === 'hound' || kind === 'warPig' || kind === 'grubnose' || kind === 'tuskedBoar') this.buildHound(mat, mesh);
     else if (kind === 'rats') this.buildRats(mat, mesh);
     else if (kind === 'wolf') this.buildWolf(mat, mesh);
     else this.buildSkeleton(mat, mesh, kind === 'archer' || kind === 'skirmisher' || kind === 'banditArcher', palette);
@@ -446,12 +447,13 @@ export class EnemyView {
     this.stars.visible = false;
     this.head.add(this.stars);
     if (kind === 'warPig' || kind === 'grubnose') this.dressPig(mat, mesh);
+    if (kind === 'tuskedBoar') this.dressBoar(mat, mesh);
     if (kind === 'grubnose') {
       this.mount = this.body.children.filter((o) => o !== this.rig);
       this.buildDownPig(mesh);
       this.buildRider(mat, mesh);
     }
-    if (kind === 'hound' || kind === 'warPig' || kind === 'grubnose' || kind === 'wolf') {
+    if (kind === 'hound' || kind === 'warPig' || kind === 'grubnose' || kind === 'wolf' || kind === 'tuskedBoar') {
       // Its skull is low and in front, not on the rig's neck.
       this.body.add(this.stars);
       this.stars.position.set(0, 1.0, 0.55);
@@ -1241,6 +1243,41 @@ export class EnemyView {
   }
 
   /**
+   * A Tusked Boar (towns 6, the Druid Ruins' charger): the Hound's frame in a near-black bristled hide,
+   * a hunched shoulder hump and a ridge of bristles down its spine, two long curved tusks (longer than
+   * the War Pig's, pale against the dark), and moss grown over its back, so it is the Ruins' own.
+   */
+  private dressBoar(mat: (c: number, p?: THREE.MeshStandardMaterialParameters) => THREE.MeshStandardMaterial, mesh: Mesh): void {
+    const hide: Record<number, number> = { 0xd6c9a8: 0x3a2c22, 0x8f8266: 0x2a1e16 };
+    for (const m of this.materials) {
+      const to = hide[m.color.getHex()];
+      if (to !== undefined) m.color.setHex(to);
+    }
+    const skin = mat(0x4a382a, { roughness: 1 });
+    const hump = mesh(new THREE.SphereGeometry(0.3, 14, 10), skin, 0, 0.66, 0.15);
+    hump.scale.set(0.9, 0.9, 1.3);
+    this.body.add(hump);
+    const bristle = mat(0x1e1610, { roughness: 1 });
+    for (let k = 0; k < 6; k++) {
+      const b = mesh(new THREE.ConeGeometry(0.03, 0.12, 4), bristle, 0, 0.9 - k * 0.025, 0.35 - k * 0.12);
+      b.rotation.x = -0.4;
+      this.body.add(b);
+    }
+    const moss = mat(0x6e9a32, { roughness: 1 });
+    for (const [x, z, r] of [[0.1, -0.1, 0.1], [-0.08, 0.05, 0.08], [0.02, -0.3, 0.09]] as const) {
+      const m = mesh(new THREE.SphereGeometry(r, 8, 6), moss, x, 0.82, z);
+      m.scale.y = 0.4;
+      this.body.add(m);
+    }
+    const tusk = mat(0xeee4cc, { roughness: 0.5 });
+    for (const side of [-1, 1]) {
+      const t = mesh(new THREE.ConeGeometry(0.025, 0.22, 6), tusk, side * 0.07, 0.76, 0.88);
+      t.rotation.set(-0.5, 0, -side * 0.5);
+      this.body.add(t);
+    }
+  }
+
+  /**
    * Chief Grubnose (G1b): a goblin in the saddle, a fat green body under a fur cloak, a big hooked nose,
    * a crown of teeth on a fur cap and a sling in his right hand, placeholder boxes for the boss figure.
    */
@@ -1880,7 +1917,7 @@ export function windupProgress(e: EnemyState): number {
       return e.kind === 'brute' || e.kind === 'ogre' ? clamp01(t / (heavyNumbers(e).telegraphMs / 1000)) : clamp01(t / ((tuning.warden.slamTelegraphMs / 1000) * wardenScale(e)));
     case 'chargeWindup':
       if (e.kind === 'king') return clamp01(t / ((tuning.king.crownTelegraphMs * kingPace(e).teleScale) / 1000));
-      return clamp01(t / ((e.kind === 'knight' ? tuning.knight.chargeTelegraphMs : e.kind === 'banditCaptain' ? tuning.banditCaptain.chargeTelegraphMs : e.kind === 'warPig' ? tuning.warPig.telegraphMs : e.kind === 'rats' ? tuning.rats.telegraphMs : e.kind === 'wolf' ? tuning.wolf.telegraphMs : e.kind === 'grubnose' ? chargeWindupMs(e) : tuning.hound.telegraphMs) / 1000));
+      return clamp01(t / ((e.kind === 'knight' ? tuning.knight.chargeTelegraphMs : e.kind === 'banditCaptain' ? tuning.banditCaptain.chargeTelegraphMs : e.kind === 'warPig' ? tuning.warPig.telegraphMs : e.kind === 'rats' ? tuning.rats.telegraphMs : e.kind === 'wolf' ? tuning.wolf.telegraphMs : e.kind === 'tuskedBoar' ? tuning.tuskedBoar.telegraphMs : e.kind === 'grubnose' ? chargeWindupMs(e) : tuning.hound.telegraphMs) / 1000));
     case 'chant':
       if (e.kind === 'king') return clamp01(t / (tuning.king.circlesChannelMs / 1000));
       if (e.kind === 'chanter') return clamp01(t / (tuning.chanter.rebuildMs / 1000));

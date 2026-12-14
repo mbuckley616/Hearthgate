@@ -1808,6 +1808,36 @@ export const tuning = {
   },
 
   /**
+   * A Tusked Boar (towns 6, the Druid Ruins' charger; Michael's A, 14 Dec): a dressing of the charger
+   * role on the Crypt Hound's brain. A boar commits: its line locks early in the wind-up, so a hero who
+   * reads it has time to step aside, but once it goes it runs farther and faster than a hound and gores
+   * with its tusks (pierce). It meets a wall head first, so the punish window after one is the longest
+   * of the chargers. A Druid Ruins room's Hounds are boars (`ROOM_KINDS`).
+   */
+  tuskedBoar: {
+    maxHp: 70,
+    maxPoise: 7,
+    radius: 0.5,
+    height: 1.0,
+    moveSpeed: 4.0,
+    turnRateDeg: 260,
+    chargeRange: 11,
+    chargeMinRange: 3,
+    telegraphMs: 850,
+    trackFrac: 0.4,
+    chargeSpeed: 15,
+    chargeLength: 14,
+    chargeDamage: 16,
+    chargePush: 3.8,
+    wallStunMs: 3000,
+    recoveryMs: 750,
+    cooldownMs: 2400,
+    spawnMs: 600,
+    deathMs: 1500,
+    knockbackTaken: 0.75,
+  },
+
+  /**
    * A Goblin Cutter (E1i, the Goblin Warrens' fodder; Michael's A, 19 Nov): a Skeleton Warrior's
    * dressing for the Warrens, on the same brain with its own numbers. Lighter and quicker than a
    * skeleton: less health and poise, a shorter wind-up and a lighter cut, so it comes in packs.
@@ -5067,6 +5097,13 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'wolf.telegraphMs': [100, 2000, 10],
   'wolf.chargeDamage': [0, 60, 1],
   'wolf.cooldownMs': [200, 8000, 100],
+  'tuskedBoar.maxHp': [10, 500, 2],
+  'tuskedBoar.telegraphMs': [100, 2000, 10],
+  'tuskedBoar.trackFrac': [0, 1, 0.05],
+  'tuskedBoar.chargeSpeed': [2, 30, 0.5],
+  'tuskedBoar.chargeLength': [2, 25, 0.5],
+  'tuskedBoar.chargeDamage': [0, 60, 1],
+  'tuskedBoar.wallStunMs': [0, 6000, 100],
   'bandit.maxHp': [10, 500, 2],
   'bandit.moveSpeed': [1, 10, 0.1],
   'bandit.telegraphMs': [100, 2000, 10],
@@ -5690,7 +5727,7 @@ export function abilityTiming(kind: AbilityKind): { windup: number; active: numb
   return { windup: ms('WindupMs'), active, recovery: ms('RecoveryMs'), cooldown: ms('CooldownMs') };
 }
 
-export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher' | 'banditGuard' | 'banditCaptain' | 'hedgeWitch' | 'hornblower' | 'thornling' | 'briarSpitter' | 'barkshield';
+export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher' | 'banditGuard' | 'banditCaptain' | 'hedgeWitch' | 'hornblower' | 'thornling' | 'briarSpitter' | 'barkshield' | 'tuskedBoar';
 
 /** Stats every enemy kind has, read from its tuning section. */
 export interface EnemyStats {

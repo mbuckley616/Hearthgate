@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-14: Session 506, the Tusked Boar, the Druid Ruins' charger (towns 6, part four)
+
+**What changed**
+
+- The Tusked Boar is the Ruins' charger: the Crypt Hound's brain with its own numbers (`tuning.tuskedBoar`). It commits: its line follows the hero for the first 0.4 of an 850 ms wind-up (the hound's 0.6 of 800), so a hero who reads it has time to step aside, but the rush runs 14 m at 15 m/s (11 at 13) and gores for 16 pierce, the first charger whose hit is pierce. Head first into a wall it stands stunned 3 s, the longest of the chargers (hound 2.2, pig 2.6, wolf 1.8). It has 70 health and 7 poise. On the panel: health, wind-up, track, rush speed and length, damage, wall stun.
+- A Ruins room spawns a Tusked Boar wherever the composer puts a Crypt Hound (`ROOM_KINDS.druidRuins`). It is in `RUIN_FOLK`.
+- Its look: the Hound's frame in a near-black bristled hide, a shoulder hump, a ridge of bristles down the spine, moss on its back and two long pale tusks curving out. In the colourful set, with a portrait.
+- Gate: `druidBoar.test.ts`: role, brain, pierce, name, no raise, its numbers against the hound, pig and wolf; eight seeds' Ruins rooms put a boar on every Hound's spot; in a fight it winds up for its own telegraph and gores a hero standing still for its damage, typed pierce. `enemy-draws` and `enemy-portraits` take the kind.
+
+**Learned**
+
+- A charger's hit type is chosen inline in the rush (`typed(...)` in the charge step), apart from `attackType`; `damageTypes.test.ts` would not have caught a mismatch for a kind it does not list. The boar's test lands the rush and checks the type itself.
+
+**Next**
+
+- Towns 6: the Rooted Cultist with Rooted, the Mossback Treant, the Grove Speaker, the Thorn Warden; then the boss. jump: druid-ruins (does the boar's early lock read, and is its long rush fair to step out of?).
+
 ## 2026-12-14: Session 505, the Barkshield, the Druid Ruins' shield (towns 6, part three)
 
 **What changed**

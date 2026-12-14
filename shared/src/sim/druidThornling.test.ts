@@ -46,7 +46,7 @@ describe('the Thornling (towns 6)', () => {
     expect(roomKindIn('grunt', 'hauntedCrypt')).toBe('grunt');
     expect(roomKindIn('grunt', 'goblinWarrens')).toBe('cutter');
     // The rest of the Ruins' roster is not built yet: the Crypt's kinds stand in.
-    expect(roomKindIn('hound', 'druidRuins')).toBe('hound');
+    expect(roomKindIn('wraith', 'druidRuins')).toBe('wraith');
     // Quick and light: under the skeleton it stands in for, and lighter than the Warrens' cutter.
     expect(tuning.thornling.maxHp).toBeLessThan(tuning.cutter.maxHp);
     expect(tuning.thornling.maxPoise).toBeLessThan(tuning.cutter.maxPoise);
