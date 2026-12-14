@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-14: Session 513, the Grove Speaker, the Druid Ruins' leader (towns 6, part nine)
+
+**What changed**
+
+- The Grove Speaker is the Ruins' leader, built to Michael's A (14 Dec, Mend). A brain of its own (`speakerBrain`): it keeps 8 m behind its folk as the Priest does, and when one of the Ruins' kinds within 8 m is below 80% of its health it channels over the most wounded (a circle under that ally that follows it, 1400 ms) and mends it 35% of its health (`tuning.groveSpeaker`; a `mended` event). The ally falling or walking 2 m past its reach ends the channel; any hit breaks it (`breakChannel`), 1100 ms broken, so it stays the one to reach first. It strikes nothing; a mend every 9 s at most. On the panel: health, reach, the wounded line, the share, the channel, the cooldown.
+- A Ruins room spawns a Grove Speaker wherever the composer puts a Bone Priest (`ROOM_KINDS.druidRuins`), so every role in a Ruins room is now the Ruins' own and no Priest stands in. It is in `RUIN_FOLK`; nothing raises it.
+- Its look: the Priest's robe and hood dyed moss green over linen, a crown of antler-like branches, a grey moss beard, and its staff a branch in leaf round a green light. The mend draws a green ring round the one healed with leaves of light rising, and a low wooden chime. In the colourful set, with a portrait.
+- New jump `grove-speaker`: floor 2 of a Druid Ruins run (seed 1008), the party at the big room's door: a Grove Speaker behind a Mossback Treant, a Thorn Warden, four Spitters and Thornlings.
+- Gate: `druidSpeaker.test.ts` (role, room kind, no raise; mends the most wounded of two Thornlings and not the other, by exactly 35%, after the full channel; a hit breaks it and nothing is healed; mends no one at full health, out of reach, or not of the Ruins) and `jumps.test.ts` (the jump's room fields the Speaker and the Treant, no priest, and a mend lands within 10 s with only the bow henchman fighting).
+
+**Learned**
+
+- Of 90 seed and floor pairs searched (seeds 1001 to 1030, floors 1 to 3), 20 big rooms field a Speaker, but only 4 see a mend in 10 s: Thornlings (34 health) fall before they can be mended, so the Speaker's mends land on the Treant, the Warden and Spitters, the targets worth keeping alive.
+
+**Next**
+
+- Towns 6: the Briar Heart, the Ruins' boss, on Michael's A (`bosses.md` 2.6, about four sessions). jump: grove-speaker (is the Speaker found by its crown before it mends, and does the green circle on a wounded ally say "reach me first"?).
+
 ## 2026-12-14: Session 512, a jump that fields the root (the critic's druid-ruins find)
 
 **What changed**

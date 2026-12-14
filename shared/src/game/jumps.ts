@@ -400,6 +400,20 @@ export const JUMPS: readonly JumpPoint[] = [
     demo: WALK_IN_AND_FIGHT,
   },
   {
+    id: 'grove-speaker',
+    name: 'The Druid Ruins, the Grove Speaker',
+    question: 'Is the Grove Speaker found by its antler crown before it mends, and does its green circle on a wounded ally say "reach me first"?',
+    // Towns 6, Michael's A on Mend (14 Dec): floor 2 of this run's big room fields a Grove Speaker behind a
+    // Mossback Treant, a Thorn Warden, four Spitters and Thornlings; the bow henchman's wounds draw a mend
+    // within ten seconds (the unit test fights it and sees one).
+    run: { seed: 1008, floors: 3, size: 'medium', difficulty: 1, type: 'druidRuins', level: 5 },
+    floor: 2,
+    start: 'big',
+    hero: KNIGHT(5, 'iron'),
+    henchmen: [{ style: 'bow', level: 5 }],
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
     id: 'chasm-hall',
     name: 'The chasm hall',
     question: 'Is it clear where the bridges are, and does fighting across the drop work?',

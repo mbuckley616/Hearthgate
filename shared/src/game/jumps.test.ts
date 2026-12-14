@@ -301,4 +301,26 @@ describe('jump points', () => {
     expect(seen.has('priest')).toBe(false);
     expect(rooted).toBeGreaterThan(0);
   });
+
+  it('grove-speaker: its room fields a Grove Speaker that mends a wounded ally', () => {
+    const { rules, join } = floorRoom({ jump: 'grove-speaker' });
+    join('a');
+    const layout = worldOf(rules).level.dungeon!;
+    const area = (p: { inner: { minX: number; maxX: number; minZ: number; maxZ: number } }) => (p.inner.maxX - p.inner.minX) * (p.inner.maxZ - p.inner.minZ);
+    const big = layout.pieces.filter((p) => p.fight && p.id !== layout.def.exit).sort((a, b) => area(b) - area(a) || a.id - b.id)[0];
+    const door = big.doors.find((d) => d.open)!;
+    const seen = new Set<string>();
+    let mends = 0;
+    for (let t = 0; t < 600; t++) {
+      const me = rules.host.sim.players.find((p) => !p.henchman)!;
+      if (!insidePiece(big, me.x, me.z)) Object.assign(me, { x: door.x - SIDE_DIR[door.side].x * 2, z: door.z - SIDE_DIR[door.side].z * 2 });
+      me.hp = me.maxHp;
+      rules.host.tick();
+      for (const e of rules.host.sim.enemies) seen.add(e.kind);
+      mends += rules.host.sim.events.filter((e) => e.kind === 'mended').length;
+    }
+    expect([...seen]).toEqual(expect.arrayContaining(['groveSpeaker', 'mossbackTreant']));
+    expect(seen.has('priest')).toBe(false);
+    expect(mends).toBeGreaterThan(0);
+  });
 });

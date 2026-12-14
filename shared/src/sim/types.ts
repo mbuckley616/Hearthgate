@@ -522,6 +522,8 @@ export type SimEvent =
   /** A Pack Leader's war cry (E1i): `quickened` enemies within `radius` of it, itself included. */
   | { kind: 'warCry'; enemyId: number; x: number; z: number; radius: number; quickened: number }
   | { kind: 'rally'; enemyId: number; x: number; z: number; radius: number; rallied: number }
+  /** A Grove Speaker's mend (towns 6): `amount` health given back to `targetId`, standing at x, z. */
+  | { kind: 'mended'; enemyId: number; targetId: number; x: number; z: number; amount: number }
   | { kind: 'ridgeRaised'; enemyId: number; x: number; z: number }
   /** A collapsing tile (G5): a hero stepped on it and it starts to shake; then it falls, taking `caught` with it. */
   | { kind: 'tileCracked'; x: number; z: number }

@@ -1126,9 +1126,92 @@ function hornBrain(state: SimState, world: World, e: EnemyState, target: PlayerS
   return want;
 }
 
+/** One of the Ruins' folk a Grove Speaker can mend (towns 6): standing, of the Ruins, wounded below `mendBelow`, within `range`, not itself. */
+function mendable(e: EnemyState, o: EnemyState, range: number): boolean {
+  const g = tuning.groveSpeaker;
+  return o !== e && o.ai !== 'dead' && o.ai !== 'spawn' && RUIN_FOLK.has(o.kind) && o.hp < o.maxHp * g.mendBelow && Math.hypot(o.x - e.x, o.z - e.z) <= range;
+}
+
+/** The most wounded folk a Grove Speaker can mend (by share of health; the nearer on a tie), or none. */
+function mostWounded(state: SimState, e: EnemyState, range: number): EnemyState | undefined {
+  let best: EnemyState | undefined;
+  for (const o of state.enemies) {
+    if (!mendable(e, o, range)) continue;
+    const share = o.hp / o.maxHp;
+    const bestShare = best ? best.hp / best.maxHp : Infinity;
+    if (share < bestShare - 1e-9 || (Math.abs(share - bestShare) <= 1e-9 && best && Math.hypot(o.x - e.x, o.z - e.z) < Math.hypot(best.x - e.x, best.z - e.z))) best = o;
+  }
+  return best;
+}
+
+/**
+ * A Grove Speaker (towns 6, the Druid Ruins' leader; Michael's A, 14 Dec): keeps behind its folk as the
+ * Priest does, and with one of them wounded in reach channels over the most wounded (a circle under it
+ * that follows it) and mends it `mendFraction` of its health. The ally walking out of reach, or
+ * falling, ends the channel; any hit breaks it (`breakChannel`). It strikes nothing.
+ */
+function speakerBrain(state: SimState, world: World, e: EnemyState, target: PlayerState | null, edt: number): Intent {
+  const g = tuning.groveSpeaker;
+  const want: Intent = { x: 0, z: 0 };
+  if (!target) return want;
+  const dx = target.x - e.x;
+  const dz = target.z - e.z;
+  const dist = Math.hypot(dx, dz);
+  switch (e.ai) {
+    case 'chase': {
+      const goal = navGoal(world, e, target);
+      const gx = goal.x - e.x;
+      const gz = goal.z - e.z;
+      const gd = Math.max(Math.hypot(gx, gz), 1e-3);
+      const routed = goal.x !== target.x || goal.z !== target.z;
+      if (routed || dist > g.keepDistance + 2) {
+        want.x = gx / gd;
+        want.z = gz / gd;
+      } else if (dist < g.keepDistance) {
+        want.x = -dx / Math.max(dist, 1e-3);
+        want.z = -dz / Math.max(dist, 1e-3);
+      }
+      e.yaw = turnToward(e.yaw, Math.atan2(dx, dz), g.turnRateDeg * DEG * edt);
+      if (e.cooldown > 0) break;
+      const ally = mostWounded(state, e, g.mendRange);
+      if (!ally) break;
+      setAi(e, 'chant');
+      e.raiseId = ally.id;
+      e.tele = { shape: 'circle', x: ally.x, z: ally.z, radius: 1.2, yaw: 0, arcDeg: 360 };
+      telegraphed(state, e);
+      break;
+    }
+    case 'chant': {
+      const ally = state.enemies.find((o) => o.id === e.raiseId);
+      // A little slack past the reach it chose by, so an ally stepping about is not dropped at once.
+      if (!ally || ally.ai === 'dead' || Math.hypot(ally.x - e.x, ally.z - e.z) > g.mendRange + 2) {
+        e.tele.shape = 'none';
+        e.raiseId = undefined;
+        setAi(e, 'chase');
+        break;
+      }
+      e.tele.x = ally.x;
+      e.tele.z = ally.z;
+      e.yaw = turnToward(e.yaw, Math.atan2(ally.x - e.x, ally.z - e.z), g.turnRateDeg * DEG * edt);
+      if (e.aiTime >= g.mendMs / 1000) {
+        const before = ally.hp;
+        ally.hp = Math.min(ally.maxHp, ally.hp + ally.maxHp * g.mendFraction);
+        state.events.push({ kind: 'mended', enemyId: e.id, targetId: ally.id, x: ally.x, z: ally.z, amount: ally.hp - before });
+        e.tele.shape = 'none';
+        e.raiseId = undefined;
+        setAi(e, 'recover');
+        e.recoverTime = g.recoveryMs / 1000;
+      }
+      break;
+    }
+  }
+  return want;
+}
+
 function leaderBrain(state: SimState, world: World, e: EnemyState, target: PlayerState | null, edt: number): Intent {
   if (e.kind === 'packLeader') return packLeaderBrain(state, world, e, target, edt);
   if (e.kind === 'hornblower') return hornBrain(state, world, e, target, edt);
+  if (e.kind === 'groveSpeaker') return speakerBrain(state, world, e, target, edt);
   // A Grave Cantor (W1) is a Priest with its own numbers.
   const pr = e.kind === 'cantor' ? tuning.cantor : tuning.priest;
   const want: Intent = { x: 0, z: 0 };
@@ -2624,6 +2707,8 @@ function attackCooldown(e: EnemyState): number {
       return tuning.packLeader.cryEveryMs / 1000;
     case 'hornblower':
       return tuning.hornblower.rallyEveryMs / 1000;
+    case 'groveSpeaker':
+      return tuning.groveSpeaker.mendEveryMs / 1000;
     case 'chieftain':
       return tuning.chieftain.attackCooldownMs / 1000;
     case 'cantor':

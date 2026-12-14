@@ -193,8 +193,10 @@ export function breakChannel(e: EnemyState, hit?: HitSpec, hero?: PlayerState): 
     return;
   }
   // A Pack Leader's war cry (E1i) is broken by any hit, as a caster's channel is.
-  if ((e.kind === 'packLeader' || e.kind === 'chieftain' || e.kind === 'hornblower') && e.ai === 'chant') {
+  // A Grove Speaker's mend (towns 6) too: so it stays the one to reach first.
+  if ((e.kind === 'packLeader' || e.kind === 'chieftain' || e.kind === 'hornblower' || e.kind === 'groveSpeaker') && e.ai === 'chant') {
     e.tele.shape = 'none';
+    e.raiseId = undefined;
     e.ai = 'recover';
     e.aiTime = 0;
     e.recoverTime = tuning[e.kind].brokenMs / 1000;

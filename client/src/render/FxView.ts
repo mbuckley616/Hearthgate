@@ -195,6 +195,14 @@ export class FxView {
           }
           break;
         }
+        case 'mended': {
+          // A Grove Speaker's mend (towns 6): a green ring round the one it healed and leaves of light rising off it.
+          const t = sim.enemies.find((e) => e.id === ev.targetId);
+          const y = t?.y ?? 0;
+          this.ring(ev.x, ev.z, 1.4, 0x7ae04a, 0.7, 0.5, y);
+          this.spawnSparks(new THREE.Vector3(ev.x, y + 1.2, ev.z), new THREE.Vector3(0, 1.6, 0), 12, new THREE.Color(0x9cff6a));
+          break;
+        }
         case 'enemyRose': {
           // Haunted (P8): a fallen enemy gets up in a cold green breath.
           const y = sim.enemies.find((e) => e.id === ev.enemyId)?.y ?? 0;

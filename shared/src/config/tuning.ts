@@ -1798,6 +1798,37 @@ export const tuning = {
   },
 
   /**
+   * A Grove Speaker (towns 6, the Druid Ruins' leader; Michael's A on what it does, 14 Dec): a leader
+   * of its own in place of the Priest's raise, since nothing in the Ruins is bones. It keeps behind
+   * its folk as the Priest does, and with one of them wounded below `mendBelow` within `mendRange`
+   * channels over the most wounded (a circle at its feet, `mendMs`) and, unless struck, heals it
+   * `mendFraction` of its health in a green glow. Any hit breaks the channel, so it stays the one to
+   * reach first. A Druid Ruins room's Bone Priests are Grove Speakers (`ROOM_KINDS`).
+   */
+  groveSpeaker: {
+    maxHp: 60,
+    maxPoise: 5,
+    radius: 0.4,
+    height: 1.75,
+    moveSpeed: 2.7,
+    turnRateDeg: 260,
+    keepDistance: 8,
+    mendRange: 8,
+    /** Only a folk below this share of its health is worth a mend. */
+    mendBelow: 0.8,
+    mendFraction: 0.35,
+    /** From the circle on its ally to the mend. */
+    mendMs: 1400,
+    /** Between one mend and the next (its cooldown). */
+    mendEveryMs: 9000,
+    recoveryMs: 700,
+    brokenMs: 1100,
+    spawnMs: 750,
+    deathMs: 1600,
+    knockbackTaken: 1.1,
+  },
+
+  /**
    * A hedge witch (towns 3, the road's caster; Michael's B, 7 Dec): a dressing of the caster role on
    * the Wraith's brain, for the road. She keeps her distance and channels a circle at a hero's feet as
    * the Wraith does, but a living woman's curse is no grave-cold: as it lands it bursts in thorns for
@@ -5264,6 +5295,12 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'rootedCultist.channelMs': [200, 5000, 50],
   'rootedCultist.circleRadius': [0.5, 5, 0.1],
   'rootedCultist.cooldownMs': [500, 15000, 100],
+  'groveSpeaker.maxHp': [10, 500, 2],
+  'groveSpeaker.mendRange': [2, 30, 0.5],
+  'groveSpeaker.mendBelow': [0.1, 1, 0.05],
+  'groveSpeaker.mendFraction': [0, 1, 0.05],
+  'groveSpeaker.mendMs': [100, 5000, 50],
+  'groveSpeaker.mendEveryMs': [1000, 30000, 250],
   'hornblower.maxHp': [10, 500, 2],
   'hornblower.rallyRange': [2, 30, 0.5],
   'hornblower.hornMs': [100, 4000, 50],
@@ -5849,7 +5886,7 @@ export function abilityTiming(kind: AbilityKind): { windup: number; active: numb
   return { windup: ms('WindupMs'), active, recovery: ms('RecoveryMs'), cooldown: ms('CooldownMs') };
 }
 
-export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher' | 'banditGuard' | 'banditCaptain' | 'hedgeWitch' | 'hornblower' | 'thornling' | 'briarSpitter' | 'barkshield' | 'tuskedBoar' | 'rootedCultist' | 'mossbackTreant' | 'thornWarden';
+export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher' | 'banditGuard' | 'banditCaptain' | 'hedgeWitch' | 'hornblower' | 'thornling' | 'briarSpitter' | 'barkshield' | 'tuskedBoar' | 'rootedCultist' | 'mossbackTreant' | 'thornWarden' | 'groveSpeaker';
 
 /** Stats every enemy kind has, read from its tuning section. */
 export interface EnemyStats {
