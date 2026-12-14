@@ -52,6 +52,8 @@ export function damageTakenMult(_p: PlayerState): number {
 }
 
 export function moveSpeedMult(p: PlayerState): number {
+  // Rooted (towns 6): the feet are held, so no walking at all.
+  if (p.rooted !== undefined) return 0;
   // Chill (E1d) takes its share off the hero's speed.
   return p.chill !== undefined ? 1 - tuning.chill.slow : 1;
 }

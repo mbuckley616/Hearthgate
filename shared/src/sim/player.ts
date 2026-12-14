@@ -424,6 +424,10 @@ export function stepPlayer(
     p.chill -= dt;
     if (p.chill <= 1e-9) delete p.chill;
   }
+  if (p.rooted !== undefined) {
+    p.rooted -= dt;
+    if (p.rooted <= 1e-9) delete p.rooted;
+  }
   if (cmd.aimPitch !== undefined) p.aimPitch = cmd.aimPitch;
   else delete p.aimPitch;
   // Stamina comes back through a stumble, a grip or a hitstop alike: only spending holds it.
@@ -531,7 +535,8 @@ export function stepPlayer(
   if (cmd.swapTo && cmd.swapTo !== p.style && (tuning.combo.swapInFight || !fightOn(state))) p.queuedSwap = cmd.swapTo;
 
   const moveMag = Math.min(1, Math.hypot(cmd.moveX, cmd.moveZ));
-  const canDodge = p.grounded && staminaReady(p) && p.dodgeCooldown <= 0;
+  // Rooted (towns 6): no roll until the root wears off or a jump tears it.
+  const canDodge = p.grounded && staminaReady(p) && p.dodgeCooldown <= 0 && p.rooted === undefined;
 
   // The roll's tail: attacks and Q/E pressed during it are kept; past cancelAfterMs any input ends it.
   if (p.mode === 'dodge') {
@@ -547,7 +552,7 @@ export function stepPlayer(
   }
 
   // Gale Step (the Scout's Disengage): pressed again soon after, it is a full roll, free of a charge.
-  if (abilitySlot === 1 && p.grounded && galeReady(state, p)) {
+  if (abilitySlot === 1 && p.grounded && p.rooted === undefined && galeReady(state, p)) {
     const dt0 = abilityTiming('disengage');
     const out = p.mode === 'move' || p.mode === 'guard' || (p.mode === 'ability' && p.ability === 'disengage' && p.abilityTime >= dt0.windup + dt0.active);
     if (out) {
@@ -609,6 +614,8 @@ export function stepPlayer(
     else if ((cmd.attack || p.attackQueued) && p.grounded) startAttack(state, p, 0, cmd, moveMag, colliders);
     else if (cmd.block && p.grounded) raiseGuard(state, p);
     else if (cmd.jump && p.grounded) {
+      // A jump tears a rooted hero free (towns 6): the one answer, a key they already have.
+      delete p.rooted;
       const j = tuning.jump;
       p.vy = Math.sqrt(2 * j.gravity * j.height);
       p.grounded = false;

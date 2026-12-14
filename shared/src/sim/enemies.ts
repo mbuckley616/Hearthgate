@@ -9,10 +9,11 @@ import { heightWaypoint, pitWaypoint, type HeightRoom } from '../level/heights';
 const BRAZIER_RADIUS = 0.45;
 import { clearsLow, damageEnemy, killEnemy, heroInvulnerable, hurtHero, isTargetable, nextRandom, stepLaunched, typed } from './combat';
 import { chillHero } from './chill';
+import { rootHero } from './rooted';
 import { masonBinds, raiseRidge } from './mason';
 import { gravehandLift, handAloft, letGo, releaseGrip, restSeconds } from './gravehand';
 import type { DamageType, EnemyAi, EnemyState, PlayerState, SimState } from './types';
-import { GOBLINS, NOT_BONES, ROAD_BAND, eliteNumbers, roleOf, type EnemyRole } from './roles';
+import { GOBLINS, NOT_BONES, ROAD_BAND, RUIN_FOLK, eliteNumbers, roleOf, type EnemyRole } from './roles';
 import { isHidden, isRooted, stepVenom, tauntedBy } from './specs';
 import { bossAttackDone, bossTarget } from './attention';
 import { difficultyMult } from '../game/portalChoice';
@@ -413,7 +414,7 @@ export function gruntNumbers(e: EnemyState): typeof tuning.grunt {
       attackRange: g.stringRange,
     };
   }
-  return e.kind === 'cutter' ? tuning.cutter : e.kind === 'ghoul' ? tuning.ghoul : e.kind === 'bandit' ? tuning.bandit : tuning.grunt;
+  return e.kind === 'cutter' ? tuning.cutter : e.kind === 'ghoul' ? tuning.ghoul : e.kind === 'bandit' ? tuning.bandit : e.kind === 'thornling' ? tuning.thornling : tuning.grunt;
 }
 
 /** Grunt slash: light, in front. */
@@ -534,6 +535,7 @@ function archerNumbers(e: EnemyState): typeof tuning.archer {
   }
   if (e.kind === 'cultist') return tuning.cultist;
   if (e.kind === 'banditArcher') return tuning.banditArcher;
+  if (e.kind === 'briarSpitter') return tuning.briarSpitter;
   return e.kind === 'skirmisher' ? tuning.skirmisher : e.kind === 'slinger' ? tuning.slinger : e.kind === 'nestSlinger' ? tuning.nestSlinger : tuning.archer;
 }
 
@@ -635,7 +637,8 @@ function fireEnemyArrow(state: SimState, e: EnemyState, target: PlayerState): vo
   let life = 2;
   // A Goblin Slinger's stone (E1i) is lobbed: `arrowSpeed` across the ground, and thrown up enough to
   // come down where the aim locked under the arrows' gravity and its own.
-  const stone = e.kind === 'slinger' || e.kind === 'nestSlinger';
+  // A Briar Spitter's seed pod (towns 6) is lobbed the same way.
+  const stone = e.kind === 'slinger' || e.kind === 'nestSlinger' || e.kind === 'briarSpitter';
   if (stone) {
     const ground = Math.hypot(dx, dz) || 1;
     const t = ground / a.arrowSpeed;
@@ -681,9 +684,9 @@ function fireEnemyArrow(state: SimState, e: EnemyState, target: PlayerState): vo
   });
 }
 
-/** A heavy's numbers: the Cave Ogre's (E1i) or the Bone Brute's. */
+/** A heavy's numbers: the Cave Ogre's (E1i), the Mossback Treant's (towns 6) or the Bone Brute's. */
 export function heavyNumbers(e: { kind: EnemyKind }): typeof tuning.brute {
-  return e.kind === 'ogre' ? tuning.ogre : tuning.brute;
+  return e.kind === 'ogre' ? tuning.ogre : e.kind === 'mossbackTreant' ? tuning.mossbackTreant : tuning.brute;
 }
 
 function bruteBrain(state: SimState, world: World, e: EnemyState, target: PlayerState | null, edt: number): Intent {
@@ -749,7 +752,7 @@ function bruteBrain(state: SimState, world: World, e: EnemyState, target: Player
  */
 /** A shield's numbers: the Knight's, a Pot-lid Goblin's (E1i), or the Shieldbearer's. */
 export function shieldNumbers(e: { kind: EnemyKind }): typeof tuning.shieldbearer {
-  return e.kind === 'knight' || e.kind === 'banditCaptain' ? eliteNumbers(e) : e.kind === 'chieftain' ? tuning.chieftain : e.kind === 'potlid' ? tuning.potlid : e.kind === 'potlidCrew' ? tuning.potlidCrew : e.kind === 'banditGuard' ? tuning.banditGuard : tuning.shieldbearer;
+  return e.kind === 'knight' || e.kind === 'banditCaptain' || e.kind === 'thornWarden' ? eliteNumbers(e) : e.kind === 'chieftain' ? tuning.chieftain : e.kind === 'potlid' ? tuning.potlid : e.kind === 'potlidCrew' ? tuning.potlidCrew : e.kind === 'banditGuard' ? tuning.banditGuard : e.kind === 'barkshield' ? tuning.barkshield : tuning.shieldbearer;
 }
 
 function shieldBrain(state: SimState, world: World, e: EnemyState, target: PlayerState | null, edt: number): Intent {
@@ -816,9 +819,10 @@ function rushOf(e: EnemyState) {
   if (e.kind === 'warPig') return tuning.warPig;
   if (e.kind === 'rats') return tuning.rats;
   if (e.kind === 'wolf') return tuning.wolf;
+  if (e.kind === 'tuskedBoar') return tuning.tuskedBoar;
   if (e.kind === 'grubnose') return tuning.grubnose;
   if (e.kind === 'ironRing') return { ...tuning.hound, ...tuning.ironRing };
-  return e.kind === 'knight' || e.kind === 'banditCaptain' ? { ...k, telegraphMs: k.chargeTelegraphMs } : tuning.hound;
+  return e.kind === 'knight' || e.kind === 'banditCaptain' || e.kind === 'thornWarden' ? { ...k, telegraphMs: k.chargeTelegraphMs } : tuning.hound;
 }
 
 /** A rush's wind-up: the turn between Grubnose's remounted charges (G3b) is shorter than the first. */
@@ -923,7 +927,7 @@ function chargerBrain(state: SimState, world: World, e: EnemyState, target: Play
         ? undefined
         : state.players.find((p) => Math.hypot(p.x - e.x, p.z - e.z) <= h.radius + tuning.movement.radius + 0.15 && Math.abs(p.y - e.y) < REACH_HEIGHT && !heroInvulnerable(p));
       if (hit) {
-        hurtHero(state, hit, { damage: hitDamage(e, h.chargeDamage), heavy: true, push: h.chargePush, fromX: e.x - ux, fromZ: e.z - uz, enemyId: e.id, ...typed(e.kind === 'hound' || e.kind === 'rats' || e.kind === 'wolf' ? 'edge' : 'blunt'), ...(e.kind === 'grubnose' && e.attack !== 'rush3' ? { stopsOnGuard: true } : {}), charge: true });
+        hurtHero(state, hit, { damage: hitDamage(e, h.chargeDamage), heavy: true, push: h.chargePush, fromX: e.x - ux, fromZ: e.z - uz, enemyId: e.id, ...typed(e.kind === 'hound' || e.kind === 'rats' || e.kind === 'wolf' ? 'edge' : e.kind === 'tuskedBoar' ? 'pierce' : 'blunt'), ...(e.kind === 'grubnose' && e.attack !== 'rush3' ? { stopsOnGuard: true } : {}), charge: true });
         // Stopped dead on a guard (G1b), it stands staggered; otherwise it shakes off the blow.
         if ((e.ai as EnemyState['ai']) !== 'stagger' && !nextRush(state, e, target)) {
           e.tele.shape = 'none';
@@ -2474,7 +2478,8 @@ function casterBrain(state: SimState, world: World, e: EnemyState, target: Playe
   // The Goblin Shaman (E1i) is a Wraith in its numbers, its circle a hex that bursts instead of Chilling.
   // A road's Hedge Witch (towns 3) is one too, her own numbers, her circle a burst of thorns.
   const burst = e.kind === 'shaman' ? tuning.shaman : e.kind === 'hedgeWitch' ? tuning.hedgeWitch : null;
-  const w = burst ?? tuning.wraith;
+  // The Druid Ruins' Rooted Cultist (towns 6) is one too, its circle a ring of vines that roots.
+  const w = burst ?? (e.kind === 'rootedCultist' ? tuning.rootedCultist : tuning.wraith);
   const want: Intent = { x: 0, z: 0 };
   if (!target) return want;
   const dx = target.x - e.x;
@@ -2514,6 +2519,7 @@ function casterBrain(state: SimState, world: World, e: EnemyState, target: Playe
           if (clearsLow(p, e.y)) continue;
           // The lag grace is already waited out above, so the burst lands now.
           if (burst) hurtHero(state, p, { damage: hitDamage(e, burst.circleDamage), fromX: e.tele.x, fromZ: e.tele.z, enemyId: e.id, late: true, ...typed('magic') });
+          else if (e.kind === 'rootedCultist') rootHero(state, p);
           else chillHero(state, p);
           caught++;
         }
@@ -2572,12 +2578,16 @@ function attackCooldown(e: EnemyState): number {
       return tuning.ghoul.attackCooldownMs / 1000;
     case 'bandit':
       return tuning.bandit.attackCooldownMs / 1000;
+    case 'thornling':
+      return tuning.thornling.attackCooldownMs / 1000;
     case 'cultist':
       return tuning.cultist.cooldownMs / 1000;
     case 'banditArcher':
       return tuning.banditArcher.cooldownMs / 1000;
     case 'slinger':
       return tuning.slinger.cooldownMs / 1000;
+    case 'briarSpitter':
+      return tuning.briarSpitter.cooldownMs / 1000;
     case 'potlid':
       return tuning.potlid.attackCooldownMs / 1000;
     case 'nestSlinger':
@@ -2590,16 +2600,22 @@ function attackCooldown(e: EnemyState): number {
       return tuning.brute.cooldownMs / 1000;
     case 'ogre':
       return tuning.ogre.cooldownMs / 1000;
+    case 'mossbackTreant':
+      return tuning.mossbackTreant.cooldownMs / 1000;
     case 'shieldbearer':
       return tuning.shieldbearer.attackCooldownMs / 1000;
     case 'banditGuard':
       return tuning.banditGuard.attackCooldownMs / 1000;
+    case 'barkshield':
+      return tuning.barkshield.attackCooldownMs / 1000;
     case 'hound':
       return tuning.hound.cooldownMs / 1000;
     case 'rats':
       return tuning.rats.cooldownMs / 1000;
     case 'wolf':
       return tuning.wolf.cooldownMs / 1000;
+    case 'tuskedBoar':
+      return tuning.tuskedBoar.cooldownMs / 1000;
     case 'warPig':
       return tuning.warPig.cooldownMs / 1000;
     case 'priest':
@@ -2616,12 +2632,16 @@ function attackCooldown(e: EnemyState): number {
       return tuning.knight.attackCooldownMs / 1000;
     case 'banditCaptain':
       return tuning.banditCaptain.attackCooldownMs / 1000;
+    case 'thornWarden':
+      return tuning.thornWarden.attackCooldownMs / 1000;
     case 'wraith':
       return tuning.wraith.cooldownMs / 1000;
     case 'shaman':
       return tuning.shaman.cooldownMs / 1000;
     case 'hedgeWitch':
       return tuning.hedgeWitch.cooldownMs / 1000;
+    case 'rootedCultist':
+      return tuning.rootedCultist.cooldownMs / 1000;
     case 'warden':
       return wardenPace(e).cooldownMs / 1000;
     case 'king':
@@ -2660,7 +2680,7 @@ export function raisable(state: SimState, e: EnemyState): boolean {
   const role = roleOf(e.kind);
   if (role !== 'fodder' && role !== 'archer' && role !== 'shield') return false;
   // A Bone Priest raises bones: a goblin (E1i) or the Crypt's flesh stays down.
-  if (GOBLINS.has(e.kind) || NOT_BONES.has(e.kind)) return false;
+  if (GOBLINS.has(e.kind) || NOT_BONES.has(e.kind) || RUIN_FOLK.has(e.kind)) return false;
   return state.enemies.some((o) => roleOf(o.kind) === 'leader' && o.ai !== 'dead');
 }
 

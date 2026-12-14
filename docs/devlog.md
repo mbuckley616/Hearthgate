@@ -2,6 +2,176 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-14: Session 512, a jump that fields the root (the critic's druid-ruins find)
+
+**What changed**
+
+- New jump `druid-root`: floor 2 of a Druid Ruins run (seed 1015), the party at the big room's door, a level 5 knight and a bow henchman. Its room fields a Rooted Cultist, a Thorn Warden, a Barkshield, a Briar Spitter and four Thornlings, and no Bone Priest standing in for the unbuilt Grove Speaker. Question: does the cultist's vine circle read before it lands, and does a jump feel like the way out?
+- `druid-ruins` is unchanged (its Thornling question still holds); the critic's bug is closed by the second jump, as the bug allowed.
+- Gate: `jumps.test.ts` fights the new jump's room for 15 s with the hero held at full health: a Rooted Cultist and a Thorn Warden come out, no priest, and a hero is rooted.
+
+**Learned**
+
+- Of 45 seed and floor pairs searched (seeds 1001 to 1015, floors 1 to 3, the same medium run), 15 draw a cultist in the big room; the old jump's 1011 floor 1 is not one of them. 1015 floor 2 is the only one with both the cultist and the Warden and no priest.
+
+**Next**
+
+- Towns 6: the Grove Speaker and the Briar Heart, each on Michael's answer. jump: druid-root (does the root read, and does a jump feel like the way out?).
+
+## 2026-12-14: Session 511, the Druid Ruins' boss proposed (towns 6, design)
+
+**What changed**
+
+- `docs/bosses.md` 2.6, marked proposed and not approved: **the Briar Heart**, the Ruins' boss for the last of Mossford's story dungeons (Hard, trio pressure). A rooted oak's heart at the hall's centre that does not move until 30%; bark that takes 0.4 of a hit and opens for 1.5x after its three-lash tank string (edge, blockable); Root rings (magic, low) that a jump clears and that root a hero 1.5 s, the twist as the boss's main weapon; seed volleys at the far heroes. At 60% three standing stones wake with a Stone-singer (warded, weak to ranged) mending the Heart 1% a second, a Bark Elder (armoured, weak to magic) and a Thornling knot (skirmisher, weak to melee), and the rings leave bramble walls. At 30% it tears free and walks on the Treant's brain, stomping low. Drops: Heartwood Tower (20% less edge), Rootbreaker Boots (Rooted half as long), Pruning Bow (the bane); heartwood in its chest.
+- Asked in `decisions.md` Pending: A, the Briar Heart as written (recommended); B, a shape-changing Archdruid; C, Old Tusk, a giant boar.
+- No code: the Grove Speaker (asked in Session 509) and the boss both wait on Michael, and nothing else in After E1 is the builder's (the rest is (local) desktop work or his playtests).
+
+**Learned**
+
+- Every boss mechanic the proposal leans on is built already: `rootHero`, `weakTo` on a kind, the low flag a jump clears, the Treant's heavy brain, signature drops' `resist` and `bane`. Only Rooted's duration on gear (the boots) is a new property.
+
+**Next**
+
+- Towns 6: the Grove Speaker and the Ruins' boss, each on Michael's answer. With neither answered the builder has nothing to take.
+
+## 2026-12-14: Session 510, the Thorn Warden, the Druid Ruins' elite (towns 6, part eight)
+
+**What changed**
+
+- The Thorn Warden is the Ruins' elite: the Barrow Knight's brain with its own numbers (`tuning.thornWarden`, through `eliteNumbers`). It rushes behind its shield from afar and guards and bashes close in, as the Knight does; wood, not plate, so it is heavier and slower to start: 180 health (160), 2.5 m/s (2.8), a 980 ms rush wind-up (900) over 13 m, a 140° guard (130), a 17 bash and a 20 rush, knockback taken 0.3 (0.4). On the panel: health, wind-ups, bash, rush, guard arc.
+- A Ruins room spawns a Thorn Warden wherever the composer puts a Barrow Knight (`ROOM_KINDS.druidRuins`), a Ruins mini-boss included, which now takes a Ruins name (`MINIBOSS_NAMES.druidRuins`: Old Hollowheart, the Briar Knight, Mother Thistle, Gnarlwood the Elder, Sir Bramblecoat, the Green Reeve; six, as the Crypt's, so a seed draws the same place). It is in `RUIN_FOLK`.
+- Its look: a Barkshield grown tall (the slab of bark, vines and briar), a bark helm with a crest of long thorns, and a ring of white flowers at the brow in place of the Knight's pale fire. In the colourful set, with a portrait.
+- Session 509's question: what the Grove Speaker does in place of the raise, in `decisions.md` Pending (A, Mend, recommended).
+- Gate: `druidWarden.test.ts`: role, brain, its numbers against the Knight's, blunt, no raise; a Ruins mini-boss name list as long as the Crypt's and sharing none; its shield turns a blow from the front and not one in the back. `enemy-draws` and `enemy-portraits` take the kind.
+
+**Learned**
+
+- With the Warden in, a Druid Ruins room has its own kind in every role but the leader: the Bone Priest still stands in until the Grove Speaker is answered.
+
+**Next**
+
+- Towns 6: the Grove Speaker once Michael answers; then the boss, designed in `bosses.md` 2.6 first (a builder design item). jump: druid-ruins (do the Ruins' eight read apart, green against the stone?).
+
+## 2026-12-14: Session 509, the Mossback Treant, the Druid Ruins' heavy (towns 6, part seven)
+
+**What changed**
+
+- The Mossback Treant is the Ruins' heavy: the Bone Brute's brain with its own numbers (`tuning.mossbackTreant`), the slowest and widest of the heavies. It raises its arms for 1300 ms (Brute 1000, Ogre 1150) and walks 1.9 m/s (2.7, 2.4); its slam lands 2 m ahead in a 3 m circle (2.2, 2.7) for 30 blunt, low along the ground as every heavy's is (M1), so a jump clears it as well as a roll; it stands 1.9 s after, 400 health, 30 poise, and barely shifts (0.15). On the panel: health, speed, wind-up, slam radius, damage, recovery.
+- A Ruins room spawns a treant wherever the composer puts a Bone Brute (`ROOM_KINDS.druidRuins`). It is in `RUIN_FOLK`.
+- Its look: the Brute's body turned to bark, a mantle of moss over the shoulders, a branch in leaf from each shoulder, amber eyes, its club a log in leaf. In the colourful set, with a portrait.
+- Gate: `druidTreant.test.ts`: role, brain, its numbers against the Brute's and the Ogre's, blunt, no raise; in a Ruins fight it winds up for its own telegraph and slams a hero standing still for its damage; a jump timed to the landing is `cleared` and takes nothing. `enemy-draws` and `enemy-portraits` take the kind.
+
+**Learned**
+
+- The low slam came free: `shove` marks every heavy's slam `low`, so the decision's "a jump clears it" needed only the test that proves it.
+
+**Next**
+
+- Towns 6: the Grove Speaker (leader, in place of the Priest's raise; needs its own effect, as the hornblower's rally was) and the Thorn Warden (elite); then the boss, designed in `bosses.md` 2.6 first. jump: druid-ruins.
+
+## 2026-12-14: Session 508, the Rooted Cultist, the Druid Ruins' caster (towns 6, part six)
+
+**What changed**
+
+- The Rooted Cultist is the Ruins' caster: the Wraith's brain with its own numbers (`tuning.rootedCultist`), its vine circle rooting (`rootHero`, Session 507) whoever stands in it as it lands, instead of Chilling. A root is short and a jump tears it, so its channel is 1300 ms (the Wraith's 1600) and it casts every 3.2 s (3.5); circle 1.9 m, 46 health, keeps 8.5 m off. A hero who jumps as the circle lands is over it, by the jump's rule, and is not rooted. On the panel: health, channel, circle, cooldown.
+- A Ruins room spawns a Rooted Cultist wherever the composer puts a Wraith (`ROOM_KINDS.druidRuins`). It is in `RUIN_FOLK`. The Druid Ruins' twist is now in play.
+- Its look: the Priest's robe and staff on a living cultist, bark brown over moss, a crown of antler-twigs, roots trailing from the hem, a knot of root round the staff's violet light. It walks. In the colourful set, with a portrait.
+- Gate: `druidCultist.test.ts`: role, brain, magic, name, no raise, its channel under the Wraith's; in a Ruins fight its circle lands on a hero standing still and roots them for the full time, no Chill; a hero who jumps just before it lands is not rooted. `enemy-draws` and `enemy-portraits` take the kind.
+
+**Learned**
+
+- The Wraith's brain needed two lines: which numbers, and what the landing does. The caster's circle, telegraph, lag grace and jump rule all carried over.
+
+**Next**
+
+- Towns 6: the Mossback Treant (heavy, a low slam a jump clears), the Grove Speaker (leader), the Thorn Warden (elite); then the boss. jump: druid-ruins (does the root read, and does a jump feel like the way out?).
+
+## 2026-12-14: Session 507, Rooted, the Druid Ruins' twist on the hero (towns 6, part five)
+
+**What changed**
+
+- Rooted, Michael's A (14 Dec), on the hero's side: `PlayerState.rooted` (seconds left), set by the server's `rootHero` (`sim/rooted.ts`), counted down in `stepPlayer` so prediction agrees to the tick. A rooted hero stops where they stand (a run does not slide on through it), cannot walk (`moveSpeedMult` 0) or roll (nor take Gale Step's free roll) for 1.5 s (`tuning.rooted.durationS`, on the panel); swings, blocks, abilities and potions still work, and a jump tears free at once. A second root restarts the clock. The vines grip the ground: a hero in the air, held in the Gravehand's grip or down is not rooted.
+- The HUD says so under the belt, where Chilled is, in vine green: "Rooted · jump to tear free · 1.2", in tenths. A low wooden creak plays as the root lands, quieter for a teammate (`rooted` event).
+- Nothing roots a hero yet: the Rooted Cultist's vine circle is next.
+- Gate: `rooted.test.ts`: a running hero stops dead and stays put for the root's time, then walks on; a roll is refused, a block and a swing are not; a jump tears free and leaves the ground the same tick; no root in the air or when down; a second root restarts; a JSON copy of a rooted hero steps the same.
+
+**Learned**
+
+- `steer` decelerates towards the target speed, so a speed of 0 alone lets a running hero slide about half a metre; `rootHero` zeroes the velocity as the root lands.
+
+**Next**
+
+- The Rooted Cultist (caster), the Wraith's brain with a vine circle that roots instead of chilling; then the Mossback Treant, the Grove Speaker, the Thorn Warden, the boss. jump: druid-ruins once the Cultist is in.
+
+## 2026-12-14: Session 506, the Tusked Boar, the Druid Ruins' charger (towns 6, part four)
+
+**What changed**
+
+- The Tusked Boar is the Ruins' charger: the Crypt Hound's brain with its own numbers (`tuning.tuskedBoar`). It commits: its line follows the hero for the first 0.4 of an 850 ms wind-up (the hound's 0.6 of 800), so a hero who reads it has time to step aside, but the rush runs 14 m at 15 m/s (11 at 13) and gores for 16 pierce, the first charger whose hit is pierce. Head first into a wall it stands stunned 3 s, the longest of the chargers (hound 2.2, pig 2.6, wolf 1.8). It has 70 health and 7 poise. On the panel: health, wind-up, track, rush speed and length, damage, wall stun.
+- A Ruins room spawns a Tusked Boar wherever the composer puts a Crypt Hound (`ROOM_KINDS.druidRuins`). It is in `RUIN_FOLK`.
+- Its look: the Hound's frame in a near-black bristled hide, a shoulder hump, a ridge of bristles down the spine, moss on its back and two long pale tusks curving out. In the colourful set, with a portrait.
+- Gate: `druidBoar.test.ts`: role, brain, pierce, name, no raise, its numbers against the hound, pig and wolf; eight seeds' Ruins rooms put a boar on every Hound's spot; in a fight it winds up for its own telegraph and gores a hero standing still for its damage, typed pierce. `enemy-draws` and `enemy-portraits` take the kind.
+
+**Learned**
+
+- A charger's hit type is chosen inline in the rush (`typed(...)` in the charge step), apart from `attackType`; `damageTypes.test.ts` would not have caught a mismatch for a kind it does not list. The boar's test lands the rush and checks the type itself.
+
+**Next**
+
+- Towns 6: the Rooted Cultist with Rooted, the Mossback Treant, the Grove Speaker, the Thorn Warden; then the boss. jump: druid-ruins (does the boar's early lock read, and is its long rush fair to step out of?).
+
+## 2026-12-14: Session 505, the Barkshield, the Druid Ruins' shield (towns 6, part three)
+
+**What changed**
+
+- The Barkshield is the Ruins' shield: a sapling warrior behind a slab of bark on the Shieldbearer's brain and block, with its own numbers (`tuning.barkshield`). The slab is broader than the tower shield (a 150° guard, the skeleton's 130°), but it is rooted: it turns at 115°/s (140) and walks 2.2 m/s (2.6), so circling it still opens its side, a little sooner. A heavy that splits the slab leaves it open 3 s (2.5). It has 90 health and 11 poise, bashes for 13 blunt after a 760 ms wind-up, and shoves off its spot at 0.45 (0.6). On the panel: health, speed, turn, wind-up, bash, guard arc, guard break.
+- A Ruins room spawns a Barkshield wherever the composer puts a Skeleton Shieldbearer (`ROOM_KINDS.druidRuins`). It is in `RUIN_FOLK`, so no Bone Priest raises it.
+- Its look: the Thornling's vines behind the Shieldbearer's tall shield made a slab of bark (ridges down its face, moss along its top, a shelf fungus), keeping the briar. In the colourful set, with a portrait.
+- Gate: `druidBarkshield.test.ts`: role, brain, blunt, name, no raise, its numbers against the Shieldbearer's; a blow 70° off its front is turned where a tower shield lets it through, and one from its side lands; it turns towards a hero at its side slower than a Shieldbearer; six seeds' Ruins rooms put a Barkshield on every Shieldbearer's spot. `enemy-draws` and `enemy-portraits` take the kind.
+
+**Learned**
+
+- A shield kind still needs `shieldNumbers` and `shieldTakes`' own pick in `combat.ts` (two copies of the same ternary). They should be one; left as is, since the next shield kind is the boss's guard, if any.
+
+**Next**
+
+- Towns 6: the Tusked Boar (charger), the Rooted Cultist with Rooted, the Mossback Treant, the Grove Speaker, the Thorn Warden; then the boss. jump: druid-ruins (does the slab read as bark, and is the wider guard still beaten by walking round it?).
+
+## 2026-12-14: Session 504, the Briar Spitter, the Druid Ruins' archer (towns 6, part two)
+
+**What changed**
+
+- The Briar Spitter is the Ruins' archer: the Skeleton Archer's brain lobbing a seed pod as the Goblin Slinger lobs its stone, thrown up to come down where the aim locked, landing blunt (`tuning.briarSpitter`). It is rooted where it stands, so its aim is 1000 ms (the slinger's 900), it moves 2.4 m/s (3), its pod flies 11 m/s across the ground (13) and hits for 10 (9). It has 38 health. On the panel: health, aim, pod speed, damage.
+- A Ruins room spawns a Briar Spitter wherever the composer puts a Skeleton Archer (`ROOM_KINDS.druidRuins`). It is in `RUIN_FOLK`, so no Bone Priest raises it, and it flinches as light archers do.
+- Its look: the Thornling's vines with a flower's open mouth for a face (five red petals round a dark throat) and a spiked green pod in its fist. Its pod in flight is green, not the slinger's grey (`ProjectileView` looks up the shooter's kind). It is in the colourful set and has a portrait.
+- Gate: `druidSpitter.test.ts`: role, name, blunt, no raise, its numbers against the slinger's; four seeds' rooms put a Spitter wherever the Crypt has an archer; in a fight its pod is launched upward after at least its own aim and lands blunt for its damage. `enemy-draws` and `enemy-portraits` take the kind.
+
+**Learned**
+
+- The lob's gravity is still `slinger.lobGravity`, shared by stone and pod. One extra fall rate keeps every lobbed shot reading alike. If Michael wants the pod to fall differently it gets its own number.
+
+**Next**
+
+- Towns 6: the Barkshield (shield), the Tusked Boar (charger), the Rooted Cultist with Rooted, the Mossback Treant, the Grove Speaker, the Thorn Warden; then the boss. jump: druid-ruins (do the Spitters' pods read as lobbed, and can you step out from under one?).
+
+## 2026-12-14: Session 503, the Thornling, the Druid Ruins' fodder (towns 6, part one)
+
+**What changed**
+
+- Towns 6 starts on Michael's A (14 Dec, Rooted). The Thornling is the Ruins' fodder: a knot of vines on the Skeleton Warrior's brain with its own numbers (`tuning.thornling`): 34 health and 3 poise (the cutter's 40 and 4), 4.4 m/s, a 460 ms wind-up (the skeleton's is longer), a lash of 6, knots of 3 to 6, thrown 1.35 times as far by a blow. On the panel: health, speed, wind-up, damage, cooldown.
+- A Druid Ruins room spawns a Thornling wherever the composer puts a Skeleton Warrior (`ROOM_KINDS.druidRuins`), from the same draws, so a seed's room keeps its shape and spots. The Ruins' other roles stay the Crypt's until each is built, and the type stays shut on Wren's tab. `RUIN_FOLK` (not bones): no Bone Priest raises a Thornling. It flinches as light fodder does, and its lash is edge.
+- Its look (`dressThornling`): the warrior's frame in moss green and bark brown, vines coiled round chest and hips, a crown of leaves and thorns, amber eyes, a thorned briar for a sword, no shield; in the colourful set (Michael, 4 Dec) and a green portrait.
+- Jump `druid-ruins`: a level-5 knight and a bow henchman outside the biggest fight room of a Ruins floor (a jump may make a run of a closed type, as `ember-lake` does).
+- Gate: `druidThornling.test.ts`: role, name, damage type, no raise, its numbers against the skeleton and the cutter; three seeds' guard rooms the Crypt's to the spot with every warrior a Thornling; its wind-up and lash measured in a fight; the jump's floor spawns Thornlings and no Skeleton Warrior. `enemy-draws` and `enemy-portraits` take the kind.
+
+**Learned**
+
+- The Warrens' path (a kind a session, `ROOM_KINDS` swapping the composer's kinds) carries over unchanged: nothing in the composer or the floor code needed touching.
+
+**Next**
+
+- Towns 6, the rest of the roster a kind a session: the Briar Spitter (archer), the Barkshield, the Tusked Boar, the Rooted Cultist with the Rooted twist, the Mossback Treant, the Grove Speaker, the Thorn Warden; then the boss, designed in `bosses.md` 2.6 first. jump: druid-ruins (do the Thornlings read as vines, green against the stone?).
+
 ## 2026-12-13: Session 502, the ember-lake jump starts on its causeway (the critic, 13 Dec)
 
 **What changed**

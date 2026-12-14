@@ -373,6 +373,33 @@ export const JUMPS: readonly JumpPoint[] = [
     demo: WALK_IN_AND_FIGHT,
   },
   {
+    id: 'druid-ruins',
+    name: 'The Druid Ruins, a crowded room',
+    question: 'Do the Thornlings read as knots of vines, green against the stone, and as quick, light fodder?',
+    // The Ruins have no runs of their own until their roster stands (towns 6); a jump may make one (FloorRules).
+    // Until their dressing comes their rooms are the Crypt's; Thornlings stand wherever a Skeleton Warrior would.
+    run: { seed: 1011, floors: 3, size: 'medium', difficulty: 1, type: 'druidRuins', level: 5 },
+    floor: 1,
+    start: 'big',
+    hero: KNIGHT(5, 'iron'),
+    henchmen: [{ style: 'bow', level: 5 }],
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
+    id: 'druid-root',
+    name: 'The Druid Ruins, the root',
+    question: "Does the Rooted Cultist's vine circle read before it lands, and does a jump feel like the way out of the root?",
+    // The critic's 14 Dec find: druid-ruins's room draws no cultist on any load. Floor 2 of this run's big room
+    // draws one, with a Thorn Warden, a Barkshield, a Spitter and four Thornlings, and no Bone Priest standing in
+    // (the unit test fights it and sees a hero rooted).
+    run: { seed: 1015, floors: 3, size: 'medium', difficulty: 1, type: 'druidRuins', level: 5 },
+    floor: 2,
+    start: 'big',
+    hero: KNIGHT(5, 'iron'),
+    henchmen: [{ style: 'bow', level: 5 }],
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
     id: 'chasm-hall',
     name: 'The chasm hall',
     question: 'Is it clear where the bridges are, and does fighting across the drop work?',

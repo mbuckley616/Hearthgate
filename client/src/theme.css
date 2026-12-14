@@ -1390,6 +1390,15 @@ body.on-title .run-banner {
   text-shadow: 0 1px 0 #000;
 }
 
+/* Rooted (towns 6): vine green, under the belt, where Chilled is. */
+.hud-rooted {
+  display: none;
+  margin-top: 6px;
+  font: 600 14px/1 ui-monospace, Consolas, monospace;
+  color: #9ad86a;
+  text-shadow: 0 1px 0 #000;
+}
+
 /* Health potions (D4): the words a smashed prop floats up; the belt is on the action bar. */
 .hud-toast b.potion {
   color: #ff8a9a;

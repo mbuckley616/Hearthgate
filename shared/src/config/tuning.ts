@@ -1052,6 +1052,15 @@ export const tuning = {
    * their health a second, paid in pulses; one in the air does not. The server's alone, as hits are.
    */
   /** Chill on a hero (E1d, Michael's A, 4 Nov): a Wraith's circle slows, nothing more. */
+  /**
+   * Rooted (towns 6, the Druid Ruins' twist; Michael's A, 14 Dec): a Rooted Cultist's vine circle holds
+   * a hero's feet. No walking and no rolling; swings, blocks, abilities and potions still work, and a
+   * jump tears free at once. A second root restarts the clock.
+   */
+  rooted: {
+    durationS: 1.5,
+  },
+
   chill: {
     /** The share of speed it takes. */
     slow: 0.35,
@@ -1217,6 +1226,32 @@ export const tuning = {
   },
 
   /**
+   * A Briar Spitter (towns 6, the Druid Ruins' archer; Michael's A, 14 Dec): a Skeleton Archer's brain
+   * lobbing a seed pod as a Goblin Slinger lobs its stone, aimed to come down where the aim locked, so
+   * it arcs over a front line and a late side-step beats it. A plant rooted where it stands: a longer
+   * aim and slower on its feet than the slinger, a slower pod that hits a little harder. Blunt.
+   */
+  briarSpitter: {
+    maxHp: 38,
+    maxPoise: 3,
+    radius: 0.38,
+    height: 1.3,
+    moveSpeed: 2.4,
+    turnRateDeg: 360,
+    aimMs: 1000,
+    aimTrackFrac: 0.7,
+    shootRecoverMs: 500,
+    cooldownMs: 2600,
+    arrowSpeed: 11,
+    damage: 10,
+    fleeDistance: 4.5,
+    floorRange: 14,
+    spawnMs: 700,
+    deathMs: 1400,
+    knockbackTaken: 1.2,
+  },
+
+  /**
    * A Pot-lid Goblin (E1i, the Warrens' shield): a Skeleton Shieldbearer's brain with a goblin's
    * numbers. Its pot-lid covers less than a tower shield and dents for longer under a heavy, but it
    * turns quicker, so its side is harder to reach and quicker to open.
@@ -1363,6 +1398,34 @@ export const tuning = {
     spawnMs: 1000,
     deathMs: 2200,
     knockbackTaken: 0.2,
+  },
+
+  /**
+   * A Mossback Treant (towns 6, the Druid Ruins' heavy; Michael's A, 14 Dec): the Bone Brute's brain
+   * with a treant's numbers. Slowest of the heavies to raise its arms and to walk, and its slam lands
+   * wide, low along the ground (M1), so a jump clears it as well as a roll does; it is the hardest to
+   * shift and stands longest after. A Druid Ruins room's Brutes are treants (`ROOM_KINDS`).
+   */
+  mossbackTreant: {
+    maxHp: 400,
+    maxPoise: 30,
+    radius: 0.85,
+    height: 2.7,
+    moveSpeed: 1.9,
+    turnRateDeg: 140,
+    slamRange: 3.1,
+    slamOffset: 2,
+    slamRadius: 3,
+    telegraphMs: 1300,
+    trackFrac: 0.35,
+    slamActiveMs: 200,
+    recoveryMs: 1900,
+    cooldownMs: 1900,
+    damage: 30,
+    knockbackDealt: 2.6,
+    spawnMs: 1100,
+    deathMs: 2400,
+    knockbackTaken: 0.15,
   },
 
   /**
@@ -1533,6 +1596,40 @@ export const tuning = {
   },
 
   /**
+   * A Thornling (towns 6, the Druid Ruins' fodder; Michael's A, 14 Dec): a knot of vines on the
+   * Skeleton Warrior's brain, the Ruins' dressing of fodder. Quick and light, as the decision has it:
+   * the least health and poise of the fodder, a short wind-up and a light lash of thorns, in bigger
+   * knots than skeletons, thrown farther by a blow. A Druid Ruins room's Skeleton Warriors are
+   * Thornlings (`ROOM_KINDS`).
+   */
+  thornling: {
+    maxHp: 34,
+    maxPoise: 3,
+    radius: 0.36,
+    height: 1.25,
+    moveSpeed: 4.4,
+    turnRateDeg: 500,
+    windupTurnRateDeg: 140,
+    holdDistance: 3.6,
+    attackRange: 1.5,
+    maxAttackers: 2,
+    telegraphMs: 460,
+    slashActiveMs: 120,
+    betweenSlashesMs: 250,
+    recoveryMs: 580,
+    attackCooldownMs: 780,
+    damage: 6,
+    reach: 1.8,
+    arcDeg: 110,
+    spawnMs: 650,
+    deathMs: 1300,
+    groupMin: 3,
+    groupMax: 6,
+    respawnDelayMs: 2500,
+    knockbackTaken: 1.35,
+  },
+
+  /**
    * A bandit archer (towns 3, the road's band): a dressing of the archer role on the Skeleton Archer's
    * brain, for the road. A living bowman draws a little quicker than bones and keeps a little farther
    * off, for a touch more. On a road a room's Skeleton Archers are bandit archers (`ROAD_KINDS`).
@@ -1588,6 +1685,37 @@ export const tuning = {
   },
 
   /**
+   * A Barkshield (towns 6, the Druid Ruins' shield; Michael's A, 14 Dec): a sapling warrior behind a
+   * slab of bark, on the Shieldbearer's brain. The slab is broader than a tower shield, so its guard
+   * covers more of the front, but it is a living thing rooted to the ground: slower on its feet and
+   * slower to turn than the skeleton, so a hero who circles it finds the bark's edge sooner, and a heavy
+   * that splits the slab leaves it open a little longer while the bark knits. Hard to shove off its spot.
+   */
+  barkshield: {
+    maxHp: 90,
+    maxPoise: 11,
+    radius: 0.48,
+    height: 1.6,
+    moveSpeed: 2.2,
+    turnRateDeg: 115,
+    windupTurnRateDeg: 40,
+    attackRange: 1.9,
+    telegraphMs: 760,
+    bashReach: 2.6,
+    bashArcDeg: 44,
+    bashDamage: 13,
+    bashPush: 2.4,
+    bashActiveMs: 160,
+    recoveryMs: 950,
+    attackCooldownMs: 1600,
+    guardArcDeg: 150,
+    guardBreakMs: 3000,
+    spawnMs: 700,
+    deathMs: 1600,
+    knockbackTaken: 0.45,
+  },
+
+  /**
    * A bandit captain (towns 3, the road's elite; Michael's B, 7 Dec): a dressing of the elite role on
    * the Barrow Knight's brain, for the road. From afar it rushes behind its shield and close in it
    * guards and bashes, as the Knight does, on lighter numbers: a man in a leather coat is quicker to
@@ -1629,6 +1757,47 @@ export const tuning = {
   },
 
   /**
+   * A Thorn Warden (towns 6, the Druid Ruins' elite; Michael's A, 14 Dec): a dressing of the elite role
+   * on the Barrow Knight's brain. A knight of living wood behind a shield of bark and thorn: it rushes
+   * behind it from afar and guards and bashes close in, as the Knight does, heavier and slower to start
+   * than the Knight (wood, not plate), its guard a little wider, its rush a little longer, and it is
+   * hard to shift. A Druid Ruins room's Knights are Thorn Wardens (`ROOM_KINDS`), and a Ruins mini-boss
+   * is a named one.
+   */
+  thornWarden: {
+    maxHp: 180,
+    maxPoise: 20,
+    radius: 0.52,
+    height: 1.9,
+    moveSpeed: 2.5,
+    turnRateDeg: 120,
+    windupTurnRateDeg: 40,
+    attackRange: 2.0,
+    telegraphMs: 800,
+    bashReach: 2.8,
+    bashArcDeg: 48,
+    bashDamage: 17,
+    bashPush: 2.8,
+    bashActiveMs: 180,
+    recoveryMs: 950,
+    attackCooldownMs: 1900,
+    guardArcDeg: 140,
+    guardBreakMs: 2400,
+    chargeRange: 11,
+    chargeMinRange: 4,
+    chargeTelegraphMs: 980,
+    trackFrac: 0.55,
+    chargeSpeed: 10.5,
+    chargeLength: 13,
+    chargeDamage: 20,
+    chargePush: 4,
+    wallStunMs: 2800,
+    spawnMs: 850,
+    deathMs: 1900,
+    knockbackTaken: 0.3,
+  },
+
+  /**
    * A hedge witch (towns 3, the road's caster; Michael's B, 7 Dec): a dressing of the caster role on
    * the Wraith's brain, for the road. She keeps her distance and channels a circle at a hero's feet as
    * the Wraith does, but a living woman's curse is no grave-cold: as it lands it bursts in thorns for
@@ -1653,6 +1822,33 @@ export const tuning = {
     recoveryMs: 650,
     spawnMs: 700,
     deathMs: 1400,
+    knockbackTaken: 1.2,
+  },
+
+  /**
+   * A Rooted Cultist (towns 6, the Druid Ruins' caster; Michael's A, 14 Dec, Rooted): a dressing of the
+   * caster role on the Wraith's brain. It keeps its distance and channels a vine circle at a hero's
+   * feet as the Wraith does; as the circle lands whoever stands in it is Rooted (`rooted.durationS`)
+   * instead of Chilled. A root is short and a jump tears it, so its channel is a little quicker than
+   * the Wraith's and it casts a little more often. It walks. A Druid Ruins room's Wraiths are Rooted
+   * Cultists (`ROOM_KINDS`).
+   */
+  rootedCultist: {
+    maxHp: 46,
+    maxPoise: 3,
+    radius: 0.4,
+    height: 1.7,
+    moveSpeed: 2.6,
+    turnRateDeg: 290,
+    keepDistance: 8.5,
+    castRange: 13,
+    circleRadius: 1.9,
+    /** The channel, from the circle appearing to its landing (the lag grace is added on top). */
+    channelMs: 1300,
+    cooldownMs: 3200,
+    recoveryMs: 700,
+    spawnMs: 700,
+    deathMs: 1500,
     knockbackTaken: 1.2,
   },
 
@@ -1714,6 +1910,36 @@ export const tuning = {
     spawnMs: 600,
     deathMs: 1400,
     knockbackTaken: 1.1,
+  },
+
+  /**
+   * A Tusked Boar (towns 6, the Druid Ruins' charger; Michael's A, 14 Dec): a dressing of the charger
+   * role on the Crypt Hound's brain. A boar commits: its line locks early in the wind-up, so a hero who
+   * reads it has time to step aside, but once it goes it runs farther and faster than a hound and gores
+   * with its tusks (pierce). It meets a wall head first, so the punish window after one is the longest
+   * of the chargers. A Druid Ruins room's Hounds are boars (`ROOM_KINDS`).
+   */
+  tuskedBoar: {
+    maxHp: 70,
+    maxPoise: 7,
+    radius: 0.5,
+    height: 1.0,
+    moveSpeed: 4.0,
+    turnRateDeg: 260,
+    chargeRange: 11,
+    chargeMinRange: 3,
+    telegraphMs: 850,
+    trackFrac: 0.4,
+    chargeSpeed: 15,
+    chargeLength: 14,
+    chargeDamage: 16,
+    chargePush: 3.8,
+    wallStunMs: 3000,
+    recoveryMs: 750,
+    cooldownMs: 2400,
+    spawnMs: 600,
+    deathMs: 1500,
+    knockbackTaken: 0.75,
   },
 
   /**
@@ -4462,6 +4688,7 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'launch.arcSeconds': [0.1, 1.5, 0.05],
   'chill.slow': [0, 0.9, 0.01],
   'chill.durationS': [0, 10, 0.1],
+  'rooted.durationS': [0, 6, 0.1],
   'traps.spikeCycleS': [1.5, 8, 0.1],
   'traps.spikeWarnS': [0.3, 3, 0.05],
   'traps.spikeUpS': [0.2, 3, 0.05],
@@ -4932,6 +5159,12 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'ogre.slamRadius': [0.5, 6, 0.1],
   'ogre.damage': [0, 100, 1],
   'ogre.recoveryMs': [0, 4000, 50],
+  'mossbackTreant.maxHp': [20, 1500, 10],
+  'mossbackTreant.moveSpeed': [0.5, 6, 0.1],
+  'mossbackTreant.telegraphMs': [200, 3000, 25],
+  'mossbackTreant.slamRadius': [0.5, 6, 0.1],
+  'mossbackTreant.damage': [0, 100, 1],
+  'mossbackTreant.recoveryMs': [0, 4000, 50],
   'shaman.maxHp': [5, 500, 2],
   'shaman.channelMs': [200, 5000, 50],
   'shaman.circleRadius': [0.5, 5, 0.1],
@@ -4948,6 +5181,10 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'slinger.arrowSpeed': [4, 40, 0.5],
   'slinger.lobGravity': [0, 40, 0.5],
   'slinger.damage': [0, 60, 1],
+  'briarSpitter.maxHp': [10, 500, 2],
+  'briarSpitter.aimMs': [200, 3000, 10],
+  'briarSpitter.arrowSpeed': [4, 40, 0.5],
+  'briarSpitter.damage': [0, 60, 1],
   'pilfer.share': [0, 1, 0.05],
   'cutter.moveSpeed': [0, 8, 0.1],
   'cutter.telegraphMs': [100, 1500, 10],
@@ -4972,11 +5209,23 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'wolf.telegraphMs': [100, 2000, 10],
   'wolf.chargeDamage': [0, 60, 1],
   'wolf.cooldownMs': [200, 8000, 100],
+  'tuskedBoar.maxHp': [10, 500, 2],
+  'tuskedBoar.telegraphMs': [100, 2000, 10],
+  'tuskedBoar.trackFrac': [0, 1, 0.05],
+  'tuskedBoar.chargeSpeed': [2, 30, 0.5],
+  'tuskedBoar.chargeLength': [2, 25, 0.5],
+  'tuskedBoar.chargeDamage': [0, 60, 1],
+  'tuskedBoar.wallStunMs': [0, 6000, 100],
   'bandit.maxHp': [10, 500, 2],
   'bandit.moveSpeed': [1, 10, 0.1],
   'bandit.telegraphMs': [100, 2000, 10],
   'bandit.damage': [0, 60, 1],
   'bandit.attackCooldownMs': [200, 8000, 50],
+  'thornling.maxHp': [10, 500, 2],
+  'thornling.moveSpeed': [1, 10, 0.1],
+  'thornling.telegraphMs': [100, 2000, 10],
+  'thornling.damage': [0, 60, 1],
+  'thornling.attackCooldownMs': [200, 8000, 50],
   'banditArcher.maxHp': [10, 500, 2],
   'banditArcher.aimMs': [100, 3000, 10],
   'banditArcher.arrowSpeed': [4, 40, 0.5],
@@ -4987,17 +5236,34 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'banditGuard.bashDamage': [0, 60, 1],
   'banditGuard.guardArcDeg': [30, 220, 5],
   'banditGuard.attackCooldownMs': [200, 8000, 50],
+  'barkshield.maxHp': [10, 500, 2],
+  'barkshield.moveSpeed': [0.5, 8, 0.1],
+  'barkshield.turnRateDeg': [20, 720, 10],
+  'barkshield.telegraphMs': [100, 2000, 10],
+  'barkshield.bashDamage': [0, 60, 1],
+  'barkshield.guardArcDeg': [0, 360, 5],
+  'barkshield.guardBreakMs': [0, 8000, 100],
   'banditCaptain.maxHp': [20, 1000, 5],
   'banditCaptain.telegraphMs': [100, 2000, 10],
   'banditCaptain.bashDamage': [0, 60, 1],
   'banditCaptain.chargeTelegraphMs': [100, 2500, 10],
   'banditCaptain.chargeDamage': [0, 80, 1],
   'banditCaptain.guardArcDeg': [30, 220, 5],
+  'thornWarden.maxHp': [20, 1000, 5],
+  'thornWarden.telegraphMs': [100, 2000, 10],
+  'thornWarden.bashDamage': [0, 60, 1],
+  'thornWarden.chargeTelegraphMs': [100, 2500, 10],
+  'thornWarden.chargeDamage': [0, 80, 1],
+  'thornWarden.guardArcDeg': [30, 220, 5],
   'hedgeWitch.maxHp': [10, 500, 2],
   'hedgeWitch.channelMs': [200, 5000, 50],
   'hedgeWitch.circleDamage': [0, 60, 1],
   'hedgeWitch.circleRadius': [0.5, 5, 0.1],
   'hedgeWitch.cooldownMs': [500, 15000, 100],
+  'rootedCultist.maxHp': [10, 500, 2],
+  'rootedCultist.channelMs': [200, 5000, 50],
+  'rootedCultist.circleRadius': [0.5, 5, 0.1],
+  'rootedCultist.cooldownMs': [500, 15000, 100],
   'hornblower.maxHp': [10, 500, 2],
   'hornblower.rallyRange': [2, 30, 0.5],
   'hornblower.hornMs': [100, 4000, 50],
@@ -5583,7 +5849,7 @@ export function abilityTiming(kind: AbilityKind): { windup: number; active: numb
   return { windup: ms('WindupMs'), active, recovery: ms('RecoveryMs'), cooldown: ms('CooldownMs') };
 }
 
-export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher' | 'banditGuard' | 'banditCaptain' | 'hedgeWitch' | 'hornblower';
+export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher' | 'banditGuard' | 'banditCaptain' | 'hedgeWitch' | 'hornblower' | 'thornling' | 'briarSpitter' | 'barkshield' | 'tuskedBoar' | 'rootedCultist' | 'mossbackTreant' | 'thornWarden';
 
 /** Stats every enemy kind has, read from its tuning section. */
 export interface EnemyStats {
