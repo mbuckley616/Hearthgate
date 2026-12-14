@@ -280,4 +280,25 @@ describe('jump points', () => {
     }
     expect([...seen]).toEqual(expect.arrayContaining(['ghoul', 'cultist', 'rats']));
   });
+  it('druid-root: its room fields a Rooted Cultist and a Thorn Warden, and the circle roots a hero', () => {
+    const { rules, join } = floorRoom({ jump: 'druid-root' });
+    join('a');
+    const layout = worldOf(rules).level.dungeon!;
+    const area = (p: { inner: { minX: number; maxX: number; minZ: number; maxZ: number } }) => (p.inner.maxX - p.inner.minX) * (p.inner.maxZ - p.inner.minZ);
+    const big = layout.pieces.filter((p) => p.fight && p.id !== layout.def.exit).sort((a, b) => area(b) - area(a) || a.id - b.id)[0];
+    const door = big.doors.find((d) => d.open)!;
+    const seen = new Set<string>();
+    let rooted = 0;
+    for (let t = 0; t < 900; t++) {
+      const me = rules.host.sim.players.find((p) => !p.henchman)!;
+      if (!insidePiece(big, me.x, me.z)) Object.assign(me, { x: door.x - SIDE_DIR[door.side].x * 2, z: door.z - SIDE_DIR[door.side].z * 2 });
+      me.hp = me.maxHp;
+      rules.host.tick();
+      for (const e of rules.host.sim.enemies) seen.add(e.kind);
+      if (rules.host.sim.players.some((p) => (p.rooted ?? 0) > 0)) rooted++;
+    }
+    expect([...seen]).toEqual(expect.arrayContaining(['rootedCultist', 'thornWarden']));
+    expect(seen.has('priest')).toBe(false);
+    expect(rooted).toBeGreaterThan(0);
+  });
 });

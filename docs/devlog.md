@@ -2,6 +2,22 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-14: Session 512, a jump that fields the root (the critic's druid-ruins find)
+
+**What changed**
+
+- New jump `druid-root`: floor 2 of a Druid Ruins run (seed 1015), the party at the big room's door, a level 5 knight and a bow henchman. Its room fields a Rooted Cultist, a Thorn Warden, a Barkshield, a Briar Spitter and four Thornlings, and no Bone Priest standing in for the unbuilt Grove Speaker. Question: does the cultist's vine circle read before it lands, and does a jump feel like the way out?
+- `druid-ruins` is unchanged (its Thornling question still holds); the critic's bug is closed by the second jump, as the bug allowed.
+- Gate: `jumps.test.ts` fights the new jump's room for 15 s with the hero held at full health: a Rooted Cultist and a Thorn Warden come out, no priest, and a hero is rooted.
+
+**Learned**
+
+- Of 45 seed and floor pairs searched (seeds 1001 to 1015, floors 1 to 3, the same medium run), 15 draw a cultist in the big room; the old jump's 1011 floor 1 is not one of them. 1015 floor 2 is the only one with both the cultist and the Warden and no priest.
+
+**Next**
+
+- Towns 6: the Grove Speaker and the Briar Heart, each on Michael's answer. jump: druid-root (does the root read, and does a jump feel like the way out?).
+
 ## 2026-12-14: Session 511, the Druid Ruins' boss proposed (towns 6, design)
 
 **What changed**
