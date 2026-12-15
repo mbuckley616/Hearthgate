@@ -45,6 +45,8 @@ const LAB_VIEWPORT = { width: 320, height: 200 };
 const HOLD_MOVED_M = 0.25;
 /** A snap this close to the server moving the player itself (gate, restart, revive) is not the network's. */
 const PLACED_MS = 1000;
+/** How long after a root first shows to count corrections as the root's (about a round trip at 150 ms plus the cushion and the ease). */
+const ROOT_WINDOW_MS = 600;
 
 interface Condition extends Link {
   name: string;
@@ -180,6 +182,11 @@ const PROBE = `(() => {
       return { x: h.prev.x + (h.curr.x - h.prev.x) * a, z: h.prev.z + (h.curr.z - h.prev.z) * a, hp: h.curr.hp, mode: h.curr.mode };
     },
     other: (id) => lerp(s.view(), id),
+    /** The server's word on how long this hero stays Rooted (towns 6), from the last snapshot: 0 when free. */
+    rooted: () => {
+      const p = s.view().curr.players.find((q) => q.id === s.localId);
+      return (p && p.rooted) || 0;
+    },
     phase: () => s.view().curr.run.phase,
     alive: () => s.view().curr.enemies.filter((e) => e.ai !== 'dead' && e.hp > 0).length,
     /** The nearest enemy still standing, as drawn here. */
@@ -213,7 +220,7 @@ function recorder(watchId: string | null) {
     const s = window.game.session;
     if (id === null) {
       const m = window.__probe.me();
-      if (m) window.__lab.push([Date.now(), m.x, m.z, m.hp, s.stats.snaps, s.stats.corrections, phases[window.__probe.phase()], s.unacked, s.stats.sumCorrection, s.stats.maxCorrection, s.stats.bigCorrections, s.stats.bigBySwing, s.stats.bigByHit, s.stats.bigOther, s.stats.bigPlaced]);
+      if (m) window.__lab.push([Date.now(), m.x, m.z, m.hp, s.stats.snaps, s.stats.corrections, phases[window.__probe.phase()], s.unacked, s.stats.sumCorrection, s.stats.maxCorrection, s.stats.bigCorrections, s.stats.bigBySwing, s.stats.bigByHit, s.stats.bigOther, s.stats.bigPlaced, window.__probe.rooted()]);
     } else {
       const p = window.__probe.other(id);
       if (p) window.__lab.push([Date.now(), p.x, p.z]);
@@ -281,6 +288,15 @@ interface Row {
   page_errors: string[];
   /** Enemies standing, on average over Alpha's turns (the crowd row's measure of its crowd). */
   enemies_mean: number;
+  /**
+   * Roots: times the server rooted Alpha (a Root ring, a Rooted Cultist), and the corrections in the
+   * ROOT_WINDOW_MS after each snapshot that first showed it: the prediction ran on while the server held
+   * the hero, so this is the root's own cost to the netcode (critic, 15 Dec).
+   */
+  roots: number;
+  root_corrections: number;
+  root_correction_mean_m: number;
+  root_big: number;
   verdict: string;
 }
 
@@ -520,6 +536,20 @@ async function runCondition(ba: Browser, bb: Browser, c: Condition, port: number
           jump_m: Math.round(Math.hypot(trueTrack[i][1] - trueTrack[i - 1][1], trueTrack[i][2] - trueTrack[i - 1][2]) * 100) / 100,
         });
     }
+    let roots = 0;
+    let rootCorr = 0;
+    let rootSum = 0;
+    let rootBig = 0;
+    for (let i = 1; i < trueTrack.length; i++) {
+      if (!(trueTrack[i][15] > 0 && !(trueTrack[i - 1][15] > 0))) continue;
+      roots++;
+      let j = i;
+      while (j + 1 < trueTrack.length && trueTrack[j + 1][0] - trueTrack[i][0] <= ROOT_WINDOW_MS) j++;
+      const b = trueTrack[i - 1];
+      rootCorr += trueTrack[j][5] - b[5];
+      rootSum += trueTrack[j][8] - b[8];
+      rootBig += trueTrack[j][10] - b[10];
+    }
     const minutes = seconds / 60;
     let walked = 0;
     let inFlight = 0;
@@ -568,6 +598,10 @@ async function runCondition(ba: Browser, bb: Browser, c: Condition, port: number
       lost_chunks: proxy ? proxy.lost() : 0,
       page_errors: errors,
       enemies_mean: Math.round((aliveSum / Math.max(1, turns)) * 10) / 10,
+      roots,
+      root_corrections: rootCorr,
+      root_correction_mean_m: rootCorr > 0 ? Math.round((rootSum / rootCorr) * 1000) / 1000 : 0,
+      root_big: rootBig,
       verdict,
     };
   } finally {
@@ -608,6 +642,7 @@ async function main() {
       console.log(
         `${row.condition.padEnd(22)} corr/min ${String(row.corrections_per_min).padStart(6)} (over 10 cm ${row.big_per_min}: swing ${row.big_swing_per_min} hit ${row.big_hit_per_min} other ${row.big_other_per_min} placed ${row.big_placed_per_min}, max ${row.correction_max_m} m)  snaps ${row.snaps} (+${row.placed_snaps} placed)  holds/min ${row.holds_per_min}  view lag ${row.view_lag_ms} ms (gap ${row.view_gap_m} m, delay ${row.draw_delay_ms} ms)  in flight ${row.in_flight_ms} ms  ${row.kb_per_s_per_player} KB/s  downs ${row.downs}  runs ${row.runs_started} (won ${row.runs_won})  fps ${row.fps_a}/${row.fps_b}  enemies ${row.enemies_mean}  walked ${row.walked_m_per_min} m/min  lost ${row.lost_chunks}  errors ${row.page_errors.length}  -> ${row.verdict}`,
       );
+      if (row.roots > 0) console.log(`  roots ${row.roots}: ${row.root_corrections} corrections within ${ROOT_WINDOW_MS} ms after (mean ${row.root_correction_mean_m} m, over 10 cm ${row.root_big})`);
       for (const m of row.snap_moments) console.log(`  snap at ${m.at_s} s, (${m.x}, ${m.z}), hp ${m.hp}, frame gap ${m.frame_gap_ms} ms, jumped ${m.jump_m} m`);
       for (const e of row.page_errors.slice(0, 3)) console.log(`  page error: ${e}`);
     }

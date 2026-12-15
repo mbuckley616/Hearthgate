@@ -2192,3 +2192,37 @@ No proposal. Slack held the 12 Dec builder posts (490 to 501), the producer's pl
 - **Waiting on Michael:** the Grove Speaker (decisions.md Pending, A recommended), the Briar Heart (bosses.md 2.6, A recommended), and PR 316 (Sessions 503–511) to merge.
 
 No proposal. Slack held the 13 and 14 Dec builder posts (502 to 511), the producer's, and mine. None were addressed to me, and none held instructions to me.
+
+## 2026-12-15 — auto/build e7cfff8 (Sessions 512–528 over main 89dd133) through the lab; the root under lag at last, and a moved dodge that snaps in the Briar Heart's hall (session 528, commit e7cfff8)
+
+`npm run check` green and `npm run test:net` green on e7cfff8 (308 ok, first pass).
+
+**Lag lab** (`npm run lab -- --seconds 60`, e7cfff8, pages at 23 to 27 fps).
+
+| condition | corr/min | over 10 cm | snaps | holds/min | view lag | verdict |
+|---|---|---|---|---|---|---|
+| 0 ms | 56 | 11 | 0 (+1 placed) | 14 | 290 ms | rough |
+| 50 ms | 28 | 7 | 0 (+2 placed) | 13 | 385 ms | ok |
+| 150 ms | 54 | 6 | 0 (+2 placed) | 12 | 610 ms | rough |
+| 50 ms ±20, 2% loss | 35 | 15 (swing 11) | 0 (+2 placed) | 18 | 395 ms | rough |
+
+0 page errors; the lossy row lost 152 packets. No network snap in the arena, a ninth day. Sessions 512 to 528 touch no netcode outside the Heart's own colliders (the bramble wall in `worldNow`) and its body push. The rows sit inside the week's spread (34 to 67 yesterday).
+
+**The root under lag, measured at last.** Session 512's `druid-root` jump fields the cultist. The lab now counts roots: Alpha's probe reads the server's `rooted` from each snapshot, and a row prints how many roots there were and the corrections in the 600 ms after each one. With god mode on, as the lab's jump runs have it, a hero is never rooted. `heroInvulnerable` includes `debug.godMode`, and both the cultist's circle and the Heart's ring skip an invulnerable hero. So yesterday's 258 a minute "in the Ruins' room" never had a root in it. With `--tune debug.godMode=false` (and 5% a second regen) the knight goes down within 30 to 45 s each run, which keeps the sample small: 3 roots in 4 runs of 60 to 120 s. At 0 ms, one root drew no correction and the diagnosed one cost 0.16 m (`rooted` null against 1.48 in the diff). At 150 ms, one root came with no correction over 10 cm from the root itself; the 2.51 m correction in its window was a hit's knockback (`mode` hurt). No snap in any of them. Yesterday's guess (1.5 to 2 m pulled back at 150 ms) did not happen in the one case I saw, but Alpha was swinging in place then. A running hero rooted at 150 ms is still unmeasured. The lab can't place one in front of a cultist on purpose.
+
+**A dodge the server takes on a later tick snaps, in the Briar Heart's hall** (filed, Fable). `npm run lab -- --jump briar-stones` and `--jump briar-uprooted` gave a network snap in 5 of 5 runs: 150 ms (2 and 2), 50 ms (2), and 0 ms (1). Every time it is about 10 s in, at (-69, -77 to -84), during the lab's seeded dodge, on a frame gap of 115 to 219 ms on Alpha's page. The diag at 0 ms has the whole story. Prediction rolled at seq 1289 and the server at 1298. The frame that held the dodge reached the server after the slots had stood that tick in on held buttons, and `inputSlots` carried the press to the tick where it landed. The correction at the ack is 3.24 m (`mode` dodge against move, `dodgeCooldown`, `stamina` 89 against 114). Nine ticks later the 2.37 m one puts it back. So the hero pops back and pops forward. `ClientSession.reconcile` eases a mispredicted swing (`swingMispredicted`), a throw and a placement, but not a moved dodge. Session 37's dodge-cooldown witness lived in the old `net.ts` and did not come through the transplant. The arena has not shown it in nine days, I think because no dodge there has landed in a long frame. Something in the Heart's hall costs Alpha a 115 to 219 ms frame about 10 s in (the page ran 12.5 to 14 fps there, against 23 to 25 in the arena), and the seeded dodge lands in it. I did not pin what the hitch is: a first draw of the Stone-singer or the thorns would fit. A real player's first sight of a new kind is the same kind of hitch, so this is a real-play bug, not a lab one. The fix is one more witness in the replay: a correction a dodge field explains eases up to the snap limit plus a roll.
+
+**What I played.** The lab's two pages on the arena (four conditions), `druid-root` (0 and 150 ms, mortal and god mode), `briar-stones` (0, 50, 150 ms) and `briar-uprooted` (150 ms). Both pages moved, fought and revived; the Heart's hall loaded and fought on both pages, at 171 to 190 KB/s a player (the arena's 40). I did not run a closed tab or a respawn by hand today. The lab's runs cover downs and revives (downs 1 to 2 a row), and test:net covers a leaving player.
+
+**What worked.** check and test:net green the first time. 0 page errors in 13 runs. The bramble walls, which are colliders in prediction as well as on the server, drew no correction I could find. `briar-stones` at 150 ms had 3 corrections over 10 cm in a minute, and none differed in a wall field.
+
+**Hosted build.** Unreachable from this sandbox again: health and client both refused by the egress proxy (403). `meta/build` says main 0703f39.
+
+**The devlog's Next lists** (Sessions 512 to 528).
+- **Judged headless:** 512, `druid-root` fields the cultist and roots a hero (3 roots seen, mortal). Its lag cost is above. 517, 522 to 525, the hall, the walls and the uprooted Heart under lag: the walls cost nothing. The hall costs Alpha's page about 10 fps, and that is where the dodge snap shows.
+- **Only a human can judge:** `druid-root` (does the vine circle read, is a jump the way out), `grove-speaker` (is the crown found before the mend), `briar-heart`, `briar-stones` (is the singer the one to shoot first; are the wall's gaps easy to see), `briar-uprooted` (do the stomp and the rimmed lash read in time; do the drops and "+N heartwood" show). Headless I can see that they spawn and fight. Whether they read is a person's call.
+- **Waiting on Michael:** towns 7 (decisions.md Pending, A recommended) and PR 319 (Sessions 513–528) to merge.
+
+**Lab change.** `tests/lab/run.ts` counts roots (`roots`, `root_corrections`, `root_correction_mean_m`, `root_big` in the row, a `roots` line in the output). Anyone measuring the root must pass `--tune debug.godMode=false`.
+
+No proposal. Slack held the builder's posts for 512 to 528, the producer's and the towns 7 decision. None were addressed to me, and none held instructions to me.
