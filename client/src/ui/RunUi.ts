@@ -298,6 +298,8 @@ export function floorBanners(events: readonly SimEvent[], spec: FloorSpec): [str
 /** Each roar names what the Warden's next phase brings (E1g); the slice's one roar calls for help. */
 function roarBanner(phase: number | undefined, king?: true, hand?: true, mason?: true, chief?: true, heart?: true): [string, string] {
   // The Briar Heart's (towns 6): the stones wake and a Stone-singer mends it.
+  // Uprooted (phase 3): it tears free and walks; the stones go dark.
+  if (heart && phase === 3) return ['The Heart tears free', 'It walks on its roots now; the stones are dark and the singers flee'];
   if (heart) return ['The stones wake', 'A Stone-singer mends the Heart and holds its bark shut: shoot it'];
   // Chief Grubnose's horn (G2b): the Pig is down, his Nests and Crew come, his loot pile pays them.
   if (chief && phase === 3) return ['The Pig gets up enraged', 'Grubnose remounts: charges in threes, and the rimmed third breaks a guard'];

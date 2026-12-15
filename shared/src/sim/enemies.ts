@@ -2450,7 +2450,9 @@ export function singerChanting(state: Pick<SimState, 'enemies'>): boolean {
 function singerBrain(state: SimState, e: EnemyState, target: PlayerState | null, edt: number): Intent {
   const c = tuning.stoneSinger;
   const want: Intent = { x: 0, z: 0 };
-  const heart = state.enemies.some((o) => o.kind === 'briarHeart' && o.ai !== 'dead');
+  // Its Heart uprooted (phase 3), the stones go dark: a singer has nothing to sing to and flees.
+  const heart = state.enemies.some((o) => o.kind === 'briarHeart' && o.ai !== 'dead' && o.phase < 3);
+  const fled = state.enemies.some((o) => o.kind === 'briarHeart' && o.ai !== 'dead' && o.phase >= 3);
   if (e.ai === 'chant') {
     if (!heart || e.aiTime >= c.channelMs / 1000) {
       e.tele.shape = 'none';
@@ -2464,7 +2466,7 @@ function singerBrain(state: SimState, e: EnemyState, target: PlayerState | null,
     const dz = target.z - e.z;
     const dist = Math.max(Math.hypot(dx, dz), 1e-3);
     e.yaw = turnToward(e.yaw, Math.atan2(dx, dz), c.turnRateDeg * DEG * edt);
-    if (dist < c.keepDistance) {
+    if (dist < c.keepDistance || fled) {
       want.x = -dx / dist;
       want.z = -dz / dist;
     }
@@ -2519,12 +2521,13 @@ function seedPods(state: SimState, world: World, e: EnemyState): { x: number; z:
 function heartBrain(state: SimState, world: World, e: EnemyState, target: PlayerState | null, edt: number): Intent {
   const b = tuning.briarHeart;
   const still: Intent = { x: 0, z: 0 };
-  // Phase 2 (the stones wake): while a Stone-singer channels, the Heart mends.
-  if (e.phase >= 2 && e.ai !== 'dead' && singerChanting(state)) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * b.mendPerS * edt);
+  let walk: Intent = still;
+  // Phase 2 (the stones wake): while a Stone-singer channels, the Heart mends. Uprooted, the stones are dark.
+  if (e.phase === 2 && e.ai !== 'dead' && singerChanting(state)) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * b.mendPerS * edt);
   if (e.ai === 'roar') {
-    if (e.aiTime >= b.roarMs / 1000) {
+    if (e.aiTime >= (e.phase >= 2 ? b.uprootMs : b.roarMs) / 1000) {
       if (e.phase === 1) raiseHeartAdds(state, world, e);
-      e.phase = 2;
+      e.phase = Math.min(3, e.phase + 1);
       setAi(e, 'recover');
       e.recoverTime = 0.4;
     }
@@ -2547,7 +2550,23 @@ function heartBrain(state: SimState, world: World, e: EnemyState, target: Player
         state.events.push({ kind: 'roar', enemyId: e.id, phase: 2, heart: true });
         break;
       }
+      if (e.phase === 2 && e.hp <= e.maxHp * b.phase3At) {
+        // Uprooted: it tears itself out of the floor. Whatever ring or wall it had is done with.
+        setAi(e, 'roar');
+        e.tele.shape = 'none';
+        delete e.chain;
+        delete e.barkOpenUntil;
+        delete state.thorns;
+        state.events.push({ kind: 'roar', enemyId: e.id, phase: 3, heart: true });
+        break;
+      }
       e.yaw = turnToward(e.yaw, toTarget, b.turnRateDeg * DEG * edt);
+      // Uprooted, it walks on its roots to the hero it means, stopping in lash reach.
+      if (e.phase >= 3 && (dist > b.lashRange + b.radius - 0.5 || Math.abs(target.y - e.y) >= LEVEL_GAP)) {
+        const goal = navGoal(world, e, target);
+        const gd = Math.max(Math.hypot(goal.x - e.x, goal.z - e.z), 1e-3);
+        walk = { x: (goal.x - e.x) / gd, z: (goal.z - e.z) / gd };
+      }
       if (e.cooldown > 0 || Math.abs(target.y - e.y) >= LEVEL_GAP) break;
       const inRing = state.players.some((p) => p.mode !== 'down' && Math.hypot(p.x - e.x, p.z - e.z) <= b.ringRadius && Math.abs(p.y - e.y) < LEVEL_GAP);
       if (state.time >= e.ringAt && inRing) {
@@ -2666,15 +2685,15 @@ function heartBrain(state: SimState, world: World, e: EnemyState, target: Player
         delete e.ringHit;
         e.tele.shape = 'none';
         // Phase 2's bramble wall: thorns stand where the ring stopped, so a hero who jumped it picks a gap.
-        if (e.phase >= 2) raiseThorns(state, e);
-        e.ringAt = state.time + b.ringEveryMs / 1000;
+        if (e.phase === 2) raiseThorns(state, e);
+        e.ringAt = state.time + (e.phase >= 3 ? b.uprootedRingEveryMs : b.ringEveryMs) / 1000;
         setAi(e, 'recover');
         e.recoverTime = b.ringRecoveryMs / 1000;
       }
       break;
     }
   }
-  return still;
+  return e.ai === 'chase' ? walk : still;
 }
 
 /** How many of an add the Mason raises (M2): up to `n`, one fewer than the heroes standing, `least` at least. */
@@ -3200,7 +3219,8 @@ export function stepEnemies(state: SimState, dt: number, world: World): void {
     }
 
     const len = Math.hypot(want.x, want.z);
-    const speed = stats.moveSpeed * Math.min(1.5, len) * slow;
+    // The Briar Heart is rooted (its moveSpeed 0) until it tears free (towns 6, phase 3).
+    const speed = (e.kind === 'briarHeart' && e.phase >= 3 ? tuning.briarHeart.uprootedSpeed : stats.moveSpeed) * Math.min(1.5, len) * slow;
     const tx = len > 1e-3 ? (want.x / len) * speed : 0;
     const tz = len > 1e-3 ? (want.z / len) * speed : 0;
     const dvx = tx - e.vx;

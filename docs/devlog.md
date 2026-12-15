@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-15: Session 523, the Briar Heart uprooted (towns 6, the Ruins' boss, part ten)
+
+**What changed**
+
+- Phase 3 (`bosses.md` 2.6): at 30% of its health (`briarHeart.phase3At`) the Heart roars for 1.6 s as it tears itself out of the floor ("The Heart tears free", a `roar` event with `phase: 3`); any wall standing goes and its bark closes. Then it walks on its roots at 1.4 m/s (`uprootedSpeed`, slower than a Mossback Treant's 1.9) to the hero it means, stopping in lash reach, and lashes, lobs and rings as before. Its moveSpeed stays 0, so nothing moves it before then.
+- The stones go dark: no more mending, no bramble walls behind its rings, and a Stone-singer neither channels nor stays: it runs from the heroes. Its Root ring comes every 12 s (`uprootedRingEveryMs`) from wherever it stands.
+- On the panel: the phase line, the pace, the ring's interval.
+- Gate: `briarHeartStones.test.ts`, four more: the roar at 30%, once, the walls and the open bark gone, no adds; it walks at its pace (1.4 m in a second) to a hero 11 m off and lashes once in reach; no mend, no wall and no channel once uprooted, two rings in 30 s more than 12 s apart; a singer runs.
+
+**Learned**
+
+- An enemy's pace is its kind's `moveSpeed` in `stepEnemies`, read after the brain, so a boss that changes pace by phase needs the line there, not only an intent from its brain.
+
+**Next**
+
+- The Briar Heart, part eleven: the Root stomp (blunt, a red circle, low: jump it) on its way, the lash's third with the orange rim (dodge, do not block), the bark open after a stomp; a jump that opens on phase 3. Then the drops. jump: briar-stones (the walls; phase 3 needs dealing to 30% until its own jump).
+
 ## 2026-12-15: Session 522, the Briar Heart's bramble walls (towns 6, the Ruins' boss, part nine)
 
 **What changed**

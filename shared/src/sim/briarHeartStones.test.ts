@@ -210,3 +210,88 @@ describe('the Briar Heart (towns 6), phase 2: the stones wake', () => {
     expect(k.ai).toBe('stagger');
   });
 });
+
+describe('the Briar Heart (towns 6), phase 3: uprooted', () => {
+  const b = tuning.briarHeart;
+  /** The Heart in phase 2 just over 30%, a hero `heroAt` off and not held. */
+  function uprooting(heroAt = 14) {
+    const sc = scene(heroAt);
+    sc.h.phase = 2;
+    sc.h.hp = sc.h.maxHp * (b.phase3At - 0.01);
+    return sc;
+  }
+
+  it('roars at 30% into phase 3, once, with the stones dark: its walls gone, its bark closed', () => {
+    const { s, h, step } = uprooting();
+    s.thorns = [{ id: 1, x: 0, y: 0, z: 0, radius: 10, gaps: [0], until: 99, hit: [] }];
+    h.barkOpenUntil = s.time + 1;
+    step(1);
+    expect(h.ai).toBe('roar');
+    expect(s.events.some((ev) => ev.kind === 'roar' && ev.heart && ev.phase === 3)).toBe(true);
+    expect(s.thorns).toBeUndefined();
+    expect(h.barkOpenUntil).toBeUndefined();
+    step(Math.ceil((b.uprootMs / 1000) * 60) + 2);
+    expect(h.phase).toBe(3);
+    // No more adds, no second roar.
+    expect(s.enemies.some((e) => (HEART_ADDS as readonly string[]).includes(e.kind))).toBe(false);
+    step(120);
+    expect(h.ai).not.toBe('roar');
+  });
+
+  it('walks on its roots to the hero it means, at its uprooted pace, and stops in lash reach', () => {
+    const { s, p, h, step } = uprooting(14);
+    step(Math.ceil((b.uprootMs / 1000) * 60) + 2);
+    // The hero held still 11 m off across the arena; no volleys or rings, so it only walks and lashes.
+    Object.assign(h, { seedAt: 1e9, ringAt: 1e9 });
+    const hold = () => Object.assign(p, { x: h0x + 11, z: h0z, y: h.y, vx: 0, vz: 0 });
+    const [h0x, h0z] = [h.x, h.z];
+    const run = (n: number) => {
+      for (let i = 0; i < n; i++) {
+        hold();
+        s.enemies = s.enemies.filter((e) => e === h);
+        stepSim(s, { p1: { ...idleCommand(), aimX: 0, aimZ: -1 } }, 1 / 60, world);
+      }
+    };
+    run(60);
+    const x0 = h.x;
+    run(60);
+    const moved = h.x - x0;
+    expect(moved).toBeGreaterThan(b.uprootedSpeed * 0.8);
+    expect(moved).toBeLessThan(b.uprootedSpeed * 1.05);
+    let lashed = false;
+    for (let i = 0; i < 60 * 12 && !lashed; i++) {
+      run(1);
+      lashed = h.attack === 'lash' && (h.ai === 'windup' || h.ai === 'slash1');
+    }
+    expect(lashed).toBe(true);
+    expect(Math.hypot(p.x - h.x, p.z - h.z)).toBeLessThanOrEqual(b.lashRange + b.radius + 0.1);
+  });
+
+  it('neither mends nor raises a wall once uprooted, and its rings come every 12 s', () => {
+    const { s, h, step } = uprooting(6);
+    step(Math.ceil((b.uprootMs / 1000) * 60) + 2);
+    const g = singer(s, h);
+    const hp = h.hp;
+    h.ringAt = s.time;
+    const rings: number[] = [];
+    for (let i = 0; i < 60 * 30; i++) {
+      step(1);
+      if (s.events.some((ev) => ev.kind === 'enemySlam' && ev.enemyId === h.id)) rings.push(s.time);
+      expect(s.thorns).toBeUndefined();
+      expect(g.ai).not.toBe('chant');
+    }
+    expect(h.hp).toBeLessThanOrEqual(hp);
+    expect(rings.length).toBe(2);
+    // From one ring rolling out to the next: its roll, then 12 s (not phase 1's 9).
+    expect(rings[1] - rings[0]).toBeGreaterThan(b.uprootedRingEveryMs / 1000);
+  });
+
+  it('sends its Stone-singers running', () => {
+    const { s, p, h, step } = uprooting(6);
+    step(Math.ceil((b.uprootMs / 1000) * 60) + 2);
+    const g = singer(s, h, 14);
+    const d0 = Math.hypot(g.x - p.x, g.z - p.z);
+    step(120);
+    expect(Math.hypot(g.x - p.x, g.z - p.z)).toBeGreaterThan(d0 + 2);
+  });
+});

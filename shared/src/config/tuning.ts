@@ -2796,6 +2796,16 @@ export const tuning = {
     mendPerS: 0.01,
     /** How many Thornlings its knot is (the third add, for a trio). */
     knot: 3,
+    /**
+     * Phase 3, uprooted: at `phase3At` of its health it roars for `uprootMs` as it tears itself out of
+     * the floor, then walks on its roots at `uprootedSpeed` (slower than a Mossback Treant) to the hero
+     * it means, lashing in reach. The stones go dark: no more mending, no bramble walls, and the
+     * Stone-singers flee. Its Root ring comes every `uprootedRingEveryMs` from wherever it stands.
+     */
+    phase3At: 0.3,
+    uprootMs: 1600,
+    uprootedSpeed: 1.4,
+    uprootedRingEveryMs: 12000,
     spawnMs: 1200,
     deathMs: 2600,
     knockbackTaken: 0,
@@ -5304,6 +5314,9 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'briarHeart.ringTelegraphMs': [200, 3000, 50],
   'briarHeart.ringDamage': [0, 60, 1],
   'briarHeart.ringEveryMs': [1000, 30000, 250],
+  'briarHeart.phase3At': [0, 1, 0.05],
+  'briarHeart.uprootedSpeed': [0, 5, 0.1],
+  'briarHeart.uprootedRingEveryMs': [1000, 30000, 250],
   'briarHeart.thornLifeMs': [0, 12000, 250],
   'briarHeart.thornGaps': [1, 6, 1],
   'briarHeart.thornGapM': [1.5, 8, 0.25],
