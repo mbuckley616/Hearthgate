@@ -2806,6 +2806,17 @@ export const tuning = {
     uprootMs: 1600,
     uprootedSpeed: 1.4,
     uprootedRingEveryMs: 12000,
+    /**
+     * Uprooted, on its way: with a hero within `stompRadius` it stamps its roots, a red circle at its
+     * feet for `stompTelegraphMs` that lands low (blunt, blockable; a jump clears it) for `stompDamage`,
+     * at most every `stompEveryMs`, and its bark stands open after it as after a lash string. Its lash
+     * string's last lash gains the orange rim: heavy, it breaks a guard (dodge, do not block).
+     */
+    stompRadius: 3.2,
+    stompTelegraphMs: 800,
+    stompDamage: 20,
+    stompEveryMs: 5000,
+    stompRecoveryMs: 700,
     spawnMs: 1200,
     deathMs: 2600,
     knockbackTaken: 0,
@@ -5317,6 +5328,10 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'briarHeart.phase3At': [0, 1, 0.05],
   'briarHeart.uprootedSpeed': [0, 5, 0.1],
   'briarHeart.uprootedRingEveryMs': [1000, 30000, 250],
+  'briarHeart.stompRadius': [1, 8, 0.1],
+  'briarHeart.stompTelegraphMs': [200, 2500, 10],
+  'briarHeart.stompDamage': [0, 80, 1],
+  'briarHeart.stompEveryMs': [1000, 20000, 250],
   'briarHeart.thornLifeMs': [0, 12000, 250],
   'briarHeart.thornGaps': [1, 6, 1],
   'briarHeart.thornGapM': [1.5, 8, 0.25],

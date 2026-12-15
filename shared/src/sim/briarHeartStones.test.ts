@@ -6,7 +6,7 @@ import { damageEnemy, type HitSpec } from './combat';
 import { addPlayer, type Loadout } from './coop';
 import { HEART_ADDS, brainFor, createEnemy, heartAdds, nearestTarget } from './enemies';
 import { emptyMods } from './gear';
-import { ADD_WEAKNESS, RUIN_FOLK, roleOf } from './roles';
+import { ADD_WEAKNESS, RUIN_FOLK, lowTelegraph, roleOf, telegraphTell } from './roles';
 import { idleCommand, type EnemyState, type SimState } from './types';
 import { createSimState, stepSim } from './world';
 
@@ -293,5 +293,79 @@ describe('the Briar Heart (towns 6), phase 3: uprooted', () => {
     const d0 = Math.hypot(g.x - p.x, g.z - p.z);
     step(120);
     expect(Math.hypot(g.x - p.x, g.z - p.z)).toBeGreaterThan(d0 + 2);
+  });
+
+  /** Uprooted already, a hero `at` m in front held there with `cmd`, god mode off; volleys and rings away. */
+  function uprooted(at: number, cmd: Partial<ReturnType<typeof idleCommand>> = {}) {
+    const sc = uprooting(at);
+    sc.step(Math.ceil((b.uprootMs / 1000) * 60) + 2);
+    expect(sc.h.phase).toBe(3);
+    tuning.debug.godMode = false;
+    Object.assign(sc.h, { seedAt: 1e9, ringAt: 1e9, ai: 'chase', cooldown: 0, yaw: 0, x: 0, z: 0 });
+    const run = (n: number, each?: () => void) => {
+      for (let i = 0; i < n; i++) {
+        Object.assign(sc.p, { x: sc.h.x, z: sc.h.z + at, invulnTime: 0, maxHp: 1e6 }, sc.p.grounded ? { y: sc.h.y } : {});
+        if (sc.p.hp < 1000) sc.p.hp = 1e6;
+        sc.s.enemies = sc.s.enemies.filter((e) => e === sc.h);
+        stepSim(sc.s, { p1: { ...idleCommand(), aimX: 0, aimZ: -1, ...cmd } }, 1 / 60, world);
+        each?.();
+      }
+    };
+    return { ...sc, run };
+  }
+
+  it('stamps a hero at its feet: a red low circle, blunt, and its bark parts after', () => {
+    const { s, h, run } = uprooted(2);
+    run(1);
+    expect(h.attack).toBe('stomp');
+    expect(h.ai).toBe('slamWindup');
+    const tell = telegraphTell(h);
+    expect(tell.colour).toBe('strike');
+    expect(tell.rim).toBe(false);
+    expect(tell.type).toBe('blunt');
+    expect(lowTelegraph(h)).toBe(true);
+    let hurt = 0;
+    run(Math.ceil(((b.stompTelegraphMs + tuning.coop.lagGraceMs) / 1000) * 60) + 3, () => {
+      for (const ev of s.events) if (ev.kind === 'heroHurt' && ev.playerId === 'p1') hurt += ev.damage;
+    });
+    expect(hurt).toBeCloseTo(b.stompDamage, 5);
+    expect(h.stompAt).toBeGreaterThan(s.time + b.stompEveryMs / 1000 - 1.5);
+    expect(barkOpen(s, h) || h.barkOpenUntil! > s.time - 0.5).toBe(true);
+  });
+
+  it('a jump clears its stomp', () => {
+    const { s, h, p, run } = uprooted(2);
+    run(1);
+    expect(h.attack).toBe('stomp');
+    run(Math.ceil((b.stompTelegraphMs / 1000) * 60) - 4);
+    let cleared = false;
+    let hurt = false;
+    // Held in the air over its feet through the landing and the grace.
+    for (let i = 0; i < 30; i++) {
+      run(1, () => {
+        cleared ||= s.events.some((ev) => ev.kind === 'cleared' && ev.playerId === 'p1');
+        hurt ||= s.events.some((ev) => ev.kind === 'heroHurt' && ev.playerId === 'p1');
+      });
+      Object.assign(p, { grounded: false, y: h.y + 1, vy: 0 });
+    }
+    expect(cleared).toBe(true);
+    expect(hurt).toBe(false);
+  });
+
+  it('its lash string ends on a rimmed lash that breaks a guard; the first two are blocked', () => {
+    const { s, h, run } = uprooted(3.5, { block: true });
+    h.stompAt = 1e9;
+    const tells: boolean[] = [];
+    const blocks: boolean[] = [];
+    let last = '';
+    run(60 * 5, () => {
+      if (h.ai === 'windup' && h.attack + h.chain !== last) {
+        last = h.attack + h.chain;
+        tells.push(telegraphTell(h).rim);
+      }
+      for (const ev of s.events) if (ev.kind === 'block' && ev.playerId === 'p1') blocks.push(ev.broke);
+    });
+    expect(tells.slice(0, 3)).toEqual([false, false, true]);
+    expect(blocks.slice(0, 3)).toEqual([false, false, true]);
   });
 });

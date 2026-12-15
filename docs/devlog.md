@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-15: Session 524, the uprooted Heart's Root stomp and rimmed lash (towns 6, the Ruins' boss, part eleven)
+
+**What changed**
+
+- The Root stomp (`bosses.md` 2.6, phase 3): uprooted, with a hero within 3.2 m of it (`stompRadius`), the Heart stamps its roots: a red circle at its feet for 800 ms that lands low (blunt, 20, blockable; a jump clears it, judged after the lag grace as every low hit is), at most every 5 s. Its bark stands open after a stomp as after a lash string, so the punish windows double.
+- The rimmed lash: uprooted, the last lash of its Thorn string is `lashRim`, drawn with the orange rim and heavy, so it breaks a guard (dodge, do not block); the first two stay red and blockable.
+- On the panel: the stomp's radius, tell, damage and interval.
+- Gate: `briarHeartStones.test.ts`, three more: a hero at its feet is stamped (a red, unrimmed, low, blunt tell; 20 landed; the bark open after); a hero held in the air over it clears the stomp unhurt; a guarding hero blocks the first two lashes and has the third break the guard, its tell rimmed.
+
+**Learned**
+
+- A heavy `HeroHit` is what the orange rim promises: `hurtHero` breaks a guard on it, so "rimmed" needs only `heavy: true` and the tell's colour.
+
+**Next**
+
+- A jump that opens on phase 3 (the Heart woken at 31%), so the uprooted fight can be seen without dealing 70%. Then the drops (the Heartwood Tower, the Rootbreaker Boots, the Pruning Bow). jump: briar-stones.
+
 ## 2026-12-15: Session 523, the Briar Heart uprooted (towns 6, the Ruins' boss, part ten)
 
 **What changed**

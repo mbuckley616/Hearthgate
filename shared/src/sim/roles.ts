@@ -144,8 +144,9 @@ export function telegraphColour(e: { kind: EnemyKind; attack: string; armour?: n
   // Remounted (G3b), the third charge of a run has the orange rim: no guard stops it.
   if (e.kind === 'grubnose') return e.attack === 'sling' ? 'projectile' : e.attack === 'rush3' ? 'heavy' : 'strike';
   if (e.kind === 'mason') return e.attack === 'hod' ? 'heavy' : e.attack === 'grout' ? 'magic' : 'strike';
-  // The Briar Heart (towns 6): its Thorn lash a strike, blockable, no rim.
-  if (e.kind === 'briarHeart') return e.attack === 'roots' ? 'magic' : e.attack === 'seeds' ? 'projectile' : 'strike';
+  // The Briar Heart (towns 6): its Thorn lash a strike, blockable, no rim; uprooted, the string's last
+  // lash has the orange rim (`lashRim`), and its Root stomp is a red circle.
+  if (e.kind === 'briarHeart') return e.attack === 'roots' ? 'magic' : e.attack === 'seeds' ? 'projectile' : e.attack === 'lashRim' ? 'heavy' : 'strike';
   if (role === 'boss') return e.attack === 'sweep' ? 'strike' : 'heavy';
   return ROLES[role].tell;
 }
@@ -161,7 +162,7 @@ export function lowTelegraph(e: { kind: EnemyKind; attack: string; ai: string; t
   if (e.kind === 'warden') return e.ai === 'sweepWindup' || e.ai === 'slamWindup';
   if (e.kind === 'gravehand') return e.attack === 'knuckles' || e.attack === 'sweep';
   if (e.kind === 'mason') return e.attack === 'string' && e.tele.shape === 'circle';
-  if (e.kind === 'briarHeart') return e.attack === 'roots';
+  if (e.kind === 'briarHeart') return e.attack === 'roots' || e.attack === 'stomp';
   if (e.kind === 'wardstone' || e.kind === 'lootPile') return false;
   return roleOf(e.kind) === 'heavy' && e.ai === 'slamWindup';
 }
@@ -213,7 +214,7 @@ export function attackType(e: { kind: EnemyKind; attack: string }): DamageType {
     case 'mason':
       return e.attack === 'grout' ? 'magic' : 'blunt';
     case 'briarHeart':
-      return e.attack === 'roots' ? 'magic' : e.attack === 'seeds' ? 'pierce' : 'edge';
+      return e.attack === 'roots' ? 'magic' : e.attack === 'seeds' ? 'pierce' : e.attack === 'stomp' ? 'blunt' : 'edge';
     case 'wardstone':
     case 'lootPile':
     case 'mortarGuard':

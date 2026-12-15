@@ -2577,6 +2577,16 @@ function heartBrain(state: SimState, world: World, e: EnemyState, target: Player
         telegraphed(state, e);
         break;
       }
+      // Uprooted, a hero at its feet is stamped on (low: a jump clears it).
+      const underfoot = state.players.some((p) => p.mode !== 'down' && Math.hypot(p.x - e.x, p.z - e.z) <= b.stompRadius + tuning.movement.radius && Math.abs(p.y - e.y) < LEVEL_GAP);
+      if (e.phase >= 3 && underfoot && state.time >= (e.stompAt ?? 0)) {
+        e.attack = 'stomp';
+        delete e.chain;
+        setAi(e, 'slamWindup');
+        e.tele = { shape: 'circle', x: e.x, z: e.z, radius: b.stompRadius, yaw: 0, arcDeg: 360 };
+        telegraphed(state, e);
+        break;
+      }
       const facing = Math.abs(wrapAngle(toTarget - e.yaw)) < 40 * DEG;
       if (facing && dist <= b.lashRange + b.radius) {
         e.attack = 'lash';
@@ -2628,8 +2638,10 @@ function heartBrain(state: SimState, world: World, e: EnemyState, target: Player
         setAi(e, 'slash1');
         state.events.push({ kind: 'enemySwing', enemyId: e.id });
         if (!tuning.debug.passiveEnemies) {
+          // The rimmed last lash (uprooted) is heavy: it breaks a guard.
+          const rim = e.attack === 'lashRim';
           for (const p of heroesInCone(state, e.x, e.z, e.yaw, b.lashReach, b.lashArcDeg, e.y)) {
-            hurtHero(state, p, { damage: hitDamage(e, b.lashDamage), push: b.lashPush, fromX: e.x, fromZ: e.z, enemyId: e.id, ...typed('edge') });
+            hurtHero(state, p, { damage: hitDamage(e, b.lashDamage), push: b.lashPush, fromX: e.x, fromZ: e.z, enemyId: e.id, ...(rim ? { heavy: true } : {}), ...typed('edge') });
           }
         }
       }
@@ -2639,6 +2651,7 @@ function heartBrain(state: SimState, world: World, e: EnemyState, target: Player
       if (e.aiTime >= b.lashActiveMs / 1000) {
         if ((e.chain ?? 0) + 1 < Math.round(b.lashSteps)) {
           e.chain = (e.chain ?? 0) + 1;
+          if (e.phase >= 3 && e.chain === Math.round(b.lashSteps) - 1) e.attack = 'lashRim';
           setAi(e, 'windup');
           setLashTele(e);
           telegraphed(state, e);
@@ -2653,6 +2666,23 @@ function heartBrain(state: SimState, world: World, e: EnemyState, target: Player
         }
         setAi(e, 'recover');
         e.recoverTime = b.lashRecoveryMs / 1000;
+      }
+      break;
+    case 'slamWindup':
+      // The Root stomp (uprooted): it lands after its tell, low and blockable, and the bark parts after.
+      if (e.aiTime >= b.stompTelegraphMs / 1000) {
+        state.events.push({ kind: 'enemySlam', enemyId: e.id, x: e.x, z: e.z, radius: b.stompRadius, boss: true });
+        if (!tuning.debug.passiveEnemies) {
+          for (const p of heroesInCircle(state, e.x, e.z, b.stompRadius, e.y)) {
+            hurtHero(state, p, { damage: hitDamage(e, b.stompDamage), fromX: e.x, fromZ: e.z, enemyId: e.id, low: e.y, ...typed('blunt') });
+          }
+        }
+        e.tele.shape = 'none';
+        e.stompAt = state.time + b.stompEveryMs / 1000;
+        e.barkOpenUntil = state.time + b.barkOpenMs / 1000;
+        state.events.push({ kind: 'barkOpened', enemyId: e.id, x: e.x, z: e.z });
+        setAi(e, 'recover');
+        e.recoverTime = b.stompRecoveryMs / 1000;
       }
       break;
     case 'chant':

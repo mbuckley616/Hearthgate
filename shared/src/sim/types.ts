@@ -376,6 +376,8 @@ export interface EnemyState {
   ringHit?: string[];
   /** The Briar Heart may loose its next seed volley from this sim time (towns 6). Absent: whenever. */
   seedAt?: number;
+  /** The Briar Heart uprooted (towns 6, phase 3): when its next Root stomp may come (sim seconds). */
+  stompAt?: number;
   /** A Goblin Chieftain (E1i) may cry its war cry again from this sim time. Absent: whenever a goblin is in reach. */
   cryAt?: number;
   /** A Scout's mark (the builds pass): party hits on it deal more and fill the Scout's Flow until `until`. */
