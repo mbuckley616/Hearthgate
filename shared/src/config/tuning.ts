@@ -2755,6 +2755,20 @@ export const tuning = {
     ringEveryMs: 9000,
     ringRecoveryMs: 600,
     /**
+     * Phase 2's bramble wall: once a Root ring has rolled out, a ring of thorns stands where it stopped
+     * for `thornLifeMs`, posts of `thornPostRadius` every `thornSpacingM` round it, `thornHeightM` tall
+     * (over a jump and a double jump), open in `thornGaps` gaps `thornGapM` wide at random angles, so a
+     * hero who jumped the ring must still pick a gap. A hero who touches it takes `thornDamage` (blunt),
+     * once a wall.
+     */
+    thornLifeMs: 4000,
+    thornPostRadius: 0.5,
+    thornSpacingM: 1,
+    thornHeightM: 2.2,
+    thornGaps: 3,
+    thornGapM: 3,
+    thornDamage: 6,
+    /**
      * The seed volley (the Briar Spitter's lob, grown): three pods at the two heroes farthest from it,
      * at least `seedMinRange` off, yellow circles of `seedRadius` for `seedAimMs` that land (pierce,
      * from above: a dodge out, not a jump) after the lag grace. A lone hero takes all three, a spread
@@ -5290,6 +5304,10 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'briarHeart.ringTelegraphMs': [200, 3000, 50],
   'briarHeart.ringDamage': [0, 60, 1],
   'briarHeart.ringEveryMs': [1000, 30000, 250],
+  'briarHeart.thornLifeMs': [0, 12000, 250],
+  'briarHeart.thornGaps': [1, 6, 1],
+  'briarHeart.thornGapM': [1.5, 8, 0.25],
+  'briarHeart.thornDamage': [0, 40, 1],
   'briarHeart.seedRadius': [0.5, 4, 0.1],
   'briarHeart.seedAimMs': [200, 3000, 50],
   'briarHeart.seedDamage': [0, 60, 1],

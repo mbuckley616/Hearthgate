@@ -25,6 +25,7 @@ import { TrapView } from '../render/TrapView';
 import { TrailView } from '../render/TrailView';
 import { SpectralBladesView } from '../render/SpectralBladesView';
 import { RidgeView } from '../render/RidgeView';
+import { ThornView } from '../render/ThornView';
 import { MasonBondView } from '../render/MasonBondView';
 import { ConsecrateView } from '../render/ConsecrateView';
 import { ProjectileView } from '../render/ProjectileView';
@@ -216,6 +217,8 @@ export class Game {
   private groves = new ConsecrateView();
   /** The Ossuary Mason's bone ridges (M3). */
   private ridges = new RidgeView();
+  /** The Briar Heart's bramble walls (towns 6). */
+  private thorns = new ThornView();
   /** The Mason's Bound drawn: its Wardstones' bonds and its ward (Michael, 7 Dec). */
   private masonBonds = new MasonBondView();
   /** A Spellblade's Blazing Charge trails. */
@@ -338,6 +341,7 @@ export class Game {
       this.snares.group,
       this.groves.group,
       this.ridges.group,
+      this.thorns.group,
       this.masonBonds.group,
       this.trails.group,
       this.spectral.group,
@@ -1364,6 +1368,7 @@ export class Game {
     this.snares.update(world.snares, world.time);
     this.groves.update(world.groves, world.time);
     this.ridges.update(world.ridges, world.time);
+    this.thorns.update(world.thorns, world.time);
     this.masonBonds.update(view.prev.enemies, world.enemies, view.alpha, this.presentTime);
     this.trails.update(world.trails, world.time);
     this.spectral.update(world.players, world.time);

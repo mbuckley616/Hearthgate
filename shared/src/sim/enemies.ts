@@ -11,6 +11,7 @@ import { clearsLow, damageEnemy, killEnemy, heroInvulnerable, hurtHero, isTarget
 import { chillHero } from './chill';
 import { rootHero } from './rooted';
 import { masonBinds, raiseRidge } from './mason';
+import { raiseThorns } from './briarHeart';
 import { gravehandLift, handAloft, letGo, releaseGrip, restSeconds } from './gravehand';
 import type { DamageType, EnemyAi, EnemyState, PlayerState, SimState } from './types';
 import { GOBLINS, NOT_BONES, ROAD_BAND, RUIN_FOLK, eliteNumbers, roleOf, type EnemyRole } from './roles';
@@ -2664,6 +2665,8 @@ function heartBrain(state: SimState, world: World, e: EnemyState, target: Player
       if (judged >= b.ringRadius) {
         delete e.ringHit;
         e.tele.shape = 'none';
+        // Phase 2's bramble wall: thorns stand where the ring stopped, so a hero who jumped it picks a gap.
+        if (e.phase >= 2) raiseThorns(state, e);
         e.ringAt = state.time + b.ringEveryMs / 1000;
         setAi(e, 'recover');
         e.recoverTime = b.ringRecoveryMs / 1000;

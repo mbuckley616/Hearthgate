@@ -533,6 +533,8 @@ export type SimEvent =
   /** The Briar Heart's bark opens after a Thorn lash string (towns 6): the punish window. */
   | { kind: 'barkOpened'; enemyId: number; x: number; z: number }
   /** A Grove Speaker's mend (towns 6): `amount` health given back to `targetId`, standing at x, z. */
+  /** The Briar Heart's bramble wall rose behind a Root ring (towns 6, phase 2), `radius` out: for its sound. */
+  | { kind: 'thornsRose'; enemyId: number; x: number; z: number; radius: number }
   | { kind: 'mended'; enemyId: number; targetId: number; x: number; z: number; amount: number }
   | { kind: 'ridgeRaised'; enemyId: number; x: number; z: number }
   /** A collapsing tile (G5): a hero stepped on it and it starts to shake; then it falls, taking `caught` with it. */
@@ -747,6 +749,8 @@ export interface SimState {
   trails?: TrailGround[];
   /** The Ossuary Mason's bone ridges (M3, phase 2): short walls its overheads raise; absent in the slice. */
   ridges?: BoneRidge[];
+  /** The Briar Heart's bramble walls (towns 6, phase 2): a ring of thorns behind each Root ring; absent in the slice. */
+  thorns?: ThornRing[];
   /**
    * The village's buildings still an empty plot (Michael, 31 Oct, A), by id: their front doors stay
    * shut. The village room sets it from the save; absent everywhere else.
@@ -754,6 +758,22 @@ export interface SimState {
   plots?: string[];
   /** Seconds since a fight was last on, for the slow regen (`tuning.heal`); absent in the slice and while one is on. */
   calmFor?: number;
+}
+
+/**
+ * A bramble wall (towns 6; `docs/bosses.md` 2.6): a ring of thorn posts `radius` out from (x, z),
+ * standing until `until` (sim seconds), open in `gaps` (the angles of each gap's middle, radians from
+ * +z toward +x). `hit` is the heroes its thorns have already pricked.
+ */
+export interface ThornRing {
+  id: number;
+  x: number;
+  y: number;
+  z: number;
+  radius: number;
+  gaps: number[];
+  until: number;
+  hit: string[];
 }
 
 /**

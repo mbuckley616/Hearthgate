@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-15: Session 522, the Briar Heart's bramble walls (towns 6, the Ruins' boss, part nine)
+
+**What changed**
+
+- The bramble wall (`bosses.md` 2.6): in phase 2 each Root ring, once it has rolled out to its 10 m, leaves a ring of thorns standing there for 4 s (`raiseThorns`, `SimState.thorns`, a `thornsRose` event). It is posts 0.5 m round every metre, 2.2 m tall (over a jump and a double jump), open in three gaps 3 m wide at angles from the sim's own roll, one in each third of the circle. A new wall replaces the old; all of it withers when the Heart falls.
+- A wall to everyone, as the Mason's ridges are: its posts join the colliders in `worldNow` (cylinders, worked out once a copy of a wall), so the server, prediction, enemies and arrows all meet it and walking into it never snaps back. A hero who touches it is pricked once a wall, 6 blunt (`stepThorns`, the host's alone).
+- Drawn as clumps of dark bark with thorns (`ThornView`, two instanced meshes, the sim's own posts), bursting up and withering over its last half second. On the panel: its life, gaps, gap width and damage.
+- Gate: `briarHeartThorns.test.ts`, five: a phase 2 ring leaves a wall at the ring's radius with three gaps and a phase 1 ring none; posts keep half a gap clear of each gap's middle and are colliders in `worldNow`; a hero walking out between two gaps stops at the thorns, one walking at a gap goes through; a touch pricks once for 6, a hero inside is not pricked, the wall withers on time and when the Heart falls; a JSON copy gives the same posts.
+
+**Learned**
+
+- A cylinder collider per post is the cheapest way to a round wall with gaps: boxes are axis-aligned, and the push-out already handles cylinders for pillars.
+
+**Next**
+
+- The Briar Heart, part ten: uprooted at 30% (it walks on the Treant's brain, slower; the stones go dark and the singers flee; the Root stomp; the lash's third with an orange rim; a ring every 12 s from wherever it stands). Then the drops. jump: briar-stones (once phase 2 is up, does a wall after each ring read as "find the gap", and are the gaps easy to see?).
+
 ## 2026-12-15: Session 521, the Briar Heart's Thornling knot (towns 6, the Ruins' boss, part eight)
 
 **What changed**
