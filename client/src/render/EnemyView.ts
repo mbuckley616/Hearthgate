@@ -40,7 +40,7 @@ const DIMS: Dims = {
 };
 
 /** Model scale per kind: the rig is goblin-sized, so heights match the sim's body heights. */
-const SCALE: Record<EnemyKind, number> = { grunt: 1, archer: 1, brute: 1.45, warden: 1.95, shieldbearer: 1.05, hound: 1, priest: 1.05, knight: 1.2, wraith: 1.05, king: 1.6, gravehand: 1.5, ironRing: 1, silverRing: 1, boneRing: 1, mason: 2.15, wardstone: 1, mortarGuard: 1.15, chanter: 1.05, crownbearer: 1.05, cantor: 1.1, skirmisher: 0.95, cutter: 0.78, slinger: 0.78, potlid: 0.82, warPig: 1.15, shaman: 0.8, ogre: 1.6, packLeader: 0.86, chieftain: 1, grubnose: 1.7, nestSlinger: 0.78, potlidCrew: 0.82, lootPile: 1, ghoul: 0.98, cultist: 1, rats: 1, wolf: 1, bandit: 1.02, banditArcher: 1.02, banditGuard: 1.08, banditCaptain: 1.12, hedgeWitch: 1, hornblower: 1.02, thornling: 0.85, briarSpitter: 0.9, barkshield: 1.08, tuskedBoar: 1.08, rootedCultist: 1.02, mossbackTreant: 1.65, thornWarden: 1.22, groveSpeaker: 1.06, briarHeart: 2.4 };
+const SCALE: Record<EnemyKind, number> = { grunt: 1, archer: 1, brute: 1.45, warden: 1.95, shieldbearer: 1.05, hound: 1, priest: 1.05, knight: 1.2, wraith: 1.05, king: 1.6, gravehand: 1.5, ironRing: 1, silverRing: 1, boneRing: 1, mason: 2.15, wardstone: 1, mortarGuard: 1.15, chanter: 1.05, crownbearer: 1.05, cantor: 1.1, skirmisher: 0.95, cutter: 0.78, slinger: 0.78, potlid: 0.82, warPig: 1.15, shaman: 0.8, ogre: 1.6, packLeader: 0.86, chieftain: 1, grubnose: 1.7, nestSlinger: 0.78, potlidCrew: 0.82, lootPile: 1, ghoul: 0.98, cultist: 1, rats: 1, wolf: 1, bandit: 1.02, banditArcher: 1.02, banditGuard: 1.08, banditCaptain: 1.12, hedgeWitch: 1, hornblower: 1.02, thornling: 0.85, briarSpitter: 0.9, barkshield: 1.08, tuskedBoar: 1.08, rootedCultist: 1.02, mossbackTreant: 1.65, thornWarden: 1.22, groveSpeaker: 1.06, stoneSinger: 1.06, briarHeart: 2.4 };
 
 const BASE: UpperPose = {
   handYaw: -35,
@@ -205,6 +205,7 @@ const POSES: Record<EnemyKind, Record<string, UpperPose>> = {
   thornWarden: {},
   // A Grove Speaker (towns 6) lifts its staff over the wounded as a Bone Priest over the remains.
   groveSpeaker: {},
+  stoneSinger: {},
   // The Briar Heart (towns 6) lashes as the Mason swings its maul; set below.
   briarHeart: {},
   // A Thornling (towns 6) lashes as a Skeleton Warrior swings.
@@ -230,6 +231,7 @@ POSES.banditGuard = POSES.shieldbearer;
 POSES.banditCaptain = POSES.knight;
 POSES.thornWarden = POSES.knight;
 POSES.groveSpeaker = POSES.priest;
+POSES.stoneSinger = POSES.priest;
 POSES.briarHeart = POSES.mason;
 POSES.thornling = POSES.grunt;
 POSES.briarSpitter = POSES.archer;
@@ -354,10 +356,11 @@ export class EnemyView {
     if (kind === 'wardstone') this.buildWardstone(mat, mesh);
     if (kind === 'lootPile') this.buildLootPile(mat, mesh);
     if (kind === 'ironRing' || kind === 'silverRing' || kind === 'boneRing') this.buildRing(kind, mat, mesh);
-    if (kind === 'priest' || kind === 'wraith' || kind === 'chanter' || kind === 'crownbearer' || kind === 'cantor' || kind === 'hedgeWitch' || kind === 'rootedCultist' || kind === 'groveSpeaker') this.dressPriest(mat, mesh);
+    if (kind === 'priest' || kind === 'wraith' || kind === 'chanter' || kind === 'crownbearer' || kind === 'cantor' || kind === 'hedgeWitch' || kind === 'rootedCultist' || kind === 'groveSpeaker' || kind === 'stoneSinger') this.dressPriest(mat, mesh);
     if (kind === 'hedgeWitch') this.dressWitch(mat, mesh);
     if (kind === 'rootedCultist') this.dressRootCultist(mat, mesh);
-    if (kind === 'groveSpeaker') this.dressSpeaker(mat, mesh);
+    // A Stone-singer (towns 6, the Briar Heart's phase 2) wears the Grove Speaker's figure.
+    if (kind === 'groveSpeaker' || kind === 'stoneSinger') this.dressSpeaker(mat, mesh);
     if (kind === 'hornblower') {
       this.dressBandit(mat, mesh);
       this.dressHorn(mat, mesh);
@@ -1893,6 +1896,7 @@ export class EnemyView {
       case 'hedgeWitch':
       case 'rootedCultist':
       case 'groveSpeaker':
+      case 'stoneSinger':
       case 'chanter':
       case 'crownbearer':
         if (e.ai === 'chant') return into(this.from, P.chant, t / 0.4);
@@ -2126,6 +2130,7 @@ export function windupProgress(e: EnemyState): number {
       if (e.kind === 'king') return clamp01(t / (tuning.king.circlesChannelMs / 1000));
       if (e.kind === 'chanter') return clamp01(t / (tuning.chanter.rebuildMs / 1000));
       if (e.kind === 'crownbearer') return clamp01(t / (tuning.crownbearer.channelMs / 1000));
+      if (e.kind === 'stoneSinger') return clamp01(t / (tuning.stoneSinger.channelMs / 1000));
       if (e.kind === 'cantor') return clamp01(t / (tuning.cantor.chantMs / 1000));
       if (e.kind === 'shaman') return clamp01(t / (tuning.shaman.channelMs / 1000));
       if (e.kind === 'hedgeWitch') return clamp01(t / (tuning.hedgeWitch.channelMs / 1000));

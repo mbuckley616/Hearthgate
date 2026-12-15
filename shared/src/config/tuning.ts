@@ -2770,9 +2770,41 @@ export const tuning = {
     seedRecoveryMs: 700,
     /** Between one string and the next (its cooldown). */
     cooldownMs: 2200,
+    /**
+     * Phase 2, the stones wake (`docs/bosses.md` 2.6): at `phase2At` of its health it roars for
+     * `roarMs` and raises its adds, one of each weakness up to the heroes there (a solo hero one, a duo
+     * two), `addRadius` out: a Stone-singer first. While any Stone-singer channels it mends
+     * `mendPerS` of its health a second and its bark does not open.
+     */
+    phase2At: 0.6,
+    roarMs: 1400,
+    addRadius: 9,
+    mendPerS: 0.01,
     spawnMs: 1200,
     deathMs: 2600,
     knockbackTaken: 0,
+  },
+
+  /**
+   * A Stone-singer (towns 6, the Briar Heart's phase 2 add; `docs/bosses.md` 2.6): the Grove Speaker's
+   * figure, warded (arrows 1.5x, spells turned aside): the archer's job. It keeps `keepDistance` from
+   * the heroes and, while its Heart stands, channels a violet circle at its own feet for `channelMs`,
+   * then rests `cooldownMs`. While it channels the Heart mends and its bark stays shut. Any hit that
+   * lands breaks the channel.
+   */
+  stoneSinger: {
+    maxHp: 90,
+    maxPoise: 10,
+    radius: 0.4,
+    height: 1.8,
+    moveSpeed: 2.8,
+    turnRateDeg: 240,
+    keepDistance: 9,
+    channelMs: 6000,
+    cooldownMs: 2500,
+    spawnMs: 900,
+    deathMs: 1600,
+    knockbackTaken: 1,
   },
 
   /**
@@ -5196,6 +5228,11 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'briarHeart.seedAimMs': [200, 3000, 50],
   'briarHeart.seedDamage': [0, 60, 1],
   'briarHeart.seedEveryMs': [1000, 30000, 250],
+  'briarHeart.phase2At': [0, 1, 0.05],
+  'briarHeart.mendPerS': [0, 0.05, 0.0025],
+  'stoneSinger.maxHp': [20, 1000, 10],
+  'stoneSinger.channelMs': [500, 15000, 100],
+  'stoneSinger.cooldownMs': [0, 10000, 100],
   'mason.wardstones': [0, 6, 1],
   'mason.stringTelegraphMs': [300, 3000, 50],
   'mason.stringNextMs': [100, 2000, 50],
@@ -5970,7 +6007,7 @@ export function abilityTiming(kind: AbilityKind): { windup: number; active: numb
   return { windup: ms('WindupMs'), active, recovery: ms('RecoveryMs'), cooldown: ms('CooldownMs') };
 }
 
-export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher' | 'banditGuard' | 'banditCaptain' | 'hedgeWitch' | 'hornblower' | 'thornling' | 'briarSpitter' | 'barkshield' | 'tuskedBoar' | 'rootedCultist' | 'mossbackTreant' | 'thornWarden' | 'groveSpeaker' | 'briarHeart';
+export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher' | 'banditGuard' | 'banditCaptain' | 'hedgeWitch' | 'hornblower' | 'thornling' | 'briarSpitter' | 'barkshield' | 'tuskedBoar' | 'rootedCultist' | 'mossbackTreant' | 'thornWarden' | 'groveSpeaker' | 'briarHeart' | 'stoneSinger';
 
 /** Stats every enemy kind has, read from its tuning section. */
 export interface EnemyStats {

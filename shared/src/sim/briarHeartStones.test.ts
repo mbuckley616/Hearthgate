@@ -1,0 +1,142 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { tuning } from '../config/tuning';
+import { arena, buildWorld } from '../level/arena';
+import { barkOpen } from './briarHeart';
+import { damageEnemy, type HitSpec } from './combat';
+import { addPlayer, type Loadout } from './coop';
+import { HEART_ADDS, brainFor, createEnemy, heartAdds } from './enemies';
+import { emptyMods } from './gear';
+import { ADD_WEAKNESS, RUIN_FOLK, roleOf } from './roles';
+import { idleCommand, type EnemyState, type SimState } from './types';
+import { createSimState, stepSim } from './world';
+
+// Towns 6 (Michael's A, 14 Dec, `docs/bosses.md` 2.6): the Briar Heart's phase 2, its first part. At
+// 60% the stones wake and a Stone-singer comes (warded, the archer's job); while it channels, the
+// Heart mends 1% a second and its bark does not open.
+
+const world = buildWorld(arena);
+const loadout: Loadout = { name: 'p', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 };
+const god = tuning.debug.godMode;
+afterEach(() => {
+  tuning.debug.godMode = god;
+});
+
+/** The Heart, a hero `heroAt` in front of it, kept alive; the arena's waves kept away. */
+function scene(heroAt = 14) {
+  tuning.debug.godMode = true;
+  const s = createSimState(arena, [], world);
+  const p = addPlayer(s, world, 'p1', loadout, false);
+  s.enemies = [];
+  const h = createEnemy(s, world, 'briarHeart', 0, 0, 0);
+  Object.assign(h, { ai: 'chase', aiTime: 0, cooldown: 0, yaw: 0 });
+  const place = () => Object.assign(p, { x: h.x, z: h.z + heroAt, y: h.y });
+  place();
+  const keep = new Set<EnemyState>([h]);
+  const step = (n: number) => {
+    for (let i = 0; i < n; i++) {
+      place();
+      for (const e of s.enemies) if (e.kind === 'stoneSinger') keep.add(e);
+      s.enemies = s.enemies.filter((e) => keep.has(e));
+      stepSim(s, { p1: { ...idleCommand(), aimX: 0, aimZ: -1 } }, 1 / 60, world);
+    }
+  };
+  return { s, p, h, step };
+}
+
+/** A Stone-singer standing `side` m to the Heart's side, ready to channel. */
+function singer(s: SimState, h: EnemyState, side = 6): EnemyState {
+  const g = createEnemy(s, world, 'stoneSinger', h.x + side, h.z, 0);
+  Object.assign(g, { ai: 'chase', aiTime: 0, cooldown: 0 });
+  return g;
+}
+
+const hit = (style: HitSpec['style'], projectile = false): HitSpec => ({ attackerId: 'p1', damage: 10, poise: 0, knockback: 0, heavy: false, dirX: 0, dirZ: 1, x: 0, y: 1, z: 0, style, ...(projectile ? { projectile: true } : {}) });
+
+describe('the Briar Heart (towns 6), phase 2: the stones wake', () => {
+  it('the Stone-singer is a warded caster of the Ruins with a brain of its own', () => {
+    expect(roleOf('stoneSinger')).toBe('caster');
+    expect(ADD_WEAKNESS.stoneSinger).toBe('warded');
+    expect(RUIN_FOLK.has('stoneSinger')).toBe(true);
+    expect(brainFor('stoneSinger')).toBeDefined();
+    expect(HEART_ADDS[0]).toBe('stoneSinger');
+  });
+
+  it('roars at 60% and raises one Stone-singer for a lone hero, once', () => {
+    const { s, h, step } = scene();
+    step(30);
+    expect(h.phase).toBe(1);
+    expect(s.enemies.some((e) => e.kind === 'stoneSinger')).toBe(false);
+    h.hp = h.maxHp * (tuning.briarHeart.phase2At - 0.01);
+    step(1);
+    expect(h.ai).toBe('roar');
+    expect(s.events.some((ev) => ev.kind === 'roar' && ev.heart && ev.phase === 2)).toBe(true);
+    step(Math.ceil((tuning.briarHeart.roarMs / 1000) * 60) + 2);
+    expect(h.phase).toBe(2);
+    expect(heartAdds(s)).toBe(1);
+    const raised = s.enemies.filter((e) => e.kind === 'stoneSinger');
+    expect(raised).toHaveLength(1);
+    expect(Math.hypot(raised[0].x - h.x, raised[0].z - h.z)).toBeGreaterThan(2.5);
+    // It never roars again in phase 2.
+    step(120);
+    expect(s.enemies.filter((e) => e.kind === 'stoneSinger')).toHaveLength(1);
+    expect(h.phase).toBe(2);
+  });
+
+  it('mends 1% of its health a second while a Stone-singer channels, and not otherwise', () => {
+    const { s, h, step } = scene();
+    h.phase = 2;
+    h.hp = h.maxHp * 0.5;
+    step(60);
+    expect(h.hp).toBe(h.maxHp * 0.5);
+    const g = singer(s, h);
+    step(2);
+    expect(g.ai).toBe('chant');
+    const before = h.hp;
+    step(60);
+    expect(h.hp - before).toBeCloseTo(h.maxHp * tuning.briarHeart.mendPerS, 1);
+    // An arrow breaks the channel, and the mending stops.
+    damageEnemy(s, g, hit('bow', true));
+    expect(g.ai).toBe('recover');
+    const broken = h.hp;
+    step(30);
+    expect(h.hp).toBe(broken);
+  });
+
+  it('keeps its bark shut after a lash string while a Stone-singer channels', () => {
+    const { s, h, step } = scene(3);
+    h.phase = 2;
+    const g = singer(s, h);
+    // Long enough for a whole lash string, with the singer kept at its channel.
+    let swings = 0;
+    for (let i = 0; i < 240; i++) {
+      if (g.ai !== 'chant') Object.assign(g, { ai: 'chase', cooldown: 0 });
+      step(1);
+      swings += s.events.filter((ev) => ev.kind === 'enemySwing' && ev.enemyId === h.id).length;
+      expect(barkOpen(s, h)).toBe(false);
+      expect(s.events.some((ev) => ev.kind === 'barkOpened')).toBe(false);
+    }
+    expect(swings).toBeGreaterThanOrEqual(3);
+    expect(h.barkOpenUntil).toBeUndefined();
+  });
+
+  it('is the archer’s job: arrows 1.5x, a spell turned aside', () => {
+    const { s, h } = scene();
+    const g = singer(s, h);
+    const hp = g.hp;
+    damageEnemy(s, g, hit('staff'));
+    expect(g.hp).toBe(hp);
+    damageEnemy(s, g, hit('bow', true));
+    expect(hp - g.hp).toBeCloseTo(10 * tuning.bosses.wardArrowMult, 5);
+  });
+
+  it('stops channelling once its Heart has fallen', () => {
+    const { s, h, step } = scene();
+    h.phase = 2;
+    const g = singer(s, h);
+    step(2);
+    expect(g.ai).toBe('chant');
+    h.ai = 'dead';
+    step(2);
+    expect(g.ai).not.toBe('chant');
+  });
+});

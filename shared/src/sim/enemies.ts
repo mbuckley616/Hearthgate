@@ -2409,6 +2409,63 @@ function masonBrain(state: SimState, world: World, e: EnemyState, target: Player
   return want;
 }
 
+/**
+ * The Briar Heart's phase 2 adds (towns 6; `docs/bosses.md` 2.6), one of each weakness: the Stone-singer
+ * (warded) first. The Bark Elder (armoured) and the Thornling knot (melee's) join the list as they are built.
+ */
+export const HEART_ADDS: readonly EnemyKind[] = ['stoneSinger'];
+
+/** How many of the Heart's adds come: one a hero there (a solo hero one, a duo two), up to the list. */
+export function heartAdds(state: SimState): number {
+  const heroes = state.players.filter((p) => !p.henchman && !p.summon).length;
+  return Math.min(HEART_ADDS.length, Math.max(1, heroes));
+}
+
+function raiseHeartAdds(state: SimState, world: World, e: EnemyState): void {
+  const n = heartAdds(state);
+  for (let i = 0; i < n; i++) raiseFromEdges(state, world, e, 1, HEART_ADDS[i], tuning.briarHeart.addRadius, [0, (Math.PI * 2) / 3, (Math.PI * 4) / 3][i] ?? 0);
+}
+
+/** A Stone-singer channelling (towns 6), so the Heart mends and its bark stays shut. */
+export function singerChanting(state: Pick<SimState, 'enemies'>): boolean {
+  return state.enemies.some((o) => o.kind === 'stoneSinger' && o.ai === 'chant');
+}
+
+/**
+ * A Stone-singer (towns 6, the Briar Heart's phase 2 add): keeps its distance from the heroes and, while
+ * its Heart stands, channels a violet circle at its own feet; while it does the Heart mends and its bark
+ * stays shut (`heartBrain`). Any hit breaks the channel (`breakChannel`, a caster's); its ward turns a
+ * spell aside, so the archer's arrow is the answer. The Crownbearer's brain, for the Heart.
+ */
+function singerBrain(state: SimState, e: EnemyState, target: PlayerState | null, edt: number): Intent {
+  const c = tuning.stoneSinger;
+  const want: Intent = { x: 0, z: 0 };
+  const heart = state.enemies.some((o) => o.kind === 'briarHeart' && o.ai !== 'dead');
+  if (e.ai === 'chant') {
+    if (!heart || e.aiTime >= c.channelMs / 1000) {
+      e.tele.shape = 'none';
+      setAi(e, 'recover');
+      e.recoverTime = c.cooldownMs / 1000;
+    }
+    return want;
+  }
+  if (target) {
+    const dx = target.x - e.x;
+    const dz = target.z - e.z;
+    const dist = Math.max(Math.hypot(dx, dz), 1e-3);
+    e.yaw = turnToward(e.yaw, Math.atan2(dx, dz), c.turnRateDeg * DEG * edt);
+    if (dist < c.keepDistance) {
+      want.x = -dx / dist;
+      want.z = -dz / dist;
+    }
+  }
+  if (!heart || e.ai !== 'chase' || e.cooldown > 0) return want;
+  setAi(e, 'chant');
+  e.tele = { shape: 'circle', x: e.x, z: e.z, radius: c.radius + 0.6, yaw: 0, arcDeg: 360 };
+  telegraphed(state, e);
+  return want;
+}
+
 /** The Briar Heart's lash cone (towns 6): from it, where it faces, a step of its string. */
 function setLashTele(e: EnemyState): void {
   const b = tuning.briarHeart;
@@ -2452,6 +2509,17 @@ function seedPods(state: SimState, world: World, e: EnemyState): { x: number; z:
 function heartBrain(state: SimState, world: World, e: EnemyState, target: PlayerState | null, edt: number): Intent {
   const b = tuning.briarHeart;
   const still: Intent = { x: 0, z: 0 };
+  // Phase 2 (the stones wake): while a Stone-singer channels, the Heart mends.
+  if (e.phase >= 2 && e.ai !== 'dead' && singerChanting(state)) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * b.mendPerS * edt);
+  if (e.ai === 'roar') {
+    if (e.aiTime >= b.roarMs / 1000) {
+      if (e.phase === 1) raiseHeartAdds(state, world, e);
+      e.phase = 2;
+      setAi(e, 'recover');
+      e.recoverTime = 0.4;
+    }
+    return still;
+  }
   if (!target) return still;
   const toTarget = Math.atan2(target.x - e.x, target.z - e.z);
   const dist = Math.hypot(target.x - e.x, target.z - e.z);
@@ -2462,6 +2530,13 @@ function heartBrain(state: SimState, world: World, e: EnemyState, target: Player
   if (e.ringHit && e.ai !== 'slam') delete e.ringHit;
   switch (e.ai) {
     case 'chase': {
+      if (e.phase === 1 && e.hp <= e.maxHp * b.phase2At) {
+        setAi(e, 'roar');
+        e.tele.shape = 'none';
+        delete e.chain;
+        state.events.push({ kind: 'roar', enemyId: e.id, phase: 2, heart: true });
+        break;
+      }
       e.yaw = turnToward(e.yaw, toTarget, b.turnRateDeg * DEG * edt);
       if (e.cooldown > 0 || Math.abs(target.y - e.y) >= LEVEL_GAP) break;
       const inRing = state.players.some((p) => p.mode !== 'down' && Math.hypot(p.x - e.x, p.z - e.z) <= b.ringRadius && Math.abs(p.y - e.y) < LEVEL_GAP);
@@ -2540,11 +2615,13 @@ function heartBrain(state: SimState, world: World, e: EnemyState, target: Player
           telegraphed(state, e);
           break;
         }
-        // The string spent, the bark parts: the punish window.
+        // The string spent, the bark parts: the punish window. Not while a Stone-singer sings it shut.
         delete e.chain;
         e.tele.shape = 'none';
-        e.barkOpenUntil = state.time + b.barkOpenMs / 1000;
-        state.events.push({ kind: 'barkOpened', enemyId: e.id, x: e.x, z: e.z });
+        if (!singerChanting(state)) {
+          e.barkOpenUntil = state.time + b.barkOpenMs / 1000;
+          state.events.push({ kind: 'barkOpened', enemyId: e.id, x: e.x, z: e.z });
+        }
         setAi(e, 'recover');
         e.recoverTime = b.lashRecoveryMs / 1000;
       }
@@ -2737,6 +2814,7 @@ function casterBrain(state: SimState, world: World, e: EnemyState, target: Playe
   // The Bone Chanter (M2) channels on a fallen Wardstone instead.
   if (e.kind === 'chanter') return chanterBrain(state, world, e, target, edt);
   if (e.kind === 'crownbearer') return crownbearerBrain(state, e, target, edt);
+  if (e.kind === 'stoneSinger') return singerBrain(state, e, target, edt);
   // The Goblin Shaman (E1i) is a Wraith in its numbers, its circle a hex that bursts instead of Chilling.
   // A road's Hedge Witch (towns 3) is one too, her own numbers, her circle a burst of thorns.
   const burst = e.kind === 'shaman' ? tuning.shaman : e.kind === 'hedgeWitch' ? tuning.hedgeWitch : null;
@@ -2932,6 +3010,8 @@ function attackCooldown(e: EnemyState): number {
       return tuning.chanter.cooldownMs / 1000;
     case 'crownbearer':
       return tuning.crownbearer.cooldownMs / 1000;
+    case 'stoneSinger':
+      return tuning.stoneSinger.cooldownMs / 1000;
     case 'wardstone':
       return 1;
   }

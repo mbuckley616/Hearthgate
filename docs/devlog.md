@@ -2,6 +2,22 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-15: Session 518, the Briar Heart's stones wake and its Stone-singer (towns 6, the Ruins' boss, part five)
+
+**What changed**
+
+- Phase 2 begins (`bosses.md` 2.6): at 60% of its health the Briar Heart roars for 1.4 s ("The stones wake", a `roar` event with `heart`) and raises its adds 9 m out, one of each weakness up to the heroes there (a solo hero one, a duo two; `heartAdds`, `HEART_ADDS`). Only the first is built: the Stone-singer.
+- The Stone-singer (`stoneSinger`, a caster on the Crownbearer's brain, `singerBrain`): warded (arrows 1.5x, a spell turned aside), it keeps 9 m from the heroes and, while its Heart stands, channels a violet circle at its feet for 6 s, then rests 2.5 s. While any Stone-singer channels the Heart mends 1% of its health a second (`briarHeart.mendPerS`) and its bark does not open after a lash string. Any hit that lands breaks the channel. It wears the Grove Speaker's figure, colourful, with a portrait. On the panel: the phase line, the mend, the singer's health, channel and rest.
+- Gate: `briarHeartStones.test.ts`, six: a warded caster of the Ruins; the roar at 60% and one singer for a lone hero, once; the mend of 1% a second only while it channels, stopped by an arrow; the bark shut through a whole three-lash string while it sings; arrows 1.5x and a spell turned aside; no channel once the Heart has fallen.
+
+**Learned**
+
+- A caster's channel is broken by any landing hit in `breakChannel`'s generic path, so the Stone-singer needed no line there; a staff hit is turned aside before it reaches that path, which is what makes it the archer's job.
+
+**Next**
+
+- A jump that opens on phase 2 (the Heart at 60%), so the stones can be seen without dealing the first 40%. Then the Bark Elder (armoured, walks at the mage), the Thornling knot (three quick Thornlings at the archer), the bramble walls behind each ring; uprooted at 30%; the drops.
+
 ## 2026-12-14: Session 517, the Briar Heart's hall and its jump (towns 6, the Ruins' boss, part four)
 
 **What changed**
