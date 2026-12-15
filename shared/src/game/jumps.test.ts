@@ -138,7 +138,7 @@ describe('jump points', () => {
   });
 
   it('every jump builds, and each start finds its room (not the entrance it falls back to)', () => {
-    const bosses: Record<string, string> = { gravehand: 'gravehand', grubnose: 'grubnose', warden: 'warden', mason: 'mason', 'hollow-king': 'king', 'briar-heart': 'briarHeart', 'briar-stones': 'briarHeart' };
+    const bosses: Record<string, string> = { gravehand: 'gravehand', grubnose: 'grubnose', warden: 'warden', mason: 'mason', 'hollow-king': 'king', 'briar-heart': 'briarHeart', 'briar-stones': 'briarHeart', 'briar-uprooted': 'briarHeart' };
     for (const j of JUMPS.filter((jp) => !jp.village)) {
       const w = worldOf(floorRoom({ jump: j.id }).rules);
       const layout = w.level.dungeon!;
@@ -362,6 +362,37 @@ describe('jump points', () => {
     expect(woke).toBeCloseTo(0.61, 5);
     expect(roared).toBe(true);
     expect(singer).toBe(true);
+  });
+
+  it('briar-uprooted: the Heart wakes at 29%, tears free without a blow, and walks', () => {
+    const { rules, join } = floorRoom({ jump: 'briar-uprooted' });
+    join('a');
+    const layout = worldOf(rules).level.dungeon!;
+    expect(layout.def.spec.bossHp).toBe(0.29);
+    const hall = layout.pieces[layout.def.exit];
+    const door = hall.doors.find((d) => d.open)!;
+    let root: { x: number; z: number } | undefined;
+    let walked = 0;
+    let phase = 0;
+    for (let t = 0; t < 60 * 40 && walked < 1; t++) {
+      const me = rules.host.sim.players.find((p) => !p.henchman)!;
+      const at = rules.host.sim.enemies.find((e) => e.kind === 'briarHeart' && e.ai !== 'spawn');
+      // Held 8 m from where it grew, toward the door, so it has somewhere to walk.
+      if (at && root) {
+        const d = Math.hypot(door.x - root.x, door.z - root.z);
+        Object.assign(me, { x: root.x + ((door.x - root.x) / d) * 8, z: root.z + ((door.z - root.z) / d) * 8 });
+      } else if (!insidePiece(hall, me.x, me.z)) Object.assign(me, { x: door.x - SIDE_DIR[door.side].x * 2, z: door.z - SIDE_DIR[door.side].z * 2 });
+      for (const p of rules.host.sim.players) p.hp = p.maxHp;
+      rules.host.tick();
+      const h = rules.host.sim.enemies.find((e) => e.kind === 'briarHeart');
+      if (h && h.ai !== 'spawn') {
+        root ??= { x: h.x, z: h.z };
+        phase = Math.max(phase, h.phase);
+        walked = Math.hypot(h.x - root.x, h.z - root.z);
+      }
+    }
+    expect(phase).toBe(3);
+    expect(walked).toBeGreaterThanOrEqual(1);
   });
 
   it('grove-speaker: its room fields a Grove Speaker that mends a wounded ally', () => {

@@ -177,6 +177,20 @@ export const JUMPS: readonly JumpPoint[] = [
     demo: WALK_IN_AND_FIGHT,
   },
   {
+    id: 'briar-uprooted',
+    name: 'The Briar Heart uprooted',
+    question: 'Uprooted, the Heart walks at you, stamps when you are close and rims its last lash: does a jump over the stomp and a roll from the rimmed lash read in time?',
+    // Towns 6: the Heart's phase 3 (Sessions 523, 524), `briar-heart`'s hall with the Heart woken at 29%,
+    // so it goes through the stones' roar and tears free without a blow; the Stone-singer it raised flees.
+    run: { seed: 1001, floors: 3, size: 'medium', difficulty: 1, type: 'druidRuins', level: 8 },
+    floor: 3,
+    start: 'exit',
+    bossHp: 0.29,
+    hero: KNIGHT(8, 'iron'),
+    henchmen: [{ style: 'bow', level: 8 }, { style: 'staff', level: 8 }],
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
     id: 'warden',
     name: "The Warden's hall",
     question: "Does the Warden's fight still read well beside the newer bosses?",

@@ -2,6 +2,21 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-15: Session 525, a jump onto the uprooted Heart (towns 6, the Ruins' boss, part twelve)
+
+**What changed**
+
+- New jump `briar-uprooted`: `briar-heart`'s hall (Ruins seed 1001, floor 3 of 3, the party at the door, a level 8 knight with a bow and a staff henchman) with the Heart woken at 29%. It roars the stones awake and then tears free without a blow, so the party meets it walking, its stomp and its rimmed lash at once; the Stone-singer it raised runs.
+- Gate: `jumps.test.ts`: the jump's hall is the Heart's (the boss table), it wakes at 0.29, and with the hero held 8 m from its root it reaches phase 3 and walks at least a metre within 40 s. check 1004 green, test:net 308 green.
+
+**Learned**
+
+- A boss woken under two thresholds goes through both roars in turn, so a jump onto a last phase passes the middle one's adds; the Heart's flee, which keeps the jump about phase 3.
+
+**Next**
+
+- The Briar Heart, part thirteen: its drops (the Heartwood Tower, the Rootbreaker Boots, the Pruning Bow, one a player by job, and a handful of heartwood). jump: briar-uprooted (does a jump over the stomp and a roll from the rimmed lash read in time?).
+
 ## 2026-12-15: Session 524, the uprooted Heart's Root stomp and rimmed lash (towns 6, the Ruins' boss, part eleven)
 
 **What changed**
