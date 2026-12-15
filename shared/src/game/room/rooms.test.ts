@@ -298,6 +298,15 @@ describe('a run\'s floors (T4, P1, P10)', () => {
     expect(last(to(home, 'a', 'village')).village.lumber).toBe(30);
   });
 
+  it("pays the Briar Heart's heartwood to the village the run came from (towns 6)", () => {
+    const home = make('village');
+    join(home, 'a', save({ id: 'home' }));
+    const floor = make('floor', { home: home.code, floor: 1, seed: 7 });
+    const bank: SimEvent = { kind: 'banked', playerId: 'P1', items: [], kept: 0, coin: 5, lumber: 0, stone: 0, graveSilver: 2, heartwood: 6, floor: 3 };
+    floor.rules.onEvents([bank]);
+    expect(last(to(home, 'a', 'village')).village.materials).toEqual({ graveSilver: 2, heartwood: 6 });
+  });
+
   it('carries the run\'s purse to the next floor through the lobby, never in its options', async () => {
     const v = make('village');
     const floor = make('floor', { home: v.code, floor: 1, seed: 7, floors: 3 });

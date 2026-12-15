@@ -619,6 +619,8 @@ export type SimEvent =
       stone: number;
       /** Grave silver (towns 2), the village's as lumber is. */
       graveSilver: number;
+      /** Heartwood (towns 6), from the Briar Heart's hall; absent is none. */
+      heartwood?: number;
       floor: number;
       /** The henchmen's XP now banked (P12), by kit: the village keeps it, and so does its owner's browser. */
       /** Each henchman's kit (a style, or the Rogue) and XP. */

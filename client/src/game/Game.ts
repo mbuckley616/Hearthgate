@@ -1605,6 +1605,8 @@ export class Game {
           this.profile.village.lumber += ev.lumber;
           this.profile.village.stone += ev.stone;
           if (ev.graveSilver > 0) this.profile.village.materials = { ...this.profile.village.materials, graveSilver: (this.profile.village.materials?.graveSilver ?? 0) + ev.graveSilver };
+          const heartwood = ev.heartwood ?? 0;
+          if (heartwood > 0) this.profile.village.materials = { ...this.profile.village.materials, heartwood: (this.profile.village.materials?.heartwood ?? 0) + heartwood };
           // The village's room keeps the henchmen's XP too, but says so only to those in the village (P12).
           if (ev.hench) bankHenchmen(this.profile.village, ev.hench);
         }
@@ -1614,6 +1616,7 @@ export class Game {
           this.tally.lumber += ev.lumber;
           this.tally.stone += ev.stone;
           this.tally.graveSilver += ev.graveSilver;
+          this.tally.heartwood += ev.heartwood ?? 0;
         }
         this.applyProfile(false);
         dirty = true;

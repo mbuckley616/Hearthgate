@@ -122,7 +122,7 @@ export class FloorRules<Seat = unknown> extends RoomRules<Seat> {
    */
   onEvents(events: readonly SimEvent[]) {
     const bank = events.find((e) => e.kind === 'banked');
-    if (bank?.kind === 'banked') villageByCode(this.link, this.home)?.credit(bank.lumber, bank.stone, bank.hench, bank.graveSilver);
+    if (bank?.kind === 'banked') villageByCode(this.link, this.home)?.credit(bank.lumber, bank.stone, bank.hench, bank.graveSilver, bank.heartwood ?? 0);
   }
 
   /** The end card's button (D10): this player alone goes back to the village the run left from, or on past a won road's gatehouse. */

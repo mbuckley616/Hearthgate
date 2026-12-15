@@ -82,6 +82,8 @@ export interface Purse {
   stone: number;
   /** Grave silver (towns 2): absent in a purse from before it, read as none. */
   graveSilver?: number;
+  /** Heartwood (towns 6): Mossford's material, from the Briar Heart's hall; absent is none. */
+  heartwood?: number;
 }
 
 /** One piece of a smashed prop's spray on the ground: lumber and stone a unit at a time, coin in piles. */
@@ -310,16 +312,22 @@ export function runPurse(state: SimState, world: World): Purse {
   const rooms = f.cleared.length;
   const boss = f.cleared.some((id) => layout.pieces[id]?.kind === 'boss') ? 1 : 0;
   const mult = depthMult(world);
+  const was: Purse = f.purse ?? { coin: 0, lumber: 0, stone: 0 };
   const pay = (perRoom: number, forBoss: number) => Math.round((rooms * perRoom + boss * forBoss) * mult);
+  // The Briar Heart's chest (bosses.md 2.6) holds a handful of heartwood, Mossford's material, in
+  // place of the grave silver a Crypt boss's hall pays.
+  const spec = layout.def.spec;
+  const heart = boss === 1 && bossOf(spec.story, spec.type) === 'briarHeart';
+  const heartwood = (was.heartwood ?? 0) + (heart ? Math.round(l.bossHeartwood * mult) : 0);
   const found = { ...f.found };
   // Lumber and stone in the bag (Michael, 31 Oct, A): what nobody carried off the floor is not the run's.
   for (const d of f.loot ?? []) if (!l.materialsInBag || d.kind === 'coin') found[d.kind] += d.amount;
-  const was = f.purse ?? { coin: 0, lumber: 0, stone: 0 };
   return {
     coin: was.coin + pay(l.coinPerRoom, l.bossCoin) + Math.round(found.coin * mult),
     lumber: was.lumber + pay(l.lumberPerRoom, l.bossLumber) + Math.round(found.lumber * mult),
     stone: was.stone + pay(l.stonePerRoom, l.bossStone) + Math.round(found.stone * mult),
-    graveSilver: (was.graveSilver ?? 0) + pay(l.graveSilverPerRoom, l.bossGraveSilver),
+    graveSilver: (was.graveSilver ?? 0) + pay(l.graveSilverPerRoom, heart ? 0 : l.bossGraveSilver),
+    ...(heartwood > 0 ? { heartwood } : {}),
   };
 }
 
@@ -349,7 +357,7 @@ export function leaveFloor(state: SimState, world: World, to: 'deeper' | 'villag
  * with them, with the run's coin (runPurse), and the village's lumber and stone.
  */
 function bank(state: SimState, world: World, f: FloorRunState): void {
-  const { coin, lumber, stone, graveSilver = 0 } = runPurse(state, world);
+  const { coin, lumber, stone, graveSilver = 0, heartwood = 0 } = runPurse(state, world);
   f.loot = [];
   f.purse = undefined;
   f.home = true;
@@ -362,7 +370,7 @@ function bank(state: SimState, world: World, f: FloorRunState): void {
     if (p.summon) continue;
     const kept = (f.carried[p.id] ?? []).length;
     const items = state.drops.filter((d) => d.owner === p.id && !d.dropped).map((d) => d.item);
-    state.events.push({ kind: 'banked', playerId: p.id, items, kept, coin, lumber, stone, graveSilver, floor, ...hench });
+    state.events.push({ kind: 'banked', playerId: p.id, items, kept, coin, lumber, stone, graveSilver, ...(heartwood > 0 ? { heartwood } : {}), floor, ...hench });
   }
   f.carried = {};
   f.found = { lumber: 0, stone: 0, coin: 0 };

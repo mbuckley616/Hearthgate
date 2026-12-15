@@ -3471,6 +3471,11 @@ export const tuning = {
     graveSilverPerRoom: 1,
     bossGraveSilver: 6,
     /**
+     * The handful of heartwood in the Briar Heart's chest (towns 6, bosses.md 2.6): its hall pays this,
+     * at the floor's depth and difficulty bonus, in place of the boss's grave silver.
+     */
+    bossHeartwood: 6,
+    /**
      * Bank on reaching a rest room, as P1 did. Off since Michael's 31 Oct A: finds, coin, lumber,
      * stone and the henchmen's XP stay carried from floor to floor and bank only when the gold ring
      * takes the party home or the Warden falls, so a wipe on floor 4 loses floors 1 to 4.
@@ -5684,6 +5689,7 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'village.alchemistPotencyPerTier': [0, 0.5, 0.01],
   'village.alchemistBeltEvery': [1, 4, 1],
   'loop.bossGraveSilver': [0, 60, 1],
+  'loop.bossHeartwood': [0, 60, 1],
   'loop.bossDropsMax': [1, 5, 1],
   'loop.bossDropMinTier': [1, 5, 1],
   'loop.homeRingDelayS': [0, 30, 1],

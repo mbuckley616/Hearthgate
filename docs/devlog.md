@@ -2,6 +2,22 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-15: Session 527, the Briar Heart's heartwood (towns 6, the Ruins' boss, part fourteen)
+
+**What changed**
+
+- The handful of heartwood in the Briar Heart's chest (`docs/bosses.md` 2.6): a cleared Heart's hall pays `loop.bossHeartwood` (6, on the panel) heartwood at the floor's depth and difficulty bonus, in place of the grave silver a Crypt boss's hall pays; the Ruins' rooms still pay their grave silver a room as every dungeon does today.
+- Heartwood travels as grave silver does: in the run's purse (`Purse.heartwood`, handed floor to floor and carried between hosts, `readCarry` checking it), on the `banked` event, into the home village's materials (`VillageRules.credit`) and the owner's browser save; the run summary shows "+N heartwood".
+- Gate: `briarHeartChest.test.ts`, three: the Heart's hall pays 6 x the depth bonus in heartwood and no boss silver; it banks with the run and a Crypt hall pays none; a purse carries it and `readCarry` refuses a bad count. `rooms.test.ts`: a bank's heartwood reaches the home village's `village` message. check 1013 green, test:net green.
+
+**Learned**
+
+- Heartwood was already a material in the world save and Mossford's prices; only the fight's pay lacked a way to name it, so one optional field on the purse and the event was all the wire needed.
+
+**Next**
+
+- Towns 6 is whole: the Ruins' roster, its twist and its boss. Next, towns 7: Mossford's story dungeons (four, the last on the Heart, with heartwood drops) and Mossford's own Wren menu; whether a Ruins room should pay heartwood rather than grave silver belongs there. jump: briar-uprooted (deal the Heart its last 29% and go home: does the run summary show the heartwood?).
+
 ## 2026-12-15: Session 526, the Briar Heart's drops (towns 6, the Ruins' boss, part thirteen)
 
 **What changed**

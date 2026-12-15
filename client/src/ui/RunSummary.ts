@@ -10,12 +10,13 @@ export interface RunTally {
   stone: number;
   /** Grave silver (towns 2), the village's as lumber is. */
   graveSilver: number;
+  heartwood: number;
   /** Whether this browser opened the village the run set out from, and so kept its lumber and stone. */
   ownVillage: boolean;
 }
 
 export function newTally(): RunTally {
-  return { deepest: 0, floors: 0, banked: 0, lost: 0, coin: 0, lumber: 0, stone: 0, graveSilver: 0, ownVillage: false };
+  return { deepest: 0, floors: 0, banked: 0, lost: 0, coin: 0, lumber: 0, stone: 0, graveSilver: 0, heartwood: 0, ownVillage: false };
 }
 
 /**
@@ -45,7 +46,7 @@ export class RunSummary {
 
   show(t: RunTally): void {
     const row = (k: string, v: string, cls = '') => `<div class="run-summary-row ${cls}"><span>${k}</span><b>${v}</b></div>`;
-    const gains = `+${t.lumber} lumber  ·  +${t.stone} stone` + (t.graveSilver > 0 ? `  ·  +${t.graveSilver} grave silver` : '');
+    const gains = `+${t.lumber} lumber  ·  +${t.stone} stone` + (t.graveSilver > 0 ? `  ·  +${t.graveSilver} grave silver` : '') + (t.heartwood > 0 ? `  ·  +${t.heartwood} heartwood` : '');
     const village = t.ownVillage ? row('Your village', gains) : row('The host’s village', gains, 'muted');
     this.body.innerHTML =
       row('Deepest floor', t.floors ? `${t.deepest} of ${t.floors}` : `${t.deepest}`) +
