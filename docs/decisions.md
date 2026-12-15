@@ -7,6 +7,12 @@ answer here. Answered entries override the backlog.
 
 ## Pending
 
+### 2026-12-15: Towns 7, what ends Mossford's first three story dungeons (builder, Session 528)
+Towns 6 is built (Sessions 503 to 527: the Ruins' eight kinds, Rooted, the Briar Heart, its drops and heartwood). Towns 7 is "Mossford's story dungeons: four, the last ending on the boss, with heartwood drops", each opening in order, Mossford's Wren listing them in place of Hearthwick's. The fourth ends on the Briar Heart. Every story dungeon's last floor ends in a boss hall, and Hearthwick's first three end on a boss of their own (Gravehand, Grubnose, the Ossuary Mason); the Ruins have only the Heart and a named Thorn Warden elite. The four would be fixed-seed Druid Ruins runs after the Hollow Crown (levels about 12 to 20, 2, 3, 3 and 4 floors; names and blurbs proposed with the build, yours to change). What closes the first three:
+- **A.** **A named Thorn Warden hall:** each of the first three ends on a hall with a grown Thorn Warden (more health, its own name, an escort of the dungeon's theme: boars, cultists, treants), the Heart only in the fourth. About one session each beyond the dungeons' data, five or six in all. *(recommended: the Heart stays the payoff of the fourth, each dungeon still ends on someone, and it reuses a brain that is built)*
+- **B.** **The Briar Heart in all four,** woken stronger each time (difficulty 1, 1, 2, 2). The cheapest (two or three sessions), but the same fight four times.
+- **C.** **Three new small bosses** as Gravehand and the Mason were, each designed in `bosses.md` first. The richest, but about four sessions each and three more questions.
+
 ## Answered
 
 ### 2026-12-14: Towns 6, the Druid Ruins' boss (builder, Session 511)

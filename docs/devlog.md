@@ -2,6 +2,20 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-15: Session 528, towns 7 asked (Mossford's story dungeons)
+
+**What changed**
+
+- Asked in `decisions.md` Pending: what ends Mossford's first three story dungeons, the fourth ending on the Briar Heart. A, a named Thorn Warden hall with a themed escort, recommended; B, the Heart in all four, stronger each time; C, three new small bosses. No code.
+
+**Learned**
+
+- Every story run's last floor is a boss hall (`bossOf`), and an unknown story falls back to the Warden, so a Ruins story dungeon cannot ship without this answer: it would end on a Crypt boss.
+
+**Next**
+
+- Towns 7 on the answer: the four dungeons as `STORY` data by town, Mossford's Wren listing them, opened in order, the last lighting Mossford's seal (towns 8). Nothing else in After E1 is the builder's until then.
+
 ## 2026-12-15: Session 527, the Briar Heart's heartwood (towns 6, the Ruins' boss, part fourteen)
 
 **What changed**
