@@ -233,8 +233,8 @@ export function nearestTarget(state: SimState, e: EnemyState): PlayerState | nul
   }
   // The Bone Ring (H2) is the skirmisher: it darts past the blade for the archer and the mage.
   const backline = e.kind === 'boneRing' && state.players.some((p) => p.mode !== 'down' && !isHidden(state, p) && p.style !== 'sword');
-  // Grubnose's Pot-lid Crew (G2b) rush the mage while one stands.
-  const mage = e.kind === 'potlidCrew' && state.players.some((p) => p.mode !== 'down' && !isHidden(state, p) && p.style === 'staff');
+  // Grubnose's Pot-lid Crew (G2b) rush the mage while one stands; the Briar Heart's Bark Elder (towns 6) walks at them.
+  const mage = (e.kind === 'potlidCrew' || e.kind === 'barkElder') && state.players.some((p) => p.mode !== 'down' && !isHidden(state, p) && p.style === 'staff');
   let best: PlayerState | null = null;
   let bestD = Infinity;
   for (const p of state.players) {
@@ -752,7 +752,7 @@ function bruteBrain(state: SimState, world: World, e: EnemyState, target: Player
  */
 /** A shield's numbers: the Knight's, a Pot-lid Goblin's (E1i), or the Shieldbearer's. */
 export function shieldNumbers(e: { kind: EnemyKind }): typeof tuning.shieldbearer {
-  return e.kind === 'knight' || e.kind === 'banditCaptain' || e.kind === 'thornWarden' ? eliteNumbers(e) : e.kind === 'chieftain' ? tuning.chieftain : e.kind === 'potlid' ? tuning.potlid : e.kind === 'potlidCrew' ? tuning.potlidCrew : e.kind === 'banditGuard' ? tuning.banditGuard : e.kind === 'barkshield' ? tuning.barkshield : tuning.shieldbearer;
+  return e.kind === 'knight' || e.kind === 'banditCaptain' || e.kind === 'thornWarden' ? eliteNumbers(e) : e.kind === 'chieftain' ? tuning.chieftain : e.kind === 'potlid' ? tuning.potlid : e.kind === 'potlidCrew' ? tuning.potlidCrew : e.kind === 'banditGuard' ? tuning.banditGuard : e.kind === 'barkshield' ? tuning.barkshield : e.kind === 'barkElder' ? tuning.barkElder : tuning.shieldbearer;
 }
 
 function shieldBrain(state: SimState, world: World, e: EnemyState, target: PlayerState | null, edt: number): Intent {
@@ -2411,9 +2411,9 @@ function masonBrain(state: SimState, world: World, e: EnemyState, target: Player
 
 /**
  * The Briar Heart's phase 2 adds (towns 6; `docs/bosses.md` 2.6), one of each weakness: the Stone-singer
- * (warded) first. The Bark Elder (armoured) and the Thornling knot (melee's) join the list as they are built.
+ * (warded) first, then the Bark Elder (armoured). The Thornling knot (melee's) joins the list once built.
  */
-export const HEART_ADDS: readonly EnemyKind[] = ['stoneSinger'];
+export const HEART_ADDS: readonly EnemyKind[] = ['stoneSinger', 'barkElder'];
 
 /** How many of the Heart's adds come: one a hero there (a solo hero one, a duo two), up to the list. */
 export function heartAdds(state: SimState): number {
@@ -2949,6 +2949,8 @@ function attackCooldown(e: EnemyState): number {
       return tuning.banditGuard.attackCooldownMs / 1000;
     case 'barkshield':
       return tuning.barkshield.attackCooldownMs / 1000;
+    case 'barkElder':
+      return tuning.barkElder.attackCooldownMs / 1000;
     case 'hound':
       return tuning.hound.cooldownMs / 1000;
     case 'rats':

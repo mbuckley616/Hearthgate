@@ -101,6 +101,8 @@ export const KIND_ROLE: Record<EnemyKind, EnemyRole> = {
   groveSpeaker: 'leader',
   // The Briar Heart's Stone-singer (towns 6, phase 2): a Crownbearer's caster, warded.
   stoneSinger: 'caster',
+  // And its Bark Elder (phase 2): a Barkshield grown old on the Shieldbearer's brain, armoured.
+  barkElder: 'shield',
   // The Ruins' boss (towns 6, Michael's A, 14 Dec): the Briar Heart, rooted at its hall's centre.
   briarHeart: 'boss',
   // And a bandit archer on the Skeleton Archer's.
@@ -219,6 +221,7 @@ export function attackType(e: { kind: EnemyKind; attack: string }): DamageType {
     case 'potlidCrew':
     case 'banditGuard':
     case 'barkshield':
+    case 'barkElder':
     case 'warPig':
       return 'blunt';
     case 'chanter':
@@ -267,7 +270,7 @@ export function telegraphTell(e: { kind: EnemyKind; attack: string; armour?: num
  */
 export type AddWeakness = 'armoured' | 'warded';
 
-export const ADD_WEAKNESS: Partial<Record<EnemyKind, AddWeakness>> = { ironRing: 'armoured', silverRing: 'warded', mortarGuard: 'armoured', chanter: 'warded', crownbearer: 'warded', cantor: 'warded', stoneSinger: 'warded', nestSlinger: 'warded', potlidCrew: 'armoured' };
+export const ADD_WEAKNESS: Partial<Record<EnemyKind, AddWeakness>> = { ironRing: 'armoured', silverRing: 'warded', mortarGuard: 'armoured', chanter: 'warded', crownbearer: 'warded', cantor: 'warded', stoneSinger: 'warded', barkElder: 'armoured', nestSlinger: 'warded', potlidCrew: 'armoured' };
 
 const WEAK_STYLE: Record<AddWeakness, Style> = { armoured: 'staff', warded: 'bow' };
 
@@ -337,6 +340,7 @@ const CRYPT_NAMES: Record<EnemyKind, Dressing> = {
   thornWarden: { name: 'Thorn Warden', plural: 'Thorn Wardens' },
   groveSpeaker: { name: 'Grove Speaker', plural: 'Grove Speakers' },
   stoneSinger: { name: 'Stone-singer', plural: 'Stone-singers' },
+  barkElder: { name: 'Bark Elder', plural: 'Bark Elders' },
   briarHeart: { name: 'The Briar Heart', plural: 'The Briar Heart' },
 };
 
@@ -365,7 +369,7 @@ export const ROOM_KINDS: Partial<Record<DungeonType, Partial<Record<EnemyKind, E
 export const GOBLINS: ReadonlySet<EnemyKind> = new Set<EnemyKind>(['cutter', 'slinger', 'potlid', 'warPig', 'shaman', 'ogre', 'packLeader', 'chieftain', 'nestSlinger', 'potlidCrew']);
 
 /** The Druid Ruins' growing things and their folk (towns 6): not bones, so no Bone Priest raises one. */
-export const RUIN_FOLK: ReadonlySet<EnemyKind> = new Set<EnemyKind>(['thornling', 'briarSpitter', 'barkshield', 'tuskedBoar', 'rootedCultist', 'mossbackTreant', 'thornWarden', 'groveSpeaker', 'stoneSinger']);
+export const RUIN_FOLK: ReadonlySet<EnemyKind> = new Set<EnemyKind>(['thornling', 'briarSpitter', 'barkshield', 'tuskedBoar', 'rootedCultist', 'mossbackTreant', 'thornWarden', 'groveSpeaker', 'stoneSinger', 'barkElder']);
 
 /**
  * The road's band (towns 3: "Wolves, an ogre, bandits"): an ambush clearing's composer kinds swapped

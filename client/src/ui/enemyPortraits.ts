@@ -42,6 +42,7 @@ const KIND_FLESH: Partial<Record<EnemyKind, Flesh>> = {
   thornling: { A: '#5e7a2e', B: '#4a3a22', C: '#e0a030', D: '#6e9a32' },
   briarSpitter: { A: '#5e7a2e', B: '#4a3a22', C: '#c8504a', D: '#7aa83a' },
   barkshield: { A: '#5e7a2e', B: '#5a4028', C: '#e0a030', D: '#3e2c1a' },
+  barkElder: { A: '#6a7a5a', B: '#5a5448', C: '#e0a030', D: '#3a3630' },
   tuskedBoar: { A: '#3a2c22', B: '#2a1e16', C: '#ffb040', D: '#eee4cc' },
   rootedCultist: { A: '#b89a78', B: '#4a3a22', C: '#b070ff', D: '#6e9a32' },
   mossbackTreant: { A: '#5a4632', B: '#3e2e1e', C: '#ffb040', D: '#6e9a32' },

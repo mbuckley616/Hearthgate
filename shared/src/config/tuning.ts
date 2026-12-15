@@ -2786,6 +2786,36 @@ export const tuning = {
   },
 
   /**
+   * A Bark Elder (towns 6, the Briar Heart's phase 2 add; `docs/bosses.md` 2.6): a Barkshield grown old,
+   * plated in bark, on the Shieldbearer's brain. Armoured (a blade does little, a staff full: the mage's
+   * job), it walks at the mage first while one stands, as the Pot-lid Crew does: slower and heavier than
+   * a Barkshield, its slab as broad, harder to shove.
+   */
+  barkElder: {
+    maxHp: 170,
+    maxPoise: 18,
+    radius: 0.55,
+    height: 1.95,
+    moveSpeed: 2,
+    turnRateDeg: 110,
+    windupTurnRateDeg: 40,
+    attackRange: 2,
+    telegraphMs: 820,
+    bashReach: 2.8,
+    bashArcDeg: 46,
+    bashDamage: 16,
+    bashPush: 2.6,
+    bashActiveMs: 170,
+    recoveryMs: 1000,
+    attackCooldownMs: 1700,
+    guardArcDeg: 150,
+    guardBreakMs: 3000,
+    spawnMs: 900,
+    deathMs: 1800,
+    knockbackTaken: 0.3,
+  },
+
+  /**
    * A Stone-singer (towns 6, the Briar Heart's phase 2 add; `docs/bosses.md` 2.6): the Grove Speaker's
    * figure, warded (arrows 1.5x, spells turned aside): the archer's job. It keeps `keepDistance` from
    * the heroes and, while its Heart stands, channels a violet circle at its own feet for `channelMs`,
@@ -5230,6 +5260,8 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'briarHeart.seedEveryMs': [1000, 30000, 250],
   'briarHeart.phase2At': [0, 1, 0.05],
   'briarHeart.mendPerS': [0, 0.05, 0.0025],
+  'barkElder.maxHp': [20, 1000, 10],
+  'barkElder.bashDamage': [0, 60, 1],
   'stoneSinger.maxHp': [20, 1000, 10],
   'stoneSinger.channelMs': [500, 15000, 100],
   'stoneSinger.cooldownMs': [0, 10000, 100],
@@ -6007,7 +6039,7 @@ export function abilityTiming(kind: AbilityKind): { windup: number; active: numb
   return { windup: ms('WindupMs'), active, recovery: ms('RecoveryMs'), cooldown: ms('CooldownMs') };
 }
 
-export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher' | 'banditGuard' | 'banditCaptain' | 'hedgeWitch' | 'hornblower' | 'thornling' | 'briarSpitter' | 'barkshield' | 'tuskedBoar' | 'rootedCultist' | 'mossbackTreant' | 'thornWarden' | 'groveSpeaker' | 'briarHeart' | 'stoneSinger';
+export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher' | 'banditGuard' | 'banditCaptain' | 'hedgeWitch' | 'hornblower' | 'thornling' | 'briarSpitter' | 'barkshield' | 'tuskedBoar' | 'rootedCultist' | 'mossbackTreant' | 'thornWarden' | 'groveSpeaker' | 'briarHeart' | 'stoneSinger' | 'barkElder';
 
 /** Stats every enemy kind has, read from its tuning section. */
 export interface EnemyStats {

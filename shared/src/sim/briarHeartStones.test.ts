@@ -4,7 +4,7 @@ import { arena, buildWorld } from '../level/arena';
 import { barkOpen } from './briarHeart';
 import { damageEnemy, type HitSpec } from './combat';
 import { addPlayer, type Loadout } from './coop';
-import { HEART_ADDS, brainFor, createEnemy, heartAdds } from './enemies';
+import { HEART_ADDS, brainFor, createEnemy, heartAdds, nearestTarget } from './enemies';
 import { emptyMods } from './gear';
 import { ADD_WEAKNESS, RUIN_FOLK, roleOf } from './roles';
 import { idleCommand, type EnemyState, type SimState } from './types';
@@ -35,7 +35,7 @@ function scene(heroAt = 14) {
   const step = (n: number) => {
     for (let i = 0; i < n; i++) {
       place();
-      for (const e of s.enemies) if (e.kind === 'stoneSinger') keep.add(e);
+      for (const e of s.enemies) if (e.kind === 'stoneSinger' || e.kind === 'barkElder') keep.add(e);
       s.enemies = s.enemies.filter((e) => keep.has(e));
       stepSim(s, { p1: { ...idleCommand(), aimX: 0, aimZ: -1 } }, 1 / 60, world);
     }
@@ -138,5 +138,44 @@ describe('the Briar Heart (towns 6), phase 2: the stones wake', () => {
     h.ai = 'dead';
     step(2);
     expect(g.ai).not.toBe('chant');
+  });
+
+  it('a duo gets a Stone-singer and a Bark Elder', () => {
+    const { s, h, step } = scene();
+    addPlayer(s, world, 'p2', loadout, false);
+    expect(heartAdds(s)).toBe(2);
+    h.hp = h.maxHp * (tuning.briarHeart.phase2At - 0.01);
+    step(Math.ceil((tuning.briarHeart.roarMs / 1000) * 60) + 4);
+    expect(s.enemies.filter((e) => e.kind !== 'briarHeart').map((e) => e.kind).sort()).toEqual(['barkElder', 'stoneSinger']);
+  });
+
+  it('the Bark Elder is an armoured shield of the Ruins that walks at the mage', () => {
+    expect(roleOf('barkElder')).toBe('shield');
+    expect(ADD_WEAKNESS.barkElder).toBe('armoured');
+    expect(RUIN_FOLK.has('barkElder')).toBe(true);
+    expect(HEART_ADDS).toEqual(['stoneSinger', 'barkElder']);
+    const { s, h, p } = scene();
+    const mage = addPlayer(s, world, 'p2', loadout, false);
+    const elder = createEnemy(s, world, 'barkElder', h.x + 6, h.z, 0);
+    // The sword hero 2 m off, the mage 8 m: it means the mage all the same, while one stands.
+    Object.assign(p, { x: elder.x + 2, z: elder.z, style: 'sword' });
+    Object.assign(mage, { x: elder.x - 8, z: elder.z, style: 'staff' });
+    expect(nearestTarget(s, elder)?.id).toBe('p2');
+    mage.mode = 'down';
+    expect(nearestTarget(s, elder)?.id).toBe('p1');
+  });
+
+  it('the Bark Elder is the mage’s job: a blade does little, a spell full', () => {
+    const { s, h } = scene();
+    const elder = createEnemy(s, world, 'barkElder', h.x + 6, h.z, 0);
+    // Facing away from the blow (a push along its facing comes from behind), so its slab does not take it.
+    Object.assign(elder, { ai: 'chase', yaw: 0 });
+    const back = (style: HitSpec['style']): HitSpec => ({ ...hit(style), dirX: 0, dirZ: 1 });
+    const hp = elder.hp;
+    damageEnemy(s, elder, back('staff'));
+    expect(hp - elder.hp).toBeCloseTo(10, 5);
+    const mid = elder.hp;
+    damageEnemy(s, elder, back('sword'));
+    expect(mid - elder.hp).toBeCloseTo(10 * tuning.bosses.armourTaken, 5);
   });
 });

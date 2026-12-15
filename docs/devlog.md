@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-15: Session 520, the Briar Heart's Bark Elder (towns 6, the Ruins' boss, part seven)
+
+**What changed**
+
+- The Bark Elder (`barkElder`, `bosses.md` 2.6), the Heart's second phase 2 add: a Barkshield grown old on the Shieldbearer's brain, armoured (a blade lands at 0.35, a spell full: the mage's job), 170 health, slower (2 m/s) and heavier than a Barkshield, its slab as broad (150°), a 16 blunt bash. It walks at the mage first while one stands, as Grubnose's Pot-lid Crew do (`nearestTarget`).
+- `HEART_ADDS` is now the Stone-singer and the Bark Elder: a duo at the Heart's 60% gets both, a lone hero the singer.
+- Its look: the Barkshield's figure 1.3 times the rig, its greens and browns gone grey-green with lichen (`ageBark`); colourful, with a portrait. On the panel: its health and bash.
+- Gate: `briarHeartStones.test.ts`, three more: a duo gets a Stone-singer and a Bark Elder; an armoured shield of the Ruins that means the mage 8 m off over a sword hero 2 m off, and the sword hero once the mage is down; a blade at 0.35 and a spell full from behind its slab.
+
+**Learned**
+
+- The Pot-lid Crew's rush at the mage is a target rule in `nearestTarget`, not its brain, so any kind can take it by name.
+
+**Next**
+
+- The Briar Heart, part eight: the Thornling knot (three quick Thornlings that run at the archer, weak to melee), so a trio gets all three adds; the bramble walls behind each ring; uprooted at 30%; the drops. jump: briar-stones (a lone hero sees the Stone-singer; the Bark Elder comes for a duo).
+
 ## 2026-12-15: Session 519, a jump onto the Briar Heart's phase 2 (towns 6, the Ruins' boss, part six)
 
 **What changed**
