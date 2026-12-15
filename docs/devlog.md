@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-15: Session 526, the Briar Heart's drops (towns 6, the Ruins' boss, part thirteen)
+
+**What changed**
+
+- The Briar Heart's signature drops (`docs/bosses.md` 2.6), one a hero by the job they did most, laid where it falls as the other bosses' are (`SIGNATURES.briarHeart`):
+  - **Heartwood Tower** (the tank's, for lashes taken on a guard): resists edge, 20% off every lash. A steel kiteshield: the catalogue has no tower shape and no wooden shield.
+  - **Rootbreaker Boots** (the mage's, for breaking the Bark Elder's plate): leather boots; a root holds their wearer half as long (`rooted.rootbreakerScale` 0.5, on the panel), Root rings, Rooted Cultists and all.
+  - **Pruning Bow** (the archer's, for breaking the Stone-singers' channel): a heartwood shortbow, a bane (1.25x, `bosses.baneMult`) to the Heart and every Ruins kind (`RUIN_FOLK`), anywhere.
+- `rootBreak` is a new signature and mod: on boots only, checked by `readGearItem` and `readLoadout` like the others.
+- Gate: `briarHeartDrops.test.ts`, five: each job offered its piece; each piece the slot it promises and read back whole by the server, the boots' property refused off boots; the Tower 20% off edge and nothing off blunt; the Boots' wearer rooted 0.75 s for 1.5; the Bow 1.25x on the Heart, a Thornling, a Treant, a Stone-singer and a Bark Elder and 1x on a skeleton and a goblin. check 1009 green, test:net 308 green.
+
+**Learned**
+
+- The King's bane already reached past its own kind (his Knights), so the Pruning Bow's reach to the Ruins' folk is one more line in `baneMult`, no new mod.
+
+**Next**
+
+- The Briar Heart, part fourteen: the handful of heartwood in its chest (Mossford's material, as the Crypt bosses pay grave silver on the bank). Then the Ruins' story dungeons (towns 7). jump: briar-uprooted (do the three pieces show and does the right one stand for each hero?).
+
 ## 2026-12-15: Session 525, a jump onto the uprooted Heart (towns 6, the Ruins' boss, part twelve)
 
 **What changed**

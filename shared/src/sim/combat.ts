@@ -6,7 +6,7 @@ import { abilityTiming, enemyStats, STYLES, tuning, type Style, type WeaponFamil
 import { heroLevel, heroXp, levelFor, xpForLevel } from './gear';
 import { damageTakenMult, familyOf, focused } from './talents';
 import type { Combo, DamageType, EnemyState, HeroHit, PlayerState, SimState } from './types';
-import { ADD_WEAKNESS, GOBLINS, eliteNumbers, roleOf } from './roles';
+import { ADD_WEAKNESS, GOBLINS, RUIN_FOLK, eliteNumbers, roleOf } from './roles';
 import { jobFor, noteJob } from './signatures';
 import { pilferOn, spillSack } from './pilfer';
 import { spendStamina } from './stamina';
@@ -148,13 +148,15 @@ function resists(p: PlayerState, hit: HeroHit): boolean {
 
 /**
  * A bane weapon's multiplier on its boss's kind (B6), or 1. The King's (Kingsbane, K1) is a bane to
- * his Knights too, while he is on the floor: the ones he raised and the ones that guard his hall.
+ * his Knights too, while he is on the floor: the ones he raised and the ones that guard his hall. The
+ * Briar Heart's (the Pruning Bow) is a bane to every Ruins kind, its adds and the Ruins' own, anywhere.
  */
 function baneMult(state: SimState, hero: PlayerState | undefined, e: EnemyState): number {
   const bane = hero?.mods.bane;
   if (!bane) return 1;
   const his = bane === 'king' && e.kind === 'knight' && state.enemies.some((o) => o.kind === 'king');
-  return bane === e.kind || his ? tuning.bosses.baneMult : 1;
+  const grove = bane === 'briarHeart' && RUIN_FOLK.has(e.kind);
+  return bane === e.kind || his || grove ? tuning.bosses.baneMult : 1;
 }
 
 /**

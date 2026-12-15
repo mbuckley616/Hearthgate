@@ -1059,6 +1059,8 @@ export const tuning = {
    */
   rooted: {
     durationS: 1.5,
+    /** The Briar Heart's Rootbreaker Boots (`docs/bosses.md` 2.6): the share of a root their wearer is held. */
+    rootbreakerScale: 0.5,
   },
 
   chill: {
@@ -4919,6 +4921,7 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'chill.slow': [0, 0.9, 0.01],
   'chill.durationS': [0, 10, 0.1],
   'rooted.durationS': [0, 6, 0.1],
+  'rooted.rootbreakerScale': [0, 1, 0.05],
   'traps.spikeCycleS': [1.5, 8, 0.1],
   'traps.spikeWarnS': [0.3, 3, 0.05],
   'traps.spikeUpS': [0.2, 3, 0.05],

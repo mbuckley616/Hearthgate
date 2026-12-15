@@ -92,6 +92,8 @@ export interface Mods {
   goblinArrows?: boolean;
   /** An amulet that takes charges without a stagger (G3b, Grubnose's Horn): `grubnose.hornCharges` a floor. */
   hornCharges?: boolean;
+  /** Boots a root lets go of sooner (the Briar Heart's Rootbreaker Boots): `rooted.rootbreakerScale`. */
+  rootBreak?: boolean;
 }
 
 export function emptyMods(): Mods {
