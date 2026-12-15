@@ -2,6 +2,22 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-15: Session 519, a jump onto the Briar Heart's phase 2 (towns 6, the Ruins' boss, part six)
+
+**What changed**
+
+- `FloorSpec.bossHp` (and `JumpPoint.bossHp`, carried by `FloorRules` as `heights` is): the share of its health a floor's boss wakes with, only a jump's. Its brain takes the phase from there, so a jump can open on a boss's later phase without dealing the first share.
+- New jump `briar-stones`: `briar-heart`'s hall (Ruins seed 1001, floor 3 of 3, the party at the door, a level 8 knight with a bow and a staff henchman) with the Heart woken at 61%, so the party's first blows bring the roar ("The stones wake") and the Stone-singer.
+- Gate: `jumps.test.ts`: the jump's hall is the Heart's (the boss table), it wakes at 0.61, and with the hero 6 m off and the henchmen fighting it roars and a Stone-singer stands within 40 s. test:net green, 304.
+
+**Learned**
+
+- A boss's events are taken off the sim by the host each tick, so a jump test watching `rules.host.sim.events` after `tick()` sees none; the boss's `ai` (`roar`) is the thing to watch.
+
+**Next**
+
+- The Briar Heart, part seven: the Bark Elder (armoured, walks at the mage) and the Thornling knot (three quick Thornlings at the archer), the bramble walls behind each ring; uprooted at 30%; the drops. jump: briar-stones (does the Stone-singer read as the one to shoot first, with the Heart mending while it sings?).
+
 ## 2026-12-15: Session 518, the Briar Heart's stones wake and its Stone-singer (towns 6, the Ruins' boss, part five)
 
 **What changed**

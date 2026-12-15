@@ -45,6 +45,8 @@ export interface JumpPoint {
   start?: FloorSpec['start'];
   /** A room with height on that floor (`FloorSpec.heights`, dungeon scale 5): only a jump makes one until rooms with height ship. */
   heights?: FloorSpec['heights'];
+  /** The share of its health the floor's boss wakes with (`FloorSpec.bossHp`): a jump onto a later phase. Full when absent. */
+  bossHp?: number;
   /** A stretch of road instead of the run's dungeon floor (`FloorSpec.road`, towns 3); since towns 4 a road jump's run names its road too. */
   road?: true;
   hero: JumpHero;
@@ -156,6 +158,20 @@ export const JUMPS: readonly JumpPoint[] = [
     run: { seed: 1001, floors: 3, size: 'medium', difficulty: 1, type: 'druidRuins', level: 8 },
     floor: 3,
     start: 'exit',
+    hero: KNIGHT(8, 'iron'),
+    henchmen: [{ style: 'bow', level: 8 }, { style: 'staff', level: 8 }],
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
+    id: 'briar-stones',
+    name: "The Briar Heart's stones wake",
+    question: 'At 60% the stones wake and a Stone-singer mends the Heart and holds its bark shut: does the singer read as the one to shoot first?',
+    // Towns 6: the Heart's phase 2 (Session 518), the hall of `briar-heart` with the Heart woken at 61%,
+    // so its first blow brings the roar and the Stone-singer at once.
+    run: { seed: 1001, floors: 3, size: 'medium', difficulty: 1, type: 'druidRuins', level: 8 },
+    floor: 3,
+    start: 'exit',
+    bossHp: 0.61,
     hero: KNIGHT(8, 'iron'),
     henchmen: [{ style: 'bow', level: 8 }, { style: 'staff', level: 8 }],
     demo: WALK_IN_AND_FIGHT,

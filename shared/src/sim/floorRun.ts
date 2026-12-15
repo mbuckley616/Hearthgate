@@ -449,7 +449,10 @@ function startRoomFight(state: SimState, world: World, room: PieceInfo): void {
   const boss = room.kind === 'boss';
   if (boss) {
     const c = { x: (room.inner.minX + room.inner.maxX) / 2, z: (room.inner.minZ + room.inner.maxZ) / 2 };
-    const e = createEnemy(state, world, bossOf(world.level.dungeon!.def.spec.story, world.level.dungeon!.def.spec.type), c.x, c.z, 0);
+    const spec = world.level.dungeon!.def.spec;
+    const e = createEnemy(state, world, bossOf(spec.story, spec.type), c.x, c.z, 0);
+    // A jump onto a boss's later phase (jump-ins): it wakes already that hurt, and its brain takes the phase from there.
+    if (spec.bossHp !== undefined) e.hp = e.maxHp * Math.min(1, Math.max(0.01, spec.bossHp));
     r.bossId = e.id;
     r.waveSize = 1;
   } else {
