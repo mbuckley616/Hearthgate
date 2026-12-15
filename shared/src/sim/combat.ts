@@ -90,7 +90,7 @@ const ATTACKING = new Set(['windup', 'slash1', 'between', 'slash2', 'aim', 'shoo
 
 /** Light enemies flinch and get knocked out of their attacks; brutes and the Warden only stagger. */
 function isLight(e: EnemyState): boolean {
-  return e.kind === 'grunt' || e.kind === 'archer' || e.kind === 'cutter' || e.kind === 'ghoul' || e.kind === 'bandit' || e.kind === 'thornling' || e.kind === 'briarSpitter' || e.kind === 'banditArcher' || e.kind === 'cultist' || e.kind === 'slinger' || e.kind === 'nestSlinger';
+  return e.kind === 'grunt' || e.kind === 'archer' || e.kind === 'cutter' || e.kind === 'ghoul' || e.kind === 'bandit' || e.kind === 'thornling' || e.kind === 'knotling' || e.kind === 'briarSpitter' || e.kind === 'banditArcher' || e.kind === 'cultist' || e.kind === 'slinger' || e.kind === 'nestSlinger';
 }
 
 /**
@@ -315,8 +315,8 @@ export function damageEnemy(state: SimState, e: EnemyState, hit: HitSpec): boole
     push = 0;
   } else if (!staggered) {
     e.poise -= hit.poise * (1 + poiseBonus);
-    // A Barrow Skirmisher (W1) is the blade's job: any melee blow that lands staggers it.
-    if (e.kind === 'skirmisher' && hero && !hit.projectile && !hit.dot) e.poise = 0;
+    // A Barrow Skirmisher (W1) is the blade's job: any melee blow that lands staggers it. The Briar Heart's Thornling knot too (towns 6).
+    if ((e.kind === 'skirmisher' || e.kind === 'knotling') && hero && !hit.projectile && !hit.dot) e.poise = 0;
     // A roar is a commitment: it can't be staggered out of (poise still drains).
     if (e.poise <= 0 && e.ai !== 'roar') {
       staggerEnemy(state, e);

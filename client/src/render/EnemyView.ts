@@ -40,7 +40,7 @@ const DIMS: Dims = {
 };
 
 /** Model scale per kind: the rig is goblin-sized, so heights match the sim's body heights. */
-const SCALE: Record<EnemyKind, number> = { grunt: 1, archer: 1, brute: 1.45, warden: 1.95, shieldbearer: 1.05, hound: 1, priest: 1.05, knight: 1.2, wraith: 1.05, king: 1.6, gravehand: 1.5, ironRing: 1, silverRing: 1, boneRing: 1, mason: 2.15, wardstone: 1, mortarGuard: 1.15, chanter: 1.05, crownbearer: 1.05, cantor: 1.1, skirmisher: 0.95, cutter: 0.78, slinger: 0.78, potlid: 0.82, warPig: 1.15, shaman: 0.8, ogre: 1.6, packLeader: 0.86, chieftain: 1, grubnose: 1.7, nestSlinger: 0.78, potlidCrew: 0.82, lootPile: 1, ghoul: 0.98, cultist: 1, rats: 1, wolf: 1, bandit: 1.02, banditArcher: 1.02, banditGuard: 1.08, banditCaptain: 1.12, hedgeWitch: 1, hornblower: 1.02, thornling: 0.85, briarSpitter: 0.9, barkshield: 1.08, barkElder: 1.3, tuskedBoar: 1.08, rootedCultist: 1.02, mossbackTreant: 1.65, thornWarden: 1.22, groveSpeaker: 1.06, stoneSinger: 1.06, briarHeart: 2.4 };
+const SCALE: Record<EnemyKind, number> = { grunt: 1, archer: 1, brute: 1.45, warden: 1.95, shieldbearer: 1.05, hound: 1, priest: 1.05, knight: 1.2, wraith: 1.05, king: 1.6, gravehand: 1.5, ironRing: 1, silverRing: 1, boneRing: 1, mason: 2.15, wardstone: 1, mortarGuard: 1.15, chanter: 1.05, crownbearer: 1.05, cantor: 1.1, skirmisher: 0.95, cutter: 0.78, slinger: 0.78, potlid: 0.82, warPig: 1.15, shaman: 0.8, ogre: 1.6, packLeader: 0.86, chieftain: 1, grubnose: 1.7, nestSlinger: 0.78, potlidCrew: 0.82, lootPile: 1, ghoul: 0.98, cultist: 1, rats: 1, wolf: 1, bandit: 1.02, banditArcher: 1.02, banditGuard: 1.08, banditCaptain: 1.12, hedgeWitch: 1, hornblower: 1.02, thornling: 0.85, knotling: 0.85, briarSpitter: 0.9, barkshield: 1.08, barkElder: 1.3, tuskedBoar: 1.08, rootedCultist: 1.02, mossbackTreant: 1.65, thornWarden: 1.22, groveSpeaker: 1.06, stoneSinger: 1.06, briarHeart: 2.4 };
 
 const BASE: UpperPose = {
   handYaw: -35,
@@ -210,6 +210,7 @@ const POSES: Record<EnemyKind, Record<string, UpperPose>> = {
   briarHeart: {},
   // A Thornling (towns 6) lashes as a Skeleton Warrior swings.
   thornling: {},
+  knotling: {},
   // And a Briar Spitter aims and lobs as a Skeleton Archer draws.
   briarSpitter: {},
   // And a Barkshield braces and bashes as a Shieldbearer does.
@@ -235,6 +236,7 @@ POSES.groveSpeaker = POSES.priest;
 POSES.stoneSinger = POSES.priest;
 POSES.briarHeart = POSES.mason;
 POSES.thornling = POSES.grunt;
+POSES.knotling = POSES.grunt;
 POSES.briarSpitter = POSES.archer;
 POSES.barkshield = POSES.shieldbearer;
 POSES.barkElder = POSES.shieldbearer;
@@ -369,7 +371,7 @@ export class EnemyView {
     }
     if (kind === 'cutter' || kind === 'slinger' || kind === 'nestSlinger' || kind === 'potlid' || kind === 'potlidCrew' || kind === 'shaman' || kind === 'packLeader' || kind === 'chieftain') this.dressGoblin(mat, mesh, kind === 'slinger' || kind === 'nestSlinger', kind === 'shaman');
     if (kind === 'ghoul') this.dressGhoul(mat, mesh);
-    if (kind === 'thornling' || kind === 'briarSpitter' || kind === 'barkshield' || kind === 'thornWarden' || kind === 'barkElder') this.dressThornling(mat, mesh, kind === 'briarSpitter', kind === 'barkshield' || kind === 'thornWarden' || kind === 'barkElder');
+    if (kind === 'thornling' || kind === 'knotling' || kind === 'briarSpitter' || kind === 'barkshield' || kind === 'thornWarden' || kind === 'barkElder') this.dressThornling(mat, mesh, kind === 'briarSpitter', kind === 'barkshield' || kind === 'thornWarden' || kind === 'barkElder');
     // A Bark Elder (towns 6): a Barkshield grown old, its bark grey with age and lichen.
     if (kind === 'barkElder') this.ageBark();
     if (kind === 'thornWarden') this.dressThornWarden(mat, mesh);
@@ -1675,7 +1677,7 @@ export class EnemyView {
     // Hit reaction: white flash, and a flinch on light enemies (a small rock on big ones).
     if (curr.lastHitAt !== this.lastHitAt) {
       this.lastHitAt = curr.lastHitAt;
-      this.flinch = curr.kind === 'grunt' || curr.kind === 'archer' || curr.kind === 'skirmisher' || curr.kind === 'cutter' || curr.kind === 'ghoul' || curr.kind === 'bandit' || curr.kind === 'thornling' || curr.kind === 'briarSpitter' || curr.kind === 'banditArcher' || curr.kind === 'cultist' || curr.kind === 'slinger' || curr.kind === 'nestSlinger' || curr.kind === 'shaman' ? 1 : 0.25;
+      this.flinch = curr.kind === 'grunt' || curr.kind === 'archer' || curr.kind === 'skirmisher' || curr.kind === 'cutter' || curr.kind === 'ghoul' || curr.kind === 'bandit' || curr.kind === 'thornling' || curr.kind === 'knotling' || curr.kind === 'briarSpitter' || curr.kind === 'banditArcher' || curr.kind === 'cultist' || curr.kind === 'slinger' || curr.kind === 'nestSlinger' || curr.kind === 'shaman' ? 1 : 0.25;
       this.flinchSide = Math.random() < 0.5 ? -1 : 1;
     }
     this.flinch *= Math.exp(-9 * dt);
@@ -1876,7 +1878,7 @@ export class EnemyView {
       lean: guard.lean + run * 8,
     });
     const out = { ...guard };
-    const g = e.kind === 'cutter' ? tuning.cutter : e.kind === 'ghoul' ? tuning.ghoul : e.kind === 'bandit' ? tuning.bandit : e.kind === 'thornling' ? tuning.thornling : tuning.grunt;
+    const g = e.kind === 'cutter' ? tuning.cutter : e.kind === 'ghoul' ? tuning.ghoul : e.kind === 'bandit' ? tuning.bandit : e.kind === 'thornling' ? tuning.thornling : e.kind === 'knotling' ? tuning.knotling : tuning.grunt;
     const into = (a: UpperPose, b: UpperPose, u: number, ease = easeInOut) => lerpPose(a, b, ease(clamp01(u)), out);
     switch (e.ai) {
       case 'stagger':
@@ -1892,6 +1894,7 @@ export class EnemyView {
       case 'ghoul':
       case 'bandit':
       case 'thornling':
+      case 'knotling':
         switch (e.ai) {
           case 'windup': {
             // Rise into the raised pose over the first 60%, then hold with a tremble.
@@ -2139,7 +2142,7 @@ export function windupProgress(e: EnemyState): number {
   switch (e.ai) {
     case 'windup':
       if (e.kind === 'king') return clamp01(t / (((e.chain ? tuning.king.stringNextMs : tuning.king.stringTelegraphMs) * kingPace(e).teleScale) / 1000));
-      return clamp01(t / ((e.kind === 'shieldbearer' || e.kind === 'mortarGuard' || e.kind === 'potlid' || e.kind === 'potlidCrew' || e.kind === 'banditGuard' || e.kind === 'barkshield' || e.kind === 'barkElder' || e.kind === 'chieftain' || e.kind === 'banditCaptain' || e.kind === 'thornWarden' ? shieldNumbers(e).telegraphMs : e.kind === 'knight' ? tuning.knight.telegraphMs : e.kind === 'cutter' ? tuning.cutter.telegraphMs : e.kind === 'ghoul' ? tuning.ghoul.telegraphMs : e.kind === 'bandit' ? tuning.bandit.telegraphMs : e.kind === 'thornling' ? tuning.thornling.telegraphMs : tuning.grunt.telegraphMs) / 1000));
+      return clamp01(t / ((e.kind === 'shieldbearer' || e.kind === 'mortarGuard' || e.kind === 'potlid' || e.kind === 'potlidCrew' || e.kind === 'banditGuard' || e.kind === 'barkshield' || e.kind === 'barkElder' || e.kind === 'chieftain' || e.kind === 'banditCaptain' || e.kind === 'thornWarden' ? shieldNumbers(e).telegraphMs : e.kind === 'knight' ? tuning.knight.telegraphMs : e.kind === 'cutter' ? tuning.cutter.telegraphMs : e.kind === 'ghoul' ? tuning.ghoul.telegraphMs : e.kind === 'bandit' ? tuning.bandit.telegraphMs : e.kind === 'thornling' ? tuning.thornling.telegraphMs : e.kind === 'knotling' ? tuning.knotling.telegraphMs : tuning.grunt.telegraphMs) / 1000));
     case 'aim':
       return clamp01(t / ((e.kind === 'skirmisher' ? tuning.skirmisher.aimMs : e.kind === 'slinger' ? tuning.slinger.aimMs : e.kind === 'nestSlinger' ? tuning.nestSlinger.aimMs : e.kind === 'cultist' ? tuning.cultist.aimMs : e.kind === 'banditArcher' ? tuning.banditArcher.aimMs : e.kind === 'briarSpitter' ? tuning.briarSpitter.aimMs : e.kind === 'grubnose' ? tuning.grubnose.aimMs : tuning.archer.aimMs) / 1000));
     case 'slamWindup':

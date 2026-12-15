@@ -103,6 +103,8 @@ export const KIND_ROLE: Record<EnemyKind, EnemyRole> = {
   stoneSinger: 'caster',
   // And its Bark Elder (phase 2): a Barkshield grown old on the Shieldbearer's brain, armoured.
   barkElder: 'shield',
+  // And its Thornling knot (phase 2): quicker Thornlings on the Skeleton Warrior's brain, the blade's job.
+  knotling: 'fodder',
   // The Ruins' boss (towns 6, Michael's A, 14 Dec): the Briar Heart, rooted at its hall's centre.
   briarHeart: 'boss',
   // And a bandit archer on the Skeleton Archer's.
@@ -176,6 +178,7 @@ export function attackType(e: { kind: EnemyKind; attack: string }): DamageType {
     case 'wolf':
     case 'bandit':
     case 'thornling':
+    case 'knotling':
     case 'cutter':
     case 'ghoul':
       return 'edge';
@@ -341,6 +344,7 @@ const CRYPT_NAMES: Record<EnemyKind, Dressing> = {
   groveSpeaker: { name: 'Grove Speaker', plural: 'Grove Speakers' },
   stoneSinger: { name: 'Stone-singer', plural: 'Stone-singers' },
   barkElder: { name: 'Bark Elder', plural: 'Bark Elders' },
+  knotling: { name: 'Thornling', plural: 'Thornling knot' },
   briarHeart: { name: 'The Briar Heart', plural: 'The Briar Heart' },
 };
 
@@ -369,7 +373,7 @@ export const ROOM_KINDS: Partial<Record<DungeonType, Partial<Record<EnemyKind, E
 export const GOBLINS: ReadonlySet<EnemyKind> = new Set<EnemyKind>(['cutter', 'slinger', 'potlid', 'warPig', 'shaman', 'ogre', 'packLeader', 'chieftain', 'nestSlinger', 'potlidCrew']);
 
 /** The Druid Ruins' growing things and their folk (towns 6): not bones, so no Bone Priest raises one. */
-export const RUIN_FOLK: ReadonlySet<EnemyKind> = new Set<EnemyKind>(['thornling', 'briarSpitter', 'barkshield', 'tuskedBoar', 'rootedCultist', 'mossbackTreant', 'thornWarden', 'groveSpeaker', 'stoneSinger', 'barkElder']);
+export const RUIN_FOLK: ReadonlySet<EnemyKind> = new Set<EnemyKind>(['thornling', 'briarSpitter', 'barkshield', 'tuskedBoar', 'rootedCultist', 'mossbackTreant', 'thornWarden', 'groveSpeaker', 'stoneSinger', 'barkElder', 'knotling']);
 
 /**
  * The road's band (towns 3: "Wolves, an ogre, bandits"): an ambush clearing's composer kinds swapped

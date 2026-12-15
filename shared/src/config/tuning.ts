@@ -2780,9 +2780,45 @@ export const tuning = {
     roarMs: 1400,
     addRadius: 9,
     mendPerS: 0.01,
+    /** How many Thornlings its knot is (the third add, for a trio). */
+    knot: 3,
     spawnMs: 1200,
     deathMs: 2600,
     knockbackTaken: 0,
+  },
+
+  /**
+   * A knot Thornling (towns 6, the Briar Heart's phase 2 add; `docs/bosses.md` 2.6): the Thornling knot
+   * comes `briarHeart.knot` at a time, quicker than the Ruins' own and on the Skeleton Warrior's brain.
+   * The blade's job, as the Barrow Skirmisher is: any melee blow that lands staggers one. They run at the
+   * archer first while one stands.
+   */
+  knotling: {
+    maxHp: 40,
+    maxPoise: 3,
+    radius: 0.36,
+    height: 1.2,
+    moveSpeed: 5.2,
+    turnRateDeg: 540,
+    windupTurnRateDeg: 150,
+    holdDistance: 3.2,
+    attackRange: 1.5,
+    maxAttackers: 3,
+    telegraphMs: 440,
+    slashActiveMs: 120,
+    betweenSlashesMs: 240,
+    recoveryMs: 560,
+    attackCooldownMs: 760,
+    damage: 6,
+    reach: 1.8,
+    arcDeg: 110,
+    spawnMs: 650,
+    deathMs: 1300,
+    /** Fodder's group numbers, unread: the Heart raises its knot, no room composes one. */
+    groupMin: 3,
+    groupMax: 3,
+    respawnDelayMs: 2500,
+    knockbackTaken: 1.35,
   },
 
   /**
@@ -5260,6 +5296,9 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'briarHeart.seedEveryMs': [1000, 30000, 250],
   'briarHeart.phase2At': [0, 1, 0.05],
   'briarHeart.mendPerS': [0, 0.05, 0.0025],
+  'briarHeart.knot': [1, 6, 1],
+  'knotling.maxHp': [10, 300, 5],
+  'knotling.moveSpeed': [1, 10, 0.1],
   'barkElder.maxHp': [20, 1000, 10],
   'barkElder.bashDamage': [0, 60, 1],
   'stoneSinger.maxHp': [20, 1000, 10],
@@ -6039,7 +6078,7 @@ export function abilityTiming(kind: AbilityKind): { windup: number; active: numb
   return { windup: ms('WindupMs'), active, recovery: ms('RecoveryMs'), cooldown: ms('CooldownMs') };
 }
 
-export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher' | 'banditGuard' | 'banditCaptain' | 'hedgeWitch' | 'hornblower' | 'thornling' | 'briarSpitter' | 'barkshield' | 'tuskedBoar' | 'rootedCultist' | 'mossbackTreant' | 'thornWarden' | 'groveSpeaker' | 'briarHeart' | 'stoneSinger' | 'barkElder';
+export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher' | 'banditGuard' | 'banditCaptain' | 'hedgeWitch' | 'hornblower' | 'thornling' | 'briarSpitter' | 'barkshield' | 'tuskedBoar' | 'rootedCultist' | 'mossbackTreant' | 'thornWarden' | 'groveSpeaker' | 'briarHeart' | 'stoneSinger' | 'barkElder' | 'knotling';
 
 /** Stats every enemy kind has, read from its tuning section. */
 export interface EnemyStats {

@@ -233,6 +233,8 @@ export function nearestTarget(state: SimState, e: EnemyState): PlayerState | nul
   }
   // The Bone Ring (H2) is the skirmisher: it darts past the blade for the archer and the mage.
   const backline = e.kind === 'boneRing' && state.players.some((p) => p.mode !== 'down' && !isHidden(state, p) && p.style !== 'sword');
+  // The Briar Heart's Thornling knot (towns 6) runs at the archer while one stands.
+  const archer = e.kind === 'knotling' && state.players.some((p) => p.mode !== 'down' && !isHidden(state, p) && p.style === 'bow');
   // Grubnose's Pot-lid Crew (G2b) rush the mage while one stands; the Briar Heart's Bark Elder (towns 6) walks at them.
   const mage = (e.kind === 'potlidCrew' || e.kind === 'barkElder') && state.players.some((p) => p.mode !== 'down' && !isHidden(state, p) && p.style === 'staff');
   let best: PlayerState | null = null;
@@ -240,6 +242,7 @@ export function nearestTarget(state: SimState, e: EnemyState): PlayerState | nul
   for (const p of state.players) {
     if (backline && p.style === 'sword') continue;
     if (mage && p.style !== 'staff') continue;
+    if (archer && p.style !== 'bow') continue;
     // An Assassin in their Smoke Bomb's cloud is lost to every enemy (the builds pass).
     if (p.mode === 'down' || isHidden(state, p)) continue;
     const d = Math.hypot(p.x - e.x, p.z - e.z);
@@ -414,7 +417,7 @@ export function gruntNumbers(e: EnemyState): typeof tuning.grunt {
       attackRange: g.stringRange,
     };
   }
-  return e.kind === 'cutter' ? tuning.cutter : e.kind === 'ghoul' ? tuning.ghoul : e.kind === 'bandit' ? tuning.bandit : e.kind === 'thornling' ? tuning.thornling : tuning.grunt;
+  return e.kind === 'cutter' ? tuning.cutter : e.kind === 'ghoul' ? tuning.ghoul : e.kind === 'bandit' ? tuning.bandit : e.kind === 'thornling' ? tuning.thornling : e.kind === 'knotling' ? tuning.knotling : tuning.grunt;
 }
 
 /** Grunt slash: light, in front. */
@@ -2411,9 +2414,9 @@ function masonBrain(state: SimState, world: World, e: EnemyState, target: Player
 
 /**
  * The Briar Heart's phase 2 adds (towns 6; `docs/bosses.md` 2.6), one of each weakness: the Stone-singer
- * (warded) first, then the Bark Elder (armoured). The Thornling knot (melee's) joins the list once built.
+ * (warded) first, then the Bark Elder (armoured), then the Thornling knot (`briarHeart.knot` of them, the blade's).
  */
-export const HEART_ADDS: readonly EnemyKind[] = ['stoneSinger', 'barkElder'];
+export const HEART_ADDS: readonly EnemyKind[] = ['stoneSinger', 'barkElder', 'knotling'];
 
 /** How many of the Heart's adds come: one a hero there (a solo hero one, a duo two), up to the list. */
 export function heartAdds(state: SimState): number {
@@ -2423,7 +2426,13 @@ export function heartAdds(state: SimState): number {
 
 function raiseHeartAdds(state: SimState, world: World, e: EnemyState): void {
   const n = heartAdds(state);
-  for (let i = 0; i < n; i++) raiseFromEdges(state, world, e, 1, HEART_ADDS[i], tuning.briarHeart.addRadius, [0, (Math.PI * 2) / 3, (Math.PI * 4) / 3][i] ?? 0);
+  for (let i = 0; i < n; i++) {
+    const kind = HEART_ADDS[i];
+    const turn = [0, (Math.PI * 2) / 3, (Math.PI * 4) / 3][i] ?? 0;
+    // The knot comes as a knot: its Thornlings side by side, a few degrees apart round the Heart.
+    const count = kind === 'knotling' ? Math.max(1, Math.round(tuning.briarHeart.knot)) : 1;
+    for (let k = 0; k < count; k++) raiseFromEdges(state, world, e, 1, kind, tuning.briarHeart.addRadius, turn + (k - (count - 1) / 2) * 0.18);
+  }
 }
 
 /** A Stone-singer channelling (towns 6), so the Heart mends and its bark stays shut. */
@@ -2921,6 +2930,8 @@ function attackCooldown(e: EnemyState): number {
       return tuning.bandit.attackCooldownMs / 1000;
     case 'thornling':
       return tuning.thornling.attackCooldownMs / 1000;
+    case 'knotling':
+      return tuning.knotling.attackCooldownMs / 1000;
     case 'cultist':
       return tuning.cultist.cooldownMs / 1000;
     case 'banditArcher':

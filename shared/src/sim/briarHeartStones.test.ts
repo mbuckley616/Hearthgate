@@ -35,7 +35,7 @@ function scene(heroAt = 14) {
   const step = (n: number) => {
     for (let i = 0; i < n; i++) {
       place();
-      for (const e of s.enemies) if (e.kind === 'stoneSinger' || e.kind === 'barkElder') keep.add(e);
+      for (const e of s.enemies) if (e.kind !== 'briarHeart') keep.add(e);
       s.enemies = s.enemies.filter((e) => keep.has(e));
       stepSim(s, { p1: { ...idleCommand(), aimX: 0, aimZ: -1 } }, 1 / 60, world);
     }
@@ -153,7 +153,7 @@ describe('the Briar Heart (towns 6), phase 2: the stones wake', () => {
     expect(roleOf('barkElder')).toBe('shield');
     expect(ADD_WEAKNESS.barkElder).toBe('armoured');
     expect(RUIN_FOLK.has('barkElder')).toBe(true);
-    expect(HEART_ADDS).toEqual(['stoneSinger', 'barkElder']);
+    expect(HEART_ADDS).toEqual(['stoneSinger', 'barkElder', 'knotling']);
     const { s, h, p } = scene();
     const mage = addPlayer(s, world, 'p2', loadout, false);
     const elder = createEnemy(s, world, 'barkElder', h.x + 6, h.z, 0);
@@ -177,5 +177,36 @@ describe('the Briar Heart (towns 6), phase 2: the stones wake', () => {
     const mid = elder.hp;
     damageEnemy(s, elder, back('sword'));
     expect(mid - elder.hp).toBeCloseTo(10 * tuning.bosses.armourTaken, 5);
+  });
+
+  it('a trio gets all three: the singer, the Elder and a knot of three Thornlings', () => {
+    const { s, h, step } = scene();
+    addPlayer(s, world, 'p2', loadout, false);
+    addPlayer(s, world, 'p3', loadout, false);
+    expect(heartAdds(s)).toBe(3);
+    h.hp = h.maxHp * (tuning.briarHeart.phase2At - 0.01);
+    step(Math.ceil((tuning.briarHeart.roarMs / 1000) * 60) + 4);
+    const kinds = s.enemies.filter((e) => e.kind !== 'briarHeart').map((e) => e.kind);
+    expect(kinds.filter((k) => k === 'knotling')).toHaveLength(Math.round(tuning.briarHeart.knot));
+    expect(kinds.filter((k) => k !== 'knotling').sort()).toEqual(['barkElder', 'stoneSinger']);
+  });
+
+  it('the knot is the blade’s job and runs at the archer', () => {
+    expect(roleOf('knotling')).toBe('fodder');
+    expect(RUIN_FOLK.has('knotling')).toBe(true);
+    const { s, h, p } = scene();
+    const archer = addPlayer(s, world, 'p2', loadout, false);
+    const k = createEnemy(s, world, 'knotling', h.x + 6, h.z, 0);
+    Object.assign(k, { ai: 'chase', aiTime: 0 });
+    Object.assign(p, { x: k.x + 2, z: k.z, style: 'sword' });
+    Object.assign(archer, { x: k.x - 9, z: k.z, style: 'bow' });
+    expect(nearestTarget(s, k)?.id).toBe('p2');
+    archer.mode = 'down';
+    expect(nearestTarget(s, k)?.id).toBe('p1');
+    // A blade's blow with no poise in it staggers one all the same; an arrow's does not.
+    damageEnemy(s, k, { ...hit('bow', true), damage: 1 });
+    expect(k.ai).not.toBe('stagger');
+    damageEnemy(s, k, { ...hit('sword'), damage: 1 });
+    expect(k.ai).toBe('stagger');
   });
 });

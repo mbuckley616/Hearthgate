@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-15: Session 521, the Briar Heart's Thornling knot (towns 6, the Ruins' boss, part eight)
+
+**What changed**
+
+- The Thornling knot (`knotling`, `bosses.md` 2.6), the Heart's third phase 2 add and the blade's job: `briarHeart.knot` (3) Thornlings raised side by side, quicker than the Ruins' own (5.2 m/s, a 440 ms wind-up, 40 health), on the Skeleton Warrior's brain. Any melee blow that lands staggers one, as the Barrow Skirmisher's rule has it; they run at the archer first while one stands (`nearestTarget`).
+- `HEART_ADDS` is whole: a lone hero at 60% gets the Stone-singer, a duo the Bark Elder too, a trio the knot as well.
+- Drawn as a Thornling, colourful, with a portrait; named Thornling, the knot in the plural. On the panel: the knot's size, its health and speed.
+- Gate: `briarHeartStones.test.ts`, two more: a trio gets the singer, the Elder and three Thornlings; the knot means the archer 9 m off over a sword hero 2 m off (the sword hero once the archer is down), and a blade's blow with no poise in it staggers one where an arrow's does not.
+
+**Learned**
+
+- Fodder's numbers type wants a group's size and respawn even where no room composes one, so the knot carries them, unread.
+
+**Next**
+
+- The Briar Heart, part nine: the bramble walls behind each Root ring in phase 2 (a ring of thorns standing 4 s, blunt on contact); then uprooted at 30%; the drops. jump: briar-stones.
+
 ## 2026-12-15: Session 520, the Briar Heart's Bark Elder (towns 6, the Ruins' boss, part seven)
 
 **What changed**
