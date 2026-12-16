@@ -2,6 +2,27 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-16: Session 529, the fight's programs readied with the level (the critic's 16 Dec hitch)
+
+**What changed**
+
+- `SceneRenderer.warm` takes `WarmExtras` and readies what the fight draws later, with the level, while the canvas holds its picture:
+  - **faded walls**: every material the occluder fade turns transparent (`FloorView` and `RoomView` `fadeMaterials`) is compiled and first-drawn faded too; a material keeps both programs, so the fade mid-fight finds its own ready;
+  - **hidden pieces**: compile and the first-draw chunks show every hidden mesh (an enemy's frost shell and the like), keeping the scene's lights as they were so every program is still compiled for the frames' light count;
+  - **the spray**: one of each loot piece and potion (`PropView.warmExtras`) is drawn under the floor in the warm-up and taken out after (never disposed, so the programs stay);
+  - **the screen pass**: the last pass is drawn into a one-pixel target three compiles for as it does the canvas, so its sRGB, tone-mapped program is no longer the first real frame's.
+- `Game.warmLevel` passes them in at the first level and at each portal.
+- Gate: `tests/warm-programs.e2e.ts` gains a case: in `briar-stones`, after the warm-up, fading all 289 fadeable materials, freezing 16 enemies and spraying 8 pieces compiles no scene program (without the fix: 4 new `MeshStandardMaterial` programs). The lab, `--jump briar-stones --only "0 ms" --seconds 45 --frames`, three runs: no program compiled after the warm-up but the screen pass's, in the warm-up's last task (before: the faded wall at about 9 s, the stone at 22 s, the frost shell at 38 s, each with a 267 to 483 ms frame). check green.
+
+**Learned**
+
+- three keys a program on the material's flags (transparent, flat shading) and on whether it draws to the screen, and `compile` walks only what is visible: so a level's warm-up missed exactly what a view toggles or builds hidden.
+- Two long frames remain late in some 45 s runs (333 to 367 ms at 54 to 61 s) with no program compiled: something else (a collection, a phase's effects); not this item's.
+
+**Next**
+
+- The critic's lab to confirm over its 8 runs; the late no-program frames to the critic for a `--frames` read. Towns 7 waits on Michael's answer. jump: briar-stones (fight the Heart to the stones waking: any stall when a wall fades or a crate breaks?).
+
 ## 2026-12-15: Session 528, towns 7 asked (Mossford's story dungeons)
 
 **What changed**

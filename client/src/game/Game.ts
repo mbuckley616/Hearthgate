@@ -350,7 +350,7 @@ export class Game {
       this.lockOn.marker,
       ...this.portals.map((p) => p.group),
     );
-    this.gfx.warm(this.cam.camera);
+    this.warmLevel();
 
     const canvas = this.gfx.renderer.domElement;
     this.kbm = new KeyboardMouseSource(canvas);
@@ -633,6 +633,15 @@ export class Game {
     return this.session.world;
   }
 
+  /** Ready the level's programs before its first frame, with what its fight will add or fade later (the critic, 16 Dec). */
+  private warmLevel(): void {
+    const room = this.room;
+    this.gfx.warm(this.cam.camera, {
+      extras: this.propView?.warmExtras() ?? [],
+      faded: room instanceof VillageView ? [] : room.fadeMaterials(),
+    });
+  }
+
   /** The props of the floor the session is on, in place of the last floor's. */
   private buildPropView(): void {
     if (this.propView) {
@@ -687,7 +696,7 @@ export class Game {
       if (!level.dungeon) this.gfx.followShadow(0, 0);
       setLookMood(kind, level.dungeon?.def.spec);
       // A new level's programs compile while the page keeps answering its room (a joiner's Mossford froze it 8 to 15 s).
-      this.gfx.warm(this.cam.camera);
+      this.warmLevel();
     }
     this.minimap.setFloor(level.dungeon ?? null);
     this.runUi.setFloor(level.dungeon?.def.spec ?? null);
