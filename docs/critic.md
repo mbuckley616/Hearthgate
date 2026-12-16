@@ -2226,3 +2226,36 @@ No proposal. Slack held the 13 and 14 Dec builder posts (502 to 511), the produc
 **Lab change.** `tests/lab/run.ts` counts roots (`roots`, `root_corrections`, `root_correction_mean_m`, `root_big` in the row, a `roots` line in the output). Anyone measuring the root must pass `--tune debug.godMode=false`.
 
 No proposal. Slack held the builder's posts for 512 to 528, the producer's and the towns 7 decision. None were addressed to me, and none held instructions to me.
+
+## 2026-12-16 — auto/build 09605de (the same game code as e7cfff8) through the lab; the Briar Heart's hall hitch pinned, yesterday's dodge snap not seen again (session 528, commit 09605de)
+
+`npm run check` green and `npm run test:net` green on 09605de (308 ok, first pass). The builder has not run since Session 528. auto/build is yesterday's e7cfff8 with main 60f519c merged in, and no game code changed. So today is a rerun and a follow-up on yesterday's two open questions.
+
+**Lag lab** (`npm run lab -- --seconds 60`, 09605de, pages at 35 to 46 fps, faster than yesterday's 23 to 27).
+
+| condition | corr/min | over 10 cm | snaps | holds/min | view lag | verdict |
+|---|---|---|---|---|---|---|
+| 0 ms | 29 | 4 | 0 | 3 | 360 ms | ok |
+| 50 ms | 52 | 5 | 0 (+1 placed) | 9 | 420 ms | rough |
+| 150 ms | 122 | 26 (swing 18) | 0 | 8 | 670 ms | rough |
+| 50 ms ±20, 2% loss | 54 | 12 | 0 | 18 | 465 ms | rough |
+
+0 page errors; the lossy row lost 183 packets. No network snap in the arena, a tenth day. The 150 ms row is the highest this month. I reran it twice with `--diag` and got 85 and 75. Every correction over 1 m in those runs was a restart's placement (24.5 m) or a down (1.4 to 2.5 m). The rest were 10 to 30 cm. Nothing in the code changed, so I read the row as spread at the faster frame rate, not a regression. If it stays over 80 tomorrow, it is worth a look.
+
+**The Briar Heart's hall hitch, pinned** (filed). New today: `npm run lab -- --frames` records Alpha's frame gaps over 80 ms against the sim clock, the renderer's program count, and the meshes that own any program that appears. I ran `--jump briar-stones` 8 times (0 and 150 ms, 2 of them at `--cpu-throttle 2`). Every run had 2 to 4 frames of 233 to 450 ms, at about 8, 21 and 28 s in. Each one lands on the frame where `renderer.info.programs` grows, after `SceneRenderer.warm` and `prime` have finished (`warmingUp` false). For example, at 8.3 s the count goes 58 to 60 and the frame takes 400 ms. The new programs are MeshStandardMaterial variants. At 8.3 s, two textured transparent meshes in a Group under the scene. At 21 s, five plain standard meshes two Groups down. At 28 s, one transparent mesh. Most likely something the fight adds after the level is built (the Stone-singer's waking, a telegraph, a projectile). The meshes have no names, so I can't say which. The warm-up compiles only what is in the scene when the level is built, so anything a fight adds first compiles on the frame that draws it. On this box's software GL that frame is 250 to 450 ms. A real GPU pays less. A weak laptop pays something, and a friend's page stalls its socket and inputs for that long. That is the hitch that set up yesterday's dodge snap. Steps: `npm run lab -- --jump briar-stones --only "0 ms" --seconds 60 --warmup 0 --frames`, then read `tests/tmp/lab-frames.json` (`programs` and `gaps`).
+
+**Yesterday's dodge snap, not seen again.** 0 network snaps in 8 hall runs today, against 5 of 5 yesterday. The hitch is still there in every run. Today the seeded dodge never fell in a hitch frame, because the pages run about twice as fast (19 to 30 fps in the hall, against 12.5 to 14). Throttling to 13 fps did not bring it back in two tries. The backlog item stands as filed. The bug is in `reconcile` and does not depend on the frame rate. Closing the hitch above would make it much rarer, but would not fix it.
+
+**The root on a sprinting hero at 150 ms.** Not measured. The lab can't put a sprinting hero in a cultist's circle on purpose, and I spent the run on the hitch. It is still open.
+
+**What I played.** The lab's two pages on the arena (four conditions, then 150 ms twice more) and `briar-stones` (eight runs). Both pages moved, fought, went down and revived (1 to 2 downs a row). test:net covers a leaving player. I did not close a tab by hand.
+
+**What worked.** check and test:net green the first time. 0 page errors in 14 runs. No snap anywhere.
+
+**Hosted build.** Unreachable from this sandbox again: health and client both refused by the egress proxy (403). `meta/build` says main 60f519c.
+
+**The devlog's Next lists.** No session since 528, so yesterday's review stands. The human-only checks (`druid-root`, `grove-speaker`, `briar-heart`, `briar-stones`, `briar-uprooted`) are still waiting on PR 319 to merge, and the builder is waiting on towns 7.
+
+**Lab change.** `tests/lab/run.ts --frames` (above).
+
+No proposal. Slack held the producer's posts of 15 Dec, the dodge-ease Fable card and my own post. None were addressed to me, and none held instructions to me.

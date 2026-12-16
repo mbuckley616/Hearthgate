@@ -84,6 +84,12 @@ const WARMUP_S = Number(argOf("--warmup") ?? 10);
 const CPU_THROTTLE = Number(argOf("--cpu-throttle") ?? 1);
 /** --diag: Alpha records each correction over 10 cm (ClientSession.diag), written to tests/tmp/lab-diag.json. */
 const DIAG = args.includes("--diag");
+/**
+ * --frames: Alpha records every frame gap over 80 ms against the sim's clock (the diag's `at`), whether the
+ * renderer was still warming the level's programs (`gfx.warmingUp`), and when each enemy kind was first in a
+ * snapshot, written to tests/tmp/lab-frames.json (critic, 16 Dec: what the Briar Heart's hall's hitch is).
+ */
+const FRAMES = args.includes("--frames");
 /** --no-shove: Alpha does not predict enemies pushing the hero (ClientSession.predictBodies), for an A/B of T2's fix. */
 const NO_SHOVE = args.includes("--no-shove");
 /** --tune path=value (repeatable): tuning edits Alpha sends through the server once in the fight, to test one cause at a time. */
@@ -333,6 +339,22 @@ async function runCondition(ba: Browser, bb: Browser, c: Condition, port: number
     await until(async () => (await info(b)).playing && (await info(a)).players === 2, 20000, "Bravo joined");
     for (const p of [a, b]) await p.evaluate(PROBE);
     if (DIAG) await a.evaluate("window.game.session.diag = []");
+    if (FRAMES)
+      await a.evaluate(`(() => { const g = window.game, s = g.session; const seen = new Set(); let last = performance.now();
+        window.__frames = { gaps: [], kinds: [], programs: [], known: new Set() };
+        const f = (t) => { const gap = t - last; last = t; const at = s.view().curr.time;
+          for (const e of s.view().curr.enemies) if (!seen.has(e.kind)) (seen.add(e.kind), window.__frames.kinds.push([at, e.kind]));
+          const n = g.gfx.renderer.info.programs ? g.gfx.renderer.info.programs.length : -1;
+          const fr = window.__frames; if (!fr.programs.length || fr.programs[fr.programs.length - 1][1] !== n) {
+            const progs = g.gfx.renderer.info.programs || [];
+            const fresh = fr.programs.length ? progs.filter((q) => !fr.known.has(q.id)).map((q) => q.name + ' ' + String(q.cacheKey).replace(/[^,]*\\n[^,]*/g, '').split(',').filter((x) => x && x !== 'false' && x !== '0').slice(0, 24).join(',')) : [];
+            const ids = new Set(progs.filter((q) => !fr.known.has(q.id)).map((q) => q.id)); const owners = [];
+            if (fr.programs.length && ids.size) g.gfx.scene.traverse((o) => { for (const m of [].concat(o.material || [])) { const cp = g.gfx.renderer.properties.get(m).currentProgram;
+              if (cp && ids.has(cp.id) && owners.length < 12) { let path = [], q = o; while (q && path.length < 4) (path.push(q.name || q.type), q = q.parent); owners.push(path.join('<') + ' [' + (m.name || m.type) + (m.map ? ' map' : '') + (m.transparent ? ' transp' : '') + (m.vertexColors ? ' vcol' : '') + ']'); } } });
+            fr.programs.push([at, n, fresh, owners]); fr.known = new Set(progs.map((q) => q.id)); }
+          if (gap > 80) fr.gaps.push([at, Math.round(gap), g.gfx.warmingUp]);
+          requestAnimationFrame(f); };
+        requestAnimationFrame(f); })()`);
     if (NO_SHOVE) await a.evaluate("window.game.session.predictBodies = false");
     for (const t of JUMP ? [{ path: "debug.godMode", value: true }, ...TUNES] : TUNES) await a.evaluate(`window.game.session.request({ k: "tune", edit: ${JSON.stringify(t)} })`);
 
@@ -469,6 +491,10 @@ async function runCondition(ba: Browser, bb: Browser, c: Condition, port: number
     if (DIAG) {
       mkdirSync(`${root}tests/tmp`, { recursive: true });
       writeFileSync(`${root}tests/tmp/lab-diag.json`, JSON.stringify(await a.evaluate("window.game.session.diag"), null, 1));
+    }
+    if (FRAMES) {
+      mkdirSync(`${root}tests/tmp`, { recursive: true });
+      writeFileSync(`${root}tests/tmp/lab-frames.json`, JSON.stringify(await a.evaluate("(delete window.__frames.known, window.__frames)")));
     }
 
     // How far behind does Bravo draw Alpha? The lag that best lines the two tracks up.
