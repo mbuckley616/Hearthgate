@@ -17,7 +17,7 @@ import type { World } from '@hearthgate/shared/level/arena';
 import { inDoor, strongboxInReach, TALK_RANGE, type Villager } from '@hearthgate/shared/level/village';
 import { AmbientView } from '../render/AmbientView';
 import { DropView } from '../render/DropView';
-import { EnemiesView } from '../render/EnemyView';
+import { EnemiesView, frostShellWarm } from '../render/EnemyView';
 import { FxView } from '../render/FxView';
 import { HeroView } from '../render/HeroView';
 import { Nameplate } from '../render/Nameplate';
@@ -646,7 +646,7 @@ export class Game {
   private warmLevel(): void {
     const room = this.room;
     this.gfx.warm(this.cam.camera, {
-      extras: this.propView?.warmExtras() ?? [],
+      extras: [...(this.propView?.warmExtras() ?? []), frostShellWarm()],
       faded: room instanceof VillageView ? [] : room.fadeMaterials(),
     });
   }

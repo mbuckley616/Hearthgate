@@ -2,6 +2,22 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-17: Session 531, the frost shell readied without an enemy (the critic's 17 Dec Briar Heart program, part two)
+
+**What changed**
+
+- The level's warm-up draws a frost shell of its own (`frostShellWarm` in `EnemyView.ts`, one for the page, never disposed) beside the spray's pieces, so the shell's transparent program is compiled whether or not the hall's enemies are built yet. Every enemy's shell is now made by the same `frostShell()`.
+- Gate: `tests/warm-shell.ts` (in check): the warm-up's shell is shown, one for the page, and 13 kinds' shells (the Crypt's four and the Ruins' nine) match it program for program (the material whole but its id, the geometry's attributes, not skinned or instanced, the same shadow). `warm-programs.e2e.ts` still compiles 0 programs on 289 faded, 15 frozen and 8 sprayed. check 1013 green.
+
+**Learned**
+
+- Session 530's names found it at once: of six `--jump briar-stones --only "0 ms" --seconds 60 --warmup 0 --frames` runs, one compiled `frost-shell<Group<Group<enemies [MeshStandardMaterial transp]` at 51.7 s, the critic's key bit for bit (`...,8388608,8389635,srgb`). That run's start had only 50 programs: the warm-up ran before the first snapshot built the hall's enemies, so there was no shell to show; the e2e passes because it waits for them. Session 529's "hidden pieces" covers only what exists at warm-up time.
+- After: four runs, no program compiled after the warm-up. (This machine's page runs at 13 to 15 fps headless, so its many 83 ms gaps are the CPU, not compiles.)
+
+**Next**
+
+- The critic's lab to confirm over its runs. Towns 7 waits on Michael's answer. jump: briar-stones (freeze the hall with the staff's ring: any stall at the first freeze?).
+
 ## 2026-12-17: Session 530, the late compile's owner named (the critic's 17 Dec Briar Heart program, part one)
 
 **What changed**

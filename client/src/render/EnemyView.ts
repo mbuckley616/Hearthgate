@@ -260,6 +260,38 @@ const HEALTH_BAR_WIDTH = 0.7;
 type Mesh = (geo: THREE.BufferGeometry, m: THREE.Material, x?: number, y?: number, z?: number) => THREE.Mesh;
 
 /** One enemy: shared rig and animation, per-kind look and poses. */
+/** An enemy's frost shell: a translucent ice block around the body, hidden until it is frozen. */
+function frostShell(): THREE.Mesh {
+  const ice = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.42, 0.5, 1.55, 7).translate(0, 0.78, 0),
+    new THREE.MeshStandardMaterial({
+      color: 0xbfe8ff,
+      emissive: 0x2a6a9a,
+      emissiveIntensity: 0.6,
+      roughness: 0.15,
+      metalness: 0.1,
+      transparent: true,
+      opacity: 0.45,
+      depthWrite: false,
+    }),
+  );
+  ice.name = 'frost-shell';
+  return ice;
+}
+
+let warmShell: THREE.Mesh | undefined;
+
+/**
+ * A shown frost shell for the level's warm-up (`WarmExtras`; the critic, 17 Dec): the warm-up can run before the
+ * first snapshot has built the hall's enemies, and then the first freeze compiled the shell's program mid-fight.
+ * One for the page, never disposed, so its program stays.
+ */
+export function frostShellWarm(): THREE.Mesh {
+  warmShell ??= frostShell();
+  warmShell.visible = true;
+  return warmShell;
+}
+
 export class EnemyView {
   readonly root = new THREE.Group();
   private body = new THREE.Group();
@@ -502,20 +534,7 @@ export class EnemyView {
     this.glint.castShadow = false;
 
     // Frost ring: a translucent ice block around the body.
-    this.ice = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.42, 0.5, 1.55, 7).translate(0, 0.78, 0),
-      new THREE.MeshStandardMaterial({
-        color: 0xbfe8ff,
-        emissive: 0x2a6a9a,
-        emissiveIntensity: 0.6,
-        roughness: 0.15,
-        metalness: 0.1,
-        transparent: true,
-        opacity: 0.45,
-        depthWrite: false,
-      }),
-    );
-    this.ice.name = 'frost-shell';
+    this.ice = frostShell();
     this.ice.visible = false;
     this.body.add(this.ice);
 
