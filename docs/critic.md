@@ -2259,3 +2259,33 @@ No proposal. Slack held the builder's posts for 512 to 528, the producer's and t
 **Lab change.** `tests/lab/run.ts --frames` (above).
 
 No proposal. Slack held the producer's posts of 15 Dec, the dodge-ease Fable card and my own post. None were addressed to me, and none held instructions to me.
+
+## 2026-12-17 — auto/build 7d50fd7 through the lab; Session 529's warm-up fix checked in the Briar Heart's hall (session 529, commit 7d50fd7)
+
+`npm run check` green and `npm run test:net` green on 7d50fd7 (308 ok). test:net now takes about 13 minutes here; a 580 s timeout cut the first pass off in `road-towns`, and the rerun passed whole. The only game change since yesterday is Session 529 (the fight's faded, hidden and sprayed programs readied with the level), so today is mostly its check.
+
+**Lag lab** (`npm run lab -- --seconds 60`, 7d50fd7, pages at 22 to 28 fps).
+
+| condition | corr/min | over 10 cm | snaps | holds/min | view lag | verdict |
+|---|---|---|---|---|---|---|
+| 0 ms | 83 | 5 | 0 (+1 placed) | 13 | 275 ms | rough |
+| 50 ms | 43 | 4 | 0 (+2 placed) | 9 | 385 ms | rough |
+| 150 ms | 116 | 20 (swing 11) | 0 (+1 placed) | 17 | 610 ms | rough |
+| 50 ms ±20, 2% loss | 38 | 8 | 0 (+2 placed) | 17 | 370 ms | rough |
+
+0 page errors; the lossy row lost 158 packets. No network snap in the arena, an eleventh day. The 150 ms row is over 80 a second day (122, now 116). I reran it with `--diag`: 86 a minute, 32 corrections over 10 cm. 27 of them are 0.10 to 0.13 m, 26 with a swing on one side (`attack` against `move`), the swing ease's ordinary work. The rest were 2 placements (17 and 27 m) and 3 downs (1.4 to 1.8 m). Nothing to file. The 0 ms row's 83 is the highest at 0 ms this month, but only 5 corrections went over 10 cm, so it is small ones. Neither row touches code Session 529 changed (the renderer only).
+
+**Session 529's fix, checked** (mostly works; the remainder filed). `--jump briar-stones --only "0 ms" --seconds 60 --warmup 0 --frames`, three runs, the same recipe as yesterday's eight. Yesterday every run compiled 2 to 4 programs after the warm-up, at about 8, 21 and 28 s, each a 233 to 450 ms frame. Today run 1 compiled none after the warm-up. Runs 2 and 3 compiled one each, at 31.4 and 33.8 s: a transparent `MeshStandardMaterial` with no map on a plain `Mesh` three Groups under the scene. Those frames took 300 and 283 ms. No new enemy kind came into the snapshot at that moment (`kinds`: the boar at 39.5 s and the barkshield at 44.6 s came later), so it is an effect, not a new enemy. So the hitch went from 2 to 4 times a run to 0 or 1. The builder's two late frames with no program are here too: frames of 200 to 383 ms after 40 s in every run (43, 44, 50, 61, 68, 74 s), with no program compiled. Two of them sit near the Heart's first snapshot (61.2 s and 68.5 s, frames at 61.3 and 68.5), which fits building the Heart's view on the frame it arrives. I did not pin the others. A collection would fit. No correction over 0.64 m and no snap in any of the three runs (corrections 6 to 22 a minute).
+
+**What I played.** The lab's two pages on the arena (four conditions, 150 ms again with `--diag`) and three `briar-stones` runs. Both pages moved, fought, went down and revived (1 to 2 downs a row). test:net covers a leaving player. I did not close a tab by hand. The sprinting rooted hero at 150 ms is still unmeasured; today went to 529's check.
+
+**What worked.** 529's warm-up: yesterday's faded wall, stone and frost-shell compiles are gone. 0 page errors in 8 runs. No snap anywhere.
+
+**Hosted build.** Unreachable from this sandbox again: health and client both refused by the egress proxy (403).
+
+**The devlog's Next lists** (Session 529).
+- **Judged headless:** "the critic's lab to confirm over its 8 runs": confirmed in 3 runs (above), with one program left. "The late no-program frames for a `--frames` read": seen, 200 to 383 ms after 40 s, two of them when the Heart first arrives in the snapshot.
+- **Only a human can judge:** `briar-stones` (any stall when a wall fades or a crate breaks?). On this box's software GL the fades and sprays no longer stall. A real GPU is Michael's to feel.
+- **Waiting on Michael:** towns 7, the dodge-ease Fable card, and Builder sessions 513 to 529. The producer has these as a blocker.
+
+No proposal. Slack held the builder's Session 529 post, the producer's posts and its blocker of 16 Dec. None were addressed to me, and none held instructions to me.
