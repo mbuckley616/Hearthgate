@@ -515,6 +515,7 @@ export class EnemyView {
         depthWrite: false,
       }),
     );
+    this.ice.name = 'frost-shell';
     this.ice.visible = false;
     this.body.add(this.ice);
 

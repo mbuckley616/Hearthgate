@@ -103,6 +103,15 @@ interface RemoteHero {
 }
 
 /**
+ * Name a view's top object in the scene, so the lab's `--frames` owner path (`Mesh<Group<Group<...`) says which
+ * view drew a program compiled mid-fight (the critic, 17 Dec: one transparent material it could not place).
+ */
+function named<T extends THREE.Object3D>(o: T, name: string): T {
+  if (!o.name) o.name = name;
+  return o;
+}
+
+/**
  * Client loop: input -> commands -> session (a joiner's prediction plus the
  * server's snapshots) -> interpolated render. The fight runs on Hearthgate's
  * server, so every player is the slice's joiner; solo is a room of one.
@@ -328,27 +337,27 @@ export class Game {
     this.projectiles = new ProjectileView(this.palette);
     this.fx = new FxView(this.cam.camera);
     this.gfx.scene.add(
-      this.room.group,
-      this.ambient.group,
-      this.hero.root,
-      this.hero.effects,
-      this.enemies.group,
-      this.telegraphs.group,
-      this.drops.group,
-      this.projectiles.group,
-      this.consecrate.group,
-      this.brambles.group,
-      this.snares.group,
-      this.groves.group,
-      this.ridges.group,
-      this.thorns.group,
-      this.masonBonds.group,
-      this.trails.group,
-      this.spectral.group,
-      this.fx.group,
-      this.hitboxes.lines,
-      this.lockOn.marker,
-      ...this.portals.map((p) => p.group),
+      named(this.room.group, 'room'),
+      named(this.ambient.group, 'ambient'),
+      named(this.hero.root, 'hero'),
+      named(this.hero.effects, 'hero-effects'),
+      named(this.enemies.group, 'enemies'),
+      named(this.telegraphs.group, 'telegraphs'),
+      named(this.drops.group, 'drops'),
+      named(this.projectiles.group, 'projectiles'),
+      named(this.consecrate.group, 'consecrate'),
+      named(this.brambles.group, 'brambles'),
+      named(this.snares.group, 'snares'),
+      named(this.groves.group, 'groves'),
+      named(this.ridges.group, 'ridges'),
+      named(this.thorns.group, 'thorns'),
+      named(this.masonBonds.group, 'mason-bonds'),
+      named(this.trails.group, 'trails'),
+      named(this.spectral.group, 'spectral'),
+      named(this.fx.group, 'fx'),
+      named(this.hitboxes.lines, 'hitboxes'),
+      named(this.lockOn.marker, 'lock-on'),
+      ...this.portals.map((p) => named(p.group, 'portal')),
     );
     this.warmLevel();
 
@@ -651,7 +660,7 @@ export class Game {
     // The props and each secret's crack and chest (G5's C): all hidden as they break.
     const props = this.world.level.dungeon?.smashable;
     this.propView = props ? new PropView(props) : null;
-    if (this.propView) this.gfx.scene.add(this.propView.group);
+    if (this.propView) this.gfx.scene.add(named(this.propView.group, 'props'));
     // The floor's traps (G5) go with its props.
     if (this.trapView) {
       this.gfx.scene.remove(this.trapView.group);
@@ -659,7 +668,7 @@ export class Game {
     }
     const d = this.world.level.dungeon;
     this.trapView = d && (d.spikes.length || d.blades.length || d.crumble.length) ? new TrapView(d.spikes, d.blades, d.crumble) : null;
-    if (this.trapView) this.gfx.scene.add(this.trapView.group);
+    if (this.trapView) this.gfx.scene.add(named(this.trapView.group, 'traps'));
   }
 
   private buildRoomView(): RoomView | VillageView | FloorView {
@@ -689,7 +698,7 @@ export class Game {
       this.shownVillage = -1;
       this.ambient = new AmbientView(this.room.fireSources, level.floorSize / 2);
       this.telegraphs = new TelegraphView(this.world);
-      this.gfx.scene.add(this.room.group, this.ambient.group, this.telegraphs.group);
+      this.gfx.scene.add(named(this.room.group, 'room'), named(this.ambient.group, 'ambient'), named(this.telegraphs.group, 'telegraphs'));
       this.buildPropView();
       // A generated floor is too big for one shadow map: the shadows follow the hero over a room's width instead.
       this.gfx.setLevel(level.dungeon ? 26 : level.floorSize / 2);
@@ -1536,7 +1545,7 @@ export class Game {
         r = { view: new HeroView(this.palette), plate: new Nameplate() };
         r.view.root.add(r.plate.sprite);
         r.plate.sprite.position.y = 2.25;
-        this.gfx.scene.add(r.view.root, r.view.effects);
+        this.gfx.scene.add(named(r.view.root, 'remote-hero'), named(r.view.effects, 'remote-hero-effects'));
         this.remoteHeroes.set(p.id, r);
       }
       r.view.bareHeaded = !!this.world.level.village;

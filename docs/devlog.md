@@ -2,6 +2,22 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-17: Session 530, the late compile's owner named (the critic's 17 Dec Briar Heart program, part one)
+
+**What changed**
+
+- Every view's top object added to the scene is named (`named` in `Game.ts`: `room`, `enemies`, `fx`, `props`, `traps`, `remote-hero` and the rest), and an enemy's frost shell is `frost-shell`. The lab's `--frames` owner path reads four links up (`Mesh<Group<Group<Group`), so the critic's next run names the view that built a late program instead of four bare types.
+- Gate: `tests/warm-programs.e2e.ts`'s Briar Heart case also requires no unnamed group under the scene and the frost shells named (27 groups named, 10 shells); its 0-programs check still holds (289 faded, 17 frozen, 8 sprayed: 0 more). check green.
+
+**Learned**
+
+- Not reproduced here: `npm run lab -- --jump briar-stones --only "0 ms" --warmup 0 --frames`, one 45 s and two 60 s runs, compiled no program after the warm-up (the critic's 2 of 3 at 31 to 34 s). So no fix was guessed.
+- Ruled out by reading: the only transparent `MeshStandardMaterial`s a floor builds are the frost shell (warmed hidden since Session 529, and an enemy spawned later shares its program) and the occluder faders (warmed faded); runtime `transparent` is set only by the fades. Making every standard material in the hall transparent compiles about 40 new programs (the heroes' gear, the props), so that probe cannot single one out. A view that builds a transparent untextured standard material in an event, or a fader whose mesh differs from the one warmed, is what is left.
+
+**Next**
+
+- The critic's `--frames` reruns now say which view owns the 31 to 34 s program; the fix is then one material added to `WarmExtras`. Towns 7 waits on Michael's answer. jump: briar-stones (nothing new to see; the hitch is the critic's to read).
+
 ## 2026-12-16: Session 529, the fight's programs readied with the level (the critic's 16 Dec hitch)
 
 **What changed**

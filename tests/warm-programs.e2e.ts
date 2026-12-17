@@ -56,6 +56,18 @@ test("what a fight fades, shows or sprays later was compiled with the level", as
   // The enemies the warm-up saw: the hall's are placed with the floor.
   await page.waitForTimeout(1500);
   const before = await page.evaluate(() => (window as any).game.gfx.renderer.info.programs.length as number);
+  // The critic, 17 Dec: a lab `--frames` owner path names the view that drew a late program, so every view's
+  // top group under the scene carries its name, and the frost shell its own.
+  const names = await page.evaluate(() => {
+    const scene = (window as any).game.gfx.scene;
+    const unnamed = scene.children.filter((o: any) => o.isGroup && !o.name).length;
+    let shells = 0;
+    scene.traverse((o: any) => { if (o.name === "frost-shell") shells++; });
+    return { unnamed, shells, views: scene.children.filter((o: any) => o.isGroup).map((o: any) => o.name) as string[] };
+  });
+  console.log(`views under the scene: ${names.views.join(", ")}; frost shells ${names.shells}`);
+  expect(names.unnamed).toBe(0);
+  expect(names.shells).toBeGreaterThan(0);
   const added = await page.evaluate(async () => {
     const g = (window as any).game;
     const faded = g.room.fadeMaterials() as any[];
