@@ -2,6 +2,22 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-18: Session 532, a dead enemy keeps its program (the critic's 18 Dec Heart recompile)
+
+**What changed**
+
+- `EnemyView.dispose` no longer disposes the last material of a program: `retire` keeps the first material it meets of each program (`enemyProgramKey`: the material's type, flags, maps and `customProgramCacheKey`, the mesh's skinning and the geometry's attributes) undrawn and never disposed, and disposes the rest as before. three frees a program only when the last material using it is disposed, so the skinned standard program an emptied hall used to release now outlives every enemy, and the Briar Heart's arrival finds it ready.
+- Gate: `tests/enemy-programs.ts` (in check): every kind built twice (55 kinds, 2684 materials) and killed in two waves; each of the 14 programs they draw with keeps an undisposed material, no kept material is ever disposed, and 2670 materials are still given back. Before the fix every program but the shared blob's lost its last material. check green.
+
+**Learned**
+
+- 55 kinds draw with only 14 programs, so keeping one material for each costs nothing to speak of. The rim light's `onBeforeCompile` is one function for every palette material, so it adds no programs.
+- One lab run here (`--jump briar-stones --only "0 ms" --seconds 75 --warmup 0 --frames`): nothing compiled after 11.1 s and the program count never fell, but the Heart did not arrive inside 75 s (the critic saw the drop in 1 of 4 runs), so the lab confirmation is the critic's.
+
+**Next**
+
+- The critic's lab to confirm over its runs. Towns 7 waits on Michael's answer. jump: briar-stones (fight the hall to the Heart's arrival: any stall as it walks in?).
+
 ## 2026-12-17: Session 531, the frost shell readied without an enemy (the critic's 17 Dec Briar Heart program, part two)
 
 **What changed**

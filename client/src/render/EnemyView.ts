@@ -2095,12 +2095,60 @@ export class EnemyView {
       if (o === this.blob) return;
       if (o instanceof THREE.Mesh) {
         o.geometry.dispose();
-        (o.material as THREE.Material).dispose();
+        retire(o, o.material as THREE.Material);
       } else if (o instanceof THREE.Sprite) {
-        o.material.dispose();
+        retire(o, o.material);
       }
     });
   }
+}
+
+/**
+ * One material kept back per program an enemy draws with (the critic, 18 Dec): three frees a program when the last
+ * material using it is disposed, so when the hall's last enemy of a program died, the next to need it (the Briar
+ * Heart's arrival) compiled it again mid-fight, a 250 ms frame. A kept material is never drawn and never disposed,
+ * so its program outlives every enemy; there are only as many as the kinds' distinct programs.
+ */
+const keptPrograms = new Map<string, THREE.Material>();
+
+/** What three keys an enemy's program on, near enough: the material's flags and maps, the mesh's kind, the geometry's attributes. */
+export function enemyProgramKey(o: THREE.Object3D, m: THREE.Material): string {
+  const r = m as THREE.Material & Partial<Record<'map' | 'emissiveMap' | 'normalMap' | 'roughnessMap' | 'metalnessMap' | 'alphaMap' | 'envMap' | 'aoMap', unknown>> & { flatShading?: boolean; fog?: boolean; wireframe?: boolean };
+  const geo = (o as THREE.Mesh).geometry;
+  return [
+    m.type,
+    (o as THREE.SkinnedMesh).isSkinnedMesh === true,
+    (o as THREE.InstancedMesh).isInstancedMesh === true,
+    m.transparent,
+    m.vertexColors,
+    m.side,
+    m.alphaTest > 0,
+    m.toneMapped,
+    r.flatShading === true,
+    r.fog !== false,
+    r.wireframe === true,
+    ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'alphaMap', 'envMap', 'aoMap'].filter((k) => r[k as keyof typeof r]).join('+'),
+    geo && !(o instanceof THREE.Sprite) ? Object.keys(geo.attributes).sort().join('+') : 'sprite',
+    geo ? Object.keys(geo.morphAttributes).length : 0,
+    m.customProgramCacheKey(),
+  ].join('|');
+}
+
+/** Dispose a dead enemy's material, unless it is the last of its program: then it is kept, undrawn, so the program stays. */
+function retire(o: THREE.Object3D, m: THREE.Material): void {
+  const key = enemyProgramKey(o, m);
+  const kept = keptPrograms.get(key);
+  if (kept === m) return;
+  if (!kept) {
+    keptPrograms.set(key, m);
+    return;
+  }
+  m.dispose();
+}
+
+/** The materials kept back so far, for the test. */
+export function keptEnemyPrograms(): ReadonlyMap<string, THREE.Material> {
+  return keptPrograms;
 }
 
 /** Over the floor and under the combo mark (0.05). */
