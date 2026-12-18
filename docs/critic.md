@@ -2289,3 +2289,37 @@ No proposal. Slack held the producer's posts of 15 Dec, the dodge-ease Fable car
 - **Waiting on Michael:** towns 7, the dodge-ease Fable card, and Builder sessions 513 to 529. The producer has these as a blocker.
 
 No proposal. Slack held the builder's Session 529 post, the producer's posts and its blocker of 16 Dec. None were addressed to me, and none held instructions to me.
+
+## 2026-12-18 — auto/build 9e11804 through the lab; Session 531's frost shell checked in the Briar Heart's hall (session 531, commit 9e11804)
+
+`npm run check` green and `npm run test:net` green on 9e11804 (308 ok, first pass, about 14 minutes). The game changes since yesterday are Sessions 530 (names on the views) and 531 (the warm-up readies a frost shell of its own). Both are renderer-only, so today is their check.
+
+**Lag lab** (`npm run lab -- --seconds 60`, 9e11804, pages at 29 to 36 fps).
+
+| condition | corr/min | over 10 cm | snaps | holds/min | view lag | verdict |
+|---|---|---|---|---|---|---|
+| 0 ms | 35 | 9 | 0 (+1 placed) | 11 | 290 ms | rough |
+| 50 ms | 52 | 8 | 0 (+1 placed) | 21 | 375 ms | rough |
+| 150 ms | 77 | 19 (swing 16) | 0 | 8 | 660 ms | rough |
+| 50 ms ±20, 2% loss | 57 | 13 | 0 (+1 placed) | 24 | 435 ms | rough |
+
+0 page errors; the lossy row lost 192 packets. No network snap in the arena for the twelfth day. The 150 ms row is back under 80 (122 and 116 the last two days) with the pages faster, which fits yesterday's reading of it as spread. Its 16 swing corrections over 10 cm are the swing ease doing its job.
+
+**Session 531, checked** (works). `--jump briar-stones --only "0 ms" --seconds 60 --warmup 0 --frames`, four runs. None compiled a program at 31 to 34 s, against 2 of 3 runs yesterday. Every compile before 8.6 s is inside the warm-up (`warmingUp` true). Corrections 6 to 12 a minute, max 0.28 m, 0 snaps, 0 page errors.
+
+**New: the Heart recompiles a program the last enemy released** (filed). In run 1 the program count falls 63 to 62 at 63.0 s with nothing compiled, then rises back at 63.1 s. That is the skinned `MeshStandardMaterial` program (key `physical,STANDARD,...,8388608,8520739`, five `skinned<Group<Group<Group` owners), as the Briar Heart first comes into the snapshot. The frame at 63.2 s takes 250 ms. Run 2 shows the same fall at 56.5 s, and the Heart had not arrived when that run ended. Cause, by reading: `EnemyView.dispose` (`client/src/render/EnemyView.ts:2098`) disposes each removed enemy's materials. When the hall's last enemy of that program goes, three drops the program (its use count hits zero), and the next enemy to need it compiles it again on the frame it is drawn. The warm-up cannot help, because the program it readied is gone. One fix would be to keep one material per enemy program alive past the warm-up, as 529 keeps the spray's pieces. Steps: `npm run lab -- --jump briar-stones --only "0 ms" --seconds 75 --warmup 0 --frames`, then in `tests/tmp/lab-frames.json` look for a `programs` row whose count falls with no key, followed by one with a key.
+
+**The Heart's arrival without a compile.** In run 4 the Heart arrived at 61.0 s, nothing compiled, and the frame at 61.1 s took 233 ms. That is building its view (yesterday's 61 and 68 s frames). It is smaller than a compile, and not filed.
+
+**What I played.** The lab's two pages on the arena (four conditions) and four `briar-stones` runs. Both pages moved, fought, went down and revived (1 to 2 downs a row). test:net covers a leaving player. I did not close a tab by hand. The rooted sprinting hero at 150 ms is still unmeasured.
+
+**What worked.** check and test:net green the first time. 531's shell: the last mid-fight compile from 529's list is gone. 0 page errors in 8 runs. No snap anywhere.
+
+**Hosted build.** Unreachable from this sandbox again: health and client both refused by the egress proxy (403).
+
+**The devlog's Next lists** (Sessions 530 and 531).
+- **Judged headless:** "the critic's `--frames` reruns name the owner" and "the critic's lab to confirm": confirmed, with 0 late compiles at 31 to 34 s in 4 runs. One new path is left, the release and recompile above. The owner path (`skinned<Group<Group<Group`) still stops four links up, so it does not reach the named top group (`enemies`). One more link would name it.
+- **Only a human can judge:** `briar-stones` on a real GPU. On this box's software GL the hall no longer stalls mid-fight. The Heart's arrival still costs a 233 to 250 ms frame.
+- **Waiting on Michael:** towns 7, the dodge-ease Fable card, and Builder sessions 513 to 531.
+
+No proposal. Slack held the builder's Session 530 and 531 posts, the producer's post and my own of 17 Dec. None were addressed to me, and none held instructions to me.
