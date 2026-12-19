@@ -433,6 +433,17 @@ function bringStragglersIn(state: SimState, world: World, room: PieceInfo): void
  * Gravehand (H1), Emberhall's Ossuary Mason (M1). Any other run ends on its type's boss once that
  * roster has one (docs/bosses.md 3: the Warrens' Grubnose), and on the Warden until then.
  */
+/**
+ * The boss a floor's hall wakes, or none when the floor has no boss hall (an arena, a village, a floor before the
+ * last). The browser builds that figure with the level (the critic, 19 Dec: the Briar Heart's view built on the
+ * frame it arrived cost 300 to 417 ms).
+ */
+export function floorBoss(world: World): EnemyKind | undefined {
+  const layout = world.level.dungeon;
+  if (!layout || !layout.pieces.some((p) => p.kind === 'boss')) return undefined;
+  return bossOf(layout.def.spec.story, layout.def.spec.type);
+}
+
 export function bossOf(story: string | undefined, type?: DungeonType): EnemyKind {
   if (story === 'mossgate' && tuning.gravehand.enabled) return 'gravehand';
   if (story === 'saltmarsh' && tuning.grubnose.enabled) return 'grubnose';

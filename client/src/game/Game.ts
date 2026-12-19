@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Music, type Mood } from '../audio/Music';
 import { Sfx } from '../audio/Sfx';
 import { OrbitCamera } from '../camera/OrbitCamera';
-import { tuning } from '@hearthgate/shared/config/tuning';
+import { tuning, type EnemyKind } from '@hearthgate/shared/config/tuning';
 import { DebugPanel } from '../debug/DebugPanel';
 import { HitboxOverlay } from '../debug/HitboxOverlay';
 import { GamepadSource } from '../input/GamepadSource';
@@ -42,7 +42,7 @@ import { CATALOGUE, rollGear } from '@hearthgate/shared/sim/catalogue';
 import type { PlayerCommand, PlayerState, SimEvent, SimState } from '@hearthgate/shared/sim/types';
 import { slotsOpen } from '@hearthgate/shared/sim/coop';
 import { worldNow } from '@hearthgate/shared/sim/world';
-import { clearsLeft } from '@hearthgate/shared/sim/floorRun';
+import { clearsLeft, floorBoss } from '@hearthgate/shared/sim/floorRun';
 import { CrtOverlay } from '../ui/CrtOverlay';
 import { EquipScreen } from '../ui/EquipScreen';
 import { Hud, abilityShort } from '../ui/Hud';
@@ -646,7 +646,7 @@ export class Game {
   private warmLevel(): void {
     const room = this.room;
     this.gfx.warm(this.cam.camera, {
-      extras: [...(this.propView?.warmExtras() ?? []), frostShellWarm()],
+      extras: [...(this.propView?.warmExtras() ?? []), frostShellWarm(), ...this.enemies.ready(bossFigure(this.world))],
       faded: room instanceof VillageView ? [] : room.fadeMaterials(),
     });
   }
@@ -2093,4 +2093,10 @@ function disposeTree(root: THREE.Object3D): void {
       m.dispose();
     }
   });
+}
+
+/** The floor's boss, for its figure to be built with the level (`EnemiesView.ready`), or none. */
+function bossFigure(world: World): EnemyKind[] {
+  const boss = floorBoss(world);
+  return boss ? [boss] : [];
 }

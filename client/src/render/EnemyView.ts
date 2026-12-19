@@ -2248,8 +2248,36 @@ export function windupProgress(e: EnemyState): number {
 export class EnemiesView {
   readonly group = new THREE.Group();
   private views = new Map<number, EnemyView>();
+  /** Figures built ahead of their kind's arrival (`ready`), taken by the first enemy of that kind. */
+  private spares = new Map<EnemyKind, EnemyView>();
 
   constructor(private palette: Palette) {}
+
+  /**
+   * Build a figure of each kind now, for the level's warm-up to draw once (the critic, 19 Dec: the Briar Heart's
+   * view, built and first drawn on the frame it entered the snapshot, cost a 300 to 417 ms frame). The first enemy
+   * of a kind takes its spare, already built and uploaded; a spare the level no longer wants is disposed.
+   */
+  ready(kinds: readonly EnemyKind[]): THREE.Object3D[] {
+    for (const [kind, v] of this.spares) {
+      if (kinds.includes(kind)) continue;
+      v.dispose();
+      this.spares.delete(kind);
+    }
+    return kinds.map((kind) => {
+      let v = this.spares.get(kind);
+      if (!v) {
+        v = new EnemyView(kind, this.palette);
+        this.spares.set(kind, v);
+      }
+      return v.root;
+    });
+  }
+
+  /** The kinds with a figure built and waiting (`ready`). */
+  get spareKinds(): EnemyKind[] {
+    return [...this.spares.keys()];
+  }
 
   update(prev: EnemyState[], curr: EnemyState[], alpha: number, dt: number, simTime: number): void {
     const prevById = new Map(prev.map((e) => [e.id, e]));
@@ -2258,7 +2286,8 @@ export class EnemiesView {
       alive.add(e.id);
       let v = this.views.get(e.id);
       if (!v) {
-        v = new EnemyView(e.kind, this.palette);
+        v = this.spares.get(e.kind) ?? new EnemyView(e.kind, this.palette);
+        this.spares.delete(e.kind);
         this.views.set(e.id, v);
         this.group.add(v.root);
       }

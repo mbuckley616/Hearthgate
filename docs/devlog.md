@@ -2,6 +2,22 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-19: Session 533, the boss built with its floor (the critic's 19 Dec Heart arrival frame)
+
+**What changed**
+
+- A floor with a boss hall builds its boss's figure with the level: `floorBoss(world)` (`sim/floorRun.ts`, beside `bossOf`) names the boss only when the floor has a boss piece, and `EnemiesView.ready(kinds)` builds one figure of each kind, which `Game.warmLevel` hands the warm-up as an extra, so its meshes and textures are drawn once under the floor while the canvas holds its picture. The first enemy of that kind takes the spare instead of building its own; a spare the next level does not want is disposed. It covers every boss (the Warden, Gravehand, Grubnose, the Mason, the King, the Heart), not only the Heart.
+- Gate: `tests/boss-spare.ts` (in check): the `briar-stones` hall names the Briar Heart, the floor before it and the arena none, a Crypt run's last floor the Warden; the spare is not among the drawn enemies until the boss arrives, the boss takes that very figure, a second of the kind builds its own, and the next level's warm-up disposes an unwanted spare. check 1013 green.
+
+**Learned**
+
+- In Node the Heart's view builds in about 11 ms (58 objects), less than a grunt's first build; so most of the critic's 300 to 417 ms was the first draw (buffers and textures sent to the GPU), which only a drawn warm-up moves off the fight's frames. That is why the spare goes through the warm-up rather than being built hidden.
+- One lab run here (`--jump briar-stones --only "0 ms" --seconds 80 --warmup 0 --frames`): the Heart entered at 58.8 s and no frame near it ran over 100 ms (the longest after the warm-up was 267 ms at 10.5 s, the first room's start); the critic's three runs had 300 to 417 at the arrival.
+
+**Next**
+
+- The critic's lab to confirm over its runs. Towns 7 waits on Michael's answer. jump: briar-stones (fight to the Heart's arrival: does it walk in without a stall?).
+
 ## 2026-12-18: Session 532, a dead enemy keeps its program (the critic's 18 Dec Heart recompile)
 
 **What changed**
