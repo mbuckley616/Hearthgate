@@ -1,13 +1,14 @@
-import type { DemoStep } from '@hearthgate/shared/game/jumps';
+import { demoStepAt, type DemoStep } from '@hearthgate/shared/game/jumps';
 import { emptyFrame, type ActionFrame } from '../input/actions';
 
 /**
  * A jump's demo (docs/jump-ins.md, the clip): its steps as the frames a player's keys would make,
- * from the first frame of play. Real input takes over the moment it ends, or the moment a key moves.
+ * from the first frame of play, its looped steps again until the clip's end (`DEMO_SECONDS`). Real
+ * input takes over the moment it ends, or the moment a key moves.
  */
 export class JumpDemo {
   private t = 0;
-  private step = -1;
+  private n = -1;
   private done = false;
 
   constructor(private readonly steps: readonly DemoStep[]) {}
@@ -23,17 +24,15 @@ export class JumpDemo {
       this.done = true;
       return real;
     }
-    let at = this.t;
-    let i = 0;
-    for (; i < this.steps.length && at >= this.steps[i].s; i++) at -= this.steps[i].s;
+    const now = demoStepAt(this.steps, this.t);
     this.t += dt;
-    if (i >= this.steps.length) {
+    if (!now) {
       this.done = true;
       return real;
     }
-    const s = this.steps[i];
-    const starting = i !== this.step;
-    this.step = i;
+    const { step: s, at } = now;
+    const starting = now.n !== this.n;
+    this.n = now.n;
     const f = emptyFrame();
     if (s.move) f.move = { x: s.move[0], y: s.move[1] };
     if (s.attack) {

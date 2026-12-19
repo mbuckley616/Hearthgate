@@ -8,7 +8,7 @@ import { rectDistance } from '../level/setPieces';
 import { abilityReady } from './abilities';
 import { staminaReady } from './stamina';
 import { lookOf, wornMods, type GearItem, type Worn } from './catalogue';
-import { KIT_CLASS, isHenchKit, kitOf, type HenchKit } from './classes';
+import { KIT_CLASS, heroAbilities, isHenchKit, kitOf, type HenchKit } from './classes';
 import type { Loadout } from './coop';
 import { emptyMods } from './gear';
 import { isTargetable, nextRandom } from './combat';
@@ -225,12 +225,17 @@ function offLava(cmd: PlayerCommand, h: PlayerState, lava: LavaRoom): void {
   const r = tuning.movement.radius;
   if (h.grounded && lavaAt(lava.strips, h.x, h.y, h.z)) {
     // Out by the shortest way: the nearest point on a ring round it that is clear stone in the room.
+    // In the room, a body's width inside its walls: a strip along a wall is nearer the stone past the
+    // wall than the room's own, and a henchman sent there slides along the wall in the lava (the
+    // ember-lake demo's bow, 19 Dec).
+    const i = lava.inner;
     let best: { x: number; z: number } | null = null;
     for (let ring = 1; ring <= 8 && !best; ring++)
       for (let k = 0; k < 16; k++) {
         const a = (k / 16) * Math.PI * 2;
         const x = h.x + Math.cos(a) * ring * 0.5;
         const z = h.z + Math.sin(a) * ring * 0.5;
+        if (x < i.minX + r || x > i.maxX - r || z < i.minZ + r || z > i.maxZ - r) continue;
         if (lavaDistance(lava, x, z) > r) {
           best = { x, z };
           break;
@@ -254,6 +259,18 @@ function offLava(cmd: PlayerCommand, h: PlayerState, lava: LavaRoom): void {
     for (let t = 0.25; t <= ahead + 1e-9; t += 0.25) if (lavaDistance(lava, h.x + (mx / d) * t, h.z + (mz / d) * t) < keep) return false;
     return true;
   };
+  // A leap is a roll by another name: the bow's backflip off its aim, a charge along it. One that would
+  // land in the lava is not pressed (the ember-lake demo's bow backflipped into the strip by the wall).
+  for (const slot of [0, 1] as const) {
+    if (!(slot === 0 ? cmd.ability1 : cmd.ability2)) continue;
+    const kind = heroAbilities(h)[slot];
+    const a = tuning.abilities;
+    const leap = kind === 'disengage' ? -a.disengageDistance : kind === 'charge' ? a.chargeDistance : 0;
+    if (leap && !safe(Math.sign(leap) * cmd.aimX, Math.sign(leap) * cmd.aimZ, Math.abs(leap))) {
+      if (slot === 0) cmd.ability1 = false;
+      else cmd.ability2 = false;
+    }
+  }
   if (cmd.dodge && !safe(cmd.moveX, cmd.moveZ, tuning.dodge.distance)) {
     cmd.dodge = false;
     cmd.block = true;

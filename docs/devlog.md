@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-19: Session 534, demos that fight the whole clip, and a henchman that walks out of the lava the room's way (the desktop runner's 19 Dec wipes)
+
+**What changed**
+
+- A demo's fight repeats until the clip's end: `DemoStep.loop` marks where the repeat starts, `demoStepAt` (`game/jumps.ts`) says where a demo is at a time, `DEMO_SECONDS` (60) caps it, and `JumpDemo` plays from it, so the page and the test read one table. `WALK_IN_AND_FIGHT` now walks in, then attacks, dodges right, attacks, blocks, attacks, dodges left and blocks, round and round (the dodges cancel, so the hero holds its ground); `CAUSEWAY_AND_FIGHT` repeats its fight with no sidestep. Before, both stopped after about 9 s and the knight stood still for the rest of the clip.
+- A henchman in lava walks out to stone inside the room (`offLava`): the ring search skipped no point past the room's walls, so in the strip along the ember lake's north wall the nearest "stone" was behind the wall, and the bow slid along it in the lava for four seconds and went down. It also no longer presses a backflip or a charge that would land it in lava, as a roll already became a guard.
+- Four jumps given company, so their clips last: `crypt-residents` a level-10 steel knight and the three henchmen at 10 (it was a lone level-6 knight against 24 enemies on floor 3), `double-jump` and `glide` a bow at the hero's level, `height-gallery` a sword beside its bow.
+- Gate: `shared/src/game/jumpDemos.test.ts` (in check) plays every fight jump's demo through the room as the page sends it (the stick turned by a camera behind the hero, the press every half second) and requires the party standing at 50 s: 28 jumps. Before: 10 of 28 wiped (`druid-ruins` at 32 s, `ember-lake` at 17, `crypt-residents` at 20, `double-jump` at 20, `height-gallery` at 30, `glide` at 41, `nave` at 44, `grove-speaker` at 39, `mason` at 48, `gravehand` at 49). A new `henchmanLava.test.ts` case puts the bow in the north strip and needs it out in under 75 ticks (180 without the fix). check 1041 + 1 green, test:net 308 green.
+
+**Learned**
+
+- Headless the runner's `druid-root` did not wipe inside 50 s (its clip did at 0:27), so the demo's camera here is an approximation; the looping fight is what carries it, and the runner's next clips are the measure.
+- The ember-lake wipe was the henchman, not the demo: the card's own question ("do the henchmen keep off it?") would have been answered "no" by that clip.
+
+**Next**
+
+- The runner's next clips of `druid-ruins`, `druid-root` and `ember-lake` with `&demo` to confirm. Towns 7 waits on Michael's answer. jump: ember-lake (does the bow keep off the lava now, all through the fight?).
+
 ## 2026-12-19: Session 533, the boss built with its floor (the critic's 19 Dec Heart arrival frame)
 
 **What changed**

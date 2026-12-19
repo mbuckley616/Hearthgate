@@ -70,17 +70,51 @@ export interface DemoStep {
   block?: boolean;
   /** Pressed once as the step starts. */
   dodge?: boolean;
+  /**
+   * From this step to the last the demo repeats until `DEMO_SECONDS`: the clip is 45 to 60 s, and a
+   * hero left standing after a few scripted seconds is killed in it (the desktop runner, 19 Dec).
+   */
+  loop?: true;
 }
 
-/** Walk in, fight a little, step out of the way: the most a clip needs from most jumps. */
+/** How long a demo plays at most: a clip's length (docs/jump-ins.md, 45 to 60 s). Real input takes over after. */
+export const DEMO_SECONDS = 60;
+
+/**
+ * Where a demo is `t` seconds in: the step, the seconds into it, and `n`, which counts steps begun
+ * (a looped step's second lap is a new one, so its press comes again); null once it is over.
+ */
+export function demoStepAt(steps: readonly DemoStep[], t: number): { step: DemoStep; at: number; n: number } | null {
+  if (t >= DEMO_SECONDS) return null;
+  const total = steps.reduce((a, d) => a + d.s, 0);
+  const from = steps.findIndex((d) => d.loop);
+  let at = t;
+  let n = 0;
+  if (at >= total) {
+    if (from < 0) return null;
+    const head = steps.slice(0, from).reduce((a, d) => a + d.s, 0);
+    const lap = total - head;
+    const laps = Math.floor((at - head) / lap);
+    at = at - head - laps * lap + head;
+    n = laps * (steps.length - from);
+  }
+  let i = 0;
+  for (; i < steps.length && at >= steps[i].s; i++) at -= steps[i].s;
+  if (i >= steps.length) return null;
+  return { step: steps[i], at, n: n + i };
+}
+
+/** Walk in, then fight, dodging either way and blocking, for the whole clip: the dodges cancel, so the hero holds its ground. */
 const WALK_IN_AND_FIGHT: DemoStep[] = [
   { s: 1 },
   { s: 2.5, move: [0, 1] },
-  { s: 1.5, attack: true },
+  { s: 1.5, attack: true, loop: true },
   { s: 0.4, move: [1, 0], dodge: true },
   { s: 1.5, attack: true },
   { s: 1, block: true },
-  { s: 1.5, move: [-1, 0.4], attack: true },
+  { s: 1.5, attack: true },
+  { s: 0.4, move: [-1, 0], dodge: true },
+  { s: 0.6, block: true },
 ];
 
 const KNIGHT = (level: number, metal: string): JumpHero => ({
@@ -109,7 +143,7 @@ const PARTY = (level: number): JumpPoint['henchmen'] => [
 const CAUSEWAY_AND_FIGHT: DemoStep[] = [
   { s: 1 },
   { s: 2.5, move: [0, 1] },
-  { s: 1.5, attack: true },
+  { s: 1.5, attack: true, loop: true },
   { s: 1, block: true },
   { s: 1.5, attack: true },
   { s: 1, block: true },
@@ -378,8 +412,8 @@ export const JUMPS: readonly JumpPoint[] = [
     run: { ...crypt(1115), level: 6 },
     floor: 3,
     start: 'big',
-    hero: KNIGHT(6, 'iron'),
-    henchmen: [],
+    hero: KNIGHT(10, 'steel'),
+    henchmen: PARTY(10),
     demo: WALK_IN_AND_FIGHT,
   },
   {
@@ -489,7 +523,7 @@ export const JUMPS: readonly JumpPoint[] = [
     start: 'heights',
     heights: 'gallery',
     hero: KNIGHT(5, 'iron'),
-    henchmen: [{ style: 'bow', level: 5 }],
+    henchmen: [{ style: 'sword', level: 5 }, { style: 'bow', level: 5 }],
     demo: WALK_IN_AND_FIGHT,
   },
   {
@@ -526,7 +560,7 @@ export const JUMPS: readonly JumpPoint[] = [
     floor: 1,
     start: 'heights',
     hero: { ...KNIGHT(6, 'iron'), cards: ['shared.double-jump'] },
-    henchmen: [],
+    henchmen: [{ style: 'bow', level: 6 }],
     demo: WALK_IN_AND_FIGHT,
   },
   {
@@ -538,7 +572,7 @@ export const JUMPS: readonly JumpPoint[] = [
     floor: 1,
     start: 'heights',
     hero: { ...KNIGHT(15, 'steel'), cards: ['shared.double-jump', 'shared.glide'] },
-    henchmen: [],
+    henchmen: [{ style: 'bow', level: 15 }],
     demo: WALK_IN_AND_FIGHT,
   },
   {

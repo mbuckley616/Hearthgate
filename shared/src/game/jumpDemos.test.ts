@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'vitest';
+import { PROTOCOL_VERSION } from '../net/protocol';
+import { emptyMods } from '../sim/gear';
+import { idleCommand, type PlayerCommand } from '../sim/types';
+import { demoStepAt, JUMPS, type DemoStep } from './jumps';
+import { FloorRules } from './room/FloorRules';
+import type { Lobby, RoomLink } from './room/RoomRules';
+
+// A jump's clip (docs/jump-ins.md, the desktop runner) is 45 to 60 s of its `&demo`: the scripted keys
+// for a few seconds, then nobody at the keys. The 19 Dec batch's runner found three demos wiping
+// inside the clip, so most of it was the defeat card. This plays each fight demo through the room as
+// the page would send it (the stick turned by a camera behind the hero, a fresh attack press every
+// half second as `JumpDemo` makes), then stands still, and requires the party to be standing at 50 s.
+
+const TICK = 1 / 60;
+
+function room(jump: string) {
+  const lobby = { create: async () => 'X', find: () => undefined, reserve: async () => ({ seat: 's', peer: 'p' }), purses: new Map() } as Lobby<string>;
+  const link: RoomLink<string> = {
+    code: 'DEMO',
+    lobby,
+    cheats: false,
+    send: () => {},
+    peers: () => ['a'],
+    log: () => {},
+    error: () => {},
+    now: () => 0,
+    random: () => 0.5,
+    after: () => {},
+    keepOpen: () => {},
+    close: () => {},
+  };
+  const rules = new FloorRules(link, { jump });
+  rules.open({ jump });
+  rules.onMessage('a', { k: 'hello', version: PROTOCOL_VERSION, loadout: { name: 'a', xp: { sword: 0, bow: 0, staff: 0 }, mods: emptyMods(), maxHp: 100 } });
+  return rules;
+}
+
+/** The command `JumpDemo` and `Game.buildCommand` make at time `t`, the camera behind the hero at `yaw`. */
+function demoCommand(steps: readonly DemoStep[], t: number, yaw: number): PlayerCommand {
+  const cmd = idleCommand();
+  const now = demoStepAt(steps, t);
+  if (!now) return cmd;
+  const { step: s, at } = now;
+  const fx = Math.sin(yaw), fz = Math.cos(yaw);
+  const rx = -fz, rz = fx;
+  const [x, y] = s.move ?? [0, 0];
+  cmd.moveX = fx * y + rx * x;
+  cmd.moveZ = fz * y + rz * x;
+  cmd.aimX = fx;
+  cmd.aimZ = fz;
+  const starting = at < TICK;
+  if (s.attack) {
+    cmd.attackHeld = true;
+    if (starting || Math.floor((at + TICK) / 0.5) !== Math.floor(at / 0.5)) cmd.attack = true;
+  }
+  if (s.block) cmd.block = true;
+  if (s.dodge && starting) cmd.dodge = true;
+  return cmd;
+}
+
+/** Seconds until the party is wiped (every hero and henchman down or out, or the run lost), or null for none inside `seconds`. */
+export function demoWipesAt(jump: string, seconds: number, watch?: (t: number, host: FloorRules<string>['host']) => void): number | null {
+  const rules = room(jump);
+  const host = rules.host;
+  const me0 = host.sim.players.find((p) => !p.henchman)!;
+  const yaw = me0.yaw;
+  for (let n = 0; n < seconds * 60; n++) {
+    const t = n * TICK;
+    const steps = JUMPS.find((j) => j.id === jump)!.demo;
+    rules.onMessage('a', { k: 'input', cmds: [{ seq: n + 1, cmd: demoCommand(steps, t, yaw) }] });
+    host.tick();
+    watch?.(t, host);
+    const party = host.sim.players.filter((p) => !p.summon);
+    if (host.sim.run.phase === 'lost' || party.every((p) => p.mode === 'down' || p.hp <= 0)) return t;
+  }
+  return null;
+}
+
+describe('jump demos', () => {
+  for (const j of JUMPS.filter((j) => !j.village && !j.road && j.demo.some((s) => s.attack))) {
+    it(`${j.id}: the party is still standing 50 s into its clip`, () => {
+      expect(demoWipesAt(j.id, 50)).toBeNull();
+    });
+  }
+});
