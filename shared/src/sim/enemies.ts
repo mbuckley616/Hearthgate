@@ -11,6 +11,7 @@ import { clearsLow, damageEnemy, killEnemy, heroInvulnerable, hurtHero, isTarget
 import { chillHero } from './chill';
 import { rootHero } from './rooted';
 import { masonBinds, raiseRidge } from './mason';
+import { raiseThorns } from './briarHeart';
 import { gravehandLift, handAloft, letGo, releaseGrip, restSeconds } from './gravehand';
 import type { DamageType, EnemyAi, EnemyState, PlayerState, SimState } from './types';
 import { GOBLINS, NOT_BONES, ROAD_BAND, RUIN_FOLK, eliteNumbers, roleOf, type EnemyRole } from './roles';
@@ -233,13 +234,16 @@ export function nearestTarget(state: SimState, e: EnemyState): PlayerState | nul
   }
   // The Bone Ring (H2) is the skirmisher: it darts past the blade for the archer and the mage.
   const backline = e.kind === 'boneRing' && state.players.some((p) => p.mode !== 'down' && !isHidden(state, p) && p.style !== 'sword');
-  // Grubnose's Pot-lid Crew (G2b) rush the mage while one stands.
-  const mage = e.kind === 'potlidCrew' && state.players.some((p) => p.mode !== 'down' && !isHidden(state, p) && p.style === 'staff');
+  // The Briar Heart's Thornling knot (towns 6) runs at the archer while one stands.
+  const archer = e.kind === 'knotling' && state.players.some((p) => p.mode !== 'down' && !isHidden(state, p) && p.style === 'bow');
+  // Grubnose's Pot-lid Crew (G2b) rush the mage while one stands; the Briar Heart's Bark Elder (towns 6) walks at them.
+  const mage = (e.kind === 'potlidCrew' || e.kind === 'barkElder') && state.players.some((p) => p.mode !== 'down' && !isHidden(state, p) && p.style === 'staff');
   let best: PlayerState | null = null;
   let bestD = Infinity;
   for (const p of state.players) {
     if (backline && p.style === 'sword') continue;
     if (mage && p.style !== 'staff') continue;
+    if (archer && p.style !== 'bow') continue;
     // An Assassin in their Smoke Bomb's cloud is lost to every enemy (the builds pass).
     if (p.mode === 'down' || isHidden(state, p)) continue;
     const d = Math.hypot(p.x - e.x, p.z - e.z);
@@ -414,7 +418,7 @@ export function gruntNumbers(e: EnemyState): typeof tuning.grunt {
       attackRange: g.stringRange,
     };
   }
-  return e.kind === 'cutter' ? tuning.cutter : e.kind === 'ghoul' ? tuning.ghoul : e.kind === 'bandit' ? tuning.bandit : e.kind === 'thornling' ? tuning.thornling : tuning.grunt;
+  return e.kind === 'cutter' ? tuning.cutter : e.kind === 'ghoul' ? tuning.ghoul : e.kind === 'bandit' ? tuning.bandit : e.kind === 'thornling' ? tuning.thornling : e.kind === 'knotling' ? tuning.knotling : tuning.grunt;
 }
 
 /** Grunt slash: light, in front. */
@@ -752,7 +756,7 @@ function bruteBrain(state: SimState, world: World, e: EnemyState, target: Player
  */
 /** A shield's numbers: the Knight's, a Pot-lid Goblin's (E1i), or the Shieldbearer's. */
 export function shieldNumbers(e: { kind: EnemyKind }): typeof tuning.shieldbearer {
-  return e.kind === 'knight' || e.kind === 'banditCaptain' || e.kind === 'thornWarden' ? eliteNumbers(e) : e.kind === 'chieftain' ? tuning.chieftain : e.kind === 'potlid' ? tuning.potlid : e.kind === 'potlidCrew' ? tuning.potlidCrew : e.kind === 'banditGuard' ? tuning.banditGuard : e.kind === 'barkshield' ? tuning.barkshield : tuning.shieldbearer;
+  return e.kind === 'knight' || e.kind === 'banditCaptain' || e.kind === 'thornWarden' ? eliteNumbers(e) : e.kind === 'chieftain' ? tuning.chieftain : e.kind === 'potlid' ? tuning.potlid : e.kind === 'potlidCrew' ? tuning.potlidCrew : e.kind === 'banditGuard' ? tuning.banditGuard : e.kind === 'barkshield' ? tuning.barkshield : e.kind === 'barkElder' ? tuning.barkElder : tuning.shieldbearer;
 }
 
 function shieldBrain(state: SimState, world: World, e: EnemyState, target: PlayerState | null, edt: number): Intent {
@@ -1126,9 +1130,92 @@ function hornBrain(state: SimState, world: World, e: EnemyState, target: PlayerS
   return want;
 }
 
+/** One of the Ruins' folk a Grove Speaker can mend (towns 6): standing, of the Ruins, wounded below `mendBelow`, within `range`, not itself. */
+function mendable(e: EnemyState, o: EnemyState, range: number): boolean {
+  const g = tuning.groveSpeaker;
+  return o !== e && o.ai !== 'dead' && o.ai !== 'spawn' && RUIN_FOLK.has(o.kind) && o.hp < o.maxHp * g.mendBelow && Math.hypot(o.x - e.x, o.z - e.z) <= range;
+}
+
+/** The most wounded folk a Grove Speaker can mend (by share of health; the nearer on a tie), or none. */
+function mostWounded(state: SimState, e: EnemyState, range: number): EnemyState | undefined {
+  let best: EnemyState | undefined;
+  for (const o of state.enemies) {
+    if (!mendable(e, o, range)) continue;
+    const share = o.hp / o.maxHp;
+    const bestShare = best ? best.hp / best.maxHp : Infinity;
+    if (share < bestShare - 1e-9 || (Math.abs(share - bestShare) <= 1e-9 && best && Math.hypot(o.x - e.x, o.z - e.z) < Math.hypot(best.x - e.x, best.z - e.z))) best = o;
+  }
+  return best;
+}
+
+/**
+ * A Grove Speaker (towns 6, the Druid Ruins' leader; Michael's A, 14 Dec): keeps behind its folk as the
+ * Priest does, and with one of them wounded in reach channels over the most wounded (a circle under it
+ * that follows it) and mends it `mendFraction` of its health. The ally walking out of reach, or
+ * falling, ends the channel; any hit breaks it (`breakChannel`). It strikes nothing.
+ */
+function speakerBrain(state: SimState, world: World, e: EnemyState, target: PlayerState | null, edt: number): Intent {
+  const g = tuning.groveSpeaker;
+  const want: Intent = { x: 0, z: 0 };
+  if (!target) return want;
+  const dx = target.x - e.x;
+  const dz = target.z - e.z;
+  const dist = Math.hypot(dx, dz);
+  switch (e.ai) {
+    case 'chase': {
+      const goal = navGoal(world, e, target);
+      const gx = goal.x - e.x;
+      const gz = goal.z - e.z;
+      const gd = Math.max(Math.hypot(gx, gz), 1e-3);
+      const routed = goal.x !== target.x || goal.z !== target.z;
+      if (routed || dist > g.keepDistance + 2) {
+        want.x = gx / gd;
+        want.z = gz / gd;
+      } else if (dist < g.keepDistance) {
+        want.x = -dx / Math.max(dist, 1e-3);
+        want.z = -dz / Math.max(dist, 1e-3);
+      }
+      e.yaw = turnToward(e.yaw, Math.atan2(dx, dz), g.turnRateDeg * DEG * edt);
+      if (e.cooldown > 0) break;
+      const ally = mostWounded(state, e, g.mendRange);
+      if (!ally) break;
+      setAi(e, 'chant');
+      e.raiseId = ally.id;
+      e.tele = { shape: 'circle', x: ally.x, z: ally.z, radius: 1.2, yaw: 0, arcDeg: 360 };
+      telegraphed(state, e);
+      break;
+    }
+    case 'chant': {
+      const ally = state.enemies.find((o) => o.id === e.raiseId);
+      // A little slack past the reach it chose by, so an ally stepping about is not dropped at once.
+      if (!ally || ally.ai === 'dead' || Math.hypot(ally.x - e.x, ally.z - e.z) > g.mendRange + 2) {
+        e.tele.shape = 'none';
+        e.raiseId = undefined;
+        setAi(e, 'chase');
+        break;
+      }
+      e.tele.x = ally.x;
+      e.tele.z = ally.z;
+      e.yaw = turnToward(e.yaw, Math.atan2(ally.x - e.x, ally.z - e.z), g.turnRateDeg * DEG * edt);
+      if (e.aiTime >= g.mendMs / 1000) {
+        const before = ally.hp;
+        ally.hp = Math.min(ally.maxHp, ally.hp + ally.maxHp * g.mendFraction);
+        state.events.push({ kind: 'mended', enemyId: e.id, targetId: ally.id, x: ally.x, z: ally.z, amount: ally.hp - before });
+        e.tele.shape = 'none';
+        e.raiseId = undefined;
+        setAi(e, 'recover');
+        e.recoverTime = g.recoveryMs / 1000;
+      }
+      break;
+    }
+  }
+  return want;
+}
+
 function leaderBrain(state: SimState, world: World, e: EnemyState, target: PlayerState | null, edt: number): Intent {
   if (e.kind === 'packLeader') return packLeaderBrain(state, world, e, target, edt);
   if (e.kind === 'hornblower') return hornBrain(state, world, e, target, edt);
+  if (e.kind === 'groveSpeaker') return speakerBrain(state, world, e, target, edt);
   // A Grave Cantor (W1) is a Priest with its own numbers.
   const pr = e.kind === 'cantor' ? tuning.cantor : tuning.priest;
   const want: Intent = { x: 0, z: 0 };
@@ -2326,6 +2413,319 @@ function masonBrain(state: SimState, world: World, e: EnemyState, target: Player
   return want;
 }
 
+/**
+ * The Briar Heart's phase 2 adds (towns 6; `docs/bosses.md` 2.6), one of each weakness: the Stone-singer
+ * (warded) first, then the Bark Elder (armoured), then the Thornling knot (`briarHeart.knot` of them, the blade's).
+ */
+export const HEART_ADDS: readonly EnemyKind[] = ['stoneSinger', 'barkElder', 'knotling'];
+
+/** How many of the Heart's adds come: one a hero there (a solo hero one, a duo two), up to the list. */
+export function heartAdds(state: SimState): number {
+  const heroes = state.players.filter((p) => !p.henchman && !p.summon).length;
+  return Math.min(HEART_ADDS.length, Math.max(1, heroes));
+}
+
+function raiseHeartAdds(state: SimState, world: World, e: EnemyState): void {
+  const n = heartAdds(state);
+  for (let i = 0; i < n; i++) {
+    const kind = HEART_ADDS[i];
+    const turn = [0, (Math.PI * 2) / 3, (Math.PI * 4) / 3][i] ?? 0;
+    // The knot comes as a knot: its Thornlings side by side, a few degrees apart round the Heart.
+    const count = kind === 'knotling' ? Math.max(1, Math.round(tuning.briarHeart.knot)) : 1;
+    for (let k = 0; k < count; k++) raiseFromEdges(state, world, e, 1, kind, tuning.briarHeart.addRadius, turn + (k - (count - 1) / 2) * 0.18);
+  }
+}
+
+/** A Stone-singer channelling (towns 6), so the Heart mends and its bark stays shut. */
+export function singerChanting(state: Pick<SimState, 'enemies'>): boolean {
+  return state.enemies.some((o) => o.kind === 'stoneSinger' && o.ai === 'chant');
+}
+
+/**
+ * A Stone-singer (towns 6, the Briar Heart's phase 2 add): keeps its distance from the heroes and, while
+ * its Heart stands, channels a violet circle at its own feet; while it does the Heart mends and its bark
+ * stays shut (`heartBrain`). Any hit breaks the channel (`breakChannel`, a caster's); its ward turns a
+ * spell aside, so the archer's arrow is the answer. The Crownbearer's brain, for the Heart.
+ */
+function singerBrain(state: SimState, e: EnemyState, target: PlayerState | null, edt: number): Intent {
+  const c = tuning.stoneSinger;
+  const want: Intent = { x: 0, z: 0 };
+  // Its Heart uprooted (phase 3), the stones go dark: a singer has nothing to sing to and flees.
+  const heart = state.enemies.some((o) => o.kind === 'briarHeart' && o.ai !== 'dead' && o.phase < 3);
+  const fled = state.enemies.some((o) => o.kind === 'briarHeart' && o.ai !== 'dead' && o.phase >= 3);
+  if (e.ai === 'chant') {
+    if (!heart || e.aiTime >= c.channelMs / 1000) {
+      e.tele.shape = 'none';
+      setAi(e, 'recover');
+      e.recoverTime = c.cooldownMs / 1000;
+    }
+    return want;
+  }
+  if (target) {
+    const dx = target.x - e.x;
+    const dz = target.z - e.z;
+    const dist = Math.max(Math.hypot(dx, dz), 1e-3);
+    e.yaw = turnToward(e.yaw, Math.atan2(dx, dz), c.turnRateDeg * DEG * edt);
+    if (dist < c.keepDistance || fled) {
+      want.x = -dx / dist;
+      want.z = -dz / dist;
+    }
+  }
+  if (!heart || e.ai !== 'chase' || e.cooldown > 0) return want;
+  setAi(e, 'chant');
+  e.tele = { shape: 'circle', x: e.x, z: e.z, radius: c.radius + 0.6, yaw: 0, arcDeg: 360 };
+  telegraphed(state, e);
+  return want;
+}
+
+/** The Briar Heart's lash cone (towns 6): from it, where it faces, a step of its string. */
+function setLashTele(e: EnemyState): void {
+  const b = tuning.briarHeart;
+  e.tele = { shape: 'cone', x: e.x, z: e.z, radius: b.lashReach, yaw: e.yaw, arcDeg: b.lashArcDeg };
+}
+
+/**
+ * Where the Briar Heart's three seed pods land (towns 6): on the two heroes farthest from it (at least
+ * `seedMinRange`, within `seedRange`, on its floor, in its sight), the farthest first and round again,
+ * a hero's second and third pods `seedSpread` either side of the first across the line from the Heart.
+ */
+function seedPods(state: SimState, world: World, e: EnemyState): { x: number; z: number }[] {
+  const b = tuning.briarHeart;
+  const far = state.players
+    .filter((p) => p.mode !== 'down' && Math.abs(p.y - e.y) < LEVEL_GAP && lineOfSight(world, e, p))
+    .map((p) => ({ p, d: Math.hypot(p.x - e.x, p.z - e.z) }))
+    .filter(({ d }) => d >= b.seedMinRange && d <= b.seedRange)
+    .sort((a, c) => c.d - a.d || (a.p.id < c.p.id ? -1 : 1))
+    .slice(0, 2);
+  if (far.length === 0) return [];
+  const pods: { x: number; z: number }[] = [];
+  for (let i = 0; i < 3; i++) {
+    const { p, d } = far[i % far.length];
+    const nth = Math.floor(i / far.length);
+    const side = nth === 0 ? 0 : nth === 1 ? 1 : -1;
+    // Across the line from the Heart: (dz, -dx) normalised.
+    const ax = (p.z - e.z) / d;
+    const az = -(p.x - e.x) / d;
+    pods.push({ x: p.x + ax * side * b.seedSpread, z: p.z + az * side * b.seedSpread });
+  }
+  return pods;
+}
+
+/**
+ * The Briar Heart (towns 6, the Druid Ruins' boss; Michael's A, 14 Dec, `docs/bosses.md` 2.6), phase 1's
+ * lash: rooted where it grew, it never moves, only turns (slowly) to the hero it means. With one in
+ * reach in front it lashes a string of `lashSteps` edge cones, blockable, and after the last its bark
+ * stands open `barkOpenMs` (`barkMult`): the punish window. The Root rings, seed volleys and its later
+ * phases come in the next sessions.
+ */
+function heartBrain(state: SimState, world: World, e: EnemyState, target: PlayerState | null, edt: number): Intent {
+  const b = tuning.briarHeart;
+  const still: Intent = { x: 0, z: 0 };
+  let walk: Intent = still;
+  // Phase 2 (the stones wake): while a Stone-singer channels, the Heart mends. Uprooted, the stones are dark.
+  if (e.phase === 2 && e.ai !== 'dead' && singerChanting(state)) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * b.mendPerS * edt);
+  if (e.ai === 'roar') {
+    if (e.aiTime >= (e.phase >= 2 ? b.uprootMs : b.roarMs) / 1000) {
+      if (e.phase === 1) raiseHeartAdds(state, world, e);
+      e.phase = Math.min(3, e.phase + 1);
+      setAi(e, 'recover');
+      e.recoverTime = 0.4;
+    }
+    return still;
+  }
+  if (!target) return still;
+  const toTarget = Math.atan2(target.x - e.x, target.z - e.z);
+  const dist = Math.hypot(target.x - e.x, target.z - e.z);
+  // The first ring comes `ringFirstMs` after it first has a hero to mean.
+  if (e.ringAt === undefined) e.ringAt = state.time + b.ringFirstMs / 1000;
+  // A stagger can cut a volley or a ring short: what it left must not linger into the next attack.
+  if (e.circles && e.ai !== 'aim') delete e.circles;
+  if (e.ringHit && e.ai !== 'slam') delete e.ringHit;
+  switch (e.ai) {
+    case 'chase': {
+      if (e.phase === 1 && e.hp <= e.maxHp * b.phase2At) {
+        setAi(e, 'roar');
+        e.tele.shape = 'none';
+        delete e.chain;
+        state.events.push({ kind: 'roar', enemyId: e.id, phase: 2, heart: true });
+        break;
+      }
+      if (e.phase === 2 && e.hp <= e.maxHp * b.phase3At) {
+        // Uprooted: it tears itself out of the floor. Whatever ring or wall it had is done with.
+        setAi(e, 'roar');
+        e.tele.shape = 'none';
+        delete e.chain;
+        delete e.barkOpenUntil;
+        delete state.thorns;
+        state.events.push({ kind: 'roar', enemyId: e.id, phase: 3, heart: true });
+        break;
+      }
+      e.yaw = turnToward(e.yaw, toTarget, b.turnRateDeg * DEG * edt);
+      // Uprooted, it walks on its roots to the hero it means, stopping in lash reach.
+      if (e.phase >= 3 && (dist > b.lashRange + b.radius - 0.5 || Math.abs(target.y - e.y) >= LEVEL_GAP)) {
+        const goal = navGoal(world, e, target);
+        const gd = Math.max(Math.hypot(goal.x - e.x, goal.z - e.z), 1e-3);
+        walk = { x: (goal.x - e.x) / gd, z: (goal.z - e.z) / gd };
+      }
+      if (e.cooldown > 0 || Math.abs(target.y - e.y) >= LEVEL_GAP) break;
+      const inRing = state.players.some((p) => p.mode !== 'down' && Math.hypot(p.x - e.x, p.z - e.z) <= b.ringRadius && Math.abs(p.y - e.y) < LEVEL_GAP);
+      if (state.time >= e.ringAt && inRing) {
+        e.attack = 'roots';
+        delete e.chain;
+        setAi(e, 'chant');
+        e.tele = { shape: 'circle', x: e.x, z: e.z, radius: b.ringRadius, yaw: 0, arcDeg: 360 };
+        telegraphed(state, e);
+        break;
+      }
+      // Uprooted, a hero at its feet is stamped on (low: a jump clears it).
+      const underfoot = state.players.some((p) => p.mode !== 'down' && Math.hypot(p.x - e.x, p.z - e.z) <= b.stompRadius + tuning.movement.radius && Math.abs(p.y - e.y) < LEVEL_GAP);
+      if (e.phase >= 3 && underfoot && state.time >= (e.stompAt ?? 0)) {
+        e.attack = 'stomp';
+        delete e.chain;
+        setAi(e, 'slamWindup');
+        e.tele = { shape: 'circle', x: e.x, z: e.z, radius: b.stompRadius, yaw: 0, arcDeg: 360 };
+        telegraphed(state, e);
+        break;
+      }
+      const facing = Math.abs(wrapAngle(toTarget - e.yaw)) < 40 * DEG;
+      if (facing && dist <= b.lashRange + b.radius) {
+        e.attack = 'lash';
+        e.chain = 0;
+        setAi(e, 'windup');
+        setLashTele(e);
+        telegraphed(state, e);
+        break;
+      }
+      const pods = state.time >= (e.seedAt ?? 0) ? seedPods(state, world, e) : [];
+      if (pods.length > 0) {
+        e.attack = 'seeds';
+        delete e.chain;
+        e.circles = pods;
+        setAi(e, 'aim');
+        e.tele = { shape: 'circle', x: pods[0].x, z: pods[0].z, radius: b.seedRadius, yaw: 0, arcDeg: 360 };
+        telegraphed(state, e);
+      }
+      break;
+    }
+    case 'aim':
+      // The pods land after the aim and the lag grace, as the King's circles do; from above, so no jump clears them.
+      if (e.aiTime >= b.seedAimMs / 1000 + tuning.coop.lagGraceMs / 1000) {
+        for (const c of e.circles ?? []) {
+          let caught = 0;
+          for (const p of state.players) {
+            if (tuning.debug.passiveEnemies || p.mode === 'down' || heroInvulnerable(p)) continue;
+            if (Math.hypot(p.x - c.x, p.z - c.z) > b.seedRadius + tuning.movement.radius || Math.abs(p.y - e.y) >= REACH_HEIGHT * 2) continue;
+            hurtHero(state, p, { damage: hitDamage(e, b.seedDamage), fromX: c.x, fromZ: c.z, enemyId: e.id, late: true, ...typed('pierce') });
+            caught++;
+          }
+          state.events.push({ kind: 'circleLanded', enemyId: e.id, x: c.x, z: c.z, caught });
+        }
+        delete e.circles;
+        e.tele.shape = 'none';
+        e.seedAt = state.time + b.seedEveryMs / 1000;
+        setAi(e, 'recover');
+        e.recoverTime = b.seedRecoveryMs / 1000;
+      }
+      break;
+    case 'windup': {
+      const ms = e.chain ? b.lashNextMs : b.lashTelegraphMs;
+      // It tracks for the first half of each wind-up, then the lash is committed.
+      if (e.aiTime < (ms / 1000) * 0.5) {
+        e.yaw = turnToward(e.yaw, toTarget, b.windupTurnRateDeg * DEG * edt);
+        setLashTele(e);
+      }
+      if (e.aiTime >= ms / 1000) {
+        setAi(e, 'slash1');
+        state.events.push({ kind: 'enemySwing', enemyId: e.id });
+        if (!tuning.debug.passiveEnemies) {
+          // The rimmed last lash (uprooted) is heavy: it breaks a guard.
+          const rim = e.attack === 'lashRim';
+          for (const p of heroesInCone(state, e.x, e.z, e.yaw, b.lashReach, b.lashArcDeg, e.y)) {
+            hurtHero(state, p, { damage: hitDamage(e, b.lashDamage), push: b.lashPush, fromX: e.x, fromZ: e.z, enemyId: e.id, ...(rim ? { heavy: true } : {}), ...typed('edge') });
+          }
+        }
+      }
+      break;
+    }
+    case 'slash1':
+      if (e.aiTime >= b.lashActiveMs / 1000) {
+        if ((e.chain ?? 0) + 1 < Math.round(b.lashSteps)) {
+          e.chain = (e.chain ?? 0) + 1;
+          if (e.phase >= 3 && e.chain === Math.round(b.lashSteps) - 1) e.attack = 'lashRim';
+          setAi(e, 'windup');
+          setLashTele(e);
+          telegraphed(state, e);
+          break;
+        }
+        // The string spent, the bark parts: the punish window. Not while a Stone-singer sings it shut.
+        delete e.chain;
+        e.tele.shape = 'none';
+        if (!singerChanting(state)) {
+          e.barkOpenUntil = state.time + b.barkOpenMs / 1000;
+          state.events.push({ kind: 'barkOpened', enemyId: e.id, x: e.x, z: e.z });
+        }
+        setAi(e, 'recover');
+        e.recoverTime = b.lashRecoveryMs / 1000;
+      }
+      break;
+    case 'slamWindup':
+      // The Root stomp (uprooted): it lands after its tell, low and blockable, and the bark parts after.
+      if (e.aiTime >= b.stompTelegraphMs / 1000) {
+        state.events.push({ kind: 'enemySlam', enemyId: e.id, x: e.x, z: e.z, radius: b.stompRadius, boss: true });
+        if (!tuning.debug.passiveEnemies) {
+          for (const p of heroesInCircle(state, e.x, e.z, b.stompRadius, e.y)) {
+            hurtHero(state, p, { damage: hitDamage(e, b.stompDamage), fromX: e.x, fromZ: e.z, enemyId: e.id, low: e.y, ...typed('blunt') });
+          }
+        }
+        e.tele.shape = 'none';
+        e.stompAt = state.time + b.stompEveryMs / 1000;
+        e.barkOpenUntil = state.time + b.barkOpenMs / 1000;
+        state.events.push({ kind: 'barkOpened', enemyId: e.id, x: e.x, z: e.z });
+        setAi(e, 'recover');
+        e.recoverTime = b.stompRecoveryMs / 1000;
+      }
+      break;
+    case 'chant':
+      // The circle at its feet, then the ring rolls: `slam` while it spreads.
+      if (e.aiTime >= b.ringTelegraphMs / 1000) {
+        setAi(e, 'slam');
+        e.ringHit = [];
+        e.tele = { shape: 'circle', x: e.x, z: e.z, radius: 0, yaw: 0, arcDeg: 360 };
+        state.events.push({ kind: 'enemySlam', enemyId: e.id, x: e.x, z: e.z, radius: b.ringRadius, boss: true });
+      }
+      break;
+    case 'slam': {
+      // The front drawn where it is; a hero is judged once the front a lag grace behind it reaches them,
+      // as the King's circles land after the grace, so a jump on time on their screen clears it.
+      e.tele.radius = Math.min(b.ringRadius, b.ringSpeed * e.aiTime);
+      const judged = Math.min(b.ringRadius, b.ringSpeed * (e.aiTime - tuning.coop.lagGraceMs / 1000));
+      const hit = e.ringHit ?? (e.ringHit = []);
+      for (const p of state.players) {
+        // A hero on a ledge is out of its reach; one in the air over the floor is judged (and clears it).
+        if (hit.includes(p.id) || p.mode === 'down' || (p.grounded && Math.abs(p.y - e.y) >= LEVEL_GAP)) continue;
+        // Only the front: a hero who landed behind it, or walks in after, is past the wave.
+        const d = Math.hypot(p.x - e.x, p.z - e.z) - tuning.movement.radius;
+        if (d > judged || d < judged - b.ringBand) continue;
+        hit.push(p.id);
+        if (tuning.debug.passiveEnemies || heroInvulnerable(p) || clearsLow(p, e.y)) continue;
+        hurtHero(state, p, { damage: hitDamage(e, b.ringDamage), fromX: e.x, fromZ: e.z, enemyId: e.id, late: true, ...typed('magic') });
+        rootHero(state, p);
+      }
+      if (judged >= b.ringRadius) {
+        delete e.ringHit;
+        e.tele.shape = 'none';
+        // Phase 2's bramble wall: thorns stand where the ring stopped, so a hero who jumped it picks a gap.
+        if (e.phase === 2) raiseThorns(state, e);
+        e.ringAt = state.time + (e.phase >= 3 ? b.uprootedRingEveryMs : b.ringEveryMs) / 1000;
+        setAi(e, 'recover');
+        e.recoverTime = b.ringRecoveryMs / 1000;
+      }
+      break;
+    }
+  }
+  return e.ai === 'chase' ? walk : still;
+}
+
 /** How many of an add the Mason raises (M2): up to `n`, one fewer than the heroes standing, `least` at least. */
 export function masonAdds(state: SimState, n: number, least = 1): number {
   const want = Math.round(n);
@@ -2475,6 +2875,7 @@ function casterBrain(state: SimState, world: World, e: EnemyState, target: Playe
   // The Bone Chanter (M2) channels on a fallen Wardstone instead.
   if (e.kind === 'chanter') return chanterBrain(state, world, e, target, edt);
   if (e.kind === 'crownbearer') return crownbearerBrain(state, e, target, edt);
+  if (e.kind === 'stoneSinger') return singerBrain(state, e, target, edt);
   // The Goblin Shaman (E1i) is a Wraith in its numbers, its circle a hex that bursts instead of Chilling.
   // A road's Hedge Witch (towns 3) is one too, her own numbers, her circle a burst of thorns.
   const burst = e.kind === 'shaman' ? tuning.shaman : e.kind === 'hedgeWitch' ? tuning.hedgeWitch : null;
@@ -2560,6 +2961,7 @@ export function brainFor(kind: EnemyKind): Brain | undefined {
   if (kind === 'gravehand') return gravehandBrain;
   if (kind === 'mason') return masonBrain;
   if (kind === 'grubnose') return grubnoseBrain;
+  if (kind === 'briarHeart') return heartBrain;
   return ROLE_BRAINS[roleOf(kind)];
 }
 
@@ -2580,6 +2982,8 @@ function attackCooldown(e: EnemyState): number {
       return tuning.bandit.attackCooldownMs / 1000;
     case 'thornling':
       return tuning.thornling.attackCooldownMs / 1000;
+    case 'knotling':
+      return tuning.knotling.attackCooldownMs / 1000;
     case 'cultist':
       return tuning.cultist.cooldownMs / 1000;
     case 'banditArcher':
@@ -2608,6 +3012,8 @@ function attackCooldown(e: EnemyState): number {
       return tuning.banditGuard.attackCooldownMs / 1000;
     case 'barkshield':
       return tuning.barkshield.attackCooldownMs / 1000;
+    case 'barkElder':
+      return tuning.barkElder.attackCooldownMs / 1000;
     case 'hound':
       return tuning.hound.cooldownMs / 1000;
     case 'rats':
@@ -2624,6 +3030,8 @@ function attackCooldown(e: EnemyState): number {
       return tuning.packLeader.cryEveryMs / 1000;
     case 'hornblower':
       return tuning.hornblower.rallyEveryMs / 1000;
+    case 'groveSpeaker':
+      return tuning.groveSpeaker.mendEveryMs / 1000;
     case 'chieftain':
       return tuning.chieftain.attackCooldownMs / 1000;
     case 'cantor':
@@ -2659,12 +3067,16 @@ function attackCooldown(e: EnemyState): number {
       return tuning.grunt.attackCooldownMs / 1000;
     case 'mason':
       return tuning.mason.cooldownMs / 1000;
+    case 'briarHeart':
+      return tuning.briarHeart.cooldownMs / 1000;
     case 'mortarGuard':
       return tuning.shieldbearer.attackCooldownMs / 1000;
     case 'chanter':
       return tuning.chanter.cooldownMs / 1000;
     case 'crownbearer':
       return tuning.crownbearer.cooldownMs / 1000;
+    case 'stoneSinger':
+      return tuning.stoneSinger.cooldownMs / 1000;
     case 'wardstone':
       return 1;
   }
@@ -2837,7 +3249,8 @@ export function stepEnemies(state: SimState, dt: number, world: World): void {
     }
 
     const len = Math.hypot(want.x, want.z);
-    const speed = stats.moveSpeed * Math.min(1.5, len) * slow;
+    // The Briar Heart is rooted (its moveSpeed 0) until it tears free (towns 6, phase 3).
+    const speed = (e.kind === 'briarHeart' && e.phase >= 3 ? tuning.briarHeart.uprootedSpeed : stats.moveSpeed) * Math.min(1.5, len) * slow;
     const tx = len > 1e-3 ? (want.x / len) * speed : 0;
     const tz = len > 1e-3 ? (want.z / len) * speed : 0;
     const dvx = tx - e.vx;
@@ -2918,8 +3331,8 @@ export function separateBodies(e: EnemyState, p: PlayerState, world?: World): vo
   const d = Math.hypot(dx, dz);
   const min = s.radius + tuning.movement.radius;
   if (d < min && d > 1e-4) {
-    // Big enemies shove the hero more than they get shoved.
-    const share = roleOf(e.kind) === 'fodder' || roleOf(e.kind) === 'archer' ? 0.7 : 0.15;
+    // Big enemies shove the hero more than they get shoved; the Briar Heart, rooted in the floor, not at all.
+    const share = e.kind === 'briarHeart' ? 0 : roleOf(e.kind) === 'fodder' || roleOf(e.kind) === 'archer' ? 0.7 : 0.15;
     const overlap = min - d;
     if (e.kind === 'gravehand') {
       // It comes down on top of its hero (a slam, a grab), a whole body's overlap at once: by a wall,

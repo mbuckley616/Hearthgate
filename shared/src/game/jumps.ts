@@ -45,6 +45,8 @@ export interface JumpPoint {
   start?: FloorSpec['start'];
   /** A room with height on that floor (`FloorSpec.heights`, dungeon scale 5): only a jump makes one until rooms with height ship. */
   heights?: FloorSpec['heights'];
+  /** The share of its health the floor's boss wakes with (`FloorSpec.bossHp`): a jump onto a later phase. Full when absent. */
+  bossHp?: number;
   /** A stretch of road instead of the run's dungeon floor (`FloorSpec.road`, towns 3); since towns 4 a road jump's run names its road too. */
   road?: true;
   hero: JumpHero;
@@ -143,6 +145,47 @@ export const JUMPS: readonly JumpPoint[] = [
     run: { ...SALTMARSH, level: 8 },
     floor: 3,
     start: 'exit',
+    hero: KNIGHT(8, 'iron'),
+    henchmen: [{ style: 'bow', level: 8 }, { style: 'staff', level: 8 }],
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
+    id: 'briar-heart',
+    name: "The Briar Heart's hall",
+    question: 'Does the Briar Heart read as a tree you fight from where you stand: the lash to block, the bark opening, the ring to jump, the pods to step out of?',
+    // Towns 6: the Ruins' boss, phase 1 so far (lash, bark, Root ring, seed volley); its stones, adds and
+    // uprooting come next. A random Ruins run's hall ends on it until towns 7's story dungeon does.
+    run: { seed: 1001, floors: 3, size: 'medium', difficulty: 1, type: 'druidRuins', level: 8 },
+    floor: 3,
+    start: 'exit',
+    hero: KNIGHT(8, 'iron'),
+    henchmen: [{ style: 'bow', level: 8 }, { style: 'staff', level: 8 }],
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
+    id: 'briar-stones',
+    name: "The Briar Heart's stones wake",
+    question: 'At 60% the stones wake and a Stone-singer mends the Heart and holds its bark shut: does the singer read as the one to shoot first?',
+    // Towns 6: the Heart's phase 2 (Session 518), the hall of `briar-heart` with the Heart woken at 61%,
+    // so its first blow brings the roar and the Stone-singer at once.
+    run: { seed: 1001, floors: 3, size: 'medium', difficulty: 1, type: 'druidRuins', level: 8 },
+    floor: 3,
+    start: 'exit',
+    bossHp: 0.61,
+    hero: KNIGHT(8, 'iron'),
+    henchmen: [{ style: 'bow', level: 8 }, { style: 'staff', level: 8 }],
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
+    id: 'briar-uprooted',
+    name: 'The Briar Heart uprooted',
+    question: 'Uprooted, the Heart walks at you, stamps when you are close and rims its last lash: does a jump over the stomp and a roll from the rimmed lash read in time?',
+    // Towns 6: the Heart's phase 3 (Sessions 523, 524), `briar-heart`'s hall with the Heart woken at 29%,
+    // so it goes through the stones' roar and tears free without a blow; the Stone-singer it raised flees.
+    run: { seed: 1001, floors: 3, size: 'medium', difficulty: 1, type: 'druidRuins', level: 8 },
+    floor: 3,
+    start: 'exit',
+    bossHp: 0.29,
     hero: KNIGHT(8, 'iron'),
     henchmen: [{ style: 'bow', level: 8 }, { style: 'staff', level: 8 }],
     demo: WALK_IN_AND_FIGHT,
@@ -393,6 +436,20 @@ export const JUMPS: readonly JumpPoint[] = [
     // draws one, with a Thorn Warden, a Barkshield, a Spitter and four Thornlings, and no Bone Priest standing in
     // (the unit test fights it and sees a hero rooted).
     run: { seed: 1015, floors: 3, size: 'medium', difficulty: 1, type: 'druidRuins', level: 5 },
+    floor: 2,
+    start: 'big',
+    hero: KNIGHT(5, 'iron'),
+    henchmen: [{ style: 'bow', level: 5 }],
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
+    id: 'grove-speaker',
+    name: 'The Druid Ruins, the Grove Speaker',
+    question: 'Is the Grove Speaker found by its antler crown before it mends, and does its green circle on a wounded ally say "reach me first"?',
+    // Towns 6, Michael's A on Mend (14 Dec): floor 2 of this run's big room fields a Grove Speaker behind a
+    // Mossback Treant, a Thorn Warden, four Spitters and Thornlings; the bow henchman's wounds draw a mend
+    // within ten seconds (the unit test fights it and sees one).
+    run: { seed: 1008, floors: 3, size: 'medium', difficulty: 1, type: 'druidRuins', level: 5 },
     floor: 2,
     start: 'big',
     hero: KNIGHT(5, 'iron'),

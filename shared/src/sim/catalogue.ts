@@ -222,6 +222,8 @@ export interface Signature {
   goblinArrows?: true;
   /** Chief Grubnose's Horn (G3b), on an amulet: `grubnose.hornCharges` charges a floor land without a stagger. */
   hornCharges?: true;
+  /** The Briar Heart's Rootbreaker Boots, on boots: a root holds their wearer `rooted.rootbreakerScale` as long. */
+  rootBreak?: true;
 }
 
 export function isGearItem(item: Item | GearItem): item is GearItem {
@@ -324,6 +326,7 @@ export function wornMods(worn: Worn): Mods {
     if (slot === 'weapon' && sig?.channelStun && entryOf(item).shape.style === 'bow') m.channelStun = true;
     if (slot === 'hands' && sig?.goblinArrows) m.goblinArrows = true;
     if (slot === 'neck' && sig?.hornCharges) m.hornCharges = true;
+    if (slot === 'feet' && sig?.rootBreak) m.rootBreak = true;
   }
   // Off-hand and two hands (C4): a one-handed weapon takes an off-hand of its kind, whose ability is the
   // third; a two-handed one takes none and hits harder for it.

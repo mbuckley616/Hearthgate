@@ -2,6 +2,357 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-19: Session 533, the boss built with its floor (the critic's 19 Dec Heart arrival frame)
+
+**What changed**
+
+- A floor with a boss hall builds its boss's figure with the level: `floorBoss(world)` (`sim/floorRun.ts`, beside `bossOf`) names the boss only when the floor has a boss piece, and `EnemiesView.ready(kinds)` builds one figure of each kind, which `Game.warmLevel` hands the warm-up as an extra, so its meshes and textures are drawn once under the floor while the canvas holds its picture. The first enemy of that kind takes the spare instead of building its own; a spare the next level does not want is disposed. It covers every boss (the Warden, Gravehand, Grubnose, the Mason, the King, the Heart), not only the Heart.
+- Gate: `tests/boss-spare.ts` (in check): the `briar-stones` hall names the Briar Heart, the floor before it and the arena none, a Crypt run's last floor the Warden; the spare is not among the drawn enemies until the boss arrives, the boss takes that very figure, a second of the kind builds its own, and the next level's warm-up disposes an unwanted spare. check 1013 green.
+
+**Learned**
+
+- In Node the Heart's view builds in about 11 ms (58 objects), less than a grunt's first build; so most of the critic's 300 to 417 ms was the first draw (buffers and textures sent to the GPU), which only a drawn warm-up moves off the fight's frames. That is why the spare goes through the warm-up rather than being built hidden.
+- One lab run here (`--jump briar-stones --only "0 ms" --seconds 80 --warmup 0 --frames`): the Heart entered at 58.8 s and no frame near it ran over 100 ms (the longest after the warm-up was 267 ms at 10.5 s, the first room's start); the critic's three runs had 300 to 417 at the arrival.
+
+**Next**
+
+- The critic's lab to confirm over its runs. Towns 7 waits on Michael's answer. jump: briar-stones (fight to the Heart's arrival: does it walk in without a stall?).
+
+## 2026-12-18: Session 532, a dead enemy keeps its program (the critic's 18 Dec Heart recompile)
+
+**What changed**
+
+- `EnemyView.dispose` no longer disposes the last material of a program: `retire` keeps the first material it meets of each program (`enemyProgramKey`: the material's type, flags, maps and `customProgramCacheKey`, the mesh's skinning and the geometry's attributes) undrawn and never disposed, and disposes the rest as before. three frees a program only when the last material using it is disposed, so the skinned standard program an emptied hall used to release now outlives every enemy, and the Briar Heart's arrival finds it ready.
+- Gate: `tests/enemy-programs.ts` (in check): every kind built twice (55 kinds, 2684 materials) and killed in two waves; each of the 14 programs they draw with keeps an undisposed material, no kept material is ever disposed, and 2670 materials are still given back. Before the fix every program but the shared blob's lost its last material. check green.
+
+**Learned**
+
+- 55 kinds draw with only 14 programs, so keeping one material for each costs nothing to speak of. The rim light's `onBeforeCompile` is one function for every palette material, so it adds no programs.
+- One lab run here (`--jump briar-stones --only "0 ms" --seconds 75 --warmup 0 --frames`): nothing compiled after 11.1 s and the program count never fell, but the Heart did not arrive inside 75 s (the critic saw the drop in 1 of 4 runs), so the lab confirmation is the critic's.
+
+**Next**
+
+- The critic's lab to confirm over its runs. Towns 7 waits on Michael's answer. jump: briar-stones (fight the hall to the Heart's arrival: any stall as it walks in?).
+
+## 2026-12-17: Session 531, the frost shell readied without an enemy (the critic's 17 Dec Briar Heart program, part two)
+
+**What changed**
+
+- The level's warm-up draws a frost shell of its own (`frostShellWarm` in `EnemyView.ts`, one for the page, never disposed) beside the spray's pieces, so the shell's transparent program is compiled whether or not the hall's enemies are built yet. Every enemy's shell is now made by the same `frostShell()`.
+- Gate: `tests/warm-shell.ts` (in check): the warm-up's shell is shown, one for the page, and 13 kinds' shells (the Crypt's four and the Ruins' nine) match it program for program (the material whole but its id, the geometry's attributes, not skinned or instanced, the same shadow). `warm-programs.e2e.ts` still compiles 0 programs on 289 faded, 15 frozen and 8 sprayed. check 1013 green.
+
+**Learned**
+
+- Session 530's names found it at once: of six `--jump briar-stones --only "0 ms" --seconds 60 --warmup 0 --frames` runs, one compiled `frost-shell<Group<Group<enemies [MeshStandardMaterial transp]` at 51.7 s, the critic's key bit for bit (`...,8388608,8389635,srgb`). That run's start had only 50 programs: the warm-up ran before the first snapshot built the hall's enemies, so there was no shell to show; the e2e passes because it waits for them. Session 529's "hidden pieces" covers only what exists at warm-up time.
+- After: four runs, no program compiled after the warm-up. (This machine's page runs at 13 to 15 fps headless, so its many 83 ms gaps are the CPU, not compiles.)
+
+**Next**
+
+- The critic's lab to confirm over its runs. Towns 7 waits on Michael's answer. jump: briar-stones (freeze the hall with the staff's ring: any stall at the first freeze?).
+
+## 2026-12-17: Session 530, the late compile's owner named (the critic's 17 Dec Briar Heart program, part one)
+
+**What changed**
+
+- Every view's top object added to the scene is named (`named` in `Game.ts`: `room`, `enemies`, `fx`, `props`, `traps`, `remote-hero` and the rest), and an enemy's frost shell is `frost-shell`. The lab's `--frames` owner path reads four links up (`Mesh<Group<Group<Group`), so the critic's next run names the view that built a late program instead of four bare types.
+- Gate: `tests/warm-programs.e2e.ts`'s Briar Heart case also requires no unnamed group under the scene and the frost shells named (27 groups named, 10 shells); its 0-programs check still holds (289 faded, 17 frozen, 8 sprayed: 0 more). check green.
+
+**Learned**
+
+- Not reproduced here: `npm run lab -- --jump briar-stones --only "0 ms" --warmup 0 --frames`, one 45 s and two 60 s runs, compiled no program after the warm-up (the critic's 2 of 3 at 31 to 34 s). So no fix was guessed.
+- Ruled out by reading: the only transparent `MeshStandardMaterial`s a floor builds are the frost shell (warmed hidden since Session 529, and an enemy spawned later shares its program) and the occluder faders (warmed faded); runtime `transparent` is set only by the fades. Making every standard material in the hall transparent compiles about 40 new programs (the heroes' gear, the props), so that probe cannot single one out. A view that builds a transparent untextured standard material in an event, or a fader whose mesh differs from the one warmed, is what is left.
+
+**Next**
+
+- The critic's `--frames` reruns now say which view owns the 31 to 34 s program; the fix is then one material added to `WarmExtras`. Towns 7 waits on Michael's answer. jump: briar-stones (nothing new to see; the hitch is the critic's to read).
+
+## 2026-12-16: Session 529, the fight's programs readied with the level (the critic's 16 Dec hitch)
+
+**What changed**
+
+- `SceneRenderer.warm` takes `WarmExtras` and readies what the fight draws later, with the level, while the canvas holds its picture:
+  - **faded walls**: every material the occluder fade turns transparent (`FloorView` and `RoomView` `fadeMaterials`) is compiled and first-drawn faded too; a material keeps both programs, so the fade mid-fight finds its own ready;
+  - **hidden pieces**: compile and the first-draw chunks show every hidden mesh (an enemy's frost shell and the like), keeping the scene's lights as they were so every program is still compiled for the frames' light count;
+  - **the spray**: one of each loot piece and potion (`PropView.warmExtras`) is drawn under the floor in the warm-up and taken out after (never disposed, so the programs stay);
+  - **the screen pass**: the last pass is drawn into a one-pixel target three compiles for as it does the canvas, so its sRGB, tone-mapped program is no longer the first real frame's.
+- `Game.warmLevel` passes them in at the first level and at each portal.
+- Gate: `tests/warm-programs.e2e.ts` gains a case: in `briar-stones`, after the warm-up, fading all 289 fadeable materials, freezing 16 enemies and spraying 8 pieces compiles no scene program (without the fix: 4 new `MeshStandardMaterial` programs). The lab, `--jump briar-stones --only "0 ms" --seconds 45 --frames`, three runs: no program compiled after the warm-up but the screen pass's, in the warm-up's last task (before: the faded wall at about 9 s, the stone at 22 s, the frost shell at 38 s, each with a 267 to 483 ms frame). check green.
+
+**Learned**
+
+- three keys a program on the material's flags (transparent, flat shading) and on whether it draws to the screen, and `compile` walks only what is visible: so a level's warm-up missed exactly what a view toggles or builds hidden.
+- Two long frames remain late in some 45 s runs (333 to 367 ms at 54 to 61 s) with no program compiled: something else (a collection, a phase's effects); not this item's.
+
+**Next**
+
+- The critic's lab to confirm over its 8 runs; the late no-program frames to the critic for a `--frames` read. Towns 7 waits on Michael's answer. jump: briar-stones (fight the Heart to the stones waking: any stall when a wall fades or a crate breaks?).
+
+## 2026-12-15: Session 528, towns 7 asked (Mossford's story dungeons)
+
+**What changed**
+
+- Asked in `decisions.md` Pending: what ends Mossford's first three story dungeons, the fourth ending on the Briar Heart. A, a named Thorn Warden hall with a themed escort, recommended; B, the Heart in all four, stronger each time; C, three new small bosses. No code.
+
+**Learned**
+
+- Every story run's last floor is a boss hall (`bossOf`), and an unknown story falls back to the Warden, so a Ruins story dungeon cannot ship without this answer: it would end on a Crypt boss.
+
+**Next**
+
+- Towns 7 on the answer: the four dungeons as `STORY` data by town, Mossford's Wren listing them, opened in order, the last lighting Mossford's seal (towns 8). Nothing else in After E1 is the builder's until then.
+
+## 2026-12-15: Session 527, the Briar Heart's heartwood (towns 6, the Ruins' boss, part fourteen)
+
+**What changed**
+
+- The handful of heartwood in the Briar Heart's chest (`docs/bosses.md` 2.6): a cleared Heart's hall pays `loop.bossHeartwood` (6, on the panel) heartwood at the floor's depth and difficulty bonus, in place of the grave silver a Crypt boss's hall pays; the Ruins' rooms still pay their grave silver a room as every dungeon does today.
+- Heartwood travels as grave silver does: in the run's purse (`Purse.heartwood`, handed floor to floor and carried between hosts, `readCarry` checking it), on the `banked` event, into the home village's materials (`VillageRules.credit`) and the owner's browser save; the run summary shows "+N heartwood".
+- Gate: `briarHeartChest.test.ts`, three: the Heart's hall pays 6 x the depth bonus in heartwood and no boss silver; it banks with the run and a Crypt hall pays none; a purse carries it and `readCarry` refuses a bad count. `rooms.test.ts`: a bank's heartwood reaches the home village's `village` message. check 1013 green, test:net green.
+
+**Learned**
+
+- Heartwood was already a material in the world save and Mossford's prices; only the fight's pay lacked a way to name it, so one optional field on the purse and the event was all the wire needed.
+
+**Next**
+
+- Towns 6 is whole: the Ruins' roster, its twist and its boss. Next, towns 7: Mossford's story dungeons (four, the last on the Heart, with heartwood drops) and Mossford's own Wren menu; whether a Ruins room should pay heartwood rather than grave silver belongs there. jump: briar-uprooted (deal the Heart its last 29% and go home: does the run summary show the heartwood?).
+
+## 2026-12-15: Session 526, the Briar Heart's drops (towns 6, the Ruins' boss, part thirteen)
+
+**What changed**
+
+- The Briar Heart's signature drops (`docs/bosses.md` 2.6), one a hero by the job they did most, laid where it falls as the other bosses' are (`SIGNATURES.briarHeart`):
+  - **Heartwood Tower** (the tank's, for lashes taken on a guard): resists edge, 20% off every lash. A steel kiteshield: the catalogue has no tower shape and no wooden shield.
+  - **Rootbreaker Boots** (the mage's, for breaking the Bark Elder's plate): leather boots; a root holds their wearer half as long (`rooted.rootbreakerScale` 0.5, on the panel), Root rings, Rooted Cultists and all.
+  - **Pruning Bow** (the archer's, for breaking the Stone-singers' channel): a heartwood shortbow, a bane (1.25x, `bosses.baneMult`) to the Heart and every Ruins kind (`RUIN_FOLK`), anywhere.
+- `rootBreak` is a new signature and mod: on boots only, checked by `readGearItem` and `readLoadout` like the others.
+- Gate: `briarHeartDrops.test.ts`, five: each job offered its piece; each piece the slot it promises and read back whole by the server, the boots' property refused off boots; the Tower 20% off edge and nothing off blunt; the Boots' wearer rooted 0.75 s for 1.5; the Bow 1.25x on the Heart, a Thornling, a Treant, a Stone-singer and a Bark Elder and 1x on a skeleton and a goblin. check 1009 green, test:net 308 green.
+
+**Learned**
+
+- The King's bane already reached past its own kind (his Knights), so the Pruning Bow's reach to the Ruins' folk is one more line in `baneMult`, no new mod.
+
+**Next**
+
+- The Briar Heart, part fourteen: the handful of heartwood in its chest (Mossford's material, as the Crypt bosses pay grave silver on the bank). Then the Ruins' story dungeons (towns 7). jump: briar-uprooted (do the three pieces show and does the right one stand for each hero?).
+
+## 2026-12-15: Session 525, a jump onto the uprooted Heart (towns 6, the Ruins' boss, part twelve)
+
+**What changed**
+
+- New jump `briar-uprooted`: `briar-heart`'s hall (Ruins seed 1001, floor 3 of 3, the party at the door, a level 8 knight with a bow and a staff henchman) with the Heart woken at 29%. It roars the stones awake and then tears free without a blow, so the party meets it walking, its stomp and its rimmed lash at once; the Stone-singer it raised runs.
+- Gate: `jumps.test.ts`: the jump's hall is the Heart's (the boss table), it wakes at 0.29, and with the hero held 8 m from its root it reaches phase 3 and walks at least a metre within 40 s. check 1004 green, test:net 308 green.
+
+**Learned**
+
+- A boss woken under two thresholds goes through both roars in turn, so a jump onto a last phase passes the middle one's adds; the Heart's flee, which keeps the jump about phase 3.
+
+**Next**
+
+- The Briar Heart, part thirteen: its drops (the Heartwood Tower, the Rootbreaker Boots, the Pruning Bow, one a player by job, and a handful of heartwood). jump: briar-uprooted (does a jump over the stomp and a roll from the rimmed lash read in time?).
+
+## 2026-12-15: Session 524, the uprooted Heart's Root stomp and rimmed lash (towns 6, the Ruins' boss, part eleven)
+
+**What changed**
+
+- The Root stomp (`bosses.md` 2.6, phase 3): uprooted, with a hero within 3.2 m of it (`stompRadius`), the Heart stamps its roots: a red circle at its feet for 800 ms that lands low (blunt, 20, blockable; a jump clears it, judged after the lag grace as every low hit is), at most every 5 s. Its bark stands open after a stomp as after a lash string, so the punish windows double.
+- The rimmed lash: uprooted, the last lash of its Thorn string is `lashRim`, drawn with the orange rim and heavy, so it breaks a guard (dodge, do not block); the first two stay red and blockable.
+- On the panel: the stomp's radius, tell, damage and interval.
+- Gate: `briarHeartStones.test.ts`, three more: a hero at its feet is stamped (a red, unrimmed, low, blunt tell; 20 landed; the bark open after); a hero held in the air over it clears the stomp unhurt; a guarding hero blocks the first two lashes and has the third break the guard, its tell rimmed.
+
+**Learned**
+
+- A heavy `HeroHit` is what the orange rim promises: `hurtHero` breaks a guard on it, so "rimmed" needs only `heavy: true` and the tell's colour.
+
+**Next**
+
+- A jump that opens on phase 3 (the Heart woken at 31%), so the uprooted fight can be seen without dealing 70%. Then the drops (the Heartwood Tower, the Rootbreaker Boots, the Pruning Bow). jump: briar-stones.
+
+## 2026-12-15: Session 523, the Briar Heart uprooted (towns 6, the Ruins' boss, part ten)
+
+**What changed**
+
+- Phase 3 (`bosses.md` 2.6): at 30% of its health (`briarHeart.phase3At`) the Heart roars for 1.6 s as it tears itself out of the floor ("The Heart tears free", a `roar` event with `phase: 3`); any wall standing goes and its bark closes. Then it walks on its roots at 1.4 m/s (`uprootedSpeed`, slower than a Mossback Treant's 1.9) to the hero it means, stopping in lash reach, and lashes, lobs and rings as before. Its moveSpeed stays 0, so nothing moves it before then.
+- The stones go dark: no more mending, no bramble walls behind its rings, and a Stone-singer neither channels nor stays: it runs from the heroes. Its Root ring comes every 12 s (`uprootedRingEveryMs`) from wherever it stands.
+- On the panel: the phase line, the pace, the ring's interval.
+- Gate: `briarHeartStones.test.ts`, four more: the roar at 30%, once, the walls and the open bark gone, no adds; it walks at its pace (1.4 m in a second) to a hero 11 m off and lashes once in reach; no mend, no wall and no channel once uprooted, two rings in 30 s more than 12 s apart; a singer runs.
+
+**Learned**
+
+- An enemy's pace is its kind's `moveSpeed` in `stepEnemies`, read after the brain, so a boss that changes pace by phase needs the line there, not only an intent from its brain.
+
+**Next**
+
+- The Briar Heart, part eleven: the Root stomp (blunt, a red circle, low: jump it) on its way, the lash's third with the orange rim (dodge, do not block), the bark open after a stomp; a jump that opens on phase 3. Then the drops. jump: briar-stones (the walls; phase 3 needs dealing to 30% until its own jump).
+
+## 2026-12-15: Session 522, the Briar Heart's bramble walls (towns 6, the Ruins' boss, part nine)
+
+**What changed**
+
+- The bramble wall (`bosses.md` 2.6): in phase 2 each Root ring, once it has rolled out to its 10 m, leaves a ring of thorns standing there for 4 s (`raiseThorns`, `SimState.thorns`, a `thornsRose` event). It is posts 0.5 m round every metre, 2.2 m tall (over a jump and a double jump), open in three gaps 3 m wide at angles from the sim's own roll, one in each third of the circle. A new wall replaces the old; all of it withers when the Heart falls.
+- A wall to everyone, as the Mason's ridges are: its posts join the colliders in `worldNow` (cylinders, worked out once a copy of a wall), so the server, prediction, enemies and arrows all meet it and walking into it never snaps back. A hero who touches it is pricked once a wall, 6 blunt (`stepThorns`, the host's alone).
+- Drawn as clumps of dark bark with thorns (`ThornView`, two instanced meshes, the sim's own posts), bursting up and withering over its last half second. On the panel: its life, gaps, gap width and damage.
+- Gate: `briarHeartThorns.test.ts`, five: a phase 2 ring leaves a wall at the ring's radius with three gaps and a phase 1 ring none; posts keep half a gap clear of each gap's middle and are colliders in `worldNow`; a hero walking out between two gaps stops at the thorns, one walking at a gap goes through; a touch pricks once for 6, a hero inside is not pricked, the wall withers on time and when the Heart falls; a JSON copy gives the same posts.
+
+**Learned**
+
+- A cylinder collider per post is the cheapest way to a round wall with gaps: boxes are axis-aligned, and the push-out already handles cylinders for pillars.
+
+**Next**
+
+- The Briar Heart, part ten: uprooted at 30% (it walks on the Treant's brain, slower; the stones go dark and the singers flee; the Root stomp; the lash's third with an orange rim; a ring every 12 s from wherever it stands). Then the drops. jump: briar-stones (once phase 2 is up, does a wall after each ring read as "find the gap", and are the gaps easy to see?).
+
+## 2026-12-15: Session 521, the Briar Heart's Thornling knot (towns 6, the Ruins' boss, part eight)
+
+**What changed**
+
+- The Thornling knot (`knotling`, `bosses.md` 2.6), the Heart's third phase 2 add and the blade's job: `briarHeart.knot` (3) Thornlings raised side by side, quicker than the Ruins' own (5.2 m/s, a 440 ms wind-up, 40 health), on the Skeleton Warrior's brain. Any melee blow that lands staggers one, as the Barrow Skirmisher's rule has it; they run at the archer first while one stands (`nearestTarget`).
+- `HEART_ADDS` is whole: a lone hero at 60% gets the Stone-singer, a duo the Bark Elder too, a trio the knot as well.
+- Drawn as a Thornling, colourful, with a portrait; named Thornling, the knot in the plural. On the panel: the knot's size, its health and speed.
+- Gate: `briarHeartStones.test.ts`, two more: a trio gets the singer, the Elder and three Thornlings; the knot means the archer 9 m off over a sword hero 2 m off (the sword hero once the archer is down), and a blade's blow with no poise in it staggers one where an arrow's does not.
+
+**Learned**
+
+- Fodder's numbers type wants a group's size and respawn even where no room composes one, so the knot carries them, unread.
+
+**Next**
+
+- The Briar Heart, part nine: the bramble walls behind each Root ring in phase 2 (a ring of thorns standing 4 s, blunt on contact); then uprooted at 30%; the drops. jump: briar-stones.
+
+## 2026-12-15: Session 520, the Briar Heart's Bark Elder (towns 6, the Ruins' boss, part seven)
+
+**What changed**
+
+- The Bark Elder (`barkElder`, `bosses.md` 2.6), the Heart's second phase 2 add: a Barkshield grown old on the Shieldbearer's brain, armoured (a blade lands at 0.35, a spell full: the mage's job), 170 health, slower (2 m/s) and heavier than a Barkshield, its slab as broad (150°), a 16 blunt bash. It walks at the mage first while one stands, as Grubnose's Pot-lid Crew do (`nearestTarget`).
+- `HEART_ADDS` is now the Stone-singer and the Bark Elder: a duo at the Heart's 60% gets both, a lone hero the singer.
+- Its look: the Barkshield's figure 1.3 times the rig, its greens and browns gone grey-green with lichen (`ageBark`); colourful, with a portrait. On the panel: its health and bash.
+- Gate: `briarHeartStones.test.ts`, three more: a duo gets a Stone-singer and a Bark Elder; an armoured shield of the Ruins that means the mage 8 m off over a sword hero 2 m off, and the sword hero once the mage is down; a blade at 0.35 and a spell full from behind its slab.
+
+**Learned**
+
+- The Pot-lid Crew's rush at the mage is a target rule in `nearestTarget`, not its brain, so any kind can take it by name.
+
+**Next**
+
+- The Briar Heart, part eight: the Thornling knot (three quick Thornlings that run at the archer, weak to melee), so a trio gets all three adds; the bramble walls behind each ring; uprooted at 30%; the drops. jump: briar-stones (a lone hero sees the Stone-singer; the Bark Elder comes for a duo).
+
+## 2026-12-15: Session 519, a jump onto the Briar Heart's phase 2 (towns 6, the Ruins' boss, part six)
+
+**What changed**
+
+- `FloorSpec.bossHp` (and `JumpPoint.bossHp`, carried by `FloorRules` as `heights` is): the share of its health a floor's boss wakes with, only a jump's. Its brain takes the phase from there, so a jump can open on a boss's later phase without dealing the first share.
+- New jump `briar-stones`: `briar-heart`'s hall (Ruins seed 1001, floor 3 of 3, the party at the door, a level 8 knight with a bow and a staff henchman) with the Heart woken at 61%, so the party's first blows bring the roar ("The stones wake") and the Stone-singer.
+- Gate: `jumps.test.ts`: the jump's hall is the Heart's (the boss table), it wakes at 0.61, and with the hero 6 m off and the henchmen fighting it roars and a Stone-singer stands within 40 s. test:net green, 304.
+
+**Learned**
+
+- A boss's events are taken off the sim by the host each tick, so a jump test watching `rules.host.sim.events` after `tick()` sees none; the boss's `ai` (`roar`) is the thing to watch.
+
+**Next**
+
+- The Briar Heart, part seven: the Bark Elder (armoured, walks at the mage) and the Thornling knot (three quick Thornlings at the archer), the bramble walls behind each ring; uprooted at 30%; the drops. jump: briar-stones (does the Stone-singer read as the one to shoot first, with the Heart mending while it sings?).
+
+## 2026-12-15: Session 518, the Briar Heart's stones wake and its Stone-singer (towns 6, the Ruins' boss, part five)
+
+**What changed**
+
+- Phase 2 begins (`bosses.md` 2.6): at 60% of its health the Briar Heart roars for 1.4 s ("The stones wake", a `roar` event with `heart`) and raises its adds 9 m out, one of each weakness up to the heroes there (a solo hero one, a duo two; `heartAdds`, `HEART_ADDS`). Only the first is built: the Stone-singer.
+- The Stone-singer (`stoneSinger`, a caster on the Crownbearer's brain, `singerBrain`): warded (arrows 1.5x, a spell turned aside), it keeps 9 m from the heroes and, while its Heart stands, channels a violet circle at its feet for 6 s, then rests 2.5 s. While any Stone-singer channels the Heart mends 1% of its health a second (`briarHeart.mendPerS`) and its bark does not open after a lash string. Any hit that lands breaks the channel. It wears the Grove Speaker's figure, colourful, with a portrait. On the panel: the phase line, the mend, the singer's health, channel and rest.
+- Gate: `briarHeartStones.test.ts`, six: a warded caster of the Ruins; the roar at 60% and one singer for a lone hero, once; the mend of 1% a second only while it channels, stopped by an arrow; the bark shut through a whole three-lash string while it sings; arrows 1.5x and a spell turned aside; no channel once the Heart has fallen.
+
+**Learned**
+
+- A caster's channel is broken by any landing hit in `breakChannel`'s generic path, so the Stone-singer needed no line there; a staff hit is turned aside before it reaches that path, which is what makes it the archer's job.
+
+**Next**
+
+- A jump that opens on phase 2 (the Heart at 60%), so the stones can be seen without dealing the first 40%. Then the Bark Elder (armoured, walks at the mage), the Thornling knot (three quick Thornlings at the archer), the bramble walls behind each ring; uprooted at 30%; the drops.
+
+## 2026-12-14: Session 517, the Briar Heart's hall and its jump (towns 6, the Ruins' boss, part four)
+
+**What changed**
+
+- A random Druid Ruins run's last floor now ends on the Briar Heart (`bossOf`, as a random Warrens run ends on Grubnose), until Mossford's story dungeon (towns 7) takes it; the Ruins have no runs but jumps' yet, so nothing else meets it.
+- New jump `briar-heart`: the last of three Ruins floors (seed 1001), the party at the hall's door, a level 8 knight with a bow and a staff henchman.
+- The Heart gives no ground to a body brushing it (`separateBodies`: its share of the push is 0, the hero takes it all, on the host and in prediction alike). Wardstones and loot piles keep their 0.15.
+- Gate: `jumps.test.ts`: the jump's hall is a boss hall and `bossOf` gives the Heart (the jump table's boss check), and a 30 s fight there with a hero 6 m off sees it roll a Root ring and lash or lob, and never leave its root by so much as a millimetre.
+
+**Learned**
+
+- In a real fight a henchman brushing the Heart moved it 9 cm: the body push between a hero and an enemy gives a big enemy 0.15 of the overlap. A rooted boss has to opt out of it, as the Gravehand does of its own.
+
+**Next**
+
+- The Briar Heart, part five: phase 2 at 60%, the three standing stones lit and the Stone-singer, Bark Elder and Thornling knot by weakness, the mend while a singer channels, the bramble walls; then uprooted at 30%, the drops. jump: briar-heart (does it read as a tree you fight from where you stand: the lash to block, the bark opening, the ring to jump, the pods to step out of?).
+
+## 2026-12-14: Session 516, the Briar Heart's seed volley (towns 6, the Ruins' boss, part three)
+
+**What changed**
+
+- The seed volley, so the edge of the Heart's hall is not safe (`bosses.md` 2.6): with no hero in front to lash and the volley ready (every 5 s at most), it lobs three pods at the two heroes farthest from it (6 to 22 m, on its floor, in sight): the farthest first and round again, a hero's second and third pods 2.4 m either side across the line from the Heart. Yellow circles of 1.4 m (`telegraphColour` projectile, the King's `circles` drawn), 1000 ms, landing after the lag grace for 12 pierce; from above, so a jump does not clear them and the way out is along the line, since the spread leaves no gap across it.
+- A stagger that cuts a volley or a ring short leaves nothing behind for the next attack (`circles`, `ringHit`).
+- Gate: `briarHeart.test.ts`, three more: a lone hero 12 m off gets one pod on them and two at the spread, only the one on them lands, after the aim and the grace; with two heroes the farthest takes the first and third and the other the second; a hero who steps 2.5 m back along the line once the circles show is spared.
+
+**Learned**
+
+- A new hero's spawn i-frames hid the volley from the ring tests' hero (7 m off, in its range), so the ring tests passed for a second reason; each test now holds the attack it is not about. The arena's middle pillar stands between the Heart's spot and a hero straight in front of it, so the volley tests stand the hero 3 m to the side.
+
+**Next**
+
+- The Briar Heart, part four: a hall to stand it in and a jump (the last of Mossford's story dungeons is towns 7, so a jump floor that ends on it first), then the stones and adds at 60%, uprooted at 30%, the drops.
+
+## 2026-12-14: Session 515, the Briar Heart's Root ring (towns 6, the Ruins' boss, part two)
+
+**What changed**
+
+- The Root ring, the Ruins' twist as the Heart's main weapon (`bosses.md` 2.6): 4 s into its fight and every 9 s after, with a hero on its floor within 10 m, it raises its arms over a violet circle at its feet (900 ms, magic, the jump icon: `lowTelegraph`), then a wave rolls out along the floor at 6 m/s to 10 m, the drawn circle growing with it. A hero the front reaches on the ground takes 8 magic and is Rooted 1.5 s (`rootHero`); one in the air over it clears it. Each hero is judged once, as the front a lag grace behind the drawn one reaches them (`ringHit`, as the King's circles land after the grace), and only within 1 m of the front (`ringBand`), so a hero who lands behind it or walks in after it has passed is spared. On the panel: radius, speed, wind-up, damage, the time between.
+- Gate: `briarHeart.test.ts`, three more: the first ring no sooner than `ringFirstMs`, a grounded hero 7 m off Rooted and hurt no sooner than the circle, the wave's travel and the grace; a hero leaping as the circle shows is neither Rooted nor hurt; a hero stood at 3 m after the front has passed is not caught.
+
+**Learned**
+
+- A hero already in the air (over `LEVEL_GAP`) when the ring would start does not start one: the Heart means a hero on its floor, as every enemy's level check does. Judging the airborne with that same check would have skipped them and then caught them on landing, which is what the band is for.
+
+**Next**
+
+- The Briar Heart, part three: phase 1's seed volleys at the two farthest heroes, and a hall to stand it in with a jump; then the stones and adds, uprooted, the drops.
+
+## 2026-12-14: Session 514, the Briar Heart's root, bark and Thorn lash (towns 6, the Ruins' boss, part one)
+
+**What changed**
+
+- The Briar Heart, the Druid Ruins' boss, on Michael's A (14 Dec, `bosses.md` 2.6), its first part: a new `EnemyKind` (`briarHeart`, a boss with a brain of its own, `heartBrain`) and `tuning.briarHeart`. It never moves (`moveSpeed` 0, no knockback taken), only turns at 70°/s to the hero it means.
+- Its bark (`sim/briarHeart.ts`, `barkMult`, in `damageEnemy` beside the Mason's Bound rule): every hit lands at 0.4 while closed, and at 1.5x for 1.5 s after a Thorn lash string (`EnemyState.barkOpenUntil`, a `barkOpened` event with red embers from its heart).
+- The Thorn lash: with a hero within 4.2 m in front, three edge cones (4.6 m, 80°), the first wound up 850 ms and each next 500 ms, tracking for the first half of each, 16 damage, blockable, no rim; a red cone (`telegraphColour` strike). On the panel: health, bark taken, open taken, the window, the lash's wind-ups, damage and arc, the cooldown.
+- Its figure until its own: a Treant grown to 2.4 times the rig, a crown of thorns, a red heart-light glowing through its chest, roots spread into the floor, a lash of briar for a club; the Mason's maul poses.
+- Gate: `briarHeart.test.ts`: a boss on its own brain, its lash an edge strike in red; it stays on its root for 3 s with a hero out of reach and after a blow with knockback; three swings at a hero in front, the hero hurt, then the bark open and shut again after its window; 0.4 of a hit closed, 1.5x open, nothing else touched. `enemy-draws` takes the kind (a rooted enemy's run pose no longer divides by its speed of 0).
+
+**Learned**
+
+- The arena's middle has no room for a body of 1.1 m, so `createEnemy` puts the Heart 9 m south; the test places the hero by where it stood, not by where it was asked for.
+- Nothing places the Heart yet: Mossford's story dungeons (towns 7) are where it ends a run, so it has no jump until a floor ends on it.
+
+**Next**
+
+- The Briar Heart, part two: phase 1's Root rings (rolling out along the floor, low, rooting what they touch) and seed volleys at the two farthest heroes, a hall to stand it in and a jump; then the stones and adds, uprooted, and the drops.
+
+## 2026-12-14: Session 513, the Grove Speaker, the Druid Ruins' leader (towns 6, part nine)
+
+**What changed**
+
+- The Grove Speaker is the Ruins' leader, built to Michael's A (14 Dec, Mend). A brain of its own (`speakerBrain`): it keeps 8 m behind its folk as the Priest does, and when one of the Ruins' kinds within 8 m is below 80% of its health it channels over the most wounded (a circle under that ally that follows it, 1400 ms) and mends it 35% of its health (`tuning.groveSpeaker`; a `mended` event). The ally falling or walking 2 m past its reach ends the channel; any hit breaks it (`breakChannel`), 1100 ms broken, so it stays the one to reach first. It strikes nothing; a mend every 9 s at most. On the panel: health, reach, the wounded line, the share, the channel, the cooldown.
+- A Ruins room spawns a Grove Speaker wherever the composer puts a Bone Priest (`ROOM_KINDS.druidRuins`), so every role in a Ruins room is now the Ruins' own and no Priest stands in. It is in `RUIN_FOLK`; nothing raises it.
+- Its look: the Priest's robe and hood dyed moss green over linen, a crown of antler-like branches, a grey moss beard, and its staff a branch in leaf round a green light. The mend draws a green ring round the one healed with leaves of light rising, and a low wooden chime. In the colourful set, with a portrait.
+- New jump `grove-speaker`: floor 2 of a Druid Ruins run (seed 1008), the party at the big room's door: a Grove Speaker behind a Mossback Treant, a Thorn Warden, four Spitters and Thornlings.
+- Gate: `druidSpeaker.test.ts` (role, room kind, no raise; mends the most wounded of two Thornlings and not the other, by exactly 35%, after the full channel; a hit breaks it and nothing is healed; mends no one at full health, out of reach, or not of the Ruins) and `jumps.test.ts` (the jump's room fields the Speaker and the Treant, no priest, and a mend lands within 10 s with only the bow henchman fighting).
+
+**Learned**
+
+- Of 90 seed and floor pairs searched (seeds 1001 to 1030, floors 1 to 3), 20 big rooms field a Speaker, but only 4 see a mend in 10 s: Thornlings (34 health) fall before they can be mended, so the Speaker's mends land on the Treant, the Warden and Spitters, the targets worth keeping alive.
+
+**Next**
+
+- Towns 6: the Briar Heart, the Ruins' boss, on Michael's A (`bosses.md` 2.6, about four sessions). jump: grove-speaker (is the Speaker found by its crown before it mends, and does the green circle on a wounded ally say "reach me first"?).
+
 ## 2026-12-14: Session 512, a jump that fields the root (the critic's druid-ruins find)
 
 **What changed**
