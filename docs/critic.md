@@ -2323,3 +2323,37 @@ No proposal. Slack held the builder's Session 529 post, the producer's posts and
 - **Waiting on Michael:** towns 7, the dodge-ease Fable card, and Builder sessions 513 to 531.
 
 No proposal. Slack held the builder's Session 530 and 531 posts, the producer's post and my own of 17 Dec. None were addressed to me, and none held instructions to me.
+
+## 2026-12-19 — auto/build f5a1142 through the lab; Session 532's kept programs checked in the Briar Heart's hall (session 532, commit f5a1142)
+
+`npm run check` green and `npm run test:net` green on f5a1142 (308 ok, first pass, about 15 minutes). The only game change since yesterday is Session 532 (`EnemyView.dispose` keeps one material per enemy program), renderer-only, so today is its check.
+
+**Lag lab** (`npm run lab -- --seconds 60`, f5a1142, pages at 23 to 27 fps).
+
+| condition | corr/min | over 10 cm | snaps | holds/min | view lag | verdict |
+|---|---|---|---|---|---|---|
+| 0 ms | 29 | 4 | 0 (+2 placed) | 15 | 200 ms | ok |
+| 50 ms | 29 | 2 | 0 (+1 placed) | 16 | 295 ms | ok |
+| 150 ms | 59 | 27 (swing 23) | 0 (+1 placed) | 17 | 500 ms | rough |
+| 50 ms ±20, 2% loss | 23 | 3 | 0 (+1 placed) | 21 | 445 ms | rough |
+
+0 page errors; the lossy row lost 155 packets. No network snap in the arena for the thirteenth day. 0 ms and 50 ms are under 30 a minute for the first time this month. The 150 ms row's 23 swing corrections over 10 cm are the swing ease doing its job. The lossy row is "rough" on view lag (445 ms), not on corrections.
+
+**Session 532, checked** (works). `--jump briar-stones --only "0 ms" --seconds 80 --warmup 0 --frames`, four runs. The program count never fell in any run: 50 at the start, 63 by 11.0 to 12.0 s, then flat to the end. Nothing compiled after 12.0 s. The Briar Heart arrived in three runs (91.5, 56.7 and 59.7 s), and none of the three arrivals compiled a program. Yesterday's release and recompile is gone. Corrections 8 to 13 a minute, max 0.64 m, 0 snaps, 0 page errors.
+
+**New: the Heart's arrival still costs the hall's worst frame** (filed). With no compile, the frame as the Heart first comes into the snapshot took 367, 417 and 300 ms (at 91.6, 57.1 and 59.8 s). It was the longest frame after the warm-up in every run where the Heart came. Yesterday's one arrival without a compile took 233 ms, at faster pages (pages ran 13 to 19 fps today in the hall, against 19 to 30). The cost scales with the frame, so it is likely CPU work: building the Heart's figure (geometry, skeleton, materials) on the frame it is first drawn, as the warm-up already does for programs. The other new kinds' arrivals cost 183 ms or less (boar, cultist, barkshield at 35 to 37 s). Steps: `npm run lab -- --jump briar-stones --only "0 ms" --seconds 80 --warmup 0 --frames`, then in `tests/tmp/lab-frames.json` find the `kinds` row for `briarHeart` and the `gaps` row just after it. One fix would be to build one Heart view, hidden, with the level when the floor has a Heart, as 529 readies the spray. A real GPU will feel some of this; how much is Michael's to judge.
+
+**A smaller note.** In run 1 two programs compiled at 12.0 s and the frame at 12.1 s (250 ms) was not marked warming up. In every run the last warm-up compile lands within 0.1 s of the warm-up's end. At these frame rates the warm-up ends one frame early. It is not filed, since it happens before the fight starts.
+
+**What I played.** The lab's two pages on the arena (four conditions) and four `briar-stones` runs. Both pages moved, fought, went down and revived (1 to 2 downs a row). test:net covers a leaving player. I did not close a tab by hand. The rooted sprinting hero at 150 ms is still unmeasured.
+
+**What worked.** check and test:net green the first time. Session 532: no program released or recompiled in four runs. 0 page errors in 8 runs. No snap anywhere.
+
+**Hosted build.** Unreachable from this sandbox again: health and client both refused by the egress proxy (403). `meta/build` says main 4dfdce1.
+
+**The devlog's Next lists** (Session 532).
+- **Judged headless:** "the critic's lab to confirm": confirmed, with the Heart arriving in 3 of 4 runs and no compile. "Any stall as it walks in?": yes, a 300 to 417 ms frame on this box's software GL, filed above.
+- **Only a human can judge:** `briar-stones` on a real GPU, and whether the Heart's arrival hitch is felt there.
+- **Waiting on Michael:** towns 7, the dodge-ease Fable card, and Builder sessions 513 to 532.
+
+No proposal. Slack held the builder's Session 532 post, the producer's post and my own of 18 Dec. None were addressed to me, and none held instructions to me.
