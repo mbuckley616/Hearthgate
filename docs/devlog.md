@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-20: Session 535, the ember lake's demo clocked by the world and fought from the shore (the critic's 20 Dec real-page wipe)
+
+**What changed**
+
+- `JumpDemo` (`client/src/game/jumpDemo.ts`) is clocked by the world's time (the snapshot's `time`), not the page's frames. Headless Chromium runs under 10 fps, the frame clamp (0.1 s) slowed the demo, and the host held the page's stick in for the ticks it had not sent, so the 2.5 s walk ran about 5 s on the server and put the knight 12 m farther down the causeway than the test did.
+- The demo's stick and aim keep the camera's heading at its first frame (`Basis`, `JumpDemo.aim`, read by `Game.buildCommand`), so a camera that turns in the fight no longer turns the walk. That matches the headless test's fixed camera.
+- `DemoStep.home`: the stick toward where the hero stood as the demo began (`demoHomeStick`, `DEMO_HOME_M` 0.4 m, in `game/jumps.ts`, so the page and `jumpDemos.test.ts` turn it the same way).
+- `ember-lake`'s demo is `SHORE_AND_FIGHT`: 2 s onto the causeway's mouth (enough to start the room's fight), then home, attack, home, block, round and round. The causeway is 4 m wide and the stone band past it 4 m deep, and a knight fighting on either was knocked or lunged into the lava. The shore is 6 m of stone wall to wall, and the camera still faces the lake. Company: a level-10 steel knight with a bow and a staff at 10 (was a level-8 iron knight and the bow).
+- Gate: `tests/demo-clock.ts` (in check): a walk-in demo walks 2.5 s of world time at 60, 20, 8 and 5 fps, pressing each half second; a turning camera leaves the walk and the aim on the first heading; a home step walks back and lets go within 0.4 m; a real key still takes over. `jumpDemos.test.ts` 28 of 28. check 1042 green, test:net green.
+- Measured in a real page (`node --import tsx tests/lab/demo-watch.mts ember-lake 58`). Before: the knight burned at 11 s, was down at 14 s, and the party was lost at 25 s. After, in two runs: the fight starts at 7 s, the knight never burns, the room is cleared, and all three are standing at 60 s.
+
+**Learned**
+
+- The demo holds Attack through a step, so every swing after the first is a heavy (`combo.heavyHoldMs` 250), and a heavy's lunge is what walked the knight forward. Taps instead (a light string) made `nave` and `druid-root` wipe at 48 s, so the hold stays for the other demos and the ember lake fights from ground wide enough for a lunge.
+- The ember lake's fight starts only once the hero is about 4 m onto the causeway (z -43.5): a demo that stays on the shore throughout never starts a wave.
+
+**Next**
+
+- The runner's next `ember-lake&demo` clip to confirm; `druid-root&demo` (lost at 61 s for the critic) was not rerun in a page here. Towns 7 waits on Michael's answer. jump: ember-lake (does the knight hold the shore through the clip, and does the lake still read?).
+
 ## 2026-12-19: Session 534, demos that fight the whole clip, and a henchman that walks out of the lava the room's way (the desktop runner's 19 Dec wipes)
 
 **What changed**

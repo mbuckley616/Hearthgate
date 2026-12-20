@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PROTOCOL_VERSION } from '../net/protocol';
 import { emptyMods } from '../sim/gear';
 import { idleCommand, type PlayerCommand } from '../sim/types';
-import { demoStepAt, JUMPS, type DemoStep } from './jumps';
+import { demoHomeStick, demoStepAt, JUMPS, type DemoStep } from './jumps';
 import { FloorRules } from './room/FloorRules';
 import type { Lobby, RoomLink } from './room/RoomRules';
 
@@ -36,15 +36,19 @@ function room(jump: string) {
   return rules;
 }
 
-/** The command `JumpDemo` and `Game.buildCommand` make at time `t`, the camera behind the hero at `yaw`. */
-function demoCommand(steps: readonly DemoStep[], t: number, yaw: number): PlayerCommand {
+/**
+ * The command `JumpDemo` and `Game.buildCommand` make at time `t`, the camera behind the hero at `yaw`;
+ * `hero` is where it stands and `home` where it stood as the demo began (kept in `home.at`).
+ */
+function demoCommand(steps: readonly DemoStep[], t: number, yaw: number, hero: { x: number; z: number }, home: { at?: { x: number; z: number } }): PlayerCommand {
   const cmd = idleCommand();
   const now = demoStepAt(steps, t);
   if (!now) return cmd;
   const { step: s, at } = now;
   const fx = Math.sin(yaw), fz = Math.cos(yaw);
   const rx = -fz, rz = fx;
-  const [x, y] = s.move ?? [0, 0];
+  home.at ??= { x: hero.x, z: hero.z };
+  const [x, y] = s.home ? (home.at ? demoHomeStick(hero, home.at, { x: fx, z: fz }, { x: rx, z: rz }) : [0, 0]) : (s.move ?? [0, 0]);
   cmd.moveX = fx * y + rx * x;
   cmd.moveZ = fz * y + rz * x;
   cmd.aimX = fx;
@@ -65,10 +69,12 @@ export function demoWipesAt(jump: string, seconds: number, watch?: (t: number, h
   const host = rules.host;
   const me0 = host.sim.players.find((p) => !p.henchman)!;
   const yaw = me0.yaw;
+  const home = {};
   for (let n = 0; n < seconds * 60; n++) {
     const t = n * TICK;
     const steps = JUMPS.find((j) => j.id === jump)!.demo;
-    rules.onMessage('a', { k: 'input', cmds: [{ seq: n + 1, cmd: demoCommand(steps, t, yaw) }] });
+    const me = host.sim.players.find((p) => p.id === me0.id) ?? me0;
+    rules.onMessage('a', { k: 'input', cmds: [{ seq: n + 1, cmd: demoCommand(steps, t, yaw, me, home) }] });
     host.tick();
     watch?.(t, host);
     const party = host.sim.players.filter((p) => !p.summon);

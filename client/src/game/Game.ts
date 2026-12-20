@@ -1209,7 +1209,7 @@ export class Game {
       actions = emptyFrame();
     }
     // A jump's demo (`&demo` on its link, for the clip) plays a player's keys from the first frame of play.
-    if (this.demo && this.session.playing && !this.paused) actions = this.demo.frame(realDt, actions);
+    if (this.demo && this.session.playing && !this.paused) actions = this.demo.frame(this.session.view().curr.time, actions, this.cam.basis(), this.me() ?? null);
     // Space (Michael, 15 Nov, A): F while a prompt is showing (a keeper, a door, a revive, the run's end, a menu), else a jump.
     if (actions.pressed.has('jumpOrUse') || actions.held.has('jumpOrUse')) {
       const use = this.promptShowing();
@@ -1769,12 +1769,14 @@ export class Game {
     const { x, y } = actions.move;
     // Free aim (D12) points from the hand at what the reticle is on; otherwise the camera's heading.
     const free = this.aim;
+    // A demo aims where its first frame's camera faced, as its stick walks (`JumpDemo.aim`).
+    const demo = this.demo?.aim;
     return {
       moveX: b.fx * y + b.rx * x,
       moveZ: b.fz * y + b.rz * x,
       sprint: actions.held.has('sprint'),
-      aimX: free ? free.aimX : b.fx,
-      aimZ: free ? free.aimZ : b.fz,
+      aimX: free ? free.aimX : (demo?.x ?? b.fx),
+      aimZ: free ? free.aimZ : (demo?.z ?? b.fz),
       ...(free ? { aimPitch: free.aimPitch } : {}),
       dodge: false,
       attack: false,

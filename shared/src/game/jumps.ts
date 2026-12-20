@@ -71,10 +71,30 @@ export interface DemoStep {
   /** Pressed once as the step starts. */
   dodge?: boolean;
   /**
+   * The stick toward where the hero stood as the demo began (`DEMO_HOME_M` counts as there), in place
+   * of `move`: a light string steps forward, and a fixed step back undid only some of it, so the ember
+   * lake's knight crept into the lava (the critic, 20 Dec).
+   */
+  home?: true;
+  /**
    * From this step to the last the demo repeats until `DEMO_SECONDS`: the clip is 45 to 60 s, and a
    * hero left standing after a few scripted seconds is killed in it (the desktop runner, 19 Dec).
    */
   loop?: true;
+}
+
+/** How near the loop's first spot a `home` step lets go of the stick, in metres. */
+export const DEMO_HOME_M = 0.4;
+
+/**
+ * The stick (x right, y forward of a camera's `f` and `r`) that walks from `at` toward `home`, or
+ * none once within `DEMO_HOME_M`: the page and the test turn it the same way.
+ */
+export function demoHomeStick(at: { x: number; z: number }, home: { x: number; z: number }, f: { x: number; z: number }, r: { x: number; z: number }): [number, number] {
+  const dx = home.x - at.x, dz = home.z - at.z;
+  const d = Math.hypot(dx, dz);
+  if (d < DEMO_HOME_M) return [0, 0];
+  return [(dx * r.x + dz * r.z) / d, (dx * f.x + dz * f.z) / d];
 }
 
 /** How long a demo plays at most: a clip's length (docs/jump-ins.md, 45 to 60 s). Real input takes over after. */
@@ -137,19 +157,22 @@ const PARTY = (level: number): JumpPoint['henchmen'] => [
 ];
 
 /**
- * Along the ember lake's causeway to the stone in its middle and fight there: no sidestep, which on a
- * causeway 3.5 m wide is a step into the lava (the critic, 13 Dec: WALK_IN_AND_FIGHT burned its knight).
+ * Fight on the ember lake's shore, the lake ahead of the camera, and let the enemies come across:
+ * the causeway is 4 m wide and the stone band past it 4 m deep, so a knight fighting on either was
+ * knocked or lunged into the lava (the critic, 13 and 20 Dec); the shore is 6 m of stone wall to wall.
+ * No sidestep, and after each string back to where the fight began.
  */
-const CAUSEWAY_AND_FIGHT: DemoStep[] = [
+const SHORE_AND_FIGHT: DemoStep[] = [
   { s: 1 },
-  { s: 2.5, move: [0, 1] },
-  { s: 1.5, attack: true, loop: true },
+  // Onto the causeway's mouth, far enough to start the room's fight, and back.
+  { s: 2, move: [0, 1] },
+  { s: 1.5, home: true, loop: true },
+  { s: 1.5, attack: true },
+  { s: 1.2, home: true },
   { s: 1, block: true },
   { s: 1.5, attack: true },
+  { s: 1.2, home: true },
   { s: 1, block: true },
-  // A light string steps forward with nothing to stop it: back up the causeway rather than off the plaza.
-  { s: 0.8, move: [0, -1] },
-  { s: 1.5, attack: true },
 ];
 
 /** Walk in and look round: for a room with no fight in it. */
@@ -509,9 +532,14 @@ export const JUMPS: readonly JumpPoint[] = [
     run: { seed: 1001, floors: 3, size: 'medium', difficulty: 1, type: 'forgeDepths', level: 8 },
     floor: 1,
     start: 'lake',
-    hero: KNIGHT(8, 'iron'),
-    henchmen: [{ style: 'bow', level: 8 }],
-    demo: CAUSEWAY_AND_FIGHT,
+    // A level-10 steel knight with a staff beside the bow: at 8 in iron with the bow alone the knight
+    // went down in the fight a little over 20 s in, and a real page's clip lost the party by 30 s (the critic, 20 Dec).
+    hero: KNIGHT(10, 'steel'),
+    henchmen: [
+      { style: 'bow', level: 10 },
+      { style: 'staff', level: 10 },
+    ],
+    demo: SHORE_AND_FIGHT,
   },
   {
     id: 'height-gallery',
