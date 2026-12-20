@@ -2,6 +2,24 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-20: Session 536, the root's demo holds with its company (the critic's 20 Dec real-page wipe, `druid-root`)
+
+**What changed**
+
+- `druid-root`'s demo, rerun in a real page after Session 535's world clock (`node --import tsx tests/lab/demo-watch.mts druid-root 62`), still wiped: the knight down at 19 s, the party lost at 46 s (the critic: 17.5 and 61 s). The knight lunged and dodged from x -8 to -21, 15 m from its bow, and went down alone.
+- A new demo, `WALK_IN_AND_HOLD` (`shared/src/game/jumps.ts`): walk in 2.5 s, then attack, 2 s home (Session 535's `home` step, which lets go within 0.4 m), block, attack, home, block, looping. `druid-root` plays it with a level-8 steel knight, a bow and a staff at 8 (was a level-5 iron knight and the bow).
+- Measured in a real page, one headless Chromium on a local server, sampled every 250 ms for 60 s, two runs: nobody down, the room cleared, the knight at 152 and 170 of 170 at the end, and one root landing in each (the knight at 24 s; the staff at 22 s). The old company: one root, on the bow at 30 s, after the knight was down.
+- Gate: `jumps.test.ts`'s druid-root test (the room fields the cultist and the Warden, the circle roots a hero) and `jumpDemos.test.ts` (standing at 50 s) both green. check green, test:net green.
+
+**Learned**
+
+- In steps: the stronger company alone (8, steel, a staff) still lost the knight at 24 s, 19 m off; the hold at level 8 with 1.2 s home steps lost it at 36 s, the home step too short to undo two heavy lunges; level 10 with the hold cleared the room but the cultist died at 24 s having rooted no one in either run, which leaves the clip without its subject. Level 8 with 2 s home steps both holds and shows a root.
+- Sampling once a second misses a 1.5 s root about half the time; sample at 4 Hz to count them.
+
+**Next**
+
+- The runner's next `druid-root&demo` clip to confirm, and `ember-lake`'s. `druid-ruins` (the knight down twice for the critic, standing at 62 s) keeps `WALK_IN_AND_FIGHT`; the same hold is the fix if its clip shows the knight down. Towns 7 waits on Michael's answer. jump: druid-root (does the vine circle read before it lands, and does a jump feel like the way out?).
+
 ## 2026-12-20: Session 535, the ember lake's demo clocked by the world and fought from the shore (the critic's 20 Dec real-page wipe)
 
 **What changed**

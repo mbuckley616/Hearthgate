@@ -175,6 +175,22 @@ const SHORE_AND_FIGHT: DemoStep[] = [
   { s: 1, block: true },
 ];
 
+/**
+ * Walk in, then fight with the company and back to where the clip began after each string: a knight
+ * fighting `WALK_IN_AND_FIGHT` in a crowded Ruins room lunged and dodged 20 m away from its henchmen
+ * and went down alone in a real page (the critic, 20 Dec; Session 536).
+ */
+const WALK_IN_AND_HOLD: DemoStep[] = [
+  { s: 1 },
+  { s: 2.5, move: [0, 1] },
+  { s: 1.5, attack: true, loop: true },
+  { s: 2, home: true },
+  { s: 1, block: true },
+  { s: 1.5, attack: true },
+  { s: 2, home: true },
+  { s: 0.6, block: true },
+];
+
 /** Walk in and look round: for a room with no fight in it. */
 const WALK_IN_AND_LOOK: DemoStep[] = [{ s: 1 }, { s: 3, move: [0, 1] }, { s: 2, move: [0.6, 0.4] }, { s: 2, move: [-0.6, 0.4] }, { s: 1 }];
 
@@ -495,9 +511,15 @@ export const JUMPS: readonly JumpPoint[] = [
     run: { seed: 1015, floors: 3, size: 'medium', difficulty: 1, type: 'druidRuins', level: 5 },
     floor: 2,
     start: 'big',
-    hero: KNIGHT(5, 'iron'),
-    henchmen: [{ style: 'bow', level: 5 }],
-    demo: WALK_IN_AND_FIGHT,
+    // A level-8 steel knight with a staff beside the bow, holding near them: at 5 in iron with the bow alone
+    // a real page's clip had the knight down by 19 s and the party lost by 46 to 61 s (the critic, 20 Dec;
+    // Session 536). At 10 the cultist fell before its circle caught anyone, and the clip is for the root.
+    hero: KNIGHT(8, 'steel'),
+    henchmen: [
+      { style: 'bow', level: 8 },
+      { style: 'staff', level: 8 },
+    ],
+    demo: WALK_IN_AND_HOLD,
   },
   {
     id: 'grove-speaker',
