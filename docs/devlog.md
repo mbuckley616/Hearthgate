@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-20: Session 537, the Thornlings' demo holds with its company (the critic's 20 Dec real-page note, `druid-ruins`)
+
+**What changed**
+
+- `druid-ruins&demo`, rerun in a real page before any change (`node --import tsx tests/lab/demo-watch.mts druid-ruins 62`, one headless Chromium on a local server): the knight lunged from x 17 to 35, 18 m off its bow, and was down at 31 s (the critic: down at 30.7 and 54.3 s).
+- `druid-ruins` (`shared/src/game/jumps.ts`) plays `WALK_IN_AND_HOLD`, Session 536's walk-in with a step home after each string, and fields a staff at 5 beside the bow; the knight stays a level-5 iron knight, so the Thornlings still meet the hero the card asks about.
+- Measured in a real page, two runs, 62 s: nobody down, the knight at 115 and 106 of 140 at the end, the room cleared in the second run (one enemy left in the first). The hold alone, with the bow only, kept everyone up but left the knight at 14 of 140 at 61 s.
+- Gate: `jumpDemos.test.ts` (every fight demo standing at 50 s) and `jumps.test.ts` green. check green, test:net green.
+
+**Learned**
+
+- The same lunge-away that lost `druid-root` lost the Thornlings' room: any crowded room with `WALK_IN_AND_FIGHT` and a lone henchman is at risk in a real page, which the headless demo test (its approximate camera) does not see.
+
+**Next**
+
+- The runner's next `druid-ruins&demo` clip to confirm. Towns 7 waits on Michael's answer. jump: druid-ruins (do the Thornlings read as quick, light fodder, green against the stone?).
+
 ## 2026-12-20: Session 536, the root's demo holds with its company (the critic's 20 Dec real-page wipe, `druid-root`)
 
 **What changed**

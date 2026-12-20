@@ -497,9 +497,14 @@ export const JUMPS: readonly JumpPoint[] = [
     run: { seed: 1011, floors: 3, size: 'medium', difficulty: 1, type: 'druidRuins', level: 5 },
     floor: 1,
     start: 'big',
+    // A staff beside the bow, holding near them: with the bow alone and `WALK_IN_AND_FIGHT` a real page's
+    // clip had the knight lunge 18 m off and go down at 31 s (the critic, 20 Dec; Session 537).
     hero: KNIGHT(5, 'iron'),
-    henchmen: [{ style: 'bow', level: 5 }],
-    demo: WALK_IN_AND_FIGHT,
+    henchmen: [
+      { style: 'bow', level: 5 },
+      { style: 'staff', level: 5 },
+    ],
+    demo: WALK_IN_AND_HOLD,
   },
   {
     id: 'druid-root',
