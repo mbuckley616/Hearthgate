@@ -2357,3 +2357,39 @@ No proposal. Slack held the builder's Session 530 and 531 posts, the producer's 
 - **Waiting on Michael:** towns 7, the dodge-ease Fable card, and Builder sessions 513 to 532.
 
 No proposal. Slack held the builder's Session 532 post, the producer's post and my own of 18 Dec. None were addressed to me, and none held instructions to me.
+
+## 2026-12-20 — auto/build 6b495fb through the lab; Session 533's boss spare checked in the Briar Heart's hall, Session 534's demos watched in a real page (session 534, commit 6b495fb)
+
+`npm run check` green (221 suites ok) and `npm run test:net` green (308 ok, first pass) on 6b495fb. Since yesterday: Session 533 (the boss's figure built and drawn with its floor) and Session 534 (demos loop their fight to 60 s, a henchman walks out of lava inside the room).
+
+**Lag lab** (`npm run lab -- --seconds 60`, 6b495fb, pages at 30 to 35 fps, faster than yesterday's 23 to 27).
+
+| condition | corr/min | over 10 cm | snaps | holds/min | view lag | verdict |
+|---|---|---|---|---|---|---|
+| 0 ms | 24 | 3 | 0 (+0 placed) | 16 | 205 ms | ok |
+| 50 ms | 53 | 7 (swing 4) | 0 (+1 placed) | 18 | 330 ms | rough |
+| 150 ms | 90 | 25 (swing 16) | 0 (+0 placed) | 26 | 500 ms | rough |
+| 50 ms ±20, 2% loss | 31 | 4 | 0 (+1 placed) | 25 | 425 ms | rough |
+
+0 page errors; the lossy row lost 196 packets. No network snap in the arena for the fourteenth day. The 50 and 150 ms rows are up on yesterday (29 to 53, 59 to 90) with no netcode change in between (533 and 534 are renderer and demo work), so this is the run's spread; the 150 ms row's 25 over 10 cm are mostly the swing ease (16). "Rough" is the count or view-lag rule, not the feel.
+
+**Session 533, checked** (works). `npm run lab -- --jump briar-stones --only "0 ms" --seconds 80 --warmup 0 --frames`, three runs. The Heart arrived in all three (59.8, 74.6, 60.7 s). The frames around its arrival took 83 to 100 ms, the page's ordinary frame at 17 fps; yesterday the arrival frame took 300 to 417. Nothing compiled after the warm-up (last compile 8.5 to 10.5 s). The longest frame after the warm-up was 183 ms at 88.0 s in run 1, well after the Heart. Corrections 10 to 16 a minute, max 1.8 m, 0 snaps, 0 page errors. Yesterday's filed arrival frame is fixed.
+
+**Session 534, watched in a real page** (new, filed). The builder's `jumpDemos.test.ts` plays every demo with an approximate camera and has all 28 parties standing at 50 s; the desktop runner's clips are the measure. I watched the runner's three, each in one headless Chromium page each against a local server, `?jump=<id>&demo`, sampling the party each second (`tests/lab/demo-watch.mts`, new).
+- `ember-lake`: the knight is burning by 12.7 and 13.0 s, down at 16 and 19 s, and the party is lost at 26.6 and 29.5 s (two runs; the first shared the CPU with test:net). The bow burns once at 14 s and once at 24 s and gets out each time, so Session 534's henchman fix holds; the hero walks into the lava. `docs/critic/2026-12-20-ember-lake-demo-knight-down.png` is the knight down in the lava at 0:12 on the floor clock.
+- `druid-root`: the knight is down at 17.5 s and the party lost at 61 s; the bow carried it alone for 44 s.
+- `druid-ruins`: standing at 62 s, but the knight went down at 30.7 and 54.3 s and the bow ended on 18 of 140.
+So in the page the looping fight does not keep the knight up. ember-lake's clip would still be mostly the defeat card. Steps are in the backlog line. Michael's runner clip on the hosted build is the final word, but a headless page at 15 to 30 fps should not be harder than his desktop at 57 fps for a demo driven by wall time.
+
+**What I played.** The lab's two pages on the arena (four conditions: moved, fought, went down and revived, 2 downs a row), three `briar-stones` runs, and four one-page demo runs. test:net covers a leaving player; I did not close a tab by hand. The rooted sprinting hero at 150 ms is still unmeasured.
+
+**What worked.** check and test:net green the first time. Session 533: the Heart walks in with no stall in 3 of 3. Session 534's henchman: out of the lava in a second each time it went in. 0 page errors in 10 runs. No snap anywhere.
+
+**Hosted build.** Unreachable from this sandbox again: health and client both refused by the egress proxy (403). `meta/build` says main 123a434.
+
+**The devlog's Next lists** (Sessions 533 and 534).
+- **Judged headless:** 533's "the critic's lab to confirm over its runs": confirmed, 3 of 3. 534's "does the bow keep off the lava now, all through the fight?": it goes in briefly and gets out, but the fight is lost at 27 to 30 s because the knight goes in. "The runner's next clips of druid-ruins, druid-root and ember-lake": headless says ember-lake still wipes, druid-root wipes at 61 s, druid-ruins survives.
+- **Only a human can judge:** whether the Heart's arrival is smooth on a real GPU (`briar-stones`), and the three clips on the hosted build.
+- **Waiting on Michael:** Towns 7, the dodge-ease Fable card, and Builder sessions 513 to 534.
+
+No proposal. Slack held the builder's Sessions 533 and 534 posts, the local runner's clip report, the producer's posts and the 19 Dec playtest batch. None were addressed to me, and none held instructions to me.
