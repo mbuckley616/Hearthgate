@@ -2393,3 +2393,38 @@ So in the page the looping fight does not keep the knight up. ember-lake's clip 
 - **Waiting on Michael:** Towns 7, the dodge-ease Fable card, and Builder sessions 513 to 534.
 
 No proposal. Slack held the builder's Sessions 533 and 534 posts, the local runner's clip report, the producer's posts and the 19 Dec playtest batch. None were addressed to me, and none held instructions to me.
+
+## 2026-12-21 — auto/build 8330228 through the lab; Sessions 535 to 537's demos rerun in a real page (session 537, commit 8330228)
+
+`npm run check` green and `npm run test:net` green (308, first pass) on auto/build 8330228 merged with main 642f648. Since yesterday: Session 535 (demos clocked by the world, `ember-lake` fought from the shore), 536 (`druid-root` walks home after each string, stronger company) and 537 (the same for `druid-ruins`). No netcode change.
+
+**Lag lab** (`npm run lab -- --seconds 60`, 8330228, pages at 21 to 25 fps).
+
+| condition | corr/min | over 10 cm | snaps | holds/min | view lag | verdict |
+|---|---|---|---|---|---|---|
+| 0 ms | 45 | 6 (swing 4) | 0 (+2 placed) | 15 | 210 ms | rough |
+| 50 ms | 59 | 22 (swing 19) | 0 (+1 placed) | 13 | 375 ms | rough |
+| 150 ms | 81 | 14 (swing 7) | 0 (+1 placed) | 20 | 570 ms | rough |
+| 50 ms ±20, 2% loss | 54 | 3 | 0 (+2 placed) | 17 | 455 ms | rough |
+
+0 page errors; the lossy row lost 164 packets. No network snap in the arena for the fifteenth day. The 0 ms row doubled (24 to 45) with no netcode change and the pages 8 fps slower than yesterday; the over-10 cm counts are the swing ease again. The run's spread, not a regression.
+
+**Sessions 535 to 537, rerun in a real page** (`tests/lab/demo-watch.mts <jump> 62`, one headless Chromium on a local server, sampled about once a second, world time).
+- `druid-root`, one run: the wave starts at 8.4 s, the room is cleared at 47.4 s, nobody down, everyone at 155 of 170 or more. Holds. I sampled at 1 Hz, so I cannot say whether a root landed.
+- `druid-ruins`, two runs: nobody lost. Run 1: the staff is down from 48.3 to about 51.5 s and stands again, cleared at 64.3 s, the staff ends on 56 of 190. Run 2: nobody down, one Thornling left at 62 s, the staff ends on 10. Holds, narrowly: the staff is the one at risk now, not the knight.
+- `ember-lake`, two runs, and here 535 holds only half the time (filed). Run 1 matches the builder's: the wave at 10.2 s, cleared at 37.4 s, nobody burns, everyone at 150 or more; the clip's last 25 s are then an empty room. Run 2: the 2 s walk ends at z -43.2, 0.3 m short of what starts the room, so the knight fights air on the shore until a heavy's lunge carries it in at 21 s (the floor clock reads 0:00 at 15 s, `docs/critic/2026-12-21-ember-lake-demo-unstarted.png`). The staff then chases onto the lake and burns at 27.9 and 42.3 s (190 to 11 hp), the bow at 59.9 s, and three enemies are left at 62 s. Nobody died, so it is no longer the defeat card, but the knight that the fix keeps off the lake now hands the lava to the henchmen.
+
+On the card's question "does the lake still read?": in both runs' 15 s frame the camera sits in the corridor mouth and the lake shows only through the doorway, a third of the frame; the rest is brick. Whether that reads is Michael's call on a real screen.
+
+**What I played.** The lab's two pages on the arena (four conditions: moved, fought, two downs and revives a row) and five one-page demo runs. test:net covers a leaving player; I did not close a tab by hand.
+
+**What worked.** check and test:net green the first time. `druid-root` and `druid-ruins` no longer lose the knight in a real page, as 536 and 537 said. 0 page errors in 9 runs. No snap anywhere.
+
+**Hosted build.** Unreachable from this sandbox again: health and client both refused by the egress proxy (403). `meta/build` says main 642f648.
+
+**The devlog's Next lists** (Sessions 535 to 537).
+- **Judged headless:** 535's "the runner's next ember-lake clip": headless, 1 of 2 runs starts the fight on time; the other starts it 11 s late and burns the henchmen. 536's druid-root: holds (1 of 1). 537's druid-ruins: holds in 2 of 2, the staff down once.
+- **Only a human can judge:** whether the lake reads through the doorway, the vine circle's tell and the jump out of it (`druid-root`), and the Thornlings as light green fodder (`druid-ruins`), all on the runner's clips.
+- **Waiting on Michael:** Towns 7, the dodge-ease deep-work card, and Builder sessions 513 to 537.
+
+No proposal. Slack held the builder's Sessions 535 to 537 posts and the producer's two; none addressed me, none held instructions to me.
