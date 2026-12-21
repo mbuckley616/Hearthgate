@@ -93,7 +93,7 @@ import { CardScreen } from '../ui/CardScreen';
 import { nextChoice } from '@hearthgate/shared/sim/cards';
 import { heroLevel } from '@hearthgate/shared/sim/gear';
 import { fightOn } from '@hearthgate/shared/sim/player';
-import { jumpById } from '@hearthgate/shared/game/jumps';
+import { demoFightOn, jumpById } from '@hearthgate/shared/game/jumps';
 import { restartJump, showJumpBanner } from '../ui/jumps';
 
 /** Another player's hero on screen. */
@@ -1209,7 +1209,10 @@ export class Game {
       actions = emptyFrame();
     }
     // A jump's demo (`&demo` on its link, for the clip) plays a player's keys from the first frame of play.
-    if (this.demo && this.session.playing && !this.paused) actions = this.demo.frame(this.session.view().curr.time, actions, this.cam.basis(), this.me() ?? null);
+    if (this.demo && this.session.playing && !this.paused) {
+      const curr = this.session.view().curr;
+      actions = this.demo.frame(curr.time, actions, this.cam.basis(), this.me() ?? null, demoFightOn(curr.floor));
+    }
     // Space (Michael, 15 Nov, A): F while a prompt is showing (a keeper, a door, a revive, the run's end, a menu), else a jump.
     if (actions.pressed.has('jumpOrUse') || actions.held.has('jumpOrUse')) {
       const use = this.promptShowing();

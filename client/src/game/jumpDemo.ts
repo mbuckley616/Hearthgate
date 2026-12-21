@@ -1,4 +1,4 @@
-import { demoHomeStick, demoStepAt, type DemoStep } from '@hearthgate/shared/game/jumps';
+import { demoClock, demoHomeStick, demoStepAt, type DemoStep, type DemoWait } from '@hearthgate/shared/game/jumps';
 import { emptyFrame, type ActionFrame } from '../input/actions';
 
 const TICK = 1 / 60;
@@ -33,6 +33,8 @@ export class JumpDemo {
   private heading: Basis | null = null;
   /** Where the hero stood as the demo began: a `home` step walks back to it. */
   private home: { x: number; z: number } | null = null;
+  /** What an `untilFight` step has cut or held of the demo's time (`demoClock`). */
+  private readonly wait: DemoWait = { held: 0 };
 
   constructor(private readonly steps: readonly DemoStep[]) {}
 
@@ -47,9 +49,10 @@ export class JumpDemo {
 
   /**
    * `basis` is the camera's now; the stick comes back in it, pointing where the first frame's did.
-   * `hero` is where the page draws its own hero (null before it has one).
+   * `hero` is where the page draws its own hero (null before it has one); `fightOn`, whether the
+   * floor's fight has begun (`demoFightOn` of the snapshot's floor).
    */
-  frame(now: number, real: ActionFrame, basis: Basis, hero: { x: number; z: number } | null): ActionFrame {
+  frame(now: number, real: ActionFrame, basis: Basis, hero: { x: number; z: number } | null, fightOn = false): ActionFrame {
     if (this.done) return real;
     // Any real input ends the demo: the person watching has taken over.
     if (real.pressed.size > 0 || real.move.x !== 0 || real.move.y !== 0) {
@@ -58,7 +61,10 @@ export class JumpDemo {
     }
     this.start ??= now;
     this.heading ??= { ...basis };
-    const step = demoStepAt(this.steps, Math.max(0, now - this.start));
+    const waiting = !this.wait.done;
+    const step = demoStepAt(this.steps, Math.max(0, demoClock(this.steps, now - this.start, this.wait, fightOn)));
+    // Home is where the hero stood as an `untilFight` step ended, inside the room.
+    if (waiting && this.wait.done && hero && this.steps.some((d) => d.untilFight)) this.home = { x: hero.x, z: hero.z };
     if (!step) {
       this.done = true;
       return real;

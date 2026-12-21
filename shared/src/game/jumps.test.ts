@@ -9,7 +9,7 @@ import { emptyMods, xpForLevel } from '../sim/gear';
 import { bossOf, clearsLeft } from '../sim/floorRun';
 
 const MOSSGATE_FLOOR2 = { seed: 5101, floors: 2, size: 'small', difficulty: 1, story: 'mossgate', type: 'hauntedCrypt', floor: 2 };
-import { JUMPS, jumpById, jumpClass, jumpLoadout, jumpVillage } from './jumps';
+import { DEMO_WAIT_MAX_S, demoClock, demoStepAt, JUMPS, jumpById, jumpClass, jumpLoadout, jumpVillage, type DemoStep, type DemoWait } from './jumps';
 import { canWear } from '../sim/classes';
 import { VillageRules } from './room/VillageRules';
 import { FloorRules } from './room/FloorRules';
@@ -415,5 +415,41 @@ describe('jump points', () => {
     expect([...seen]).toEqual(expect.arrayContaining(['groveSpeaker', 'mossbackTreant']));
     expect(seen.has('priest')).toBe(false);
     expect(mends).toBeGreaterThan(0);
+  });
+});
+
+// The ember lake's 2 s walk ended 0.3 m short of the room in a real page, so its clip's fight was a
+// coin on the first lunge (the critic, 21 Dec): an `untilFight` step lasts until the fight begins.
+describe('demoClock', () => {
+  const steps: DemoStep[] = [{ s: 1 }, { s: 3, move: [0, 1], untilFight: true }, { s: 2, home: true, loop: true }, { s: 1, attack: true }];
+  const at = (t: number) => demoStepAt(steps, t)!.step;
+
+  it('holds the walk past its length until the fight begins', () => {
+    const wait: DemoWait = { held: 0 };
+    for (let e = 1.01; e < 6.5; e += 1 / 60) expect(at(demoClock(steps, e, wait, false)).move).toEqual([0, 1]);
+    const t = demoClock(steps, 6.5, wait, true);
+    expect(at(t).home).toBe(true);
+    expect(at(demoClock(steps, 7, wait, false)).home).toBe(true);
+  });
+
+  it('cuts the walk short the moment the fight begins', () => {
+    const wait: DemoWait = { held: 0 };
+    expect(at(demoClock(steps, 1.5, wait, false)).move).toEqual([0, 1]);
+    expect(demoClock(steps, 1.6, wait, true)).toBeCloseTo(4);
+    expect(at(demoClock(steps, 1.6, wait, true)).home).toBe(true);
+    expect(demoClock(steps, 2.6, wait, false)).toBeCloseTo(5);
+  });
+
+  it('gives up waiting after DEMO_WAIT_MAX_S', () => {
+    const wait: DemoWait = { held: 0 };
+    let e = 0;
+    for (; e < 4 + DEMO_WAIT_MAX_S + 0.5; e += 1 / 60) demoClock(steps, e, wait, false);
+    expect(wait.done).toBe(true);
+    expect(at(demoClock(steps, e, wait, false)).move).toBeUndefined();
+  });
+
+  it('leaves a demo without the step alone', () => {
+    const wait: DemoWait = { held: 0 };
+    expect(demoClock([{ s: 2, move: [0, 1] }], 1.25, wait, false)).toBe(1.25);
   });
 });

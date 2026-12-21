@@ -2,6 +2,26 @@
 
 Newest entry first. One entry per session: what changed, what was learned, what is next.
 
+## 2026-12-21: Session 538, the ember lake's walk lasts until the fight, and the staff no longer blinks into the lava (the critic, 21 Dec)
+
+**What changed**
+
+- Reproduced before any change in a real page (`node --import tsx tests/lab/demo-watch.mts ember-lake 40`, one headless Chromium on a local server): the walk reached z -41.8 and the fight never started in 40 s (the critic: 0.3 m short in one run, 11 s late in the other).
+- `DemoStep.untilFight` (`shared/src/game/jumps.ts`): the step ends as the floor's fight begins and holds past its length while it has not, up to `DEMO_WAIT_MAX_S` (8 s). `demoClock` turns world time into the demo's time, and `demoFightOn` reads the snapshot's floor; `JumpDemo` (the page) and `jumpDemos.test.ts` clock a demo the same way. Where the hero stands as the step ends is the `home` steps' spot from then on: the old home lay behind the doorway, and the headless run showed the walk home sticking on the wall beside it while each lunge took the knight further out, burning by 45 s and down at 55 s.
+- `SHORE_AND_FIGHT`: the walk is `{ s: 3, untilFight }`, the home steps 2 s (were 1.5 and 1.2: a string's recovery runs about a second into the next step, so each lap crept out).
+- The henchmen's lava guard (`offLava`, `sim/henchman.ts`) now covers the staff's Blink: one with lava on its 7 m line is not pressed, and while one winds up the stick turns to a line clear of lava (the walk check could drop the stick and send the blink the way it faced). The headless fight had the staff blink into the strip at 18 and 22 s, down to 10 hp.
+- Measured in a real page after (62 s, sampled each second): the fight starts at 5 s, nobody burns, the room is cleared at 31 s, all three standing and back to full by 51 s. Headless: the fight at 1.98 s, the knight and the staff never burn (the bow is knocked into the edge twice by enemies, 190 to 105).
+- Gate: `jumpDemos.test.ts`'s new ember-lake test (the fight starts within 4.5 s; the knight and the staff never burn), `jumps.test.ts`'s `demoClock` tests (holds, cuts short, gives up, leaves other demos alone), `tests/demo-clock.ts` (the page's walk holds until the fight and home is where it began), `emberLake.test.ts` (its static walk stops where the fight would start; "most of the way to the middle" relaxed from 0.35 to 0.4 of the way). check green, test:net green.
+
+**Learned**
+
+- After the fight, the clip's last half is an empty room on the shore: the ember lake's room has one wave. The card's question is the lake and the island hops, which still show behind the knight.
+- In the page this run walked 2.5 m in what the headless test walks 10: why the page's walk is slow is not found; `untilFight` makes the demo not care.
+
+**Next**
+
+- The critic's rerun of `ember-lake&demo` and the runner's next clip. Towns 7 waits on Michael's answer. jump: ember-lake (does the knight hold the shore, and do the lava and the island hops read?).
+
 ## 2026-12-20: Session 537, the Thornlings' demo holds with its company (the critic's 20 Dec real-page note, `druid-ruins`)
 
 **What changed**

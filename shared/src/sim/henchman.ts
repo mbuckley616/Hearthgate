@@ -259,12 +259,40 @@ function offLava(cmd: PlayerCommand, h: PlayerState, lava: LavaRoom): void {
     for (let t = 0.25; t <= ahead + 1e-9; t += 0.25) if (lavaDistance(lava, h.x + (mx / d) * t, h.z + (mz / d) * t) < keep) return false;
     return true;
   };
+  // A blink lands at its windup's end along that tick's stick, or the way it faces without one: while
+  // one is winding up, the stick points along a line clear of lava (or the walk check below would drop
+  // it, and the blink go the way it faced, into the strip: the ember-lake demo's staff, 21 Dec).
+  if (h.mode === 'ability' && h.ability === 'blink' && !h.abilityFired) {
+    const still = Math.hypot(cmd.moveX, cmd.moveZ) <= 0.1;
+    const base = still ? h.yaw : Math.atan2(cmd.moveX, cmd.moveZ);
+    for (let k = 0; k < 16; k++) {
+      const a = base + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 8);
+      if (!safe(Math.sin(a), Math.cos(a), tuning.abilities.blinkDistance)) continue;
+      if (k > 0 || still) {
+        cmd.moveX = Math.sin(a);
+        cmd.moveZ = Math.cos(a);
+      }
+      return;
+    }
+    return;
+  }
   // A leap is a roll by another name: the bow's backflip off its aim, a charge along it. One that would
   // land in the lava is not pressed (the ember-lake demo's bow backflipped into the strip by the wall).
   for (const slot of [0, 1] as const) {
     if (!(slot === 0 ? cmd.ability1 : cmd.ability2)) continue;
     const kind = heroAbilities(h)[slot];
     const a = tuning.abilities;
+    // A blink goes along the stick, or the way it faces without one (`stepAbility`), and a wall can
+    // stop it anywhere short, so one with lava anywhere on its line is not pressed: the ember-lake
+    // demo's staff blinked 7 m into the strip twice in one fight (the critic, 21 Dec).
+    if (kind === 'blink') {
+      const still = Math.hypot(cmd.moveX, cmd.moveZ) <= 0.1;
+      if (!safe(still ? Math.sin(h.yaw) : cmd.moveX, still ? Math.cos(h.yaw) : cmd.moveZ, a.blinkDistance)) {
+        if (slot === 0) cmd.ability1 = false;
+        else cmd.ability2 = false;
+      }
+      continue;
+    }
     const leap = kind === 'disengage' ? -a.disengageDistance : kind === 'charge' ? a.chargeDistance : 0;
     if (leap && !safe(Math.sign(leap) * cmd.aimX, Math.sign(leap) * cmd.aimZ, Math.abs(leap))) {
       if (slot === 0) cmd.ability1 = false;

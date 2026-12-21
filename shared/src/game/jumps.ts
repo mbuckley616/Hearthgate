@@ -81,6 +81,60 @@ export interface DemoStep {
    * hero left standing after a few scripted seconds is killed in it (the desktop runner, 19 Dec).
    */
   loop?: true;
+  /**
+   * The step lasts until the floor's fight has begun (`demoClock`): it ends as the fight starts, and
+   * holds past `s` (up to `DEMO_WAIT_MAX_S`) while it has not. A fixed 2 s walk onto the ember lake's
+   * causeway ended 0.3 m short of the room in a real page, so the clip's fight was a coin on the
+   * first lunge (the critic, 21 Dec). Only the first such step counts. Where the hero stands as it
+   * ends is the `home` steps' spot from then on: the demo's start lay behind the doorway, and a walk
+   * home from the room stuck on the wall beside it while each string's lunge took the knight further
+   * out, into the lava by 45 s.
+   */
+  untilFight?: true;
+}
+
+/** How long an `untilFight` step holds past its length at most, in seconds: then the demo goes on regardless. */
+export const DEMO_WAIT_MAX_S = 8;
+
+/** What `demoClock` keeps between frames: the seconds an `untilFight` step moved the demo's time by. */
+export interface DemoWait {
+  held: number;
+  done?: boolean;
+}
+
+/**
+ * The demo's own time from `elapsed` world seconds since it began: the same as `elapsed` but for
+ * what an `untilFight` step cut or held (kept in `wait`). `fightOn` is whether the floor's fight has
+ * begun. The page and `jumpDemos.test.ts` clock a demo the same way.
+ */
+export function demoClock(steps: readonly DemoStep[], elapsed: number, wait: DemoWait, fightOn: boolean): number {
+  const i = steps.findIndex((d) => d.untilFight);
+  if (i < 0 || wait.done) return elapsed - wait.held;
+  const end = steps.slice(0, i + 1).reduce((a, d) => a + d.s, 0);
+  const t = elapsed - wait.held;
+  if (fightOn) {
+    // Cut the step short: the walk stops where the fight began, the same on every page.
+    if (t >= end - steps[i].s && t < end) wait.held = elapsed - end;
+    wait.done = true;
+    return elapsed - wait.held;
+  }
+  // Hold just inside the step's end until the fight starts or the wait runs out.
+  const last = end - 1e-3;
+  if (t >= last) {
+    const want = elapsed - last;
+    if (want <= DEMO_WAIT_MAX_S) {
+      wait.held = want;
+      return last;
+    }
+    wait.held = DEMO_WAIT_MAX_S;
+    wait.done = true;
+  }
+  return elapsed - wait.held;
+}
+
+/** Whether a floor's fight has begun, for `demoClock`: a room's doors shut now or before. */
+export function demoFightOn(floor: { room: number; fights: number } | undefined): boolean {
+  return !!floor && (floor.room >= 0 || floor.fights > 0);
 }
 
 /** How near the loop's first spot a `home` step lets go of the stick, in metres. */
@@ -164,14 +218,16 @@ const PARTY = (level: number): JumpPoint['henchmen'] => [
  */
 const SHORE_AND_FIGHT: DemoStep[] = [
   { s: 1 },
-  // Onto the causeway's mouth, far enough to start the room's fight, and back.
-  { s: 2, move: [0, 1] },
-  { s: 1.5, home: true, loop: true },
+  // Onto the causeway's mouth until the room's fight starts (about 1 m past its doorway), and back.
+  { s: 3, move: [0, 1], untilFight: true },
+  // Home steps of 2 s: a string's recovery runs about a second into the step after it, and 1.2 s
+  // homes left too little walk to undo two lunges, so each lap crept the knight out (Session 538).
+  { s: 2, home: true, loop: true },
   { s: 1.5, attack: true },
-  { s: 1.2, home: true },
+  { s: 2, home: true },
   { s: 1, block: true },
   { s: 1.5, attack: true },
-  { s: 1.2, home: true },
+  { s: 2, home: true },
   { s: 1, block: true },
 ];
 
