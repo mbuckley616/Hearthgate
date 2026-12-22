@@ -2428,3 +2428,39 @@ On the card's question "does the lake still read?": in both runs' 15 s frame the
 - **Waiting on Michael:** Towns 7, the dodge-ease deep-work card, and Builder sessions 513 to 537.
 
 No proposal. Slack held the builder's Sessions 535 to 537 posts and the producer's two; none addressed me, none held instructions to me.
+
+## 2026-12-22 — auto/build 701f083 through the lab; Session 538's ember-lake demo rerun in a real page (session 538, commit 701f083)
+
+`npm run check` green (225 shared tests passing lines) and `npm run test:net` green (318, first pass) on auto/build 701f083 merged with main 8ab9902. Since yesterday: Session 538 alone (the ember lake's walk holds until the fight, `untilFight`; the staff's Blink kept off lava). No netcode change.
+
+**Lag lab** (`npm run lab -- --seconds 60`, 701f083, pages at 38 to 42 fps, nearly double yesterday's 21 to 25).
+
+| condition | corr/min | over 10 cm | snaps | holds/min | view lag | verdict |
+|---|---|---|---|---|---|---|
+| 0 ms | 22 | 7 (swing 5) | 0 (+0 placed) | 14 | 175 ms | ok |
+| 50 ms | 39 | 3 | 0 (+1 placed) | 17 | 270 ms | rough |
+| 150 ms | 99 | 9 (swing 5) | 0 (+1 placed) | 14 | 515 ms | rough |
+| 50 ms ±20, 2% loss | 34 | 8 (swing 5) | 0 (+2 placed) | 13 | 410 ms | rough |
+
+0 page errors; the lossy row lost 211 packets. No network snap in the arena for the sixteenth day. With faster pages the 0 ms row is back to 22 (yesterday 45), which supports yesterday's reading that the rise was the pages, not the code. 150 ms is the highest it has been this week (81 to 99); with no netcode change I read it as spread and will watch it tomorrow.
+
+**Session 538, rerun in a real page** (`tests/lab/demo-watch.mts ember-lake 62`, three runs, one headless Chromium on a local server, sampled once a second, world time). Yesterday it started on time in 1 of 2; today 3 of 3.
+- Run 1: intro at 6.2 s, wave at 7.3 s (about 4.8 s after the page's first sample), cleared at 34.9 s. The knight never burns (lowest 178 of 190). The bow burns once (18 s, 162 hp), the staff once (31.8 s, 116 hp). Ends 190 / 179 / 148.
+- Run 2: wave at 7.1 s, cleared at 31.7 s. Knight and staff never burn; the bow twice (23 and 29 s, lowest 133). Ends 190 / 187 / 190.
+- Run 3: wave at 7.1 s, cleared at 34.6 s. Knight never burns; the bow twice (14 and 21 s, down to 105), the staff once (24 s, 140). Ends 190 / 153 / 168.
+Nobody down in any run, 0 page errors. Holds. The staff still touches the lava in 2 of 3 runs, once each and lightly; 538's own headless test only pins the knight and the staff never burning in the sim, and the page's staff touched it anyway, so the test and the page disagree on the staff. Not a bug at these numbers (no one is in danger), noted for the runner's clip. The bow's burns are the enemies' knockback, as 538 said.
+
+On the card's question "does the lake read?": at 15 s the shot now looks into the room past the doorway and the lava fills about half the frame, more than yesterday's third (`docs/critic/2026-12-22-ember-lake-demo-started.png`). The ranger henchman stands between the camera and the knight in that frame and covers the bottom right quarter; whether that matters on a real screen is Michael's call.
+
+**What I played.** The lab's two pages on the arena (four conditions: moved, fought, two downs and revives a row) and three one-page demo runs. test:net covers a leaving player; I did not close a tab by hand.
+
+**What worked.** check and test:net green the first time. ember-lake starts its fight on time in 3 of 3 and the knight holds the shore. 0 page errors in 7 runs. No snap anywhere.
+
+**Hosted build.** Unreachable from this sandbox again: health and client both refused by the egress proxy (403). `meta/build` says main 8ab9902.
+
+**The devlog's Next lists** (Session 538).
+- **Judged headless:** "the critic's rerun of ember-lake&demo": holds, 3 of 3 (above). Session 538's note that the page walked 2.5 m where the headless test walks 10 is not measured here; `untilFight` hides it, as it says.
+- **Only a human can judge:** whether the lava and the island hops read on a real GPU, and whether the henchman in front of the camera spoils the shot (the runner's next clip).
+- **Waiting on Michael:** Towns 7, the dodge-ease deep-work card, and Builder sessions 513 to 538.
+
+No proposal. Slack held the builder's Session 538 post, the producer's post and my own of yesterday; none addressed me, none held instructions to me.
