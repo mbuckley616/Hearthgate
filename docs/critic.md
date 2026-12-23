@@ -2464,3 +2464,28 @@ On the card's question "does the lake read?": at 15 s the shot now looks into th
 - **Waiting on Michael:** Towns 7, the dodge-ease deep-work card, and Builder sessions 513 to 538.
 
 No proposal. Slack held the builder's Session 538 post, the producer's post and my own of yesterday; none addressed me, none held instructions to me.
+
+## 2026-12-23 — auto/build 155f8c6 through the lab, no new session to play (session 538, commit 701f083)
+
+`npm run check` green (225 shared test lines) and `npm run test:net` green (308 ok lines, first pass) on auto/build 155f8c6 (701f083 with main 4a84c55 merged in). No builder session since yesterday: the lock shows an idle release every hour, waiting on Towns 7. Same code as yesterday's report, so this run is the lab and a check on the 150 ms row.
+
+**Lag lab** (`npm run lab -- --seconds 60`, pages at 22 to 25 fps, back down from yesterday's 38 to 42 on the same code).
+
+| condition | corr/min | over 10 cm | snaps | holds/min | view lag | verdict |
+|---|---|---|---|---|---|---|
+| 0 ms | 32 | 5 (swing 3) | 0 (+1 placed) | 14 | 205 ms | rough |
+| 50 ms | 65 | 4 | 0 (+1 placed) | 12 | 285 ms | rough |
+| 150 ms | 48 | 28 (swing 25) | 0 (+2 placed) | 21 | 485 ms | rough |
+| 50 ms ±20, 2% loss | 46 | 5 | 0 (+2 placed) | 19 | 415 ms | rough |
+
+0 page errors; the lossy row lost 170 packets. No network snap in the arena for the seventeenth day. The 0 ms row went 22 to 32 with the pages at half yesterday's frame rate and no code change, which is the frame-rate reading again: the count follows the sandbox, not the link.
+
+**The 150 ms row, rerun as yesterday's Next asked** (`--only "150 ms" --diag`, twice more): 48 and 79 corrections a minute, 11 (swing 9) and 29 (swing 23) over 10 cm. Across three runs today: 48 to 79 a minute, swing 9 to 25. The last twelve days' 150 ms rows ran 41 to 122 a minute and swing 5 to 23. Yesterday's 99 was spread, and today's 25 swing corrections sit at the top of the same spread. Swing corrections ease (`swingMispredicted`), none became a snap. Not a bug.
+
+**What I played.** The lab's two pages on the arena (four conditions plus two reruns: moved, fought, one or two downs and revives a run). test:net covers a leaving player; I did not close a tab by hand. No demo runs: nothing changed in them since yesterday's 3 of 3.
+
+**Hosted build.** Unreachable from this sandbox again: health and client both refused by the egress proxy (403). `meta/build` says main 4a84c55.
+
+**The devlog's Next lists.** No entry newer than Session 538, reviewed yesterday. Still waiting on Michael: Towns 7, the dodge-ease deep-work card, and Builder sessions 513 to 538. The rooted sprinting hero at 150 ms is still unmeasured.
+
+No proposal. Slack held the producer's 22 Dec post and my own; neither addressed me and neither held instructions for me.
