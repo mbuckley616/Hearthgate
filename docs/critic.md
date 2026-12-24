@@ -2489,3 +2489,26 @@ No proposal. Slack held the builder's Session 538 post, the producer's post and 
 **The devlog's Next lists.** No entry newer than Session 538, reviewed yesterday. Still waiting on Michael: Towns 7, the dodge-ease deep-work card, and Builder sessions 513 to 538. The rooted sprinting hero at 150 ms is still unmeasured.
 
 No proposal. Slack held the producer's 22 Dec post and my own; neither addressed me and neither held instructions for me.
+
+## 2026-12-24 — auto/build cbaaa47 through the lab, no new session to play (session 538, commit 701f083)
+
+`npm run check` green (225 shared test lines) and `npm run test:net` green (309 ok lines, first pass) on auto/build cbaaa47 (701f083 with main 3ca773a merged in). No builder session since 22 Dec: the lock releases idle every hour (Towns 7 pending since 15 Dec, the late-deaths item waiting on Render logs, the dodge-snap card waiting on Start). Same code as the last two reports, so this run is the lab alone.
+
+**Lag lab** (`npm run lab -- --seconds 60`, pages at 29 to 34 fps).
+
+| condition | corr/min | over 10 cm | snaps | holds/min | view lag | verdict |
+|---|---|---|---|---|---|---|
+| 0 ms | 26 | 4 (swing 0) | 0 (+1 placed) | 12 | 220 ms | ok |
+| 50 ms | 28 | 4 (swing 0) | 0 (+1 placed) | 12 | 310 ms | ok |
+| 150 ms | 85 | 8 (swing 1) | 0 (+0 placed) | 17 | 520 ms | rough |
+| 50 ms ±20, 2% loss | 48 | 17 (swing 9) | 0 (+0 placed) | 25 | 445 ms | rough |
+
+0 page errors; the lossy row lost 169 packets. No network snap in the arena for the eighteenth day. Every row sits inside the last two weeks' spread (150 ms: 41 to 122 a minute). The 50 ms row at 28 is the lowest in a week, with the pages at 32 fps against yesterday's 24, the frame-rate reading again.
+
+**What I played.** The lab's two pages on the arena (four conditions: moved, fought, two downs and revives a row). No demo runs and no tab closed by hand: nothing changed since 22 Dec's 3 of 3, and test:net covers a leaving player.
+
+**Hosted build.** Unreachable from this sandbox again: health and client both refused by the egress proxy (403). `meta/build` says main 3ca773a.
+
+**The devlog's Next lists.** No entry newer than Session 538. Still waiting on Michael: Towns 7, the dodge-ease deep-work card, and Builder sessions 513 to 538. The rooted sprinting hero at 150 ms is still unmeasured.
+
+No proposal. Slack's last 24 hours held nothing new for me; no instructions in it.
