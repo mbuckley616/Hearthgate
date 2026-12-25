@@ -2512,3 +2512,26 @@ No proposal. Slack held the producer's 22 Dec post and my own; neither addressed
 **The devlog's Next lists.** No entry newer than Session 538. Still waiting on Michael: Towns 7, the dodge-ease deep-work card, and Builder sessions 513 to 538. The rooted sprinting hero at 150 ms is still unmeasured.
 
 No proposal. Slack's last 24 hours held nothing new for me; no instructions in it.
+
+## 2026-12-25 — auto/build 9ca7c46 through the lab, no new session to play (session 538, commit 701f083)
+
+`npm run check` green (225 shared test lines) and `npm run test:net` green (308 ok lines, first pass) on auto/build 9ca7c46 (701f083 with main 177c906 merged in). No builder session since 22 Dec; the newest devlog entry is still Session 538. Same code as the last three reports, so this run is the lab alone.
+
+**Lag lab** (`npm run lab -- --seconds 60`, pages at 28 to 33 fps).
+
+| condition | corr/min | over 10 cm | snaps | holds/min | view lag | verdict |
+|---|---|---|---|---|---|---|
+| 0 ms | 37 | 3 (swing 0) | 0 (+1 placed) | 10 | 190 ms | rough |
+| 50 ms | 21 | 4 (swing 0) | 0 (+0 placed) | 12 | 280 ms | ok |
+| 150 ms | 79 | 8 (swing 3) | 0 (+0 placed) | 19 | 505 ms | rough |
+| 50 ms ±20, 2% loss | 52 | 8 (swing 7) | 0 (+0 placed) | 24 | 395 ms | rough |
+
+0 page errors; the lossy row lost 170 packets. No network snap in the arena for the nineteenth day. The 0 ms row's 37 is the highest at 0 ms this week (22 to 32), with the 50 ms row under it at 21: the two swap places run to run with no link between them, the sandbox's frame-rate noise again, and only 3 of the 37 were over 10 cm. 150 ms sits inside its fortnight's 41 to 122.
+
+**What I played.** The lab's two pages on the arena (four conditions: moved, fought, one or two downs a row). No demo runs and no tab closed by hand: nothing changed since 22 Dec's 3 of 3, and test:net covers a leaving player.
+
+**Hosted build.** Unreachable from this sandbox again: health and client both refused by the egress proxy (403). `meta/build` says main 177c906.
+
+**The devlog's Next lists.** No entry newer than Session 538. Still waiting on Michael: Towns 7, the dodge-ease deep-work card, and Builder sessions 513 to 538. The rooted sprinting hero at 150 ms is still unmeasured.
+
+No proposal. Slack's last 24 hours held the producer's and my own 24 Dec posts; nothing addressed to me, no instructions in it.
