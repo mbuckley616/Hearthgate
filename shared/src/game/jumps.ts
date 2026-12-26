@@ -45,6 +45,8 @@ export interface JumpPoint {
   start?: FloorSpec['start'];
   /** A room with height on that floor (`FloorSpec.heights`, dungeon scale 5): only a jump makes one until rooms with height ship. */
   heights?: FloorSpec['heights'];
+  /** The share of its health the floor's boss wakes with (`FloorSpec.bossHp`): a jump onto a later phase. Full when absent. */
+  bossHp?: number;
   /** A stretch of road instead of the run's dungeon floor (`FloorSpec.road`, towns 3); since towns 4 a road jump's run names its road too. */
   road?: true;
   hero: JumpHero;
@@ -68,17 +70,125 @@ export interface DemoStep {
   block?: boolean;
   /** Pressed once as the step starts. */
   dodge?: boolean;
+  /**
+   * The stick toward where the hero stood as the demo began (`DEMO_HOME_M` counts as there), in place
+   * of `move`: a light string steps forward, and a fixed step back undid only some of it, so the ember
+   * lake's knight crept into the lava (the critic, 20 Dec).
+   */
+  home?: true;
+  /**
+   * From this step to the last the demo repeats until `DEMO_SECONDS`: the clip is 45 to 60 s, and a
+   * hero left standing after a few scripted seconds is killed in it (the desktop runner, 19 Dec).
+   */
+  loop?: true;
+  /**
+   * The step lasts until the floor's fight has begun (`demoClock`): it ends as the fight starts, and
+   * holds past `s` (up to `DEMO_WAIT_MAX_S`) while it has not. A fixed 2 s walk onto the ember lake's
+   * causeway ended 0.3 m short of the room in a real page, so the clip's fight was a coin on the
+   * first lunge (the critic, 21 Dec). Only the first such step counts. Where the hero stands as it
+   * ends is the `home` steps' spot from then on: the demo's start lay behind the doorway, and a walk
+   * home from the room stuck on the wall beside it while each string's lunge took the knight further
+   * out, into the lava by 45 s.
+   */
+  untilFight?: true;
 }
 
-/** Walk in, fight a little, step out of the way: the most a clip needs from most jumps. */
+/** How long an `untilFight` step holds past its length at most, in seconds: then the demo goes on regardless. */
+export const DEMO_WAIT_MAX_S = 8;
+
+/** What `demoClock` keeps between frames: the seconds an `untilFight` step moved the demo's time by. */
+export interface DemoWait {
+  held: number;
+  done?: boolean;
+}
+
+/**
+ * The demo's own time from `elapsed` world seconds since it began: the same as `elapsed` but for
+ * what an `untilFight` step cut or held (kept in `wait`). `fightOn` is whether the floor's fight has
+ * begun. The page and `jumpDemos.test.ts` clock a demo the same way.
+ */
+export function demoClock(steps: readonly DemoStep[], elapsed: number, wait: DemoWait, fightOn: boolean): number {
+  const i = steps.findIndex((d) => d.untilFight);
+  if (i < 0 || wait.done) return elapsed - wait.held;
+  const end = steps.slice(0, i + 1).reduce((a, d) => a + d.s, 0);
+  const t = elapsed - wait.held;
+  if (fightOn) {
+    // Cut the step short: the walk stops where the fight began, the same on every page.
+    if (t >= end - steps[i].s && t < end) wait.held = elapsed - end;
+    wait.done = true;
+    return elapsed - wait.held;
+  }
+  // Hold just inside the step's end until the fight starts or the wait runs out.
+  const last = end - 1e-3;
+  if (t >= last) {
+    const want = elapsed - last;
+    if (want <= DEMO_WAIT_MAX_S) {
+      wait.held = want;
+      return last;
+    }
+    wait.held = DEMO_WAIT_MAX_S;
+    wait.done = true;
+  }
+  return elapsed - wait.held;
+}
+
+/** Whether a floor's fight has begun, for `demoClock`: a room's doors shut now or before. */
+export function demoFightOn(floor: { room: number; fights: number } | undefined): boolean {
+  return !!floor && (floor.room >= 0 || floor.fights > 0);
+}
+
+/** How near the loop's first spot a `home` step lets go of the stick, in metres. */
+export const DEMO_HOME_M = 0.4;
+
+/**
+ * The stick (x right, y forward of a camera's `f` and `r`) that walks from `at` toward `home`, or
+ * none once within `DEMO_HOME_M`: the page and the test turn it the same way.
+ */
+export function demoHomeStick(at: { x: number; z: number }, home: { x: number; z: number }, f: { x: number; z: number }, r: { x: number; z: number }): [number, number] {
+  const dx = home.x - at.x, dz = home.z - at.z;
+  const d = Math.hypot(dx, dz);
+  if (d < DEMO_HOME_M) return [0, 0];
+  return [(dx * r.x + dz * r.z) / d, (dx * f.x + dz * f.z) / d];
+}
+
+/** How long a demo plays at most: a clip's length (docs/jump-ins.md, 45 to 60 s). Real input takes over after. */
+export const DEMO_SECONDS = 60;
+
+/**
+ * Where a demo is `t` seconds in: the step, the seconds into it, and `n`, which counts steps begun
+ * (a looped step's second lap is a new one, so its press comes again); null once it is over.
+ */
+export function demoStepAt(steps: readonly DemoStep[], t: number): { step: DemoStep; at: number; n: number } | null {
+  if (t >= DEMO_SECONDS) return null;
+  const total = steps.reduce((a, d) => a + d.s, 0);
+  const from = steps.findIndex((d) => d.loop);
+  let at = t;
+  let n = 0;
+  if (at >= total) {
+    if (from < 0) return null;
+    const head = steps.slice(0, from).reduce((a, d) => a + d.s, 0);
+    const lap = total - head;
+    const laps = Math.floor((at - head) / lap);
+    at = at - head - laps * lap + head;
+    n = laps * (steps.length - from);
+  }
+  let i = 0;
+  for (; i < steps.length && at >= steps[i].s; i++) at -= steps[i].s;
+  if (i >= steps.length) return null;
+  return { step: steps[i], at, n: n + i };
+}
+
+/** Walk in, then fight, dodging either way and blocking, for the whole clip: the dodges cancel, so the hero holds its ground. */
 const WALK_IN_AND_FIGHT: DemoStep[] = [
   { s: 1 },
   { s: 2.5, move: [0, 1] },
-  { s: 1.5, attack: true },
+  { s: 1.5, attack: true, loop: true },
   { s: 0.4, move: [1, 0], dodge: true },
   { s: 1.5, attack: true },
   { s: 1, block: true },
-  { s: 1.5, move: [-1, 0.4], attack: true },
+  { s: 1.5, attack: true },
+  { s: 0.4, move: [-1, 0], dodge: true },
+  { s: 0.6, block: true },
 ];
 
 const KNIGHT = (level: number, metal: string): JumpHero => ({
@@ -101,19 +211,40 @@ const PARTY = (level: number): JumpPoint['henchmen'] => [
 ];
 
 /**
- * Along the ember lake's causeway to the stone in its middle and fight there: no sidestep, which on a
- * causeway 3.5 m wide is a step into the lava (the critic, 13 Dec: WALK_IN_AND_FIGHT burned its knight).
+ * Fight on the ember lake's shore, the lake ahead of the camera, and let the enemies come across:
+ * the causeway is 4 m wide and the stone band past it 4 m deep, so a knight fighting on either was
+ * knocked or lunged into the lava (the critic, 13 and 20 Dec); the shore is 6 m of stone wall to wall.
+ * No sidestep, and after each string back to where the fight began.
  */
-const CAUSEWAY_AND_FIGHT: DemoStep[] = [
+const SHORE_AND_FIGHT: DemoStep[] = [
+  { s: 1 },
+  // Onto the causeway's mouth until the room's fight starts (about 1 m past its doorway), and back.
+  { s: 3, move: [0, 1], untilFight: true },
+  // Home steps of 2 s: a string's recovery runs about a second into the step after it, and 1.2 s
+  // homes left too little walk to undo two lunges, so each lap crept the knight out (Session 538).
+  { s: 2, home: true, loop: true },
+  { s: 1.5, attack: true },
+  { s: 2, home: true },
+  { s: 1, block: true },
+  { s: 1.5, attack: true },
+  { s: 2, home: true },
+  { s: 1, block: true },
+];
+
+/**
+ * Walk in, then fight with the company and back to where the clip began after each string: a knight
+ * fighting `WALK_IN_AND_FIGHT` in a crowded Ruins room lunged and dodged 20 m away from its henchmen
+ * and went down alone in a real page (the critic, 20 Dec; Session 536).
+ */
+const WALK_IN_AND_HOLD: DemoStep[] = [
   { s: 1 },
   { s: 2.5, move: [0, 1] },
-  { s: 1.5, attack: true },
+  { s: 1.5, attack: true, loop: true },
+  { s: 2, home: true },
   { s: 1, block: true },
   { s: 1.5, attack: true },
-  { s: 1, block: true },
-  // A light string steps forward with nothing to stop it: back up the causeway rather than off the plaza.
-  { s: 0.8, move: [0, -1] },
-  { s: 1.5, attack: true },
+  { s: 2, home: true },
+  { s: 0.6, block: true },
 ];
 
 /** Walk in and look round: for a room with no fight in it. */
@@ -143,6 +274,47 @@ export const JUMPS: readonly JumpPoint[] = [
     run: { ...SALTMARSH, level: 8 },
     floor: 3,
     start: 'exit',
+    hero: KNIGHT(8, 'iron'),
+    henchmen: [{ style: 'bow', level: 8 }, { style: 'staff', level: 8 }],
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
+    id: 'briar-heart',
+    name: "The Briar Heart's hall",
+    question: 'Does the Briar Heart read as a tree you fight from where you stand: the lash to block, the bark opening, the ring to jump, the pods to step out of?',
+    // Towns 6: the Ruins' boss, phase 1 so far (lash, bark, Root ring, seed volley); its stones, adds and
+    // uprooting come next. A random Ruins run's hall ends on it until towns 7's story dungeon does.
+    run: { seed: 1001, floors: 3, size: 'medium', difficulty: 1, type: 'druidRuins', level: 8 },
+    floor: 3,
+    start: 'exit',
+    hero: KNIGHT(8, 'iron'),
+    henchmen: [{ style: 'bow', level: 8 }, { style: 'staff', level: 8 }],
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
+    id: 'briar-stones',
+    name: "The Briar Heart's stones wake",
+    question: 'At 60% the stones wake and a Stone-singer mends the Heart and holds its bark shut: does the singer read as the one to shoot first?',
+    // Towns 6: the Heart's phase 2 (Session 518), the hall of `briar-heart` with the Heart woken at 61%,
+    // so its first blow brings the roar and the Stone-singer at once.
+    run: { seed: 1001, floors: 3, size: 'medium', difficulty: 1, type: 'druidRuins', level: 8 },
+    floor: 3,
+    start: 'exit',
+    bossHp: 0.61,
+    hero: KNIGHT(8, 'iron'),
+    henchmen: [{ style: 'bow', level: 8 }, { style: 'staff', level: 8 }],
+    demo: WALK_IN_AND_FIGHT,
+  },
+  {
+    id: 'briar-uprooted',
+    name: 'The Briar Heart uprooted',
+    question: 'Uprooted, the Heart walks at you, stamps when you are close and rims its last lash: does a jump over the stomp and a roll from the rimmed lash read in time?',
+    // Towns 6: the Heart's phase 3 (Sessions 523, 524), `briar-heart`'s hall with the Heart woken at 29%,
+    // so it goes through the stones' roar and tears free without a blow; the Stone-singer it raised flees.
+    run: { seed: 1001, floors: 3, size: 'medium', difficulty: 1, type: 'druidRuins', level: 8 },
+    floor: 3,
+    start: 'exit',
+    bossHp: 0.29,
     hero: KNIGHT(8, 'iron'),
     henchmen: [{ style: 'bow', level: 8 }, { style: 'staff', level: 8 }],
     demo: WALK_IN_AND_FIGHT,
@@ -335,8 +507,8 @@ export const JUMPS: readonly JumpPoint[] = [
     run: { ...crypt(1115), level: 6 },
     floor: 3,
     start: 'big',
-    hero: KNIGHT(6, 'iron'),
-    henchmen: [],
+    hero: KNIGHT(10, 'steel'),
+    henchmen: PARTY(10),
     demo: WALK_IN_AND_FIGHT,
   },
   {
@@ -381,9 +553,14 @@ export const JUMPS: readonly JumpPoint[] = [
     run: { seed: 1011, floors: 3, size: 'medium', difficulty: 1, type: 'druidRuins', level: 5 },
     floor: 1,
     start: 'big',
+    // A staff beside the bow, holding near them: with the bow alone and `WALK_IN_AND_FIGHT` a real page's
+    // clip had the knight lunge 18 m off and go down at 31 s (the critic, 20 Dec; Session 537).
     hero: KNIGHT(5, 'iron'),
-    henchmen: [{ style: 'bow', level: 5 }],
-    demo: WALK_IN_AND_FIGHT,
+    henchmen: [
+      { style: 'bow', level: 5 },
+      { style: 'staff', level: 5 },
+    ],
+    demo: WALK_IN_AND_HOLD,
   },
   {
     id: 'druid-root',
@@ -393,6 +570,26 @@ export const JUMPS: readonly JumpPoint[] = [
     // draws one, with a Thorn Warden, a Barkshield, a Spitter and four Thornlings, and no Bone Priest standing in
     // (the unit test fights it and sees a hero rooted).
     run: { seed: 1015, floors: 3, size: 'medium', difficulty: 1, type: 'druidRuins', level: 5 },
+    floor: 2,
+    start: 'big',
+    // A level-8 steel knight with a staff beside the bow, holding near them: at 5 in iron with the bow alone
+    // a real page's clip had the knight down by 19 s and the party lost by 46 to 61 s (the critic, 20 Dec;
+    // Session 536). At 10 the cultist fell before its circle caught anyone, and the clip is for the root.
+    hero: KNIGHT(8, 'steel'),
+    henchmen: [
+      { style: 'bow', level: 8 },
+      { style: 'staff', level: 8 },
+    ],
+    demo: WALK_IN_AND_HOLD,
+  },
+  {
+    id: 'grove-speaker',
+    name: 'The Druid Ruins, the Grove Speaker',
+    question: 'Is the Grove Speaker found by its antler crown before it mends, and does its green circle on a wounded ally say "reach me first"?',
+    // Towns 6, Michael's A on Mend (14 Dec): floor 2 of this run's big room fields a Grove Speaker behind a
+    // Mossback Treant, a Thorn Warden, four Spitters and Thornlings; the bow henchman's wounds draw a mend
+    // within ten seconds (the unit test fights it and sees one).
+    run: { seed: 1008, floors: 3, size: 'medium', difficulty: 1, type: 'druidRuins', level: 5 },
     floor: 2,
     start: 'big',
     hero: KNIGHT(5, 'iron'),
@@ -418,9 +615,14 @@ export const JUMPS: readonly JumpPoint[] = [
     run: { seed: 1001, floors: 3, size: 'medium', difficulty: 1, type: 'forgeDepths', level: 8 },
     floor: 1,
     start: 'lake',
-    hero: KNIGHT(8, 'iron'),
-    henchmen: [{ style: 'bow', level: 8 }],
-    demo: CAUSEWAY_AND_FIGHT,
+    // A level-10 steel knight with a staff beside the bow: at 8 in iron with the bow alone the knight
+    // went down in the fight a little over 20 s in, and a real page's clip lost the party by 30 s (the critic, 20 Dec).
+    hero: KNIGHT(10, 'steel'),
+    henchmen: [
+      { style: 'bow', level: 10 },
+      { style: 'staff', level: 10 },
+    ],
+    demo: SHORE_AND_FIGHT,
   },
   {
     id: 'height-gallery',
@@ -432,7 +634,7 @@ export const JUMPS: readonly JumpPoint[] = [
     start: 'heights',
     heights: 'gallery',
     hero: KNIGHT(5, 'iron'),
-    henchmen: [{ style: 'bow', level: 5 }],
+    henchmen: [{ style: 'sword', level: 5 }, { style: 'bow', level: 5 }],
     demo: WALK_IN_AND_FIGHT,
   },
   {
@@ -469,7 +671,7 @@ export const JUMPS: readonly JumpPoint[] = [
     floor: 1,
     start: 'heights',
     hero: { ...KNIGHT(6, 'iron'), cards: ['shared.double-jump'] },
-    henchmen: [],
+    henchmen: [{ style: 'bow', level: 6 }],
     demo: WALK_IN_AND_FIGHT,
   },
   {
@@ -481,7 +683,7 @@ export const JUMPS: readonly JumpPoint[] = [
     floor: 1,
     start: 'heights',
     hero: { ...KNIGHT(15, 'steel'), cards: ['shared.double-jump', 'shared.glide'] },
-    henchmen: [],
+    henchmen: [{ style: 'bow', level: 15 }],
     demo: WALK_IN_AND_FIGHT,
   },
   {

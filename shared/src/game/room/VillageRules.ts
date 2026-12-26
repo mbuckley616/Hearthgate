@@ -316,13 +316,14 @@ export class VillageRules<Seat = unknown> extends RoomRules<Seat> {
    * A floor of this village's run banked (P1, P2): its lumber and stone are the village's, and the XP
    * its henchmen have earned is theirs to keep (P12).
    */
-  credit(lumber: number, stone: number, hench: readonly { style: HenchKit; xp: number }[] = [], graveSilver = 0) {
+  credit(lumber: number, stone: number, hench: readonly { style: HenchKit; xp: number }[] = [], graveSilver = 0, heartwood = 0) {
     if (!this.save) return;
     const kept = bankHenchmen(this.save, hench);
-    if (lumber <= 0 && stone <= 0 && graveSilver <= 0 && !kept) return;
+    if (lumber <= 0 && stone <= 0 && graveSilver <= 0 && heartwood <= 0 && !kept) return;
     this.save.lumber += lumber;
     this.save.stone += stone;
     if (graveSilver > 0) this.save.materials = { ...this.save.materials, graveSilver: materialOf(this.save, 'graveSilver') + graveSilver };
+    if (heartwood > 0) this.save.materials = { ...this.save.materials, heartwood: materialOf(this.save, 'heartwood') + heartwood };
     this.sendVillageToAll();
   }
 

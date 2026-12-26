@@ -11,7 +11,7 @@ import { createSimState } from '../sim/world';
 import { buildWorld, groundHeight } from './arena';
 import type { DungeonType } from './dungeonTypes';
 import { EMBER_HOP, placeLake, type EmberLake } from './emberLake';
-import { EMBER_LAKE_TITLE, floorLevel, openMiddle, type PieceInfo, type Rect } from './floor';
+import { EMBER_LAKE_TITLE, floorLevel, insidePiece, openMiddle, type PieceInfo, type Rect } from './floor';
 import type { FloorSpec } from './generate';
 import { lavaAt, lavaWaypoint } from './lava';
 import { jumpById, jumpFloorOptions } from '../game/jumps';
@@ -240,6 +240,8 @@ describe('the ember-lake jump (the critic, 13 Dec: its demo walked the knight in
     let wasDown = false;
     for (const d of j.demo) {
       for (let k = 0; k < Math.round(d.s / DT); k++, t++) {
+        // An `untilFight` step ends where the room's fight starts (`roomEntered`: a metre inside it).
+        if (d.untilFight && insidePiece(room, hero.x, hero.z, 1)) break;
         const [mx, my] = d.move ?? [0, 0];
         const cmd = { ...idleCommand(), moveX: f.x * my + r.x * mx, moveZ: f.z * my + r.z * mx, aimX: f.x, aimZ: f.z, attack: !!d.attack && t % 30 === 0, attackHeld: !!d.attack, block: !!d.block, dodge: !!d.dodge && k === 0 };
         stepPlayer(hero, cmd, DT, world, state);
@@ -249,9 +251,10 @@ describe('the ember-lake jump (the critic, 13 Dec: its demo walked the knight in
     }
     expect(wasDown, `in lava at (${hero.x.toFixed(1)}, ${hero.z.toFixed(1)})`).toBe(false);
     expect(hero.hp).toBe(100);
-    // It reached the lake: on the stone round the middle, or most of the way along the causeway to it.
+    // It reached the lake: most of the way along the causeway to the middle. Since Session 538 the walk
+    // stops where the fight starts, a little short of where the fixed 2 s walk ended, so 0.4 (was 0.35).
     const mid = openMiddle(room);
     const door = { x: level.spawn.x, z: level.spawn.z };
-    expect(Math.hypot(hero.x - mid.x, hero.z - mid.z)).toBeLessThan(Math.hypot(door.x - mid.x, door.z - mid.z) * 0.35);
+    expect(Math.hypot(hero.x - mid.x, hero.z - mid.z)).toBeLessThan(Math.hypot(door.x - mid.x, door.z - mid.z) * 0.4);
   });
 });

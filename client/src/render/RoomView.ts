@@ -219,6 +219,11 @@ export class RoomView {
     this.group.add(this.colliderDebug);
   }
 
+  /** Every material the occluder fade turns transparent, for the level's warm-up to ready faded (`WarmExtras`). */
+  fadeMaterials(): THREE.Material[] {
+    return [...new Set([...this.faders.values()].flatMap((f) => f.materials))];
+  }
+
   /**
    * @param occluders fadeable collider ids currently hiding the hero
    * @param gateClosed the antechamber gate is down

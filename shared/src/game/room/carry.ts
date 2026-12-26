@@ -59,7 +59,9 @@ export function readCarry(v: unknown): Carry {
     const lumber = count(p.lumber);
     const stone = count(p.stone);
     const graveSilver = p.graveSilver === undefined ? 0 : count(p.graveSilver);
-    if (coin !== null && lumber !== null && stone !== null && graveSilver !== null) out.purse = { coin, lumber, stone, ...(graveSilver > 0 ? { graveSilver } : {}) };
+    const heartwood = p.heartwood === undefined ? 0 : count(p.heartwood);
+    if (coin !== null && lumber !== null && stone !== null && graveSilver !== null && heartwood !== null)
+      out.purse = { coin, lumber, stone, ...(graveSilver > 0 ? { graveSilver } : {}), ...(heartwood > 0 ? { heartwood } : {}) };
   }
   if (typeof o.hp === 'number' && Number.isFinite(o.hp) && o.hp > 0) out.hp = o.hp;
   if (typeof o.leader === 'string' && o.leader.length > 0 && o.leader.length <= 64) out.leader = o.leader;

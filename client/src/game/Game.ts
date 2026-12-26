@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Music, type Mood } from '../audio/Music';
 import { Sfx } from '../audio/Sfx';
 import { OrbitCamera } from '../camera/OrbitCamera';
-import { tuning } from '@hearthgate/shared/config/tuning';
+import { tuning, type EnemyKind } from '@hearthgate/shared/config/tuning';
 import { DebugPanel } from '../debug/DebugPanel';
 import { HitboxOverlay } from '../debug/HitboxOverlay';
 import { GamepadSource } from '../input/GamepadSource';
@@ -17,7 +17,7 @@ import type { World } from '@hearthgate/shared/level/arena';
 import { inDoor, strongboxInReach, TALK_RANGE, type Villager } from '@hearthgate/shared/level/village';
 import { AmbientView } from '../render/AmbientView';
 import { DropView } from '../render/DropView';
-import { EnemiesView } from '../render/EnemyView';
+import { EnemiesView, frostShellWarm } from '../render/EnemyView';
 import { FxView } from '../render/FxView';
 import { HeroView } from '../render/HeroView';
 import { Nameplate } from '../render/Nameplate';
@@ -25,6 +25,7 @@ import { TrapView } from '../render/TrapView';
 import { TrailView } from '../render/TrailView';
 import { SpectralBladesView } from '../render/SpectralBladesView';
 import { RidgeView } from '../render/RidgeView';
+import { ThornView } from '../render/ThornView';
 import { MasonBondView } from '../render/MasonBondView';
 import { ConsecrateView } from '../render/ConsecrateView';
 import { ProjectileView } from '../render/ProjectileView';
@@ -41,7 +42,7 @@ import { CATALOGUE, rollGear } from '@hearthgate/shared/sim/catalogue';
 import type { PlayerCommand, PlayerState, SimEvent, SimState } from '@hearthgate/shared/sim/types';
 import { slotsOpen } from '@hearthgate/shared/sim/coop';
 import { worldNow } from '@hearthgate/shared/sim/world';
-import { clearsLeft } from '@hearthgate/shared/sim/floorRun';
+import { clearsLeft, floorBoss } from '@hearthgate/shared/sim/floorRun';
 import { CrtOverlay } from '../ui/CrtOverlay';
 import { EquipScreen } from '../ui/EquipScreen';
 import { Hud, abilityShort } from '../ui/Hud';
@@ -92,13 +93,22 @@ import { CardScreen } from '../ui/CardScreen';
 import { nextChoice } from '@hearthgate/shared/sim/cards';
 import { heroLevel } from '@hearthgate/shared/sim/gear';
 import { fightOn } from '@hearthgate/shared/sim/player';
-import { jumpById } from '@hearthgate/shared/game/jumps';
+import { demoFightOn, jumpById } from '@hearthgate/shared/game/jumps';
 import { restartJump, showJumpBanner } from '../ui/jumps';
 
 /** Another player's hero on screen. */
 interface RemoteHero {
   view: HeroView;
   plate: Nameplate;
+}
+
+/**
+ * Name a view's top object in the scene, so the lab's `--frames` owner path (`Mesh<Group<Group<...`) says which
+ * view drew a program compiled mid-fight (the critic, 17 Dec: one transparent material it could not place).
+ */
+function named<T extends THREE.Object3D>(o: T, name: string): T {
+  if (!o.name) o.name = name;
+  return o;
 }
 
 /**
@@ -216,6 +226,8 @@ export class Game {
   private groves = new ConsecrateView();
   /** The Ossuary Mason's bone ridges (M3). */
   private ridges = new RidgeView();
+  /** The Briar Heart's bramble walls (towns 6). */
+  private thorns = new ThornView();
   /** The Mason's Bound drawn: its Wardstones' bonds and its ward (Michael, 7 Dec). */
   private masonBonds = new MasonBondView();
   /** A Spellblade's Blazing Charge trails. */
@@ -325,28 +337,29 @@ export class Game {
     this.projectiles = new ProjectileView(this.palette);
     this.fx = new FxView(this.cam.camera);
     this.gfx.scene.add(
-      this.room.group,
-      this.ambient.group,
-      this.hero.root,
-      this.hero.effects,
-      this.enemies.group,
-      this.telegraphs.group,
-      this.drops.group,
-      this.projectiles.group,
-      this.consecrate.group,
-      this.brambles.group,
-      this.snares.group,
-      this.groves.group,
-      this.ridges.group,
-      this.masonBonds.group,
-      this.trails.group,
-      this.spectral.group,
-      this.fx.group,
-      this.hitboxes.lines,
-      this.lockOn.marker,
-      ...this.portals.map((p) => p.group),
+      named(this.room.group, 'room'),
+      named(this.ambient.group, 'ambient'),
+      named(this.hero.root, 'hero'),
+      named(this.hero.effects, 'hero-effects'),
+      named(this.enemies.group, 'enemies'),
+      named(this.telegraphs.group, 'telegraphs'),
+      named(this.drops.group, 'drops'),
+      named(this.projectiles.group, 'projectiles'),
+      named(this.consecrate.group, 'consecrate'),
+      named(this.brambles.group, 'brambles'),
+      named(this.snares.group, 'snares'),
+      named(this.groves.group, 'groves'),
+      named(this.ridges.group, 'ridges'),
+      named(this.thorns.group, 'thorns'),
+      named(this.masonBonds.group, 'mason-bonds'),
+      named(this.trails.group, 'trails'),
+      named(this.spectral.group, 'spectral'),
+      named(this.fx.group, 'fx'),
+      named(this.hitboxes.lines, 'hitboxes'),
+      named(this.lockOn.marker, 'lock-on'),
+      ...this.portals.map((p) => named(p.group, 'portal')),
     );
-    this.gfx.warm(this.cam.camera);
+    this.warmLevel();
 
     const canvas = this.gfx.renderer.domElement;
     this.kbm = new KeyboardMouseSource(canvas);
@@ -629,6 +642,15 @@ export class Game {
     return this.session.world;
   }
 
+  /** Ready the level's programs before its first frame, with what its fight will add or fade later (the critic, 16 Dec). */
+  private warmLevel(): void {
+    const room = this.room;
+    this.gfx.warm(this.cam.camera, {
+      extras: [...(this.propView?.warmExtras() ?? []), frostShellWarm(), ...this.enemies.ready(bossFigure(this.world))],
+      faded: room instanceof VillageView ? [] : room.fadeMaterials(),
+    });
+  }
+
   /** The props of the floor the session is on, in place of the last floor's. */
   private buildPropView(): void {
     if (this.propView) {
@@ -638,7 +660,7 @@ export class Game {
     // The props and each secret's crack and chest (G5's C): all hidden as they break.
     const props = this.world.level.dungeon?.smashable;
     this.propView = props ? new PropView(props) : null;
-    if (this.propView) this.gfx.scene.add(this.propView.group);
+    if (this.propView) this.gfx.scene.add(named(this.propView.group, 'props'));
     // The floor's traps (G5) go with its props.
     if (this.trapView) {
       this.gfx.scene.remove(this.trapView.group);
@@ -646,7 +668,7 @@ export class Game {
     }
     const d = this.world.level.dungeon;
     this.trapView = d && (d.spikes.length || d.blades.length || d.crumble.length) ? new TrapView(d.spikes, d.blades, d.crumble) : null;
-    if (this.trapView) this.gfx.scene.add(this.trapView.group);
+    if (this.trapView) this.gfx.scene.add(named(this.trapView.group, 'traps'));
   }
 
   private buildRoomView(): RoomView | VillageView | FloorView {
@@ -676,14 +698,14 @@ export class Game {
       this.shownVillage = -1;
       this.ambient = new AmbientView(this.room.fireSources, level.floorSize / 2);
       this.telegraphs = new TelegraphView(this.world);
-      this.gfx.scene.add(this.room.group, this.ambient.group, this.telegraphs.group);
+      this.gfx.scene.add(named(this.room.group, 'room'), named(this.ambient.group, 'ambient'), named(this.telegraphs.group, 'telegraphs'));
       this.buildPropView();
       // A generated floor is too big for one shadow map: the shadows follow the hero over a room's width instead.
       this.gfx.setLevel(level.dungeon ? 26 : level.floorSize / 2);
       if (!level.dungeon) this.gfx.followShadow(0, 0);
       setLookMood(kind, level.dungeon?.def.spec);
       // A new level's programs compile while the page keeps answering its room (a joiner's Mossford froze it 8 to 15 s).
-      this.gfx.warm(this.cam.camera);
+      this.warmLevel();
     }
     this.minimap.setFloor(level.dungeon ?? null);
     this.runUi.setFloor(level.dungeon?.def.spec ?? null);
@@ -1187,7 +1209,10 @@ export class Game {
       actions = emptyFrame();
     }
     // A jump's demo (`&demo` on its link, for the clip) plays a player's keys from the first frame of play.
-    if (this.demo && this.session.playing && !this.paused) actions = this.demo.frame(realDt, actions);
+    if (this.demo && this.session.playing && !this.paused) {
+      const curr = this.session.view().curr;
+      actions = this.demo.frame(curr.time, actions, this.cam.basis(), this.me() ?? null, demoFightOn(curr.floor));
+    }
     // Space (Michael, 15 Nov, A): F while a prompt is showing (a keeper, a door, a revive, the run's end, a menu), else a jump.
     if (actions.pressed.has('jumpOrUse') || actions.held.has('jumpOrUse')) {
       const use = this.promptShowing();
@@ -1364,6 +1389,7 @@ export class Game {
     this.snares.update(world.snares, world.time);
     this.groves.update(world.groves, world.time);
     this.ridges.update(world.ridges, world.time);
+    this.thorns.update(world.thorns, world.time);
     this.masonBonds.update(view.prev.enemies, world.enemies, view.alpha, this.presentTime);
     this.trails.update(world.trails, world.time);
     this.spectral.update(world.players, world.time);
@@ -1522,7 +1548,7 @@ export class Game {
         r = { view: new HeroView(this.palette), plate: new Nameplate() };
         r.view.root.add(r.plate.sprite);
         r.plate.sprite.position.y = 2.25;
-        this.gfx.scene.add(r.view.root, r.view.effects);
+        this.gfx.scene.add(named(r.view.root, 'remote-hero'), named(r.view.effects, 'remote-hero-effects'));
         this.remoteHeroes.set(p.id, r);
       }
       r.view.bareHeaded = !!this.world.level.village;
@@ -1600,6 +1626,8 @@ export class Game {
           this.profile.village.lumber += ev.lumber;
           this.profile.village.stone += ev.stone;
           if (ev.graveSilver > 0) this.profile.village.materials = { ...this.profile.village.materials, graveSilver: (this.profile.village.materials?.graveSilver ?? 0) + ev.graveSilver };
+          const heartwood = ev.heartwood ?? 0;
+          if (heartwood > 0) this.profile.village.materials = { ...this.profile.village.materials, heartwood: (this.profile.village.materials?.heartwood ?? 0) + heartwood };
           // The village's room keeps the henchmen's XP too, but says so only to those in the village (P12).
           if (ev.hench) bankHenchmen(this.profile.village, ev.hench);
         }
@@ -1609,6 +1637,7 @@ export class Game {
           this.tally.lumber += ev.lumber;
           this.tally.stone += ev.stone;
           this.tally.graveSilver += ev.graveSilver;
+          this.tally.heartwood += ev.heartwood ?? 0;
         }
         this.applyProfile(false);
         dirty = true;
@@ -1743,12 +1772,14 @@ export class Game {
     const { x, y } = actions.move;
     // Free aim (D12) points from the hand at what the reticle is on; otherwise the camera's heading.
     const free = this.aim;
+    // A demo aims where its first frame's camera faced, as its stick walks (`JumpDemo.aim`).
+    const demo = this.demo?.aim;
     return {
       moveX: b.fx * y + b.rx * x,
       moveZ: b.fz * y + b.rz * x,
       sprint: actions.held.has('sprint'),
-      aimX: free ? free.aimX : b.fx,
-      aimZ: free ? free.aimZ : b.fz,
+      aimX: free ? free.aimX : (demo?.x ?? b.fx),
+      aimZ: free ? free.aimZ : (demo?.z ?? b.fz),
       ...(free ? { aimPitch: free.aimPitch } : {}),
       dodge: false,
       attack: false,
@@ -2067,4 +2098,10 @@ function disposeTree(root: THREE.Object3D): void {
       m.dispose();
     }
   });
+}
+
+/** The floor's boss, for its figure to be built with the level (`EnemiesView.ready`), or none. */
+function bossFigure(world: World): EnemyKind[] {
+  const boss = floorBoss(world);
+  return boss ? [boss] : [];
 }

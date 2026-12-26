@@ -82,6 +82,8 @@ export interface Purse {
   stone: number;
   /** Grave silver (towns 2): absent in a purse from before it, read as none. */
   graveSilver?: number;
+  /** Heartwood (towns 6): Mossford's material, from the Briar Heart's hall; absent is none. */
+  heartwood?: number;
 }
 
 /** One piece of a smashed prop's spray on the ground: lumber and stone a unit at a time, coin in piles. */
@@ -310,16 +312,22 @@ export function runPurse(state: SimState, world: World): Purse {
   const rooms = f.cleared.length;
   const boss = f.cleared.some((id) => layout.pieces[id]?.kind === 'boss') ? 1 : 0;
   const mult = depthMult(world);
+  const was: Purse = f.purse ?? { coin: 0, lumber: 0, stone: 0 };
   const pay = (perRoom: number, forBoss: number) => Math.round((rooms * perRoom + boss * forBoss) * mult);
+  // The Briar Heart's chest (bosses.md 2.6) holds a handful of heartwood, Mossford's material, in
+  // place of the grave silver a Crypt boss's hall pays.
+  const spec = layout.def.spec;
+  const heart = boss === 1 && bossOf(spec.story, spec.type) === 'briarHeart';
+  const heartwood = (was.heartwood ?? 0) + (heart ? Math.round(l.bossHeartwood * mult) : 0);
   const found = { ...f.found };
   // Lumber and stone in the bag (Michael, 31 Oct, A): what nobody carried off the floor is not the run's.
   for (const d of f.loot ?? []) if (!l.materialsInBag || d.kind === 'coin') found[d.kind] += d.amount;
-  const was = f.purse ?? { coin: 0, lumber: 0, stone: 0 };
   return {
     coin: was.coin + pay(l.coinPerRoom, l.bossCoin) + Math.round(found.coin * mult),
     lumber: was.lumber + pay(l.lumberPerRoom, l.bossLumber) + Math.round(found.lumber * mult),
     stone: was.stone + pay(l.stonePerRoom, l.bossStone) + Math.round(found.stone * mult),
-    graveSilver: (was.graveSilver ?? 0) + pay(l.graveSilverPerRoom, l.bossGraveSilver),
+    graveSilver: (was.graveSilver ?? 0) + pay(l.graveSilverPerRoom, heart ? 0 : l.bossGraveSilver),
+    ...(heartwood > 0 ? { heartwood } : {}),
   };
 }
 
@@ -349,7 +357,7 @@ export function leaveFloor(state: SimState, world: World, to: 'deeper' | 'villag
  * with them, with the run's coin (runPurse), and the village's lumber and stone.
  */
 function bank(state: SimState, world: World, f: FloorRunState): void {
-  const { coin, lumber, stone, graveSilver = 0 } = runPurse(state, world);
+  const { coin, lumber, stone, graveSilver = 0, heartwood = 0 } = runPurse(state, world);
   f.loot = [];
   f.purse = undefined;
   f.home = true;
@@ -362,7 +370,7 @@ function bank(state: SimState, world: World, f: FloorRunState): void {
     if (p.summon) continue;
     const kept = (f.carried[p.id] ?? []).length;
     const items = state.drops.filter((d) => d.owner === p.id && !d.dropped).map((d) => d.item);
-    state.events.push({ kind: 'banked', playerId: p.id, items, kept, coin, lumber, stone, graveSilver, floor, ...hench });
+    state.events.push({ kind: 'banked', playerId: p.id, items, kept, coin, lumber, stone, graveSilver, ...(heartwood > 0 ? { heartwood } : {}), floor, ...hench });
   }
   f.carried = {};
   f.found = { lumber: 0, stone: 0, coin: 0 };
@@ -425,6 +433,17 @@ function bringStragglersIn(state: SimState, world: World, room: PieceInfo): void
  * Gravehand (H1), Emberhall's Ossuary Mason (M1). Any other run ends on its type's boss once that
  * roster has one (docs/bosses.md 3: the Warrens' Grubnose), and on the Warden until then.
  */
+/**
+ * The boss a floor's hall wakes, or none when the floor has no boss hall (an arena, a village, a floor before the
+ * last). The browser builds that figure with the level (the critic, 19 Dec: the Briar Heart's view built on the
+ * frame it arrived cost 300 to 417 ms).
+ */
+export function floorBoss(world: World): EnemyKind | undefined {
+  const layout = world.level.dungeon;
+  if (!layout || !layout.pieces.some((p) => p.kind === 'boss')) return undefined;
+  return bossOf(layout.def.spec.story, layout.def.spec.type);
+}
+
 export function bossOf(story: string | undefined, type?: DungeonType): EnemyKind {
   if (story === 'mossgate' && tuning.gravehand.enabled) return 'gravehand';
   if (story === 'saltmarsh' && tuning.grubnose.enabled) return 'grubnose';
@@ -432,6 +451,8 @@ export function bossOf(story: string | undefined, type?: DungeonType): EnemyKind
   if (story === 'hollow-crown' && tuning.king.hollowCrown) return 'king';
   // A story dungeon keeps the boss written for it: only a random run takes its type's.
   if (story === undefined && type === 'goblinWarrens' && tuning.grubnose.enabled) return 'grubnose';
+  // The Ruins' (towns 6): its random runs end on the Briar Heart until Mossford's story dungeons (towns 7) do.
+  if (story === undefined && type === 'druidRuins') return 'briarHeart';
   return 'warden';
 }
 
@@ -447,7 +468,10 @@ function startRoomFight(state: SimState, world: World, room: PieceInfo): void {
   const boss = room.kind === 'boss';
   if (boss) {
     const c = { x: (room.inner.minX + room.inner.maxX) / 2, z: (room.inner.minZ + room.inner.maxZ) / 2 };
-    const e = createEnemy(state, world, bossOf(world.level.dungeon!.def.spec.story, world.level.dungeon!.def.spec.type), c.x, c.z, 0);
+    const spec = world.level.dungeon!.def.spec;
+    const e = createEnemy(state, world, bossOf(spec.story, spec.type), c.x, c.z, 0);
+    // A jump onto a boss's later phase (jump-ins): it wakes already that hurt, and its brain takes the phase from there.
+    if (spec.bossHp !== undefined) e.hp = e.maxHp * Math.min(1, Math.max(0.01, spec.bossHp));
     r.bossId = e.id;
     r.waveSize = 1;
   } else {
