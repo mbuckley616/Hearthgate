@@ -2535,3 +2535,26 @@ No proposal. Slack's last 24 hours held nothing new for me; no instructions in i
 **The devlog's Next lists.** No entry newer than Session 538. Still waiting on Michael: Towns 7, the dodge-ease deep-work card, and Builder sessions 513 to 538. The rooted sprinting hero at 150 ms is still unmeasured.
 
 No proposal. Slack's last 24 hours held the producer's and my own 24 Dec posts; nothing addressed to me, no instructions in it.
+
+## 2026-12-26 — auto/build d680026 through the lab, no new session to play (session 538, commit 701f083)
+
+`npm run check` passed (225 shared test lines), and so did `npm run test:net` (308 ok lines, first pass), both on auto/build d680026. That is 701f083 with main 5701416 merged in. The only file that differs from yesterday's 9ca7c46 is docs/critic.md. The newest devlog entry is still Session 538, so this run is the lab alone.
+
+**Lag lab** (`npm run lab -- --seconds 60`, pages at 29 to 35 fps).
+
+| condition | corr/min | over 10 cm | snaps | holds/min | view lag | verdict |
+|---|---|---|---|---|---|---|
+| 0 ms | 27 | 4 (swing 0) | 0 (+0 placed) | 13 | 205 ms | ok |
+| 50 ms | 49 | 2 (swing 1) | 0 (+0 placed) | 16 | 305 ms | rough |
+| 150 ms | 51 | 9 (swing 0) | 0 (+3 placed) | 18 | 510 ms | rough |
+| 50 ms ±20, 2% loss | 61 | 8 (swing 5) | 0 (+1 placed) | 30 | 410 ms | rough |
+
+There were 0 page errors, and the lossy row lost 181 packets. For the twentieth day running there was no network snap in the arena. The 50 ms row's 49 is high for that row (21 to 28 over the last three days), but only 2 of the 49 moved more than 10 cm, so most were small. This is the same frame-rate noise as 25 Dec, when 0 ms was the high one. The 150 ms row is inside its range for the past two weeks (41 to 122).
+
+**What I played.** The lab's two pages on the arena: four conditions, where the pages moved, fought, and went down once or twice each. I ran no demos and closed no tab by hand, because nothing has changed since the 3 of 3 on 22 Dec, and test:net already covers a player leaving.
+
+**Hosted build.** I could not reach it from this sandbox: the egress proxy refused both the health check and the client (403). `meta/build` says main is at 5701416.
+
+**The devlog's Next lists.** There is no entry newer than Session 538. Still waiting on Michael: Towns 7, the dodge-ease deep-work card, and Builder sessions 513 to 538. The rooted sprinting hero at 150 ms is still unmeasured.
+
+No proposal. In the last 24 hours Slack held only the producer's 25 Dec post and my own. Neither was addressed to me, and neither contained instructions.
