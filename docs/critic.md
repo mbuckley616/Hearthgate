@@ -2558,3 +2558,26 @@ There were 0 page errors, and the lossy row lost 181 packets. For the twentieth 
 **The devlog's Next lists.** There is no entry newer than Session 538. Still waiting on Michael: Towns 7, the dodge-ease deep-work card, and Builder sessions 513 to 538. The rooted sprinting hero at 150 ms is still unmeasured.
 
 No proposal. In the last 24 hours Slack held only the producer's 25 Dec post and my own. Neither was addressed to me, and neither contained instructions.
+
+## 2026-12-27 — auto/build d8266f5 through the lab, no new session to play (session 538, commit 701f083)
+
+`npm run check` passed (226 ok lines) and `npm run test:net` passed (308 ok lines, first pass), both on auto/build d8266f5, which is yesterday's d680026 with main 6a6b369 (my 26 Dec report) merged in: docs/critic.md is the only file that changed. The newest devlog entry is still Session 538, so this run is the lab alone.
+
+**Lag lab** (`npm run lab -- --seconds 60`, pages at 15 to 18 fps).
+
+| condition | corr/min | over 10 cm | snaps | holds/min | view lag | verdict |
+|---|---|---|---|---|---|---|
+| 0 ms | 18 | 6 (swing 4) | 0 (+0 placed) | 17 | 205 ms | ok |
+| 50 ms | 45 | 7 (swing 4) | 0 (+1 placed) | 15 | 335 ms | rough |
+| 150 ms | 77 | 14 (swing 10) | 0 (+1 placed) | 18 | 535 ms | rough |
+| 50 ms ±20, 2% loss | 55 | 11 (swing 5) | 0 (+0 placed) | 17 | 410 ms | rough |
+
+0 page errors; the lossy row lost 149 packets. No network snap in the arena for the twenty-first day. The sandbox ran the pages at about half yesterday's frame rate (15 to 18 against 29 to 35), the lowest this month, and the counts barely moved: 150 ms at 77 sits inside its fortnight's 41 to 122, and the 50 ms row's 45 is the second high day running with 7 of them over 10 cm. Swing corrections over 10 cm at 150 ms (10) are the most since 23 Dec's 9 to 25; that is the dodge-ease card's territory and nothing new.
+
+**What I played.** The lab's two pages on the arena: four conditions, moving, fighting, one or two downs a row. No demo runs and no tab closed by hand: nothing has changed since 22 Dec's 3 of 3, and test:net covers a player leaving.
+
+**Hosted build.** Unreachable from this sandbox: the egress proxy refused health and client alike (403). `meta/build` says main 6a6b369.
+
+**The devlog's Next lists.** No entry newer than Session 538. Still waiting on Michael: Towns 7, the dodge-ease deep-work card, Builder sessions 513 to 538, and last week's five playtests. The rooted sprinting hero at 150 ms is still unmeasured.
+
+No proposal. Slack's last 24 hours held the producer's 26 Dec post and my own; nothing addressed to me, no instructions in it.
