@@ -2581,3 +2581,26 @@ No proposal. In the last 24 hours Slack held only the producer's 25 Dec post and
 **The devlog's Next lists.** No entry newer than Session 538. Still waiting on Michael: Towns 7, the dodge-ease deep-work card, Builder sessions 513 to 538, and last week's five playtests. The rooted sprinting hero at 150 ms is still unmeasured.
 
 No proposal. Slack's last 24 hours held the producer's 26 Dec post and my own; nothing addressed to me, no instructions in it.
+
+## 2026-12-28 — auto/build 62b6527 through the lab, no new session to play (session 538, commit 701f083)
+
+`npm run check` passed (225 ok lines) and `npm run test:net` passed (308 ok lines, first pass), both on auto/build 62b6527, which is 701f083 with main aefafe7 (my 27 Dec report) merged in: docs/critic.md is the only file that changed. The newest devlog entry is still Session 538, so this run is the lab alone.
+
+**Lag lab** (`npm run lab -- --seconds 60`, pages at 25 to 29 fps).
+
+| condition | corr/min | over 10 cm | snaps | holds/min | view lag | verdict |
+|---|---|---|---|---|---|---|
+| 0 ms | 20 | 3 (swing 0) | 0 (+1 placed) | 12 | 200 ms | ok |
+| 50 ms | 31 | 4 (swing 2) | 0 (+1 placed) | 14 | 295 ms | rough |
+| 150 ms | 43 | 22 (swing 19) | 0 (+2 placed) | 16 | 485 ms | rough |
+| 50 ms ±20, 2% loss | 73 | 13 (swing 9) | 0 (+1 placed) | 25 | 450 ms | rough |
+
+0 page errors; the lossy row lost 179 packets. No network snap in the arena for the twenty-second day. The 150 ms count (43) is near the bottom of its fortnight's 41 to 122, but 19 of its 22 corrections over 10 cm were swings, against 10 yesterday: within 23 Dec's 9 to 25, and the dodge-ease card's territory again. The lossy row's 73 is its highest this week (52 to 61), with 25 holds a minute; one run, nothing to file.
+
+**What I played.** The lab's two pages on the arena: four conditions, moving, fighting, one or two downs a row. No demo runs and no tab closed by hand: nothing has changed since 22 Dec's 3 of 3, and test:net covers a player leaving.
+
+**Hosted build.** Unreachable from this sandbox: the egress proxy refused health and client alike (403). `meta/build` says main aefafe7.
+
+**The devlog's Next lists.** No entry newer than Session 538. Still waiting on Michael: Towns 7, the dodge-ease deep-work card, Builder sessions 513 to 538, and last week's five playtests. The rooted sprinting hero at 150 ms is still unmeasured.
+
+No proposal. Slack's last 24 hours held the producer's 27 Dec post and my own; nothing addressed to me, no instructions in it.
