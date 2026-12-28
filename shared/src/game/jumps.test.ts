@@ -9,7 +9,7 @@ import { emptyMods, xpForLevel } from '../sim/gear';
 import { bossOf, clearsLeft } from '../sim/floorRun';
 
 const MOSSGATE_FLOOR2 = { seed: 5101, floors: 2, size: 'small', difficulty: 1, story: 'mossgate', type: 'hauntedCrypt', floor: 2 };
-import { JUMPS, jumpById, jumpClass, jumpLoadout, jumpVillage } from './jumps';
+import { DEMO_WAIT_MAX_S, demoClock, demoStepAt, JUMPS, jumpById, jumpClass, jumpLoadout, jumpVillage, type DemoStep, type DemoWait } from './jumps';
 import { canWear } from '../sim/classes';
 import { VillageRules } from './room/VillageRules';
 import { FloorRules } from './room/FloorRules';
@@ -138,7 +138,7 @@ describe('jump points', () => {
   });
 
   it('every jump builds, and each start finds its room (not the entrance it falls back to)', () => {
-    const bosses: Record<string, string> = { gravehand: 'gravehand', grubnose: 'grubnose', warden: 'warden', mason: 'mason', 'hollow-king': 'king' };
+    const bosses: Record<string, string> = { gravehand: 'gravehand', grubnose: 'grubnose', warden: 'warden', mason: 'mason', 'hollow-king': 'king', 'briar-heart': 'briarHeart', 'briar-stones': 'briarHeart', 'briar-uprooted': 'briarHeart' };
     for (const j of JUMPS.filter((jp) => !jp.village)) {
       const w = worldOf(floorRoom({ jump: j.id }).rules);
       const layout = w.level.dungeon!;
@@ -300,5 +300,156 @@ describe('jump points', () => {
     expect([...seen]).toEqual(expect.arrayContaining(['rootedCultist', 'thornWarden']));
     expect(seen.has('priest')).toBe(false);
     expect(rooted).toBeGreaterThan(0);
+  });
+
+  it('briar-heart: the hall ends on the Briar Heart, which stays on its root and lashes, rings and lobs', () => {
+    const { rules, join } = floorRoom({ jump: 'briar-heart' });
+    join('a');
+    const layout = worldOf(rules).level.dungeon!;
+    const hall = layout.pieces[layout.def.exit];
+    const door = hall.doors.find((d) => d.open)!;
+    const attacks = new Set<string>();
+    let heart: { x: number; z: number } | undefined;
+    let moved = 0;
+    for (let t = 0; t < 60 * 30; t++) {
+      const me = rules.host.sim.players.find((p) => !p.henchman)!;
+      if (heart) {
+        // Once it stands, 6 m from it toward the door: inside its ring, past its lash.
+        const d = Math.hypot(door.x - heart.x, door.z - heart.z);
+        Object.assign(me, { x: heart.x + ((door.x - heart.x) / d) * 6, z: heart.z + ((door.z - heart.z) / d) * 6 });
+      } else if (!insidePiece(hall, me.x, me.z)) Object.assign(me, { x: door.x - SIDE_DIR[door.side].x * 2, z: door.z - SIDE_DIR[door.side].z * 2 });
+      for (const p of rules.host.sim.players) p.hp = p.maxHp;
+      rules.host.tick();
+      const h = rules.host.sim.enemies.find((e) => e.kind === 'briarHeart' && e.ai !== 'dead');
+      if (!h) continue;
+      if (h.ai !== 'spawn') {
+        heart ??= { x: h.x, z: h.z };
+        moved = Math.max(moved, Math.hypot(h.x - heart.x, h.z - heart.z));
+      }
+      if (h.ai === 'windup' || h.ai === 'chant' || h.ai === 'aim') attacks.add(h.attack);
+    }
+    expect(heart).toBeDefined();
+    expect(moved).toBeLessThan(1e-6);
+    expect([...attacks]).toEqual(expect.arrayContaining(['roots']));
+    expect(attacks.has('lash') || attacks.has('seeds')).toBe(true);
+  });
+
+  it('briar-stones: the Heart wakes at 61%, and the party’s first blows bring the roar and a Stone-singer', () => {
+    const { rules, join } = floorRoom({ jump: 'briar-stones' });
+    join('a');
+    const layout = worldOf(rules).level.dungeon!;
+    expect(layout.def.spec.bossHp).toBe(0.61);
+    const hall = layout.pieces[layout.def.exit];
+    const door = hall.doors.find((d) => d.open)!;
+    let woke: number | undefined;
+    let roared = false;
+    let singer = false;
+    for (let t = 0; t < 60 * 40 && !singer; t++) {
+      const me = rules.host.sim.players.find((p) => !p.henchman)!;
+      const at = rules.host.sim.enemies.find((e) => e.kind === 'briarHeart' && e.ai !== 'spawn');
+      if (at) {
+        // 6 m from it toward the door, as `briar-heart`'s fight stands: its henchmen's arrows and bolts do the rest.
+        const d = Math.hypot(door.x - at.x, door.z - at.z);
+        Object.assign(me, { x: at.x + ((door.x - at.x) / d) * 6, z: at.z + ((door.z - at.z) / d) * 6 });
+      } else if (!insidePiece(hall, me.x, me.z)) Object.assign(me, { x: door.x - SIDE_DIR[door.side].x * 2, z: door.z - SIDE_DIR[door.side].z * 2 });
+      for (const p of rules.host.sim.players) p.hp = p.maxHp;
+      rules.host.tick();
+      const h = rules.host.sim.enemies.find((e) => e.kind === 'briarHeart');
+      if (h && woke === undefined) woke = h.hp / h.maxHp;
+      roared ||= h?.ai === 'roar';
+      singer = rules.host.sim.enemies.some((e) => e.kind === 'stoneSinger');
+    }
+    expect(woke).toBeCloseTo(0.61, 5);
+    expect(roared).toBe(true);
+    expect(singer).toBe(true);
+  });
+
+  it('briar-uprooted: the Heart wakes at 29%, tears free without a blow, and walks', () => {
+    const { rules, join } = floorRoom({ jump: 'briar-uprooted' });
+    join('a');
+    const layout = worldOf(rules).level.dungeon!;
+    expect(layout.def.spec.bossHp).toBe(0.29);
+    const hall = layout.pieces[layout.def.exit];
+    const door = hall.doors.find((d) => d.open)!;
+    let root: { x: number; z: number } | undefined;
+    let walked = 0;
+    let phase = 0;
+    for (let t = 0; t < 60 * 40 && walked < 1; t++) {
+      const me = rules.host.sim.players.find((p) => !p.henchman)!;
+      const at = rules.host.sim.enemies.find((e) => e.kind === 'briarHeart' && e.ai !== 'spawn');
+      // Held 8 m from where it grew, toward the door, so it has somewhere to walk.
+      if (at && root) {
+        const d = Math.hypot(door.x - root.x, door.z - root.z);
+        Object.assign(me, { x: root.x + ((door.x - root.x) / d) * 8, z: root.z + ((door.z - root.z) / d) * 8 });
+      } else if (!insidePiece(hall, me.x, me.z)) Object.assign(me, { x: door.x - SIDE_DIR[door.side].x * 2, z: door.z - SIDE_DIR[door.side].z * 2 });
+      for (const p of rules.host.sim.players) p.hp = p.maxHp;
+      rules.host.tick();
+      const h = rules.host.sim.enemies.find((e) => e.kind === 'briarHeart');
+      if (h && h.ai !== 'spawn') {
+        root ??= { x: h.x, z: h.z };
+        phase = Math.max(phase, h.phase);
+        walked = Math.hypot(h.x - root.x, h.z - root.z);
+      }
+    }
+    expect(phase).toBe(3);
+    expect(walked).toBeGreaterThanOrEqual(1);
+  });
+
+  it('grove-speaker: its room fields a Grove Speaker that mends a wounded ally', () => {
+    const { rules, join } = floorRoom({ jump: 'grove-speaker' });
+    join('a');
+    const layout = worldOf(rules).level.dungeon!;
+    const area = (p: { inner: { minX: number; maxX: number; minZ: number; maxZ: number } }) => (p.inner.maxX - p.inner.minX) * (p.inner.maxZ - p.inner.minZ);
+    const big = layout.pieces.filter((p) => p.fight && p.id !== layout.def.exit).sort((a, b) => area(b) - area(a) || a.id - b.id)[0];
+    const door = big.doors.find((d) => d.open)!;
+    const seen = new Set<string>();
+    let mends = 0;
+    for (let t = 0; t < 600; t++) {
+      const me = rules.host.sim.players.find((p) => !p.henchman)!;
+      if (!insidePiece(big, me.x, me.z)) Object.assign(me, { x: door.x - SIDE_DIR[door.side].x * 2, z: door.z - SIDE_DIR[door.side].z * 2 });
+      me.hp = me.maxHp;
+      rules.host.tick();
+      for (const e of rules.host.sim.enemies) seen.add(e.kind);
+      mends += rules.host.sim.events.filter((e) => e.kind === 'mended').length;
+    }
+    expect([...seen]).toEqual(expect.arrayContaining(['groveSpeaker', 'mossbackTreant']));
+    expect(seen.has('priest')).toBe(false);
+    expect(mends).toBeGreaterThan(0);
+  });
+});
+
+// The ember lake's 2 s walk ended 0.3 m short of the room in a real page, so its clip's fight was a
+// coin on the first lunge (the critic, 21 Dec): an `untilFight` step lasts until the fight begins.
+describe('demoClock', () => {
+  const steps: DemoStep[] = [{ s: 1 }, { s: 3, move: [0, 1], untilFight: true }, { s: 2, home: true, loop: true }, { s: 1, attack: true }];
+  const at = (t: number) => demoStepAt(steps, t)!.step;
+
+  it('holds the walk past its length until the fight begins', () => {
+    const wait: DemoWait = { held: 0 };
+    for (let e = 1.01; e < 6.5; e += 1 / 60) expect(at(demoClock(steps, e, wait, false)).move).toEqual([0, 1]);
+    const t = demoClock(steps, 6.5, wait, true);
+    expect(at(t).home).toBe(true);
+    expect(at(demoClock(steps, 7, wait, false)).home).toBe(true);
+  });
+
+  it('cuts the walk short the moment the fight begins', () => {
+    const wait: DemoWait = { held: 0 };
+    expect(at(demoClock(steps, 1.5, wait, false)).move).toEqual([0, 1]);
+    expect(demoClock(steps, 1.6, wait, true)).toBeCloseTo(4);
+    expect(at(demoClock(steps, 1.6, wait, true)).home).toBe(true);
+    expect(demoClock(steps, 2.6, wait, false)).toBeCloseTo(5);
+  });
+
+  it('gives up waiting after DEMO_WAIT_MAX_S', () => {
+    const wait: DemoWait = { held: 0 };
+    let e = 0;
+    for (; e < 4 + DEMO_WAIT_MAX_S + 0.5; e += 1 / 60) demoClock(steps, e, wait, false);
+    expect(wait.done).toBe(true);
+    expect(at(demoClock(steps, e, wait, false)).move).toBeUndefined();
+  });
+
+  it('leaves a demo without the step alone', () => {
+    const wait: DemoWait = { held: 0 };
+    expect(demoClock([{ s: 2, move: [0, 1] }], 1.25, wait, false)).toBe(1.25);
   });
 });

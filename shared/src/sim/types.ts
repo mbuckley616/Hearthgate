@@ -368,6 +368,16 @@ export interface EnemyState {
   quickUntil?: number;
   /** A hornblower's rally (towns 3) until this sim time: its hits deal `hornblower.rallyDamageMult`. Cleared when it runs out. */
   rallyUntil?: number;
+  /** The Briar Heart's bark (towns 6) stands open until this sim time, after a Thorn lash string: hits land at `briarHeart.barkOpenTaken`. */
+  barkOpenUntil?: number;
+  /** The Briar Heart may roll its next Root ring from this sim time (towns 6). Absent: `ringFirstMs` into the fight. */
+  ringAt?: number;
+  /** Heroes its rolling Root ring has already reached (judged once each); absent outside one. */
+  ringHit?: string[];
+  /** The Briar Heart may loose its next seed volley from this sim time (towns 6). Absent: whenever. */
+  seedAt?: number;
+  /** The Briar Heart uprooted (towns 6, phase 3): when its next Root stomp may come (sim seconds). */
+  stompAt?: number;
   /** A Goblin Chieftain (E1i) may cry its war cry again from this sim time. Absent: whenever a goblin is in reach. */
   cryAt?: number;
   /** A Scout's mark (the builds pass): party hits on it deal more and fill the Scout's Flow until `until`. */
@@ -522,6 +532,12 @@ export type SimEvent =
   /** A Pack Leader's war cry (E1i): `quickened` enemies within `radius` of it, itself included. */
   | { kind: 'warCry'; enemyId: number; x: number; z: number; radius: number; quickened: number }
   | { kind: 'rally'; enemyId: number; x: number; z: number; radius: number; rallied: number }
+  /** The Briar Heart's bark opens after a Thorn lash string (towns 6): the punish window. */
+  | { kind: 'barkOpened'; enemyId: number; x: number; z: number }
+  /** A Grove Speaker's mend (towns 6): `amount` health given back to `targetId`, standing at x, z. */
+  /** The Briar Heart's bramble wall rose behind a Root ring (towns 6, phase 2), `radius` out: for its sound. */
+  | { kind: 'thornsRose'; enemyId: number; x: number; z: number; radius: number }
+  | { kind: 'mended'; enemyId: number; targetId: number; x: number; z: number; amount: number }
   | { kind: 'ridgeRaised'; enemyId: number; x: number; z: number }
   /** A collapsing tile (G5): a hero stepped on it and it starts to shake; then it falls, taking `caught` with it. */
   | { kind: 'tileCracked'; x: number; z: number }
@@ -552,7 +568,7 @@ export type SimEvent =
   | { kind: 'guarded'; enemyId: number; x: number; y: number; z: number }
   /** A heavy broke a Shieldbearer's guard (E1b). */
   | { kind: 'guardBroken'; enemyId: number }
-  | { kind: 'roar'; enemyId: number; /** E1g: the phase this roar begins (absent in the slice's two). */ phase?: number; /** The Hollow King's (G4b), not the Warden's. */ king?: true; /** The Gravehand's (H2). */ hand?: true; /** The Ossuary Mason's (M3). */ mason?: true; /** Chief Grubnose's horn (G2b). */ chief?: true }
+  | { kind: 'roar'; enemyId: number; /** E1g: the phase this roar begins (absent in the slice's two). */ phase?: number; /** The Hollow King's (G4b), not the Warden's. */ king?: true; /** The Gravehand's (H2). */ hand?: true; /** The Ossuary Mason's (M3). */ mason?: true; /** Chief Grubnose's horn (G2b). */ chief?: true; /** The Briar Heart's (towns 6). */ heart?: true }
   | { kind: 'runStart' }
   /** A generated floor's party reached its rest room together: their drops are banked (T4). */
   | { kind: 'rested' }
@@ -603,6 +619,8 @@ export type SimEvent =
       stone: number;
       /** Grave silver (towns 2), the village's as lumber is. */
       graveSilver: number;
+      /** Heartwood (towns 6), from the Briar Heart's hall; absent is none. */
+      heartwood?: number;
       floor: number;
       /** The henchmen's XP now banked (P12), by kit: the village keeps it, and so does its owner's browser. */
       /** Each henchman's kit (a style, or the Rogue) and XP. */
@@ -735,6 +753,8 @@ export interface SimState {
   trails?: TrailGround[];
   /** The Ossuary Mason's bone ridges (M3, phase 2): short walls its overheads raise; absent in the slice. */
   ridges?: BoneRidge[];
+  /** The Briar Heart's bramble walls (towns 6, phase 2): a ring of thorns behind each Root ring; absent in the slice. */
+  thorns?: ThornRing[];
   /**
    * The village's buildings still an empty plot (Michael, 31 Oct, A), by id: their front doors stay
    * shut. The village room sets it from the save; absent everywhere else.
@@ -742,6 +762,22 @@ export interface SimState {
   plots?: string[];
   /** Seconds since a fight was last on, for the slow regen (`tuning.heal`); absent in the slice and while one is on. */
   calmFor?: number;
+}
+
+/**
+ * A bramble wall (towns 6; `docs/bosses.md` 2.6): a ring of thorn posts `radius` out from (x, z),
+ * standing until `until` (sim seconds), open in `gaps` (the angles of each gap's middle, radians from
+ * +z toward +x). `hit` is the heroes its thorns have already pricked.
+ */
+export interface ThornRing {
+  id: number;
+  x: number;
+  y: number;
+  z: number;
+  radius: number;
+  gaps: number[];
+  until: number;
+  hit: string[];
 }
 
 /**

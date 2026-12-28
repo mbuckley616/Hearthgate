@@ -97,6 +97,16 @@ export const KIND_ROLE: Record<EnemyKind, EnemyRole> = {
   mossbackTreant: 'heavy',
   // And a Thorn Warden on the Barrow Knight's, behind a shield of bark and thorn.
   thornWarden: 'elite',
+  // And a Grove Speaker leads it, a brain of its own (it mends; it raises nothing).
+  groveSpeaker: 'leader',
+  // The Briar Heart's Stone-singer (towns 6, phase 2): a Crownbearer's caster, warded.
+  stoneSinger: 'caster',
+  // And its Bark Elder (phase 2): a Barkshield grown old on the Shieldbearer's brain, armoured.
+  barkElder: 'shield',
+  // And its Thornling knot (phase 2): quicker Thornlings on the Skeleton Warrior's brain, the blade's job.
+  knotling: 'fodder',
+  // The Ruins' boss (towns 6, Michael's A, 14 Dec): the Briar Heart, rooted at its hall's centre.
+  briarHeart: 'boss',
   // And a bandit archer on the Skeleton Archer's.
   banditArcher: 'archer',
   // And a bandit shieldman on the Shieldbearer's.
@@ -134,6 +144,9 @@ export function telegraphColour(e: { kind: EnemyKind; attack: string; armour?: n
   // Remounted (G3b), the third charge of a run has the orange rim: no guard stops it.
   if (e.kind === 'grubnose') return e.attack === 'sling' ? 'projectile' : e.attack === 'rush3' ? 'heavy' : 'strike';
   if (e.kind === 'mason') return e.attack === 'hod' ? 'heavy' : e.attack === 'grout' ? 'magic' : 'strike';
+  // The Briar Heart (towns 6): its Thorn lash a strike, blockable, no rim; uprooted, the string's last
+  // lash has the orange rim (`lashRim`), and its Root stomp is a red circle.
+  if (e.kind === 'briarHeart') return e.attack === 'roots' ? 'magic' : e.attack === 'seeds' ? 'projectile' : e.attack === 'lashRim' ? 'heavy' : 'strike';
   if (role === 'boss') return e.attack === 'sweep' ? 'strike' : 'heavy';
   return ROLES[role].tell;
 }
@@ -149,6 +162,7 @@ export function lowTelegraph(e: { kind: EnemyKind; attack: string; ai: string; t
   if (e.kind === 'warden') return e.ai === 'sweepWindup' || e.ai === 'slamWindup';
   if (e.kind === 'gravehand') return e.attack === 'knuckles' || e.attack === 'sweep';
   if (e.kind === 'mason') return e.attack === 'string' && e.tele.shape === 'circle';
+  if (e.kind === 'briarHeart') return e.attack === 'roots' || e.attack === 'stomp';
   if (e.kind === 'wardstone' || e.kind === 'lootPile') return false;
   return roleOf(e.kind) === 'heavy' && e.ai === 'slamWindup';
 }
@@ -165,6 +179,7 @@ export function attackType(e: { kind: EnemyKind; attack: string }): DamageType {
     case 'wolf':
     case 'bandit':
     case 'thornling':
+    case 'knotling':
     case 'cutter':
     case 'ghoul':
       return 'edge';
@@ -198,6 +213,8 @@ export function attackType(e: { kind: EnemyKind; attack: string }): DamageType {
       return e.attack === 'sling' ? 'pierce' : e.attack === 'string' ? 'edge' : 'blunt';
     case 'mason':
       return e.attack === 'grout' ? 'magic' : 'blunt';
+    case 'briarHeart':
+      return e.attack === 'roots' ? 'magic' : e.attack === 'seeds' ? 'pierce' : e.attack === 'stomp' ? 'blunt' : 'edge';
     case 'wardstone':
     case 'lootPile':
     case 'mortarGuard':
@@ -208,14 +225,17 @@ export function attackType(e: { kind: EnemyKind; attack: string }): DamageType {
     case 'potlidCrew':
     case 'banditGuard':
     case 'barkshield':
+    case 'barkElder':
     case 'warPig':
       return 'blunt';
     case 'chanter':
     case 'crownbearer':
+    case 'stoneSinger':
     case 'cultist':
       return 'magic';
     case 'priest':
     case 'hornblower':
+    case 'groveSpeaker':
     case 'packLeader':
     case 'cantor':
     case 'wraith':
@@ -254,7 +274,7 @@ export function telegraphTell(e: { kind: EnemyKind; attack: string; armour?: num
  */
 export type AddWeakness = 'armoured' | 'warded';
 
-export const ADD_WEAKNESS: Partial<Record<EnemyKind, AddWeakness>> = { ironRing: 'armoured', silverRing: 'warded', mortarGuard: 'armoured', chanter: 'warded', crownbearer: 'warded', cantor: 'warded', nestSlinger: 'warded', potlidCrew: 'armoured' };
+export const ADD_WEAKNESS: Partial<Record<EnemyKind, AddWeakness>> = { ironRing: 'armoured', silverRing: 'warded', mortarGuard: 'armoured', chanter: 'warded', crownbearer: 'warded', cantor: 'warded', stoneSinger: 'warded', barkElder: 'armoured', nestSlinger: 'warded', potlidCrew: 'armoured' };
 
 const WEAK_STYLE: Record<AddWeakness, Style> = { armoured: 'staff', warded: 'bow' };
 
@@ -322,6 +342,11 @@ const CRYPT_NAMES: Record<EnemyKind, Dressing> = {
   rootedCultist: { name: 'Rooted Cultist', plural: 'Rooted Cultists' },
   mossbackTreant: { name: 'Mossback Treant', plural: 'Mossback Treants' },
   thornWarden: { name: 'Thorn Warden', plural: 'Thorn Wardens' },
+  groveSpeaker: { name: 'Grove Speaker', plural: 'Grove Speakers' },
+  stoneSinger: { name: 'Stone-singer', plural: 'Stone-singers' },
+  barkElder: { name: 'Bark Elder', plural: 'Bark Elders' },
+  knotling: { name: 'Thornling', plural: 'Thornling knot' },
+  briarHeart: { name: 'The Briar Heart', plural: 'The Briar Heart' },
 };
 
 /**
@@ -341,15 +366,15 @@ export const ROSTERS: Partial<Record<DungeonType, Record<EnemyKind, Dressing>>> 
  */
 export const ROOM_KINDS: Partial<Record<DungeonType, Partial<Record<EnemyKind, EnemyKind>>>> = {
   goblinWarrens: { grunt: 'cutter', archer: 'slinger', shieldbearer: 'potlid', hound: 'warPig', wraith: 'shaman', brute: 'ogre', priest: 'packLeader', knight: 'chieftain' },
-  // The Druid Ruins (towns 6, Michael's A on its twist, 14 Dec), a kind a session: the rest stay the Crypt's until built.
-  druidRuins: { grunt: 'thornling', archer: 'briarSpitter', shieldbearer: 'barkshield', hound: 'tuskedBoar', wraith: 'rootedCultist', brute: 'mossbackTreant', knight: 'thornWarden' },
+  // The Druid Ruins (towns 6, Michael's A on its twist, 14 Dec): every role its own.
+  druidRuins: { grunt: 'thornling', archer: 'briarSpitter', shieldbearer: 'barkshield', hound: 'tuskedBoar', wraith: 'rootedCultist', brute: 'mossbackTreant', knight: 'thornWarden', priest: 'groveSpeaker' },
 };
 
 /** The Warrens' goblins and their pig (E1i): not bones, so no Bone Priest raises one. */
 export const GOBLINS: ReadonlySet<EnemyKind> = new Set<EnemyKind>(['cutter', 'slinger', 'potlid', 'warPig', 'shaman', 'ogre', 'packLeader', 'chieftain', 'nestSlinger', 'potlidCrew']);
 
 /** The Druid Ruins' growing things and their folk (towns 6): not bones, so no Bone Priest raises one. */
-export const RUIN_FOLK: ReadonlySet<EnemyKind> = new Set<EnemyKind>(['thornling', 'briarSpitter', 'barkshield', 'tuskedBoar', 'rootedCultist', 'mossbackTreant', 'thornWarden']);
+export const RUIN_FOLK: ReadonlySet<EnemyKind> = new Set<EnemyKind>(['thornling', 'briarSpitter', 'barkshield', 'tuskedBoar', 'rootedCultist', 'mossbackTreant', 'thornWarden', 'groveSpeaker', 'stoneSinger', 'barkElder', 'knotling']);
 
 /**
  * The road's band (towns 3: "Wolves, an ogre, bandits"): an ambush clearing's composer kinds swapped

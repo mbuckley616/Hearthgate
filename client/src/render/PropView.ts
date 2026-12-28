@@ -29,6 +29,11 @@ export class PropView {
   private readonly loot = new Map<number, { g: THREE.Object3D; seen: number }>();
   private readonly lootKit = makeLootKit();
 
+  /** One of each piece a smash sprays, and a potion of each colour, for the level's warm-up (`WarmExtras`): the first crate broken compiled the stone's flat-shaded program mid-fight. */
+  warmExtras(): THREE.Object3D[] {
+    return [this.lootKit.lumber.clone(), this.lootKit.stone.clone(), this.lootKit.coin.clone(), new THREE.Mesh(this.flaskGeo, this.flaskMat), new THREE.Mesh(this.neckGeo, this.glassMat), new THREE.Mesh(this.ringGeo, this.glowMat), new THREE.Mesh(this.flaskGeo, this.blueFlaskMat), new THREE.Mesh(this.ringGeo, this.blueGlowMat)];
+  }
+
   constructor(props: readonly PropInfo[]) {
     const kit = makeKit();
     for (const pr of props) {

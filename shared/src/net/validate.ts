@@ -156,6 +156,10 @@ export function readLoadout(v: unknown): Loadout | null {
     if (m.hornCharges !== true) return null;
     mods.hornCharges = true;
   }
+  if (m.rootBreak !== undefined) {
+    if (m.rootBreak !== true) return null;
+    mods.rootBreak = true;
+  }
   const loadout: Loadout = { name: v.name.replace(/[^\w \-']/g, '').trim().slice(0, 16), xp, mods, maxHp: v.maxHp };
   // Champion points are gone (the removal item): an old page's are passed by, as its runes and board are.
   // What the hero wears (T5c): catalogue ids, at most one a slot. Only drawn, never fought with.
@@ -264,6 +268,7 @@ export function readGearItem(v: unknown): GearItem | null {
     else if (s.channelStun === true && weapon && CATALOGUE.get(item.id)!.shape.style === 'bow') item.signature = { channelStun: true };
     else if (s.goblinArrows === true && CATALOGUE.get(item.id)!.slot === 'hands') item.signature = { goblinArrows: true };
     else if (s.hornCharges === true && CATALOGUE.get(item.id)!.slot === 'neck') item.signature = { hornCharges: true };
+    else if (s.rootBreak === true && CATALOGUE.get(item.id)!.slot === 'feet') item.signature = { rootBreak: true };
     else return null;
   }
   return item;

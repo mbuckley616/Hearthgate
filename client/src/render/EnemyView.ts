@@ -40,7 +40,7 @@ const DIMS: Dims = {
 };
 
 /** Model scale per kind: the rig is goblin-sized, so heights match the sim's body heights. */
-const SCALE: Record<EnemyKind, number> = { grunt: 1, archer: 1, brute: 1.45, warden: 1.95, shieldbearer: 1.05, hound: 1, priest: 1.05, knight: 1.2, wraith: 1.05, king: 1.6, gravehand: 1.5, ironRing: 1, silverRing: 1, boneRing: 1, mason: 2.15, wardstone: 1, mortarGuard: 1.15, chanter: 1.05, crownbearer: 1.05, cantor: 1.1, skirmisher: 0.95, cutter: 0.78, slinger: 0.78, potlid: 0.82, warPig: 1.15, shaman: 0.8, ogre: 1.6, packLeader: 0.86, chieftain: 1, grubnose: 1.7, nestSlinger: 0.78, potlidCrew: 0.82, lootPile: 1, ghoul: 0.98, cultist: 1, rats: 1, wolf: 1, bandit: 1.02, banditArcher: 1.02, banditGuard: 1.08, banditCaptain: 1.12, hedgeWitch: 1, hornblower: 1.02, thornling: 0.85, briarSpitter: 0.9, barkshield: 1.08, tuskedBoar: 1.08, rootedCultist: 1.02, mossbackTreant: 1.65, thornWarden: 1.22 };
+const SCALE: Record<EnemyKind, number> = { grunt: 1, archer: 1, brute: 1.45, warden: 1.95, shieldbearer: 1.05, hound: 1, priest: 1.05, knight: 1.2, wraith: 1.05, king: 1.6, gravehand: 1.5, ironRing: 1, silverRing: 1, boneRing: 1, mason: 2.15, wardstone: 1, mortarGuard: 1.15, chanter: 1.05, crownbearer: 1.05, cantor: 1.1, skirmisher: 0.95, cutter: 0.78, slinger: 0.78, potlid: 0.82, warPig: 1.15, shaman: 0.8, ogre: 1.6, packLeader: 0.86, chieftain: 1, grubnose: 1.7, nestSlinger: 0.78, potlidCrew: 0.82, lootPile: 1, ghoul: 0.98, cultist: 1, rats: 1, wolf: 1, bandit: 1.02, banditArcher: 1.02, banditGuard: 1.08, banditCaptain: 1.12, hedgeWitch: 1, hornblower: 1.02, thornling: 0.85, knotling: 0.85, briarSpitter: 0.9, barkshield: 1.08, barkElder: 1.3, tuskedBoar: 1.08, rootedCultist: 1.02, mossbackTreant: 1.65, thornWarden: 1.22, groveSpeaker: 1.06, stoneSinger: 1.06, briarHeart: 2.4 };
 
 const BASE: UpperPose = {
   handYaw: -35,
@@ -203,12 +203,19 @@ const POSES: Record<EnemyKind, Record<string, UpperPose>> = {
   banditCaptain: {},
   // A Thorn Warden (towns 6) rushes, guards and bashes as the Knight does.
   thornWarden: {},
+  // A Grove Speaker (towns 6) lifts its staff over the wounded as a Bone Priest over the remains.
+  groveSpeaker: {},
+  stoneSinger: {},
+  // The Briar Heart (towns 6) lashes as the Mason swings its maul; set below.
+  briarHeart: {},
   // A Thornling (towns 6) lashes as a Skeleton Warrior swings.
   thornling: {},
+  knotling: {},
   // And a Briar Spitter aims and lobs as a Skeleton Archer draws.
   briarSpitter: {},
   // And a Barkshield braces and bashes as a Shieldbearer does.
   barkshield: {},
+  barkElder: {},
   // And a hedge witch channels as a Wraith does.
   hedgeWitch: {},
   // And a Rooted Cultist channels as a Wraith does.
@@ -225,9 +232,14 @@ POSES.banditArcher = POSES.archer;
 POSES.banditGuard = POSES.shieldbearer;
 POSES.banditCaptain = POSES.knight;
 POSES.thornWarden = POSES.knight;
+POSES.groveSpeaker = POSES.priest;
+POSES.stoneSinger = POSES.priest;
+POSES.briarHeart = POSES.mason;
 POSES.thornling = POSES.grunt;
+POSES.knotling = POSES.grunt;
 POSES.briarSpitter = POSES.archer;
 POSES.barkshield = POSES.shieldbearer;
+POSES.barkElder = POSES.shieldbearer;
 POSES.hedgeWitch = POSES.wraith;
 POSES.rootedCultist = POSES.wraith;
 POSES.hornblower = POSES.priest;
@@ -248,6 +260,38 @@ const HEALTH_BAR_WIDTH = 0.7;
 type Mesh = (geo: THREE.BufferGeometry, m: THREE.Material, x?: number, y?: number, z?: number) => THREE.Mesh;
 
 /** One enemy: shared rig and animation, per-kind look and poses. */
+/** An enemy's frost shell: a translucent ice block around the body, hidden until it is frozen. */
+function frostShell(): THREE.Mesh {
+  const ice = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.42, 0.5, 1.55, 7).translate(0, 0.78, 0),
+    new THREE.MeshStandardMaterial({
+      color: 0xbfe8ff,
+      emissive: 0x2a6a9a,
+      emissiveIntensity: 0.6,
+      roughness: 0.15,
+      metalness: 0.1,
+      transparent: true,
+      opacity: 0.45,
+      depthWrite: false,
+    }),
+  );
+  ice.name = 'frost-shell';
+  return ice;
+}
+
+let warmShell: THREE.Mesh | undefined;
+
+/**
+ * A shown frost shell for the level's warm-up (`WarmExtras`; the critic, 17 Dec): the warm-up can run before the
+ * first snapshot has built the hall's enemies, and then the first freeze compiled the shell's program mid-fight.
+ * One for the page, never disposed, so its program stays.
+ */
+export function frostShellWarm(): THREE.Mesh {
+  warmShell ??= frostShell();
+  warmShell.visible = true;
+  return warmShell;
+}
+
 export class EnemyView {
   readonly root = new THREE.Group();
   private body = new THREE.Group();
@@ -336,8 +380,9 @@ export class EnemyView {
     this.body.scale.setScalar(SCALE[kind]);
 
     if (kind === 'warden') this.buildWarden(mat, mesh);
-    else if (kind === 'brute' || kind === 'mason' || kind === 'ogre' || kind === 'mossbackTreant') this.buildBrute(mat, mesh, kind === 'ogre');
-    if (kind === 'mossbackTreant') this.dressTreant(mat, mesh);
+    else if (kind === 'brute' || kind === 'mason' || kind === 'ogre' || kind === 'mossbackTreant' || kind === 'briarHeart') this.buildBrute(mat, mesh, kind === 'ogre');
+    if (kind === 'mossbackTreant' || kind === 'briarHeart') this.dressTreant(mat, mesh);
+    if (kind === 'briarHeart') this.dressHeart(mat, mesh);
     else if (kind === 'hound' || kind === 'warPig' || kind === 'grubnose' || kind === 'tuskedBoar') this.buildHound(mat, mesh);
     else if (kind === 'rats') this.buildRats(mat, mesh);
     else if (kind === 'wolf') this.buildWolf(mat, mesh);
@@ -347,16 +392,20 @@ export class EnemyView {
     if (kind === 'wardstone') this.buildWardstone(mat, mesh);
     if (kind === 'lootPile') this.buildLootPile(mat, mesh);
     if (kind === 'ironRing' || kind === 'silverRing' || kind === 'boneRing') this.buildRing(kind, mat, mesh);
-    if (kind === 'priest' || kind === 'wraith' || kind === 'chanter' || kind === 'crownbearer' || kind === 'cantor' || kind === 'hedgeWitch' || kind === 'rootedCultist') this.dressPriest(mat, mesh);
+    if (kind === 'priest' || kind === 'wraith' || kind === 'chanter' || kind === 'crownbearer' || kind === 'cantor' || kind === 'hedgeWitch' || kind === 'rootedCultist' || kind === 'groveSpeaker' || kind === 'stoneSinger') this.dressPriest(mat, mesh);
     if (kind === 'hedgeWitch') this.dressWitch(mat, mesh);
     if (kind === 'rootedCultist') this.dressRootCultist(mat, mesh);
+    // A Stone-singer (towns 6, the Briar Heart's phase 2) wears the Grove Speaker's figure.
+    if (kind === 'groveSpeaker' || kind === 'stoneSinger') this.dressSpeaker(mat, mesh);
     if (kind === 'hornblower') {
       this.dressBandit(mat, mesh);
       this.dressHorn(mat, mesh);
     }
     if (kind === 'cutter' || kind === 'slinger' || kind === 'nestSlinger' || kind === 'potlid' || kind === 'potlidCrew' || kind === 'shaman' || kind === 'packLeader' || kind === 'chieftain') this.dressGoblin(mat, mesh, kind === 'slinger' || kind === 'nestSlinger', kind === 'shaman');
     if (kind === 'ghoul') this.dressGhoul(mat, mesh);
-    if (kind === 'thornling' || kind === 'briarSpitter' || kind === 'barkshield' || kind === 'thornWarden') this.dressThornling(mat, mesh, kind === 'briarSpitter', kind === 'barkshield' || kind === 'thornWarden');
+    if (kind === 'thornling' || kind === 'knotling' || kind === 'briarSpitter' || kind === 'barkshield' || kind === 'thornWarden' || kind === 'barkElder') this.dressThornling(mat, mesh, kind === 'briarSpitter', kind === 'barkshield' || kind === 'thornWarden' || kind === 'barkElder');
+    // A Bark Elder (towns 6): a Barkshield grown old, its bark grey with age and lichen.
+    if (kind === 'barkElder') this.ageBark();
     if (kind === 'thornWarden') this.dressThornWarden(mat, mesh);
     if (kind === 'cultist') this.dressCultist(mat, mesh);
     if (kind === 'bandit' || kind === 'banditArcher' || kind === 'banditGuard' || kind === 'banditCaptain') this.dressBandit(mat, mesh, kind === 'banditGuard' || kind === 'banditCaptain', kind === 'banditCaptain');
@@ -431,7 +480,7 @@ export class EnemyView {
       const a = (i / 5) * Math.PI * 2;
       this.crown.add(mesh(new THREE.ConeGeometry(0.03, 0.1, 4), gold, Math.cos(a) * 0.14, 0.07, Math.sin(a) * 0.14));
     }
-    this.crown.position.y = kind === 'brute' || kind === 'ogre' || kind === 'mossbackTreant' ? 0.12 : 0.22;
+    this.crown.position.y = kind === 'brute' || kind === 'ogre' || kind === 'mossbackTreant' || kind === 'briarHeart' ? 0.12 : 0.22;
     this.crown.visible = false;
     this.head.add(this.crown);
     if (kind === 'king') {
@@ -485,19 +534,7 @@ export class EnemyView {
     this.glint.castShadow = false;
 
     // Frost ring: a translucent ice block around the body.
-    this.ice = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.42, 0.5, 1.55, 7).translate(0, 0.78, 0),
-      new THREE.MeshStandardMaterial({
-        color: 0xbfe8ff,
-        emissive: 0x2a6a9a,
-        emissiveIntensity: 0.6,
-        roughness: 0.15,
-        metalness: 0.1,
-        transparent: true,
-        opacity: 0.45,
-        depthWrite: false,
-      }),
-    );
+    this.ice = frostShell();
     this.ice.visible = false;
     this.body.add(this.ice);
 
@@ -791,6 +828,22 @@ export class EnemyView {
    * Barkshield is a sapling of it behind a tall slab of bark, shin to brow as the Shieldbearer's tower
    * shield, ridged, with moss along its top and a shelf fungus on its face: read as "not from the front".
    */
+  /** A Bark Elder's age (towns 6): the Barkshield's greens and browns gone grey-green with lichen. */
+  private ageBark(): void {
+    const to: Record<number, number> = { 0x5e7a2e: 0x6a7a5a, 0x5a4028: 0x5a5448, 0x3e2c1a: 0x3a3630, 0x6e9a32: 0x8a9a6a };
+    for (const m of this.materials) {
+      const c = to[m.color.getHex()];
+      if (c !== undefined) m.color.setHex(c);
+    }
+    this.shield?.traverse((o) => {
+      const m = (o as THREE.Mesh).material;
+      if (m instanceof THREE.MeshStandardMaterial) {
+        const c = to[m.color.getHex()];
+        if (c !== undefined) m.color.setHex(c);
+      }
+    });
+  }
+
   private dressThornling(mat: (c: number, p?: THREE.MeshStandardMaterialParameters) => THREE.MeshStandardMaterial, mesh: Mesh, spitter = false, barkshield = false): void {
     const bark: Record<number, number> = { 0xd6c9a8: 0x5e7a2e, 0x8f8266: 0x4a3a22, 0x5a2620: 0xe0a030 };
     for (const m of this.materials) {
@@ -971,6 +1024,47 @@ export class EnemyView {
     this.chest.add(mesh(new THREE.TorusGeometry(0.16, 0.035, 6, 14).rotateX(Math.PI / 2), moss, 0, 0.38, 0));
     // The staff's knot of root at the head, round the violet light.
     this.weapon.add(mesh(new THREE.TorusGeometry(0.06, 0.018, 6, 10), root, 0, 1.04, 0));
+  }
+
+  /**
+   * A Grove Speaker (towns 6, the Druid Ruins' leader): the Priest's robe and hood dyed moss and
+   * undyed linen, a crown of antler-like branches, a long beard of grey moss, and its staff a living
+   * branch in leaf round a green light, so the mender is found by its crown before it mends.
+   */
+  private dressSpeaker(mat: (c: number, p?: THREE.MeshStandardMaterialParameters) => THREE.MeshStandardMaterial, mesh: Mesh): void {
+    const to: Record<number, number> = { 0xd6c9a8: 0xc2a882, 0x8f8266: 0x7a5e44, 0x5a2620: 0x2a1a14, 0x2a1e30: 0x3e5a24, 0x3a2a1e: 0x5a4632 };
+    for (const m of this.materials) {
+      const c = to[m.color.getHex()];
+      if (c !== undefined) m.color.setHex(c);
+    }
+    // The Priest's violet light at the staff's head goes green.
+    this.weapon.traverse((o) => {
+      const m = (o as THREE.Mesh).material;
+      if (m instanceof THREE.MeshBasicMaterial && m.color.getHex() === 0xb070ff) m.color.setHex(0x9cff6a);
+    });
+    const branch = mat(0x6a523a, { roughness: 1 });
+    for (const side of [-1, 1]) {
+      const a = mesh(new THREE.CylinderGeometry(0.012, 0.02, 0.3, 5), branch, side * 0.08, 0.22, -0.02);
+      a.rotation.z = -side * 0.35;
+      this.head.add(a);
+      for (const [h, lean] of [[0.26, 0.9], [0.33, 0.2]] as const) {
+        const tine = mesh(new THREE.CylinderGeometry(0.007, 0.011, 0.12, 5), branch, side * (0.1 + h * 0.25), h, -0.02);
+        tine.rotation.z = side * lean;
+        this.head.add(tine);
+      }
+    }
+    const moss = mat(0x8a9a78, { roughness: 1 });
+    const beard = mesh(new THREE.ConeGeometry(0.07, 0.26, 7), moss, 0, -0.12, 0.09);
+    beard.rotation.x = Math.PI;
+    this.head.add(beard);
+    const leaf = mat(0x5e9a2e, { roughness: 0.9, side: THREE.DoubleSide });
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      const l = mesh(new THREE.ConeGeometry(0.03, 0.1, 4), leaf, Math.cos(a) * 0.06, 1.06, Math.sin(a) * 0.06);
+      l.rotation.set(Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9);
+      this.weapon.add(l);
+    }
+    this.weapon.add(mesh(new THREE.SphereGeometry(0.045, 10, 8), new THREE.MeshBasicMaterial({ color: 0x9cff6a, toneMapped: false }), 0, 1.08, 0));
   }
 
   /**
@@ -1491,6 +1585,34 @@ export class EnemyView {
     }
   }
 
+  /**
+   * The Briar Heart (towns 6, the Druid Ruins' boss), until its own figure: a Treant grown to twice a
+   * hero's height, a crown of long thorns, a red heart-light glowing through its chest's bark, roots
+   * spread round its feet into the floor, and its club a lash of briar.
+   */
+  private dressHeart(mat: (c: number, p?: THREE.MeshStandardMaterialParameters) => THREE.MeshStandardMaterial, mesh: Mesh): void {
+    const thorn = mat(0x2a1e12, { roughness: 0.8 });
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2;
+      const t = mesh(new THREE.ConeGeometry(0.025, 0.22, 4), thorn, Math.cos(a) * 0.12, 0.16, Math.sin(a) * 0.12);
+      t.rotation.set(Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5);
+      this.head.add(t);
+    }
+    this.chest.add(mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff3a2a, toneMapped: false }), 0, 0.3, 0.17));
+    const root = mat(0x3e2e1e, { roughness: 1 });
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const r = mesh(new THREE.CylinderGeometry(0.02, 0.05, 0.5, 5), root, Math.cos(a) * 0.3, -0.75, Math.sin(a) * 0.3);
+      r.rotation.set(Math.sin(a) * 1.1, 0, -Math.cos(a) * 1.1);
+      this.pelvis.add(r);
+    }
+    for (let i = 0; i < 5; i++) {
+      const b = mesh(new THREE.ConeGeometry(0.015, 0.08, 4), thorn, 0, 0.2 + i * 0.1, 0.04);
+      b.rotation.x = Math.PI / 2;
+      this.weapon.add(b);
+    }
+  }
+
   /** The Warden: an armoured giant with a horned helm and a greataxe. */
   private buildWarden(mat: (c: number, p?: THREE.MeshStandardMaterialParameters) => THREE.MeshStandardMaterial, mesh: Mesh): void {
     const plate = mat(0x5a5f6a, { metalness: 0.6, roughness: 0.45 });
@@ -1575,7 +1697,7 @@ export class EnemyView {
     // Hit reaction: white flash, and a flinch on light enemies (a small rock on big ones).
     if (curr.lastHitAt !== this.lastHitAt) {
       this.lastHitAt = curr.lastHitAt;
-      this.flinch = curr.kind === 'grunt' || curr.kind === 'archer' || curr.kind === 'skirmisher' || curr.kind === 'cutter' || curr.kind === 'ghoul' || curr.kind === 'bandit' || curr.kind === 'thornling' || curr.kind === 'briarSpitter' || curr.kind === 'banditArcher' || curr.kind === 'cultist' || curr.kind === 'slinger' || curr.kind === 'nestSlinger' || curr.kind === 'shaman' ? 1 : 0.25;
+      this.flinch = curr.kind === 'grunt' || curr.kind === 'archer' || curr.kind === 'skirmisher' || curr.kind === 'cutter' || curr.kind === 'ghoul' || curr.kind === 'bandit' || curr.kind === 'thornling' || curr.kind === 'knotling' || curr.kind === 'briarSpitter' || curr.kind === 'banditArcher' || curr.kind === 'cultist' || curr.kind === 'slinger' || curr.kind === 'nestSlinger' || curr.kind === 'shaman' ? 1 : 0.25;
       this.flinchSide = Math.random() < 0.5 ? -1 : 1;
     }
     this.flinch *= Math.exp(-9 * dt);
@@ -1611,7 +1733,8 @@ export class EnemyView {
       this.lastAi = curr.ai;
     }
     const speed = Math.hypot(curr.vx, curr.vz);
-    const run = Math.min(1, speed / stats.moveSpeed);
+    // A rooted boss (the Briar Heart) has no speed of its own: it never runs.
+    const run = stats.moveSpeed > 0 ? Math.min(1, speed / stats.moveSpeed) : 0;
     const target = this.targetPose(curr, run);
     const snappy = !['chase', 'spawn', 'recover', 'stagger', 'dead'].includes(curr.ai);
     if (frozen) {
@@ -1775,7 +1898,7 @@ export class EnemyView {
       lean: guard.lean + run * 8,
     });
     const out = { ...guard };
-    const g = e.kind === 'cutter' ? tuning.cutter : e.kind === 'ghoul' ? tuning.ghoul : e.kind === 'bandit' ? tuning.bandit : e.kind === 'thornling' ? tuning.thornling : tuning.grunt;
+    const g = e.kind === 'cutter' ? tuning.cutter : e.kind === 'ghoul' ? tuning.ghoul : e.kind === 'bandit' ? tuning.bandit : e.kind === 'thornling' ? tuning.thornling : e.kind === 'knotling' ? tuning.knotling : tuning.grunt;
     const into = (a: UpperPose, b: UpperPose, u: number, ease = easeInOut) => lerpPose(a, b, ease(clamp01(u)), out);
     switch (e.ai) {
       case 'stagger':
@@ -1791,6 +1914,7 @@ export class EnemyView {
       case 'ghoul':
       case 'bandit':
       case 'thornling':
+      case 'knotling':
         switch (e.ai) {
           case 'windup': {
             // Rise into the raised pose over the first 60%, then hold with a tremble.
@@ -1814,6 +1938,8 @@ export class EnemyView {
       case 'shaman':
       case 'hedgeWitch':
       case 'rootedCultist':
+      case 'groveSpeaker':
+      case 'stoneSinger':
       case 'chanter':
       case 'crownbearer':
         if (e.ai === 'chant') return into(this.from, P.chant, t / 0.4);
@@ -1848,6 +1974,7 @@ export class EnemyView {
       case 'potlidCrew':
       case 'banditGuard':
       case 'barkshield':
+      case 'barkElder':
       case 'banditCaptain':
       case 'thornWarden':
       case 'chieftain':
@@ -1917,6 +2044,25 @@ export class EnemyView {
         }
         break;
       }
+      case 'briarHeart': {
+        const b = tuning.briarHeart;
+        switch (e.ai) {
+          case 'windup': {
+            const ms = e.chain ? b.lashNextMs : b.lashTelegraphMs;
+            into(this.from, P.raise, t / ((ms / 1000) * 0.6));
+            out.handHeight += Math.sin(this.time * 35) * 0.01;
+            return out;
+          }
+          case 'slash1':
+            return into(P.raise, P.smash, t / (b.lashActiveMs / 1000), easeOut);
+          // The Root ring: arms up as the circle grows under it, down into the floor as it rolls.
+          case 'chant':
+            return into(this.from, P.raise, t / ((b.ringTelegraphMs / 1000) * 0.8));
+          case 'slam':
+            return into(P.raise, P.smash, t / 0.2, easeOut);
+        }
+        break;
+      }
       case 'warden': {
         const w = tuning.warden;
         const scale = e.phase >= 2 ? w.phase2TelegraphScale : 1;
@@ -1949,12 +2095,60 @@ export class EnemyView {
       if (o === this.blob) return;
       if (o instanceof THREE.Mesh) {
         o.geometry.dispose();
-        (o.material as THREE.Material).dispose();
+        retire(o, o.material as THREE.Material);
       } else if (o instanceof THREE.Sprite) {
-        o.material.dispose();
+        retire(o, o.material);
       }
     });
   }
+}
+
+/**
+ * One material kept back per program an enemy draws with (the critic, 18 Dec): three frees a program when the last
+ * material using it is disposed, so when the hall's last enemy of a program died, the next to need it (the Briar
+ * Heart's arrival) compiled it again mid-fight, a 250 ms frame. A kept material is never drawn and never disposed,
+ * so its program outlives every enemy; there are only as many as the kinds' distinct programs.
+ */
+const keptPrograms = new Map<string, THREE.Material>();
+
+/** What three keys an enemy's program on, near enough: the material's flags and maps, the mesh's kind, the geometry's attributes. */
+export function enemyProgramKey(o: THREE.Object3D, m: THREE.Material): string {
+  const r = m as THREE.Material & Partial<Record<'map' | 'emissiveMap' | 'normalMap' | 'roughnessMap' | 'metalnessMap' | 'alphaMap' | 'envMap' | 'aoMap', unknown>> & { flatShading?: boolean; fog?: boolean; wireframe?: boolean };
+  const geo = (o as THREE.Mesh).geometry;
+  return [
+    m.type,
+    (o as THREE.SkinnedMesh).isSkinnedMesh === true,
+    (o as THREE.InstancedMesh).isInstancedMesh === true,
+    m.transparent,
+    m.vertexColors,
+    m.side,
+    m.alphaTest > 0,
+    m.toneMapped,
+    r.flatShading === true,
+    r.fog !== false,
+    r.wireframe === true,
+    ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'alphaMap', 'envMap', 'aoMap'].filter((k) => r[k as keyof typeof r]).join('+'),
+    geo && !(o instanceof THREE.Sprite) ? Object.keys(geo.attributes).sort().join('+') : 'sprite',
+    geo ? Object.keys(geo.morphAttributes).length : 0,
+    m.customProgramCacheKey(),
+  ].join('|');
+}
+
+/** Dispose a dead enemy's material, unless it is the last of its program: then it is kept, undrawn, so the program stays. */
+function retire(o: THREE.Object3D, m: THREE.Material): void {
+  const key = enemyProgramKey(o, m);
+  const kept = keptPrograms.get(key);
+  if (kept === m) return;
+  if (!kept) {
+    keptPrograms.set(key, m);
+    return;
+  }
+  m.dispose();
+}
+
+/** The materials kept back so far, for the test. */
+export function keptEnemyPrograms(): ReadonlyMap<string, THREE.Material> {
+  return keptPrograms;
 }
 
 /** Over the floor and under the combo mark (0.05). */
@@ -2000,6 +2194,12 @@ export function windupProgress(e: EnemyState): number {
     if (e.ai === 'chargeWindup') return clamp01(t / (g.grabTelegraphMs / 1000));
     return 0;
   }
+  if (e.kind === 'briarHeart') {
+    const b = tuning.briarHeart;
+    if (e.ai === 'chant') return clamp01(t / (b.ringTelegraphMs / 1000));
+    if (e.ai === 'aim') return clamp01(t / (b.seedAimMs / 1000));
+    return e.ai === 'windup' ? clamp01(t / ((e.chain ? b.lashNextMs : b.lashTelegraphMs) / 1000)) : 0;
+  }
   if (e.kind === 'mason') {
     const m = tuning.mason;
     if (e.ai === 'windup') return clamp01(t / ((e.chain ? m.stringNextMs : m.stringTelegraphMs) / 1000));
@@ -2010,7 +2210,7 @@ export function windupProgress(e: EnemyState): number {
   switch (e.ai) {
     case 'windup':
       if (e.kind === 'king') return clamp01(t / (((e.chain ? tuning.king.stringNextMs : tuning.king.stringTelegraphMs) * kingPace(e).teleScale) / 1000));
-      return clamp01(t / ((e.kind === 'shieldbearer' || e.kind === 'mortarGuard' || e.kind === 'potlid' || e.kind === 'potlidCrew' || e.kind === 'banditGuard' || e.kind === 'barkshield' || e.kind === 'chieftain' || e.kind === 'banditCaptain' || e.kind === 'thornWarden' ? shieldNumbers(e).telegraphMs : e.kind === 'knight' ? tuning.knight.telegraphMs : e.kind === 'cutter' ? tuning.cutter.telegraphMs : e.kind === 'ghoul' ? tuning.ghoul.telegraphMs : e.kind === 'bandit' ? tuning.bandit.telegraphMs : e.kind === 'thornling' ? tuning.thornling.telegraphMs : tuning.grunt.telegraphMs) / 1000));
+      return clamp01(t / ((e.kind === 'shieldbearer' || e.kind === 'mortarGuard' || e.kind === 'potlid' || e.kind === 'potlidCrew' || e.kind === 'banditGuard' || e.kind === 'barkshield' || e.kind === 'barkElder' || e.kind === 'chieftain' || e.kind === 'banditCaptain' || e.kind === 'thornWarden' ? shieldNumbers(e).telegraphMs : e.kind === 'knight' ? tuning.knight.telegraphMs : e.kind === 'cutter' ? tuning.cutter.telegraphMs : e.kind === 'ghoul' ? tuning.ghoul.telegraphMs : e.kind === 'bandit' ? tuning.bandit.telegraphMs : e.kind === 'thornling' ? tuning.thornling.telegraphMs : e.kind === 'knotling' ? tuning.knotling.telegraphMs : tuning.grunt.telegraphMs) / 1000));
     case 'aim':
       return clamp01(t / ((e.kind === 'skirmisher' ? tuning.skirmisher.aimMs : e.kind === 'slinger' ? tuning.slinger.aimMs : e.kind === 'nestSlinger' ? tuning.nestSlinger.aimMs : e.kind === 'cultist' ? tuning.cultist.aimMs : e.kind === 'banditArcher' ? tuning.banditArcher.aimMs : e.kind === 'briarSpitter' ? tuning.briarSpitter.aimMs : e.kind === 'grubnose' ? tuning.grubnose.aimMs : tuning.archer.aimMs) / 1000));
     case 'slamWindup':
@@ -2022,12 +2222,14 @@ export function windupProgress(e: EnemyState): number {
       if (e.kind === 'king') return clamp01(t / (tuning.king.circlesChannelMs / 1000));
       if (e.kind === 'chanter') return clamp01(t / (tuning.chanter.rebuildMs / 1000));
       if (e.kind === 'crownbearer') return clamp01(t / (tuning.crownbearer.channelMs / 1000));
+      if (e.kind === 'stoneSinger') return clamp01(t / (tuning.stoneSinger.channelMs / 1000));
       if (e.kind === 'cantor') return clamp01(t / (tuning.cantor.chantMs / 1000));
       if (e.kind === 'shaman') return clamp01(t / (tuning.shaman.channelMs / 1000));
       if (e.kind === 'hedgeWitch') return clamp01(t / (tuning.hedgeWitch.channelMs / 1000));
       if (e.kind === 'rootedCultist') return clamp01(t / (tuning.rootedCultist.channelMs / 1000));
       if (e.kind === 'packLeader') return clamp01(t / (tuning.packLeader.cryMs / 1000));
       if (e.kind === 'hornblower') return clamp01(t / (tuning.hornblower.hornMs / 1000));
+      if (e.kind === 'groveSpeaker') return clamp01(t / (tuning.groveSpeaker.mendMs / 1000));
       if (e.kind === 'chieftain') return clamp01(t / (tuning.chieftain.cryMs / 1000));
       return clamp01(t / (tuning.priest.chantMs / 1000));
     case 'charge':
@@ -2046,8 +2248,36 @@ export function windupProgress(e: EnemyState): number {
 export class EnemiesView {
   readonly group = new THREE.Group();
   private views = new Map<number, EnemyView>();
+  /** Figures built ahead of their kind's arrival (`ready`), taken by the first enemy of that kind. */
+  private spares = new Map<EnemyKind, EnemyView>();
 
   constructor(private palette: Palette) {}
+
+  /**
+   * Build a figure of each kind now, for the level's warm-up to draw once (the critic, 19 Dec: the Briar Heart's
+   * view, built and first drawn on the frame it entered the snapshot, cost a 300 to 417 ms frame). The first enemy
+   * of a kind takes its spare, already built and uploaded; a spare the level no longer wants is disposed.
+   */
+  ready(kinds: readonly EnemyKind[]): THREE.Object3D[] {
+    for (const [kind, v] of this.spares) {
+      if (kinds.includes(kind)) continue;
+      v.dispose();
+      this.spares.delete(kind);
+    }
+    return kinds.map((kind) => {
+      let v = this.spares.get(kind);
+      if (!v) {
+        v = new EnemyView(kind, this.palette);
+        this.spares.set(kind, v);
+      }
+      return v.root;
+    });
+  }
+
+  /** The kinds with a figure built and waiting (`ready`). */
+  get spareKinds(): EnemyKind[] {
+    return [...this.spares.keys()];
+  }
 
   update(prev: EnemyState[], curr: EnemyState[], alpha: number, dt: number, simTime: number): void {
     const prevById = new Map(prev.map((e) => [e.id, e]));
@@ -2056,7 +2286,8 @@ export class EnemiesView {
       alive.add(e.id);
       let v = this.views.get(e.id);
       if (!v) {
-        v = new EnemyView(e.kind, this.palette);
+        v = this.spares.get(e.kind) ?? new EnemyView(e.kind, this.palette);
+        this.spares.delete(e.kind);
         this.views.set(e.id, v);
         this.group.add(v.root);
       }

@@ -11,6 +11,7 @@ import { createPlayer, stepDoors, stepFalls, stepPlayer } from './player';
 import { stepLava } from './lava';
 import { stepTraps } from './traps';
 import { stepRidges, withRidges } from './mason';
+import { stepThorns, withThorns } from './briarHeart';
 import { stepProjectiles } from './projectiles';
 import { initialRun, stepRun } from './run';
 import { idleCommand, type PlayerCommand, type SimState } from './types';
@@ -45,7 +46,9 @@ export function createSimState(level: LevelDef, playerIds: string[], world: Worl
 export function worldNow(world: World, state: SimState): World {
   const w = world.level.dungeon ? floorWorldNow(world, state) : state.run.gateClosed ? world : { ...world, colliders: world.collidersOpen };
   // The Mason's bone ridges (M3) are walls to everyone while they stand: the server, prediction, arrows.
-  return state.ridges?.length ? { ...w, colliders: withRidges(w.colliders, state) } : w;
+  const r = state.ridges?.length ? { ...w, colliders: withRidges(w.colliders, state) } : w;
+  // The Briar Heart's bramble walls (towns 6) the same.
+  return state.thorns?.length ? { ...r, colliders: withThorns(r.colliders, state) } : r;
 }
 
 /** Advance the simulation by one fixed step. Commands are keyed by player id. */
@@ -68,6 +71,7 @@ export function stepSim(state: SimState, commands: Record<string, PlayerCommand>
   if (state.groves) stepGroves(state, dt);
   if (state.trails) stepTrails(state);
   if (state.ridges) stepRidges(state);
+  if (state.thorns) stepThorns(state);
   stepEnemies(state, dt, w);
   stepProjectiles(state, dt, w.colliders, world.level.dungeon?.smashable);
   stepRun(state, dt, w);

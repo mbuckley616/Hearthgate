@@ -46,6 +46,11 @@ export interface FloorSpec {
    */
   heights?: 'gallery' | 'split';
   /**
+   * The share of its health the floor's boss wakes with (jump-ins): a jump that opens on a boss's later
+   * phase, so it can be looked at without dealing the first share. Full when absent; only a jump sets it.
+   */
+  bossHp?: number;
+  /**
    * A stretch of road (towns 3, `docs/towns.md` "The road"): built from the road kit instead of the
    * dungeon's, a winding chain from the town gate past its ambushes to a camp (the rest room), or to the
    * new town's gatehouse on the road's last stretch (`floor` of `floors`). `type`, `start` and `heights`

@@ -8,7 +8,7 @@ import { rectDistance } from '../level/setPieces';
 import { abilityReady } from './abilities';
 import { staminaReady } from './stamina';
 import { lookOf, wornMods, type GearItem, type Worn } from './catalogue';
-import { KIT_CLASS, isHenchKit, kitOf, type HenchKit } from './classes';
+import { KIT_CLASS, heroAbilities, isHenchKit, kitOf, type HenchKit } from './classes';
 import type { Loadout } from './coop';
 import { emptyMods } from './gear';
 import { isTargetable, nextRandom } from './combat';
@@ -225,12 +225,17 @@ function offLava(cmd: PlayerCommand, h: PlayerState, lava: LavaRoom): void {
   const r = tuning.movement.radius;
   if (h.grounded && lavaAt(lava.strips, h.x, h.y, h.z)) {
     // Out by the shortest way: the nearest point on a ring round it that is clear stone in the room.
+    // In the room, a body's width inside its walls: a strip along a wall is nearer the stone past the
+    // wall than the room's own, and a henchman sent there slides along the wall in the lava (the
+    // ember-lake demo's bow, 19 Dec).
+    const i = lava.inner;
     let best: { x: number; z: number } | null = null;
     for (let ring = 1; ring <= 8 && !best; ring++)
       for (let k = 0; k < 16; k++) {
         const a = (k / 16) * Math.PI * 2;
         const x = h.x + Math.cos(a) * ring * 0.5;
         const z = h.z + Math.sin(a) * ring * 0.5;
+        if (x < i.minX + r || x > i.maxX - r || z < i.minZ + r || z > i.maxZ - r) continue;
         if (lavaDistance(lava, x, z) > r) {
           best = { x, z };
           break;
@@ -254,6 +259,46 @@ function offLava(cmd: PlayerCommand, h: PlayerState, lava: LavaRoom): void {
     for (let t = 0.25; t <= ahead + 1e-9; t += 0.25) if (lavaDistance(lava, h.x + (mx / d) * t, h.z + (mz / d) * t) < keep) return false;
     return true;
   };
+  // A blink lands at its windup's end along that tick's stick, or the way it faces without one: while
+  // one is winding up, the stick points along a line clear of lava (or the walk check below would drop
+  // it, and the blink go the way it faced, into the strip: the ember-lake demo's staff, 21 Dec).
+  if (h.mode === 'ability' && h.ability === 'blink' && !h.abilityFired) {
+    const still = Math.hypot(cmd.moveX, cmd.moveZ) <= 0.1;
+    const base = still ? h.yaw : Math.atan2(cmd.moveX, cmd.moveZ);
+    for (let k = 0; k < 16; k++) {
+      const a = base + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 8);
+      if (!safe(Math.sin(a), Math.cos(a), tuning.abilities.blinkDistance)) continue;
+      if (k > 0 || still) {
+        cmd.moveX = Math.sin(a);
+        cmd.moveZ = Math.cos(a);
+      }
+      return;
+    }
+    return;
+  }
+  // A leap is a roll by another name: the bow's backflip off its aim, a charge along it. One that would
+  // land in the lava is not pressed (the ember-lake demo's bow backflipped into the strip by the wall).
+  for (const slot of [0, 1] as const) {
+    if (!(slot === 0 ? cmd.ability1 : cmd.ability2)) continue;
+    const kind = heroAbilities(h)[slot];
+    const a = tuning.abilities;
+    // A blink goes along the stick, or the way it faces without one (`stepAbility`), and a wall can
+    // stop it anywhere short, so one with lava anywhere on its line is not pressed: the ember-lake
+    // demo's staff blinked 7 m into the strip twice in one fight (the critic, 21 Dec).
+    if (kind === 'blink') {
+      const still = Math.hypot(cmd.moveX, cmd.moveZ) <= 0.1;
+      if (!safe(still ? Math.sin(h.yaw) : cmd.moveX, still ? Math.cos(h.yaw) : cmd.moveZ, a.blinkDistance)) {
+        if (slot === 0) cmd.ability1 = false;
+        else cmd.ability2 = false;
+      }
+      continue;
+    }
+    const leap = kind === 'disengage' ? -a.disengageDistance : kind === 'charge' ? a.chargeDistance : 0;
+    if (leap && !safe(Math.sign(leap) * cmd.aimX, Math.sign(leap) * cmd.aimZ, Math.abs(leap))) {
+      if (slot === 0) cmd.ability1 = false;
+      else cmd.ability2 = false;
+    }
+  }
   if (cmd.dodge && !safe(cmd.moveX, cmd.moveZ, tuning.dodge.distance)) {
     cmd.dodge = false;
     cmd.block = true;

@@ -1059,6 +1059,8 @@ export const tuning = {
    */
   rooted: {
     durationS: 1.5,
+    /** The Briar Heart's Rootbreaker Boots (`docs/bosses.md` 2.6): the share of a root their wearer is held. */
+    rootbreakerScale: 0.5,
   },
 
   chill: {
@@ -1795,6 +1797,37 @@ export const tuning = {
     spawnMs: 850,
     deathMs: 1900,
     knockbackTaken: 0.3,
+  },
+
+  /**
+   * A Grove Speaker (towns 6, the Druid Ruins' leader; Michael's A on what it does, 14 Dec): a leader
+   * of its own in place of the Priest's raise, since nothing in the Ruins is bones. It keeps behind
+   * its folk as the Priest does, and with one of them wounded below `mendBelow` within `mendRange`
+   * channels over the most wounded (a circle at its feet, `mendMs`) and, unless struck, heals it
+   * `mendFraction` of its health in a green glow. Any hit breaks the channel, so it stays the one to
+   * reach first. A Druid Ruins room's Bone Priests are Grove Speakers (`ROOM_KINDS`).
+   */
+  groveSpeaker: {
+    maxHp: 60,
+    maxPoise: 5,
+    radius: 0.4,
+    height: 1.75,
+    moveSpeed: 2.7,
+    turnRateDeg: 260,
+    keepDistance: 8,
+    mendRange: 8,
+    /** Only a folk below this share of its health is worth a mend. */
+    mendBelow: 0.8,
+    mendFraction: 0.35,
+    /** From the circle on its ally to the mend. */
+    mendMs: 1400,
+    /** Between one mend and the next (its cooldown). */
+    mendEveryMs: 9000,
+    recoveryMs: 700,
+    brokenMs: 1100,
+    spawnMs: 750,
+    deathMs: 1600,
+    knockbackTaken: 1.1,
   },
 
   /**
@@ -2679,6 +2712,205 @@ export const tuning = {
   },
 
   /**
+   * The Briar Heart (towns 6, the Druid Ruins' boss; Michael's A, 14 Dec, `docs/bosses.md` 2.6): the
+   * heart of the grove's oldest oak, rooted at its hall's centre, never moving until its last phase.
+   * Its bark is closed and takes `barkTaken` of every hit, except for `barkOpenMs` after the third of a
+   * Thorn lash string, when it takes `barkOpenTaken`: melee stands in front to punish the opening.
+   * The lash: `lashSteps` edge cones at the hero in front, blockable, no rim (the tank's string).
+   */
+  briarHeart: {
+    maxHp: 2400,
+    maxPoise: 60,
+    radius: 1.1,
+    height: 3.6,
+    moveSpeed: 0,
+    turnRateDeg: 70,
+    /** Its turn while a lash winds up: slow, so a step round it is a way out. */
+    windupTurnRateDeg: 30,
+    barkTaken: 0.4,
+    barkOpenTaken: 1.5,
+    barkOpenMs: 1500,
+    /** The Thorn lash: `lashSteps` cones, the first wound up `lashTelegraphMs`, each next after `lashNextMs`. */
+    lashRange: 4.2,
+    lashReach: 4.6,
+    lashArcDeg: 80,
+    lashSteps: 3,
+    lashTelegraphMs: 850,
+    lashNextMs: 500,
+    lashActiveMs: 180,
+    lashDamage: 16,
+    lashPush: 1.5,
+    lashRecoveryMs: 900,
+    /**
+     * The Root ring: a violet circle at its feet for `ringTelegraphMs`, then a wave rolling out along
+     * the floor at `ringSpeed` to `ringRadius`; low, so a jump clears it, and a hero it reaches on the
+     * ground is Rooted (`rootHero`) and takes `ringDamage`. The first `ringFirstMs` into the fight, then
+     * every `ringEveryMs`.
+     */
+    ringRadius: 10,
+    ringSpeed: 6,
+    /** How deep the rolling front is: a hero this far behind it has been passed. */
+    ringBand: 1,
+    ringTelegraphMs: 900,
+    ringDamage: 8,
+    ringFirstMs: 4000,
+    ringEveryMs: 9000,
+    ringRecoveryMs: 600,
+    /**
+     * Phase 2's bramble wall: once a Root ring has rolled out, a ring of thorns stands where it stopped
+     * for `thornLifeMs`, posts of `thornPostRadius` every `thornSpacingM` round it, `thornHeightM` tall
+     * (over a jump and a double jump), open in `thornGaps` gaps `thornGapM` wide at random angles, so a
+     * hero who jumped the ring must still pick a gap. A hero who touches it takes `thornDamage` (blunt),
+     * once a wall.
+     */
+    thornLifeMs: 4000,
+    thornPostRadius: 0.5,
+    thornSpacingM: 1,
+    thornHeightM: 2.2,
+    thornGaps: 3,
+    thornGapM: 3,
+    thornDamage: 6,
+    /**
+     * The seed volley (the Briar Spitter's lob, grown): three pods at the two heroes farthest from it,
+     * at least `seedMinRange` off, yellow circles of `seedRadius` for `seedAimMs` that land (pierce,
+     * from above: a dodge out, not a jump) after the lag grace. A lone hero takes all three, a spread
+     * `seedSpread` apart across the line from the Heart. At most every `seedEveryMs`.
+     */
+    seedMinRange: 6,
+    seedRange: 22,
+    seedRadius: 1.4,
+    seedSpread: 2.4,
+    seedAimMs: 1000,
+    seedDamage: 12,
+    seedEveryMs: 5000,
+    seedRecoveryMs: 700,
+    /** Between one string and the next (its cooldown). */
+    cooldownMs: 2200,
+    /**
+     * Phase 2, the stones wake (`docs/bosses.md` 2.6): at `phase2At` of its health it roars for
+     * `roarMs` and raises its adds, one of each weakness up to the heroes there (a solo hero one, a duo
+     * two), `addRadius` out: a Stone-singer first. While any Stone-singer channels it mends
+     * `mendPerS` of its health a second and its bark does not open.
+     */
+    phase2At: 0.6,
+    roarMs: 1400,
+    addRadius: 9,
+    mendPerS: 0.01,
+    /** How many Thornlings its knot is (the third add, for a trio). */
+    knot: 3,
+    /**
+     * Phase 3, uprooted: at `phase3At` of its health it roars for `uprootMs` as it tears itself out of
+     * the floor, then walks on its roots at `uprootedSpeed` (slower than a Mossback Treant) to the hero
+     * it means, lashing in reach. The stones go dark: no more mending, no bramble walls, and the
+     * Stone-singers flee. Its Root ring comes every `uprootedRingEveryMs` from wherever it stands.
+     */
+    phase3At: 0.3,
+    uprootMs: 1600,
+    uprootedSpeed: 1.4,
+    uprootedRingEveryMs: 12000,
+    /**
+     * Uprooted, on its way: with a hero within `stompRadius` it stamps its roots, a red circle at its
+     * feet for `stompTelegraphMs` that lands low (blunt, blockable; a jump clears it) for `stompDamage`,
+     * at most every `stompEveryMs`, and its bark stands open after it as after a lash string. Its lash
+     * string's last lash gains the orange rim: heavy, it breaks a guard (dodge, do not block).
+     */
+    stompRadius: 3.2,
+    stompTelegraphMs: 800,
+    stompDamage: 20,
+    stompEveryMs: 5000,
+    stompRecoveryMs: 700,
+    spawnMs: 1200,
+    deathMs: 2600,
+    knockbackTaken: 0,
+  },
+
+  /**
+   * A knot Thornling (towns 6, the Briar Heart's phase 2 add; `docs/bosses.md` 2.6): the Thornling knot
+   * comes `briarHeart.knot` at a time, quicker than the Ruins' own and on the Skeleton Warrior's brain.
+   * The blade's job, as the Barrow Skirmisher is: any melee blow that lands staggers one. They run at the
+   * archer first while one stands.
+   */
+  knotling: {
+    maxHp: 40,
+    maxPoise: 3,
+    radius: 0.36,
+    height: 1.2,
+    moveSpeed: 5.2,
+    turnRateDeg: 540,
+    windupTurnRateDeg: 150,
+    holdDistance: 3.2,
+    attackRange: 1.5,
+    maxAttackers: 3,
+    telegraphMs: 440,
+    slashActiveMs: 120,
+    betweenSlashesMs: 240,
+    recoveryMs: 560,
+    attackCooldownMs: 760,
+    damage: 6,
+    reach: 1.8,
+    arcDeg: 110,
+    spawnMs: 650,
+    deathMs: 1300,
+    /** Fodder's group numbers, unread: the Heart raises its knot, no room composes one. */
+    groupMin: 3,
+    groupMax: 3,
+    respawnDelayMs: 2500,
+    knockbackTaken: 1.35,
+  },
+
+  /**
+   * A Bark Elder (towns 6, the Briar Heart's phase 2 add; `docs/bosses.md` 2.6): a Barkshield grown old,
+   * plated in bark, on the Shieldbearer's brain. Armoured (a blade does little, a staff full: the mage's
+   * job), it walks at the mage first while one stands, as the Pot-lid Crew does: slower and heavier than
+   * a Barkshield, its slab as broad, harder to shove.
+   */
+  barkElder: {
+    maxHp: 170,
+    maxPoise: 18,
+    radius: 0.55,
+    height: 1.95,
+    moveSpeed: 2,
+    turnRateDeg: 110,
+    windupTurnRateDeg: 40,
+    attackRange: 2,
+    telegraphMs: 820,
+    bashReach: 2.8,
+    bashArcDeg: 46,
+    bashDamage: 16,
+    bashPush: 2.6,
+    bashActiveMs: 170,
+    recoveryMs: 1000,
+    attackCooldownMs: 1700,
+    guardArcDeg: 150,
+    guardBreakMs: 3000,
+    spawnMs: 900,
+    deathMs: 1800,
+    knockbackTaken: 0.3,
+  },
+
+  /**
+   * A Stone-singer (towns 6, the Briar Heart's phase 2 add; `docs/bosses.md` 2.6): the Grove Speaker's
+   * figure, warded (arrows 1.5x, spells turned aside): the archer's job. It keeps `keepDistance` from
+   * the heroes and, while its Heart stands, channels a violet circle at its own feet for `channelMs`,
+   * then rests `cooldownMs`. While it channels the Heart mends and its bark stays shut. Any hit that
+   * lands breaks the channel.
+   */
+  stoneSinger: {
+    maxHp: 90,
+    maxPoise: 10,
+    radius: 0.4,
+    height: 1.8,
+    moveSpeed: 2.8,
+    turnRateDeg: 240,
+    keepDistance: 9,
+    channelMs: 6000,
+    cooldownMs: 2500,
+    spawnMs: 900,
+    deathMs: 1600,
+    knockbackTaken: 1,
+  },
+
+  /**
    * The Ossuary Mason (M1; `docs/bosses.md` 2.2): a hulking skeleton with a maul that ends Emberhall.
    * Tanky by rule, not by health: while any of its `wardstones` stand it is Bound and takes
    * `boundTaken` of every hit, so the party's damage goes into the stones first. Phase 1: the maul
@@ -3238,6 +3470,11 @@ export const tuning = {
      */
     graveSilverPerRoom: 1,
     bossGraveSilver: 6,
+    /**
+     * The handful of heartwood in the Briar Heart's chest (towns 6, bosses.md 2.6): its hall pays this,
+     * at the floor's depth and difficulty bonus, in place of the boss's grave silver.
+     */
+    bossHeartwood: 6,
     /**
      * Bank on reaching a rest room, as P1 did. Off since Michael's 31 Oct A: finds, coin, lumber,
      * stone and the henchmen's XP stay carried from floor to floor and bank only when the gold ring
@@ -4689,6 +4926,7 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'chill.slow': [0, 0.9, 0.01],
   'chill.durationS': [0, 10, 0.1],
   'rooted.durationS': [0, 6, 0.1],
+  'rooted.rootbreakerScale': [0, 1, 0.05],
   'traps.spikeCycleS': [1.5, 8, 0.1],
   'traps.spikeWarnS': [0.3, 3, 0.05],
   'traps.spikeUpS': [0.2, 3, 0.05],
@@ -5081,6 +5319,45 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'gravehand.cooldownMs': [0, 5000, 50],
   'mason.maxHp': [100, 10000, 50],
   'mason.boundTaken': [0, 1, 0.05],
+  'briarHeart.maxHp': [200, 8000, 50],
+  'briarHeart.barkTaken': [0, 1, 0.05],
+  'briarHeart.barkOpenTaken': [1, 3, 0.05],
+  'briarHeart.barkOpenMs': [0, 5000, 50],
+  'briarHeart.lashTelegraphMs': [200, 2500, 10],
+  'briarHeart.lashNextMs': [100, 1500, 10],
+  'briarHeart.lashDamage': [0, 80, 1],
+  'briarHeart.lashArcDeg': [20, 200, 5],
+  'briarHeart.cooldownMs': [500, 10000, 100],
+  'briarHeart.ringRadius': [2, 25, 0.5],
+  'briarHeart.ringSpeed': [1, 20, 0.25],
+  'briarHeart.ringTelegraphMs': [200, 3000, 50],
+  'briarHeart.ringDamage': [0, 60, 1],
+  'briarHeart.ringEveryMs': [1000, 30000, 250],
+  'briarHeart.phase3At': [0, 1, 0.05],
+  'briarHeart.uprootedSpeed': [0, 5, 0.1],
+  'briarHeart.uprootedRingEveryMs': [1000, 30000, 250],
+  'briarHeart.stompRadius': [1, 8, 0.1],
+  'briarHeart.stompTelegraphMs': [200, 2500, 10],
+  'briarHeart.stompDamage': [0, 80, 1],
+  'briarHeart.stompEveryMs': [1000, 20000, 250],
+  'briarHeart.thornLifeMs': [0, 12000, 250],
+  'briarHeart.thornGaps': [1, 6, 1],
+  'briarHeart.thornGapM': [1.5, 8, 0.25],
+  'briarHeart.thornDamage': [0, 40, 1],
+  'briarHeart.seedRadius': [0.5, 4, 0.1],
+  'briarHeart.seedAimMs': [200, 3000, 50],
+  'briarHeart.seedDamage': [0, 60, 1],
+  'briarHeart.seedEveryMs': [1000, 30000, 250],
+  'briarHeart.phase2At': [0, 1, 0.05],
+  'briarHeart.mendPerS': [0, 0.05, 0.0025],
+  'briarHeart.knot': [1, 6, 1],
+  'knotling.maxHp': [10, 300, 5],
+  'knotling.moveSpeed': [1, 10, 0.1],
+  'barkElder.maxHp': [20, 1000, 10],
+  'barkElder.bashDamage': [0, 60, 1],
+  'stoneSinger.maxHp': [20, 1000, 10],
+  'stoneSinger.channelMs': [500, 15000, 100],
+  'stoneSinger.cooldownMs': [0, 10000, 100],
   'mason.wardstones': [0, 6, 1],
   'mason.stringTelegraphMs': [300, 3000, 50],
   'mason.stringNextMs': [100, 2000, 50],
@@ -5264,6 +5541,12 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'rootedCultist.channelMs': [200, 5000, 50],
   'rootedCultist.circleRadius': [0.5, 5, 0.1],
   'rootedCultist.cooldownMs': [500, 15000, 100],
+  'groveSpeaker.maxHp': [10, 500, 2],
+  'groveSpeaker.mendRange': [2, 30, 0.5],
+  'groveSpeaker.mendBelow': [0.1, 1, 0.05],
+  'groveSpeaker.mendFraction': [0, 1, 0.05],
+  'groveSpeaker.mendMs': [100, 5000, 50],
+  'groveSpeaker.mendEveryMs': [1000, 30000, 250],
   'hornblower.maxHp': [10, 500, 2],
   'hornblower.rallyRange': [2, 30, 0.5],
   'hornblower.hornMs': [100, 4000, 50],
@@ -5406,6 +5689,7 @@ export const tuningRanges: Record<string, [number, number, number]> = {
   'village.alchemistPotencyPerTier': [0, 0.5, 0.01],
   'village.alchemistBeltEvery': [1, 4, 1],
   'loop.bossGraveSilver': [0, 60, 1],
+  'loop.bossHeartwood': [0, 60, 1],
   'loop.bossDropsMax': [1, 5, 1],
   'loop.bossDropMinTier': [1, 5, 1],
   'loop.homeRingDelayS': [0, 30, 1],
@@ -5849,7 +6133,7 @@ export function abilityTiming(kind: AbilityKind): { windup: number; active: numb
   return { windup: ms('WindupMs'), active, recovery: ms('RecoveryMs'), cooldown: ms('CooldownMs') };
 }
 
-export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher' | 'banditGuard' | 'banditCaptain' | 'hedgeWitch' | 'hornblower' | 'thornling' | 'briarSpitter' | 'barkshield' | 'tuskedBoar' | 'rootedCultist' | 'mossbackTreant' | 'thornWarden';
+export type EnemyKind = 'grunt' | 'archer' | 'brute' | 'warden' | 'shieldbearer' | 'hound' | 'priest' | 'knight' | 'wraith' | 'king' | 'gravehand' | 'ironRing' | 'silverRing' | 'boneRing' | 'mason' | 'wardstone' | 'mortarGuard' | 'chanter' | 'crownbearer' | 'cantor' | 'skirmisher' | 'cutter' | 'slinger' | 'potlid' | 'warPig' | 'shaman' | 'ogre' | 'packLeader' | 'chieftain' | 'grubnose' | 'nestSlinger' | 'potlidCrew' | 'lootPile' | 'ghoul' | 'cultist' | 'rats' | 'wolf' | 'bandit' | 'banditArcher' | 'banditGuard' | 'banditCaptain' | 'hedgeWitch' | 'hornblower' | 'thornling' | 'briarSpitter' | 'barkshield' | 'tuskedBoar' | 'rootedCultist' | 'mossbackTreant' | 'thornWarden' | 'groveSpeaker' | 'briarHeart' | 'stoneSinger' | 'barkElder' | 'knotling';
 
 /** Stats every enemy kind has, read from its tuning section. */
 export interface EnemyStats {

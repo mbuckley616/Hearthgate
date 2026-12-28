@@ -92,6 +92,26 @@ describe('henchmen and lava (Michael, 7 Dec: "They should actively avoid it")', 
     expect(lavaAt(level.dungeon!.lava, h.x, h.y, h.z)).toBeNull();
   });
 
+  it('walks out of a strip along a wall the room’s way, not toward the stone past the wall (the ember-lake demo, 19 Dec)', () => {
+    const level = floorLevel(jumpSpec('ember-lake'));
+    const lake = level.dungeon!.emberLake!;
+    const room = level.dungeon!.pieces[lake.piece].inner;
+    // Where the bow's backflip put it: in the strip along the north wall, the wall nearer than the room's stone.
+    const at = { x: 5.2, z: room.maxZ - 0.4 };
+    expect(lavaAt(lake.lava, at.x, lake.lava[0].y, at.z)).not.toBeNull();
+    const middle = { x: (room.minX + room.maxX) / 2, z: (room.minZ + room.maxZ) / 2 };
+    const { host, h } = inRoom(level, at, middle);
+    let inLava = 0;
+    for (let i = 0; i < 60 * 3; i++) {
+      host.tick();
+      if (lavaAt(lake.lava, h.x, h.y, h.z) && h.grounded) inLava++;
+    }
+    // Out in about a second (it was four, sliding along the wall, and the burn took it down).
+    expect(inLava).toBeLessThan(75);
+    expect(lavaAt(lake.lava, h.x, h.y, h.z)).toBeNull();
+    expect(h.mode).not.toBe('down');
+  });
+
   it('keeps to the ember lake’s causeway, following its hero from a doorway to the middle and back', () => {
     const level = floorLevel(jumpSpec('ember-lake'));
     const lake = level.dungeon!.emberLake!;

@@ -8,7 +8,7 @@ import type { EnemyState, PlayerState, SimState } from './types';
  * Nov): each boss has a list of two or three pieces, each answering one of its jobs, and a hero is
  * offered the piece of the job they did most in that fight. So a specialist farms gear for their
  * specialty. Each boss's list comes with its line (W1, K1, H3, M3): the Gravehand's (H3), the Warden's (W1), the King's (K1) and the
- * Ossuary Mason's (M3) are in.
+ * Ossuary Mason's (M3) are in, Chief Grubnose's (G3b) and the Briar Heart's (towns 6).
  *
  * The jobs (1.1, 1.6): `tank` takes the boss's close string on a guard, `armoured` and `warded` are
  * damage to those adds (1.3), and `boss` is damage to the boss itself, the job a bane answers.
@@ -67,6 +67,16 @@ export const SIGNATURES: Partial<Record<EnemyKind, readonly SignaturePiece[]>> =
     { job: 'tank', id: 'studded-buckler', name: 'Pot-lid Shield', signature: { resist: 'blunt' } },
     { job: 'warded', id: 'wool-gloves', name: 'Slingshot Bracer', signature: { goblinArrows: true } },
     { job: 'boss', id: 'copper-amulet', name: "Grubnose's Horn", signature: { hornCharges: true } },
+  ],
+  // The Briar Heart (towns 6; 2.6): for the tank who took its Thorn lashes, a tower against edge (a
+  // steel kiteshield: the catalogue has no tower shape and no wooden shield); for the mage who broke
+  // the Bark Elder's plate, boots a root lets go of in half the time (the twist's own answer); and for
+  // the archer who broke the Stone-singers' channel, the Pruning Bow, heartwood, a bane to the Heart
+  // and every Ruins kind.
+  briarHeart: [
+    { job: 'tank', id: 'steel-kiteshield', name: 'Heartwood Tower', signature: { resist: 'edge' } },
+    { job: 'armoured', id: 'leather-boots', name: 'Rootbreaker Boots', signature: { rootBreak: true } },
+    { job: 'warded', id: 'heartwood-shortbow', name: 'Pruning Bow', signature: { bane: 'briarHeart' } },
   ],
 };
 

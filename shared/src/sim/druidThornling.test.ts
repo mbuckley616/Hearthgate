@@ -45,8 +45,8 @@ describe('the Thornling (towns 6)', () => {
     expect(roomKindIn('grunt', 'druidRuins')).toBe('thornling');
     expect(roomKindIn('grunt', 'hauntedCrypt')).toBe('grunt');
     expect(roomKindIn('grunt', 'goblinWarrens')).toBe('cutter');
-    // The rest of the Ruins' roster is not built yet: the Crypt's kinds stand in.
-    expect(roomKindIn('priest', 'druidRuins')).toBe('priest');
+    // Every role has its Ruins kind now (towns 6): the Grove Speaker leads in the Priest's place.
+    expect(roomKindIn('priest', 'druidRuins')).toBe('groveSpeaker');
     // Quick and light: under the skeleton it stands in for, and lighter than the Warrens' cutter.
     expect(tuning.thornling.maxHp).toBeLessThan(tuning.cutter.maxHp);
     expect(tuning.thornling.maxPoise).toBeLessThan(tuning.cutter.maxPoise);

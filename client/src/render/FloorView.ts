@@ -490,6 +490,11 @@ export class FloorView {
     for (const v of this.vaults) v.mesh.visible = eye.y < v.below;
   }
 
+  /** Every material the occluder fade turns transparent, for the level's warm-up to ready faded (`WarmExtras`). */
+  fadeMaterials(): THREE.Material[] {
+    return [...new Set([...this.faders.values()].flatMap((f) => f.materials))];
+  }
+
   update(dt: number, time: number, occluders: ReadonlySet<string>, _gateClosed = false): void {
     // Gates drop fast and rise slowly, and vanish once up: the walls are lower than a raised portcullis.
     for (const [room, gates] of this.gates) {

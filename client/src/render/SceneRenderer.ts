@@ -25,6 +25,63 @@ const PRIME_CHUNK_MAX = 256;
 
 type Drawable = THREE.Object3D & { isMesh?: boolean; isSprite?: boolean; isPoints?: boolean; isLine?: boolean };
 
+/**
+ * What a level's warm-up also readies beyond the scene as built (the critic, 16 Dec: in the Briar Heart's hall
+ * the page took a 233 to 450 ms frame each time a fight drew a program the warm-up had not: a wall faded to
+ * glass behind the hero, a crate's spray of stone). `extras` are objects the fight adds later, drawn in the
+ * warm-up and taken out of the scene after it (never disposed: their materials keep the programs);
+ * `faded` are materials a view turns transparent mid-fight, readied in that state too.
+ */
+export interface WarmExtras {
+  extras?: readonly THREE.Object3D[];
+  faded?: readonly THREE.Material[];
+}
+
+/** Turn each material to the faded state a view's occluder fade puts it in; the returned call puts them back. */
+function fadeFor(materials: readonly THREE.Material[]): () => void {
+  const was = materials.map((m) => [m.transparent, m.depthWrite] as const);
+  const set = (m: THREE.Material, transparent: boolean, depthWrite: boolean): void => {
+    if (m.transparent === transparent && m.depthWrite === depthWrite) return;
+    m.transparent = transparent;
+    m.depthWrite = depthWrite;
+    m.needsUpdate = true;
+  };
+  materials.forEach((m) => set(m, true, false));
+  return () => materials.forEach((m, i) => set(m, was[i][0], was[i][1]));
+}
+
+/**
+ * Show every hidden drawn object among `objects` (and whatever hides it above), keeping the lights the scene
+ * lit as they were, so the light count every program is compiled for stays the frames' own; the returned call
+ * hides them again. A view builds what it shows later hidden (an enemy's frost shell: the critic, 16 Dec, a
+ * 300 ms frame at the first freeze), and three compiles and draws only what is shown.
+ */
+function revealHidden(scene: THREE.Scene, objects: Iterable<THREE.Object3D>): () => void {
+  const lit = new Set<THREE.Object3D>();
+  scene.traverseVisible((o) => {
+    if ((o as THREE.Light).isLight) lit.add(o);
+  });
+  const shown: THREE.Object3D[] = [];
+  for (const o of objects) {
+    for (let q: THREE.Object3D | null = o; q && q !== scene; q = q.parent) {
+      if (q.visible) continue;
+      q.visible = true;
+      shown.push(q);
+    }
+  }
+  const dark: THREE.Object3D[] = [];
+  if (shown.length > 0) {
+    scene.traverseVisible((o) => {
+      if ((o as THREE.Light).isLight && !lit.has(o)) dark.push(o);
+    });
+    for (const o of dark) o.visible = false;
+  }
+  return () => {
+    for (const o of dark) o.visible = true;
+    for (const o of shown) o.visible = false;
+  };
+}
+
 /** The program three made for a material in `compile`, if any; three keeps it in its own properties. */
 function programOf(r: THREE.WebGLRenderer, m: THREE.Material): { isReady(): boolean; getUniforms(): unknown } | undefined {
   return (r.properties.get(m) as { currentProgram?: { isReady(): boolean; getUniforms(): unknown } } | undefined)?.currentProgram;
@@ -167,19 +224,44 @@ export class SceneRenderer {
    * last picture until they are all ready. Compiled against the composer's buffer, as the RenderPass draws,
    * so the programs are the ones the frame asks for.
    */
-  warm(camera: THREE.Camera): void {
+  warm(camera: THREE.Camera, more: WarmExtras = {}): void {
     const r = this.renderer;
     const was = r.getRenderTarget();
     this.syncLook();
+    this.takeRehearsal();
+    const extras = more.extras ?? [];
+    const faded = (more.faded ?? []).filter((m) => !m.transparent);
+    if (extras.length > 0) {
+      this.rehearsal = new THREE.Group();
+      this.rehearsal.name = 'warm-rehearsal';
+      // Far under the floor: the first-draw tasks turn culling off, and the frames never see it there.
+      this.rehearsal.position.y = -500;
+      for (const o of extras) this.rehearsal.add(o);
+      this.scene.add(this.rehearsal);
+    }
     r.setRenderTarget(this.composer.readBuffer);
     let materials: Set<THREE.Material>;
+    const unhide = revealHidden(this.scene, this.drawables());
     try {
       materials = r.compile(this.scene, camera);
+      // A material keeps every program it was compiled with, so turning back to opaque costs nothing, and
+      // fading mid-fight finds its program ready.
+      if (faded.length > 0) {
+        const unfade = fadeFor(faded);
+        try {
+          for (const m of r.compile(this.scene, camera)) materials.add(m);
+        } finally {
+          unfade();
+        }
+      }
     } catch {
+      this.takeRehearsal();
       return;
     } finally {
+      unhide();
       r.setRenderTarget(was);
     }
+    this.fadedToPrime = faded;
     const pending = [...materials];
     this.warming = pending;
     this.priming = false;
@@ -234,7 +316,12 @@ export class SceneRenderer {
   private prime(camera: THREE.Camera, pending: THREE.Material[]): void {
     const r = this.renderer;
     const target = this.composer.readBuffer;
-    const all = this.drawables();
+    const plain = this.drawables();
+    // Then once more for what a view fades mid-fight, faded: only the objects that wear those materials.
+    const faded = this.fadedToPrime;
+    const fadedSet = new Set<THREE.Material>(faded);
+    const wearers = faded.length === 0 ? [] : plain.filter((o) => ([] as THREE.Material[]).concat((o as THREE.Mesh).material ?? []).some((m) => fadedSet.has(m)));
+    const all = [...plain, ...wearers];
     let next = 0;
     let chunk = 4;
     const task = (): void => {
@@ -243,26 +330,33 @@ export class SceneRenderer {
       const objects = this.drawables();
       const shown = objects.map((o) => o.visible);
       const culled = objects.map((o) => o.frustumCulled);
-      const end = Math.min(all.length, next + chunk);
+      // A chunk never straddles the plain sweep and the faded one.
+      const end = next < plain.length ? Math.min(plain.length, next + chunk) : Math.min(all.length, next + chunk);
       const inChunk = new Set(all.slice(next, end));
       const was = r.getRenderTarget();
+      const unfade = next >= plain.length ? fadeFor(faded) : null;
+      let unhide: (() => void) | null = null;
       try {
         for (const o of objects) {
           if (inChunk.has(o)) o.frustumCulled = false;
           else o.visible = false;
         }
+        unhide = revealHidden(this.scene, inChunk);
         r.setRenderTarget(target);
         r.render(this.scene, camera);
         this.finishGpu();
       } catch {
         // A lost context draws nothing; the frames take over.
         this.priming = false;
+        this.takeRehearsal();
         return;
       } finally {
+        unhide?.();
         objects.forEach((o, i) => {
           o.visible = shown[i];
           o.frustumCulled = culled[i];
         });
+        unfade?.();
         r.setRenderTarget(was);
       }
       next = end;
@@ -283,25 +377,48 @@ export class SceneRenderer {
       try {
         const p = list[pass];
         const read = this.composer.readBuffer;
-        const write = this.composer.writeBuffer;
         const toScreen = p.renderToScreen;
+        // The pass that draws to the screen is drawn into a target three takes for the screen (the critic,
+        // 16 Dec: its screen program, sRGB and tone-mapped, compiled on the first real frame, up to 450 ms).
+        const write = toScreen ? this.screenTwin() : this.composer.writeBuffer;
         p.renderToScreen = false;
         p.render(r, write, read, 0, false);
         p.renderToScreen = toScreen;
         this.finishGpu();
       } catch {
         this.priming = false;
+        this.takeRehearsal();
         return;
       } finally {
         r.setRenderTarget(was);
       }
       pass++;
       if (pass < list.length) setTimeout(passes, 0);
-      else this.priming = false;
+      else {
+        this.priming = false;
+        this.takeRehearsal();
+      }
     };
     // Still warming while the first draws run: `render` holds the canvas until the last chunk is in.
     this.priming = true;
     setTimeout(task, 0);
+  }
+
+  private twin: THREE.WebGLRenderTarget | null = null;
+
+  /**
+   * A one-pixel target three compiles for as it does the canvas: it reads the output colour space and tone
+   * mapping from an XR target's texture as it does from the screen, so a pass drawn into it asks for the
+   * canvas's own program without drawing on the canvas, which is holding its picture.
+   */
+  private screenTwin(): THREE.WebGLRenderTarget {
+    const r = this.renderer;
+    if (!this.twin || this.twin.texture.colorSpace !== r.outputColorSpace) {
+      this.twin?.dispose();
+      this.twin = new THREE.WebGLRenderTarget(1, 1, { colorSpace: r.outputColorSpace as THREE.ColorSpace });
+      (this.twin as THREE.WebGLRenderTarget & { isXRRenderTarget: boolean }).isXRRenderTarget = true;
+    }
+    return this.twin;
   }
 
   /** A one-pixel byte target `finishGpu` reads: the composer's buffers are half floats, which three will not read back. */
@@ -321,6 +438,19 @@ export class SceneRenderer {
   /** How many programs three held when the last `warm` finished (`tests/warm-programs.e2e.ts`: a frame after it makes almost none). */
   warmedPrograms = -1;
 
+  /** The objects `warm` was given to draw beyond the scene, while it draws them (`WarmExtras`). */
+  private rehearsal: THREE.Group | null = null;
+  /** The materials `warm` readies faded as well (`WarmExtras`). */
+  private fadedToPrime: readonly THREE.Material[] = [];
+
+  /** Take the warm-up's extra objects out of the scene. Never disposed: they share their materials with what the fight draws. */
+  private takeRehearsal(): void {
+    if (!this.rehearsal) return;
+    this.scene.remove(this.rehearsal);
+    this.rehearsal.clear();
+    this.rehearsal = null;
+  }
+
   /** Whether the canvas is holding its last picture while a level's programs link and its first draws run. */
   get warmingUp(): boolean {
     // A lost context never links; past the cap the frame draws, compiling what is left as it always did.
@@ -328,6 +458,7 @@ export class SceneRenderer {
     if (busy && performance.now() - this.warmingSince > WARM_CAP_MS) {
       this.warming = [];
       this.priming = false;
+      this.takeRehearsal();
       return false;
     }
     return busy;

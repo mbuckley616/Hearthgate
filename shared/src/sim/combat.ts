@@ -1,11 +1,12 @@
 import { noteBossHit } from './attention';
 import { handAloft, hitOnGrip, palmResting, releaseGrip } from './gravehand';
 import { boundMult } from './mason';
+import { barkMult } from './briarHeart';
 import { abilityTiming, enemyStats, STYLES, tuning, type Style, type WeaponFamily } from '../config/tuning';
 import { heroLevel, heroXp, levelFor, xpForLevel } from './gear';
 import { damageTakenMult, familyOf, focused } from './talents';
 import type { Combo, DamageType, EnemyState, HeroHit, PlayerState, SimState } from './types';
-import { ADD_WEAKNESS, GOBLINS, eliteNumbers, roleOf } from './roles';
+import { ADD_WEAKNESS, GOBLINS, RUIN_FOLK, eliteNumbers, roleOf } from './roles';
 import { jobFor, noteJob } from './signatures';
 import { pilferOn, spillSack } from './pilfer';
 import { spendStamina } from './stamina';
@@ -89,7 +90,7 @@ const ATTACKING = new Set(['windup', 'slash1', 'between', 'slash2', 'aim', 'shoo
 
 /** Light enemies flinch and get knocked out of their attacks; brutes and the Warden only stagger. */
 function isLight(e: EnemyState): boolean {
-  return e.kind === 'grunt' || e.kind === 'archer' || e.kind === 'cutter' || e.kind === 'ghoul' || e.kind === 'bandit' || e.kind === 'thornling' || e.kind === 'briarSpitter' || e.kind === 'banditArcher' || e.kind === 'cultist' || e.kind === 'slinger' || e.kind === 'nestSlinger';
+  return e.kind === 'grunt' || e.kind === 'archer' || e.kind === 'cutter' || e.kind === 'ghoul' || e.kind === 'bandit' || e.kind === 'thornling' || e.kind === 'knotling' || e.kind === 'briarSpitter' || e.kind === 'banditArcher' || e.kind === 'cultist' || e.kind === 'slinger' || e.kind === 'nestSlinger';
 }
 
 /**
@@ -106,7 +107,7 @@ function shieldTakes(state: SimState, e: EnemyState, hit: HitSpec, hero: PlayerS
   const rushing = role === 'elite' && (e.ai === 'charge' || e.ai === 'chargeWindup');
   if (hit.style === 'staff' && !rushing) return false;
   if (e.ai === 'stagger' || e.ai === 'spawn' || e.frozen > 0 || (!rushing && (e.guardDownUntil ?? -1) > state.time)) return false;
-  const sb = e.kind === 'chieftain' ? tuning.chieftain : role === 'elite' ? eliteNumbers(e) : e.kind === 'potlid' ? tuning.potlid : e.kind === 'potlidCrew' ? tuning.potlidCrew : e.kind === 'banditGuard' ? tuning.banditGuard : e.kind === 'barkshield' ? tuning.barkshield : tuning.shieldbearer;
+  const sb = e.kind === 'chieftain' ? tuning.chieftain : role === 'elite' ? eliteNumbers(e) : e.kind === 'potlid' ? tuning.potlid : e.kind === 'potlidCrew' ? tuning.potlidCrew : e.kind === 'banditGuard' ? tuning.banditGuard : e.kind === 'barkshield' ? tuning.barkshield : e.kind === 'barkElder' ? tuning.barkElder : tuning.shieldbearer;
   // The hit's push points from the attacker through the enemy: against its facing means from the front.
   const len = Math.hypot(hit.dirX, hit.dirZ);
   if (len < 1e-6) return false;
@@ -147,13 +148,15 @@ function resists(p: PlayerState, hit: HeroHit): boolean {
 
 /**
  * A bane weapon's multiplier on its boss's kind (B6), or 1. The King's (Kingsbane, K1) is a bane to
- * his Knights too, while he is on the floor: the ones he raised and the ones that guard his hall.
+ * his Knights too, while he is on the floor: the ones he raised and the ones that guard his hall. The
+ * Briar Heart's (the Pruning Bow) is a bane to every Ruins kind, its adds and the Ruins' own, anywhere.
  */
 function baneMult(state: SimState, hero: PlayerState | undefined, e: EnemyState): number {
   const bane = hero?.mods.bane;
   if (!bane) return 1;
   const his = bane === 'king' && e.kind === 'knight' && state.enemies.some((o) => o.kind === 'king');
-  return bane === e.kind || his ? tuning.bosses.baneMult : 1;
+  const grove = bane === 'briarHeart' && RUIN_FOLK.has(e.kind);
+  return bane === e.kind || his || grove ? tuning.bosses.baneMult : 1;
 }
 
 /**
@@ -193,8 +196,10 @@ export function breakChannel(e: EnemyState, hit?: HitSpec, hero?: PlayerState): 
     return;
   }
   // A Pack Leader's war cry (E1i) is broken by any hit, as a caster's channel is.
-  if ((e.kind === 'packLeader' || e.kind === 'chieftain' || e.kind === 'hornblower') && e.ai === 'chant') {
+  // A Grove Speaker's mend (towns 6) too: so it stays the one to reach first.
+  if ((e.kind === 'packLeader' || e.kind === 'chieftain' || e.kind === 'hornblower' || e.kind === 'groveSpeaker') && e.ai === 'chant') {
     e.tele.shape = 'none';
+    e.raiseId = undefined;
     e.ai = 'recover';
     e.aiTime = 0;
     e.recoverTime = tuning[e.kind].brokenMs / 1000;
@@ -251,7 +256,8 @@ export function damageEnemy(state: SimState, e: EnemyState, hit: HitSpec): boole
   // Its palm resting on the floor after a slam is the punish window (H1).
   const resting = palmResting(e) ? tuning.gravehand.restDamageTaken : 1;
   // The Ossuary Mason (M1) is Bound while a Wardstone stands: the party's damage belongs on the stones.
-  const bound = boundMult(state, e);
+  // The Briar Heart's bark (towns 6) rides on the Mason's Bound rule's slot: a boss tanky by rule.
+  const bound = boundMult(state, e) * barkMult(state, e);
   // A Silver Ring's ward on the hand (H2) halves what reaches it.
   const warded = e.kind === 'gravehand' && state.enemies.some((o) => o.kind === 'silverRing' && o.ai === 'chant') ? tuning.gravehand.wardTaken : 1;
   const damage = bound * warded * resting * baneMult(state, hero, e) * bracerMult(hero, e, hit) * weakness * focus * riposte * backstab * hexed * marked * shadow * hit.damage * (1 + bonus) * (staggered ? 1 + c.staggerDamageBonus : 1) * (shatter ? 1 + cb.shatterDamageBonus : 1) * (uproot ? 1 + cb.rootedAreaBonus : 1);
@@ -311,8 +317,8 @@ export function damageEnemy(state: SimState, e: EnemyState, hit: HitSpec): boole
     push = 0;
   } else if (!staggered) {
     e.poise -= hit.poise * (1 + poiseBonus);
-    // A Barrow Skirmisher (W1) is the blade's job: any melee blow that lands staggers it.
-    if (e.kind === 'skirmisher' && hero && !hit.projectile && !hit.dot) e.poise = 0;
+    // A Barrow Skirmisher (W1) is the blade's job: any melee blow that lands staggers it. The Briar Heart's Thornling knot too (towns 6).
+    if ((e.kind === 'skirmisher' || e.kind === 'knotling') && hero && !hit.projectile && !hit.dot) e.poise = 0;
     // A roar is a commitment: it can't be staggered out of (poise still drains).
     if (e.poise <= 0 && e.ai !== 'roar') {
       staggerEnemy(state, e);

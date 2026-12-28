@@ -297,6 +297,11 @@ export class Sfx {
         case 'waveStart':
           this.horn(ev.boss);
           break;
+        case 'mended':
+          // A Grove Speaker's mend (towns 6): a low wooden chime rising, softer than a Druid's.
+          this.tone('sine', 330, 495, 0.6, 0.08, 0.02);
+          this.tone('triangle', 495, 660, 0.5, 0.04, 0.05);
+          break;
         case 'rally':
           // A hornblower's blast (towns 3): the horn alone, long and low, no shout.
           this.horn(false);

@@ -9,7 +9,7 @@ import type { PlayerState, SimState } from './types';
  */
 export function rootHero(state: SimState, p: PlayerState): void {
   if (p.mode === 'down' || p.held || !p.grounded || tuning.rooted.durationS <= 0) return;
-  p.rooted = tuning.rooted.durationS;
+  p.rooted = tuning.rooted.durationS * (p.mods.rootBreak ? tuning.rooted.rootbreakerScale : 1);
   p.vx = 0;
   p.vz = 0;
   state.events.push({ kind: 'rooted', playerId: p.id, x: p.x, z: p.z });
